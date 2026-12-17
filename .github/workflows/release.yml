@@ -137,3 +137,257 @@ jobs:
         with: { name: zip-linux-x64, path: 'skills/packages/auto-chef/dist/*-linux-x64.zip*', if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: zip-macos-arm64, path: 'skills/packages/auto-chef/dist/*-macos-arm64.zip*', if-no-files-found: error, retention-days: 7 }
+
+  sign:
+    needs: [tag, build]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/auto-chef-v')
+    runs-on: windows-2025
+    timeout-minutes: 45
+    environment: release
+    defaults:
+      run:
+        shell: powershell
+        working-directory: packages/auto-chef
+    outputs:
+      exe: ${{ steps.sum.outputs.exe }}
+      thumbprint: ${{ steps.sum.outputs.thumbprint }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ needs.tag.outputs.bun }}
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: unsigned-exe, path: packages/auto-chef/dist/sign }
+      - name: the program is the one of the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.exe }}
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath dist/sign/auto-chef.exe).Hash.ToLowerInvariant()
+          if ($hash -ne $env:EXPECTED) { throw "the program is $hash, the build job recorded $env:EXPECTED" }
+      - name: install SimplySign Desktop (no secret here)
+        timeout-minutes: 15
+        run: ./scripts/simplysign/install.ps1
+      - name: login (the only step with the secrets)
+        timeout-minutes: 6
+        env:
+          SIMPLYSIGN_USER: ${{ secrets.SIMPLYSIGN_USER }}
+          SIMPLYSIGN_OTPAUTH: ${{ secrets.SIMPLYSIGN_OTPAUTH }}
+          AUTO_CHEF_SIGN_THUMBPRINT: ${{ vars.AUTO_CHEF_SIGN_THUMBPRINT }}
+        run: ./scripts/simplysign/login.ps1
+      - name: sign and verify
+        timeout-minutes: 10
+        env:
+          AUTO_CHEF_SIGN_THUMBPRINT: ${{ vars.AUTO_CHEF_SIGN_THUMBPRINT }}
+          AUTO_CHEF_TIMESTAMP_URL: http://time.certum.pl
+        run: |
+          bun --no-install scripts/sign-exe.ts dist/sign/auto-chef.exe dist/sign/signature.json
+          if ($LASTEXITCODE -ne 0) { throw 'the signature failed' }
+      - name: logout
+        if: always()
+        timeout-minutes: 5
+        env:
+          AUTO_CHEF_SIGN_THUMBPRINT: ${{ vars.AUTO_CHEF_SIGN_THUMBPRINT }}
+        run: ./scripts/simplysign/logout.ps1
+      - name: record the SHA-256 of the signed program
+        id: sum
+        run: |
+          $record = Get-Content -Raw -LiteralPath dist/sign/signature.json | ConvertFrom-Json
+          $lines = "exe=$((Get-FileHash -Algorithm SHA256 -LiteralPath dist/sign/auto-chef.exe).Hash.ToLowerInvariant())", "thumbprint=$($record.thumbprint)"
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value $lines -Encoding ascii
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: signed-exe, path: packages/auto-chef/dist/sign, if-no-files-found: error, retention-days: 7 }
+
+  package:
+    needs: [tag, build, sign]
+    # A release needs the signature. In a rehearsal the job `sign` is skipped, and the program stays unsigned.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.sign.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.sign.result == 'skipped')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: packages/auto-chef
+    outputs:
+      windows: ${{ steps.sum.outputs.windows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ needs.tag.outputs.bun }}
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: package-win-x64, path: packages/auto-chef/in }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.sign.result == 'success'
+        with: { name: signed-exe, path: packages/auto-chef/in }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: 'zip-*', path: packages/auto-chef/dist, merge-multiple: true }
+      - name: the package is the one of the build job
+        env:
+          FOLDER: ${{ needs.build.outputs.folder }}
+        run: |
+          printf '%s  %s\n' "$FOLDER" in/package-win-x64.tar | sha256sum --check --strict
+          tar -xf in/package-win-x64.tar -C in
+      - name: the Windows zip, with the signed program of the job sign
+        if: needs.sign.result == 'success'
+        env:
+          EXE: ${{ needs.sign.outputs.exe }}
+        run: |
+          printf '%s  %s\n' "$EXE" in/auto-chef.exe | sha256sum --check --strict
+          bun --no-install scripts/package-windows.ts in/ask-marcel-auto-chef in/auto-chef.exe in/signature.json
+      - name: the Windows zip of a rehearsal, with no signature
+        if: needs.sign.result == 'skipped'
+        run: bun --no-install scripts/package-windows.ts in/ask-marcel-auto-chef --unsigned
+      - name: the release notes, and the SHA-256 of the Windows zip
+        id: sum
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          bun --no-install scripts/release-notes.ts "$VERSION" dist > in/notes.md
+          echo "windows=$(sha256sum < "dist/ask-marcel-auto-chef-$VERSION-win-x64.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: zip-win-x64, path: 'packages/auto-chef/dist/*-win-x64.zip*', if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: release-notes, path: packages/auto-chef/in/notes.md, if-no-files-found: error, retention-days: 7 }
+
+  test-windows:
+    needs: [tag, sign, package]
+    # With no condition, the skipped job `sign` of a rehearsal would skip this job too.
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+        working-directory: packages/auto-chef
+    env:
+      ZIP: ${{ github.workspace }}\packages\auto-chef\dist\ask-marcel-auto-chef-${{ needs.tag.outputs.version }}-win-x64.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ needs.tag.outputs.bun }}
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zip-win-x64, path: packages/auto-chef/dist }
+      - name: the zip is the one of the package job
+        env:
+          EXPECTED: ${{ needs.package.outputs.windows }}
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:ZIP).Hash.ToLowerInvariant()
+          if ($hash -ne $env:EXPECTED) { throw "the zip is $hash, the package job recorded $env:EXPECTED" }
+      - name: the program has a valid signature with a time stamp
+        if: github.event_name == 'push'
+        env:
+          THUMBPRINT: ${{ needs.sign.outputs.thumbprint }}
+        run: |
+          Expand-Archive -LiteralPath $env:ZIP -DestinationPath "$env:RUNNER_TEMP\signed"
+          $signature = Get-AuthenticodeSignature -LiteralPath "$env:RUNNER_TEMP\signed\ask-marcel-auto-chef\bin\auto-chef.exe"
+          if ($signature.Status -ne 'Valid') { throw "the signature is $($signature.Status), not Valid" }
+          if ($signature.SignerCertificate.Thumbprint -ne $env:THUMBPRINT) { throw 'the signature has another certificate than the signing job' }
+          if ($null -eq $signature.TimeStamperCertificate) { throw 'the signature has no time stamp: it ends with the certificate' }
+          Write-Output 'the signature is valid, with a time stamp'
+      - name: smoke test
+        run: |
+          bun --no-install scripts/smoke-package.ts $env:ZIP
+          if ($LASTEXITCODE -ne 0) { throw 'the smoke test failed' }
+
+  test-linux:
+    needs: [tag, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: packages/auto-chef
+    env:
+      ZIP: ${{ github.workspace }}/packages/auto-chef/dist/ask-marcel-auto-chef-${{ needs.tag.outputs.version }}-linux-x64.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zip-linux-x64, path: packages/auto-chef/dist }
+      - name: the zip is the one of the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.linux }}
+        run: printf '%s  %s\n' "$EXPECTED" "$ZIP" | shasum -a 256 --check
+      - name: smoke test
+        run: python3 -I scripts/smoke-linux.py "$ZIP"
+
+  test-macos:
+    needs: [tag, build]
+    runs-on: macos-15 # Apple Silicon
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: packages/auto-chef
+    env:
+      ZIP: ${{ github.workspace }}/packages/auto-chef/dist/ask-marcel-auto-chef-${{ needs.tag.outputs.version }}-macos-arm64.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zip-macos-arm64, path: packages/auto-chef/dist }
+      - name: the zip is the one of the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.macos }}
+        run: printf '%s  %s\n' "$EXPECTED" "$ZIP" | shasum -a 256 --check
+      - name: smoke test
+        run: python3 -I scripts/smoke-linux.py "$ZIP"
+
+  publish:
+    needs: [tag, build, sign, package, test-windows, test-linux, test-macos]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/auto-chef-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.tag.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: 'zip-*', path: release, merge-multiple: true }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: release-notes, path: notes }
+      - name: the three zips are the tested ones
+        env:
+          WINDOWS: ${{ needs.package.outputs.windows }}
+          LINUX: ${{ needs.build.outputs.linux }}
+          MACOS: ${{ needs.build.outputs.macos }}
+        working-directory: release
+        run: |
+          name="ask-marcel-auto-chef-$VERSION"
+          printf '%s  %s\n' "$WINDOWS" "$name-win-x64.zip" "$LINUX" "$name-linux-x64.zip" "$MACOS" "$name-macos-arm64.zip" | sha256sum --check --strict
+          sha256sum --check --strict ./*.sha256
+          [ "$(ls | wc -l)" = 6 ]
+      - name: the tag is still on the tested commit, and it has no public release
+        run: |
+          [ "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA" ] || { echo "the tag $TAG moved during the run" >&2; exit 1; }
+          state="$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null || echo none)"
+          if [ "$state" = false ]; then echo "$TAG has a public release already: it never changes" >&2; exit 1; fi
+          if [ "$state" = true ]; then gh release delete "$TAG" --yes; fi
+      - name: a draft with every file, then the public release
+        run: |
+          gh release create "$TAG" --verify-tag --draft --title "auto-chef $VERSION" --notes-file notes/notes.md release/*
+          [ "$(gh release view "$TAG" --json assets --jq '[.assets[] | select(.state == "uploaded")] | length')" = 6 ]
+          gh release edit "$TAG" --draft=false
+      - name: a failure leaves no draft
+        if: failure()
+        run: |
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null || echo none)" = true ]; then gh release delete "$TAG" --yes; fi
