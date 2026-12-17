@@ -35,7 +35,7 @@ A yes of the owner does not change this list. A delete or a remove needs the own
 ## 4. Files
 
 - Write the input files (ops JSON, id files) in `<run>/writes/`, with a file tool (on Windows PowerShell 5.1, `Set-Content` damages non-ASCII text).
-- The clean-up JSON files of the plan (`plan.md`, section 4) are the source of the write plans: build one ids file for each target folder from `-moves.json`, and one ops file from `-tasks.json`.
+- The clean-up JSON files of the plan (`plan.md`, section 4) are the source of the write plans: build one ids file for each target folder from the message ids (`id`) of `moves.json`, and one ops file from `tasks.json`. Never match a thread by its subject.
 
 ## 5. Write log
 

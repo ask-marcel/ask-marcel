@@ -51,8 +51,10 @@ The code writes the plan file from data. Never edit the plan file, except the se
   "rows": [{ "start": "2026-12-08T07:30:00Z", "end": "2026-12-08T08:00:00Z", "type": "**Prep** <meeting>", "text": "what to read" }],
   "meetingNotes": { "<event_id>": "organizer, what to bring" },
   "sections": [{ "title": "Clean-up", "body": "<Markdown>" }],
-  "cleanUp": { "inbox": 34, "moves": [{ "folder": "Waiting", "count": 12 }], "stay": [{ "count": 22, "reason": "not sure: customer threads" }],
-    "otherMoves": [{ "from": "To do", "folder": "Archive 2026", "count": 3 }] },
+  "cleanUp": {
+    "moves": [{ "thread": "<note>", "folder": "Waiting", "rule": null, "summary": "The supplier must send the contract." }],
+    "stay": [{ "reason": "not sure: customer threads", "threads": ["<note>", "<note>"] }],
+    "otherMoves": [{ "thread": "<note>", "from": "To do", "folder": "Archive 2026", "rule": null, "summary": "The offer is signed." }] },
   "noAccessNew": 0 }
 ```
 
@@ -63,16 +65,19 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `rows` | Only your blocks: prep, follow-up, focus. Times in UTC (`Z`) or with an offset. `end` can be null. Never a meeting row: the meetings come from the agenda. |
 | `meetingNotes` | A short note for a meeting, by the `event_id` of `Calendar/_agenda.jsonl`. Never for a private event. |
 | `sections` | One section for each free part: the clean-up (`plan.md`, section 4), the operations alerts (`plan.md`, section 6), the folder tables, the calendar drafts. |
-| `cleanUp` | The counts of the mail clean-up (`plan.md`, section 4). `inbox`: the Inbox threads that you sorted. `moves`: one entry for each target folder of the Inbox moves (`folder`, the name in `folder-rules.md`, and `count`). `stay`: one entry for each group of threads that stay (`count` and `reason`). `otherMoves`: the moves out of the other folders (`from`, `folder` and `count`). |
+| `cleanUp` | The threads of the mail clean-up (`plan.md`, section 4). `thread` is the `note` of the thread in `inboxFile`, or in the message index of the store. `moves`: one entry for each thread that moves out of the Inbox (`folder`: the name in `folder-rules.md`. `rule`: the move rule that it matches, or null. `summary`: one sentence). `stay`: one entry for each reason, with its `threads`. `otherMoves`: the moves out of the other folders, with `from`. |
 | `noAccessNew` | The new files with no access (`access.md`), or null. |
 
 A missing field is empty. One field of the wrong form refuses the file, and no file changes.
 
-`plan` refuses wrong counts of `cleanUp` (exit 1, no file changes):
+Never write a count or a message id. `plan` finds the messages of each move in the store, writes `<run>/moves.json` with their ids, and calculates each count from it.
 
-- `inbox` is not the count of `inboxFile`.
-- The counts of `moves` and `stay` do not add up to `inbox`. `otherMoves` is not in this sum.
+`plan` refuses a wrong `cleanUp` (exit 1, no file changes):
+
+- A thread of `inboxFile` is not in `moves` and not in `stay`, or it is there two times. The message names the thread.
+- A thread of `moves` or `stay` is not in `inboxFile`.
+- A thread has no message in its source folder now, or a message with no id. If the owner moved the thread, put it in `stay` with that reason.
 - A `stay` group has no reason, or the reason "no move rules (yet)".
 - A target of `moves` or `otherMoves` is not a folder of `folder-rules.md`, it is the Inbox, or it has no role.
 
-Correct the counts, and run `plan` again. `plan` prints `cleanUp` (`ok`, `missing` or `not checked: <why>`) and `inboxThreads`. The header line of the plan gives the counts, or these words.
+Correct the threads, and run `plan` again. `plan` prints `cleanUp` (`ok`, `missing` or `not checked: <why>`) and `inboxThreads`. The header line of the plan gives the counts, or these words.
