@@ -1,0 +1,139 @@
+# .github/workflows/release.yml - a version tag makes the release of auto-chef: the gates, the build, the signature,
+# a test of each zip on its own system, then the public release on GitHub.
+#
+#   tag -> gates -> build -> sign -> package -> test-windows, test-linux, test-macos -> publish
+#
+# - The gates are ci.yml itself (workflow_call): one list, no copy.
+# - The tools, Bun and the SimplySign installer are pinned in packages/auto-chef/release-pins.json.
+# - Only the job `sign` has the secrets. It waits for an approval (environment "release"). It installs no package and
+#   builds nothing, and while the certificate is there it starts no program of the build.
+# - The job `package` refuses a signed program that is not the program of the build plus a signature.
+# - Each job compares the SHA-256 of what it gets with the value that the job before it recorded.
+# - Only the job `publish` can write to the repository. The release is a draft until every file is on it, and a run
+#   that fails before that leaves no public release.
+# - No log prints the subject of the certificate: it can hold the name of a person.
+#
+# A run by hand is a rehearsal: the gates, the build, an unsigned Windows zip and the test of each zip. It skips `sign`
+# and `publish`, so it reaches no environment, no secret and no write access, and it makes no release. Its group is not
+# the group of the releases: it can neither block a release that waits for its approval nor take its place in the queue.
+#
+# Every action is pinned at a full commit (scripts/release-workflow.test.ts holds these rules).
+name: release
+on:
+  push:
+    tags: ['auto-chef-v*']
+  workflow_dispatch: # a rehearsal, with no signature and no release
+permissions:
+  contents: read
+concurrency:
+  # One release at a time, and a run that started is never cancelled: each signature counts.
+  group: ${{ github.event_name == 'push' && 'auto-chef-release' || 'auto-chef-rehearsal' }}
+  cancel-in-progress: false
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: packages/auto-chef
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      bun: ${{ steps.pins.outputs.bun }}
+      decant-repository: ${{ steps.pins.outputs.decant-repository }}
+      decant-commit: ${{ steps.pins.outputs.decant-commit }}
+      office-repository: ${{ steps.pins.outputs.office-repository }}
+      office-commit: ${{ steps.pins.outputs.office-commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # origin/main and the tag, for the check that the commit is on main
+          persist-credentials: false
+      - name: the tag is "auto-chef-v" + the version, on a commit of main (a rehearsal has no tag)
+        id: tag
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || '--rehearsal' }}
+        run: bash scripts/check-release-tag.sh "$TAG" >> "$GITHUB_OUTPUT"
+      - name: read the pins
+        id: pins
+        run: |
+          jq -er '
+            "bun=\(.bun)",
+            "decant-repository=\(.decant.repository)", "decant-commit=\(.decant.commit)",
+            "office-repository=\(.office.repository)", "office-commit=\(.office.commit)"
+          ' release-pins.json | tee -a "$GITHUB_OUTPUT"
+
+  gates:
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: [tag, gates]
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      exe: ${{ steps.sums.outputs.exe }}
+      folder: ${{ steps.sums.outputs.folder }}
+      linux: ${{ steps.sums.outputs.linux }}
+      macos: ${{ steps.sums.outputs.macos }}
+    steps:
+      - name: files as they are committed, and the bash of Git before the bash of Windows
+        run: |
+          git config --global core.autocrlf false
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value "$env:ProgramFiles\Git\bin"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: skills
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.tag.outputs.decant-repository }}
+          ref: ${{ needs.tag.outputs.decant-commit }}
+          path: decant
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.tag.outputs.office-repository }}
+          ref: ${{ needs.tag.outputs.office-commit }}
+          path: ask-marcel-office-cli
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ needs.tag.outputs.bun }}
+          no-cache: true # no file of another run goes into a release
+      - run: bun install --frozen-lockfile --ignore-scripts
+        working-directory: decant
+      - run: bun install --frozen-lockfile --ignore-scripts
+        working-directory: ask-marcel-office-cli
+      - run: bun install --frozen-lockfile --ignore-scripts
+        working-directory: skills/packages/auto-chef
+      - name: the Linux and Mac zips, and the Windows package with no signature
+        working-directory: skills/packages/auto-chef
+        run: |
+          $flags = @('--for-signing')
+          if ($env:GITHUB_EVENT_NAME -eq 'push') { $flags += '--release-run', "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID" }
+          bun run scripts/build-package.ts @flags
+      - name: record the SHA-256 of each file for the next jobs
+        id: sums
+        working-directory: skills/packages/auto-chef/dist
+        run: |
+          tar -cf package-win-x64.tar -C to-sign ask-marcel-auto-chef
+          if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+          Copy-Item -LiteralPath to-sign/ask-marcel-auto-chef/bin/auto-chef.exe -Destination auto-chef.exe
+          $files = @{ exe = 'auto-chef.exe'; folder = 'package-win-x64.tar'; linux = '*-linux-x64.zip'; macos = '*-macos-arm64.zip' }
+          foreach ($name in $files.Keys) {
+            $file = @(Get-Item -Path $files[$name])
+            if ($file.Count -ne 1) { throw "$name is $($file.Count) files, not 1" }
+            Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "$name=$((Get-FileHash -Algorithm SHA256 -LiteralPath $file[0].FullName).Hash.ToLowerInvariant())"
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: unsigned-exe, path: skills/packages/auto-chef/dist/auto-chef.exe, if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: package-win-x64, path: skills/packages/auto-chef/dist/package-win-x64.tar, if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: zip-linux-x64, path: 'skills/packages/auto-chef/dist/*-linux-x64.zip*', if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: zip-macos-arm64, path: 'skills/packages/auto-chef/dist/*-macos-arm64.zip*', if-no-files-found: error, retention-days: 7 }
