@@ -278,6 +278,28 @@ Before it changes a file, `plan` keeps a copy of it in `runs/<stamp>/plan-before
 
 The header of the plan also has a `Plugins` line from the receipt of the last close (`.auto-chef/plugins-applied.json`; `plan` runs before `done`): `Plugins (last close <day> <time>): 3 applied · 2 not due · 1 failed`, `closed with no receipt (<reason>)`, or `Plugins: no receipt yet`. Each plugin that failed at the last close, and a close with no receipt, gets one bullet at the top of "Need to know".
 
+### The write batch of a run: `write plan`
+
+```bash
+bun run src/main.ts write plan --collect <file> --workspace <folder>
+```
+
+`write plan` puts the writes of a run in one batch, so that the owner can read them and say one yes. It starts `ask-marcel-office-write` with `--dry-run` only: it changes nothing in Microsoft 365. `write apply` and `write undo` do not exist yet, and the skill text does not use the batch before that.
+
+It reads `runs/<stamp>/moves.json` of `plan` (it stops when there is none), and each `runs/<stamp>/writes/<group>/ops.json` of the drafters:
+
+```json
+{ "todo": [{ "why": "...", "op": { "op": "add", "list": "Tasks", "title": "...", "due": "2026-12-18" } }],
+  "planner": [{ "why": "...", "command": "create-planner-task", "options": { "plan": "...", "bucket": "...", "title": "..." } }],
+  "calendar": [{ "why": "...", "command": "create-calendar-draft", "options": { "subject": "...", "start": "...", "end": "..." } }] }
+```
+
+Each `op` has the form of `apply-todo-ops`, and each name in `options` is an option of the command, with no `--` and with a text as its value. A batch can hold the To Do ops `add`, `update` and `move`, the commands `create-planner-task`, `update-planner-task`, `update-planner-task-details`, `create-calendar-draft` and `update-calendar-draft`, and the moves of `moves.json`. All else refuses the file, and nothing starts: a delete or a remove, a notice to other persons (`notify-others`), `unassign`, a series, an unknown field, and an entry with no `why`.
+
+One task, one calendar draft or one mail thread is one line of the batch, in this order. Each line gets one dry run. A line is `planned`, with its state before the write, or `refused`, with its reason: an error of the command, a message that is not in its folder now, or a move to Deleted Items, Junk Email or Outbox. A refused line does not stop the others (exit code 3). With no sign-in, or with no answer of the tool, the run stops and there is no batch (exit code 1).
+
+`write plan` writes the batch in `.auto-chef/writes/<id>.json` (`<id>` is the time in UTC) and the tables for the owner in `runs/<stamp>/write-batch.md`. It prints `batch` (the id), `file`, `table`, `planned` (a count) and `refused` (`n`, `title`, `reason`). With nothing to write, the first three are null.
+
 ## Plugins
 
 A plugin is one markdown file in `.auto-chef/plugins/`, and its file name is its name. Add the file to add a source. Remove the file to remove the source. The main skill does not change. A source plugin has three parts:

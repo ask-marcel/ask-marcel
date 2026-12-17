@@ -112,6 +112,18 @@ describe('reading the command line', () => {
     expect(USAGE).toContain('auto-chef plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]');
   });
 
+  it('write plan makes the write batch of a run from its collect file; write needs a word that it knows', () => {
+    const asked = ['write', 'plan', '--collect', 'C:/work/collect.json', '--workspace', 'C:/work'];
+    const value: Options = { command: 'write-plan', workspace: 'C:/work', home: 'C:/work/.auto-chef', collectFile: 'C:/work/collect.json' };
+
+    expect(parseOptions(asked, 'C:/here')).toEqual({ ok: true, value });
+    expect(refused(['write', 'plan'])).toBe('write plan needs --collect <file>, the JSON that collect printed');
+    expect(refused(['write'])).toBe('write needs a word: plan');
+    expect(refused(['write', 'apply', '--collect', 'C:/work/collect.json'])).toBe('write needs a word: plan');
+    expect(refused(['write-plan', '--collect', 'C:/work/collect.json'])).toBe('unknown command: write-plan');
+    expect(USAGE).toContain('auto-chef write plan --collect <file> [--workspace <folder>]');
+  });
+
   it('an unknown command, or no command, is refused with the usage text', () => {
     expect(parseOptions(['explode'], 'C:/here')).toEqual({ ok: false, error: { message: `unknown command: explode\n\n${USAGE}` } });
     expect(parseOptions([], 'C:/here')).toEqual({ ok: false, error: { message: `no command\n\n${USAGE}` } });
