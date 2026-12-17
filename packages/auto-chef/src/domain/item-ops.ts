@@ -1,6 +1,8 @@
 import { isDay } from './calendar-day.ts';
 import type { Item, ItemBook, ItemKeys, ItemKind, ItemLinks } from './items.ts';
 import { ITEM_KINDS, KEY_NAMES, LINK_NAMES } from './items.ts';
+import type { MailIndex } from './reply-proof.ts';
+import { replyProblem } from './reply-proof.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
@@ -14,15 +16,19 @@ type ItemFields = {
   readonly links?: ItemLinks;
   readonly why?: string;
 };
-type CloseState = 'done' | 'no-answer' | 'dropped';
+// Who or what says that an item is done. `mail`: the owner replied by mail, and the message index must prove it.
+// `chat` and `other` (a closed task, a decision): no file of the store proves them, so `why` says it.
+type DoneClose =
+  { readonly state: 'done'; readonly by: 'mail'; readonly sent?: string; readonly why?: string } | { readonly state: 'done'; readonly by: 'chat' | 'other'; readonly why: string };
+type CloseFields = DoneClose | { readonly state: 'no-answer' | 'dropped'; readonly why?: string };
 export type ItemOperation =
   | (ItemFields & { readonly op: 'add'; readonly id?: number; readonly kind: ItemKind; readonly title: string })
   | (ItemFields & { readonly op: 'update'; readonly id: number })
-  | { readonly op: 'close'; readonly id: number; readonly state: CloseState; readonly why?: string };
+  | (CloseFields & { readonly op: 'close'; readonly id: number });
 
 export type ItemChange = { readonly op: ItemOperation['op']; readonly id: number; readonly result: 'created' | 'updated' | 'reopened' | 'closed' };
 
-const CLOSED_STATES: ReadonlySet<string> = new Set(['done', 'no-answer', 'dropped']);
+const CLOSED_STATES: ReadonlyArray<CloseFields['state']> = ['done', 'no-answer', 'dropped'];
 
 type Fields = Readonly<Record<string, unknown>>;
 type Checked<T> = Result<T, string>;
@@ -68,14 +74,30 @@ const fieldsOf = (raw: Fields, needTitle: boolean): Checked<ItemFields> => {
 
 const idOf = (value: unknown): Checked<number> => (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 ? ok(value) : err('id must be a whole number from 1'));
 
+// A close with `done` says how the item was done. A run that only writes "the reply is sent" in `why` is refused.
+const doneOf = (by: unknown, sent: unknown, why: string | undefined): Checked<DoneClose> => {
+  if (by === 'mail') {
+    if (sent !== undefined && !isText(sent)) return err('sent must be a text');
+    return ok({ state: 'done', by, ...(sent !== undefined && { sent }), ...(why !== undefined && { why }) });
+  }
+  if (by !== 'chat' && by !== 'other') return err('done needs by: mail, chat or other');
+  return isText(why) ? ok({ state: 'done', by, why }) : err(`done by ${by} needs why`);
+};
+
+const closeFieldsOf = (state: CloseFields['state'], { by, sent }: Fields, why: string | undefined): Checked<CloseFields> => {
+  if (sent !== undefined && by !== 'mail') return err('sent is only for by mail');
+  return state === 'done' ? doneOf(by, sent, why) : ok({ state, ...(why !== undefined && { why }) });
+};
+
 const closeOf = (raw: Fields): Checked<ItemOperation> => {
   const id = idOf(raw['id']);
   if (!id.ok) return id;
-  const state = raw['state'];
-  if (typeof state !== 'string' || !CLOSED_STATES.has(state)) return err('state must be done, no-answer or dropped');
+  const state = CLOSED_STATES.find((one) => one === raw['state']);
+  if (state === undefined) return err('state must be done, no-answer or dropped');
   const why = raw['why'];
   if (why !== undefined && typeof why !== 'string') return err('why must be a text');
-  return ok({ op: 'close', id: id.value, state: state as CloseState, ...(why !== undefined && { why }) });
+  const fields = closeFieldsOf(state, raw, why);
+  return fields.ok ? ok({ op: 'close', id: id.value, ...fields.value }) : fields;
 };
 
 const updateOf = (raw: Fields): Checked<ItemOperation> => {
@@ -164,26 +186,38 @@ const added = (book: ItemBook, operation: Extract<ItemOperation, { readonly op: 
   return ok({ book: { nextId: Math.max(book.nextId, id + 1), items: [...book.items, item] }, change: { op: 'add', id, result: 'created' } });
 };
 
-const step = (book: ItemBook, operation: ItemOperation, now: string): Checked<Step> => {
+const closed = (book: ItemBook, item: Item, operation: Extract<ItemOperation, { readonly op: 'close' }>, now: string, mail: MailIndex | undefined): Checked<Step> => {
+  const problem = operation.state === 'done' && operation.by === 'mail' ? replyProblem(item, operation.sent, mail) : undefined;
+  if (problem !== undefined) return err(problem);
+  const after: Item = { ...item, state: operation.state, closed: now, updated: now, ...(operation.why !== undefined && { why: operation.why }) };
+  return ok({ book: { ...book, items: replaced(book, after) }, change: { op: 'close', id: item.id, result: 'closed' } });
+};
+
+const step = (book: ItemBook, operation: ItemOperation, now: string, mail: MailIndex | undefined): Checked<Step> => {
   if (operation.op === 'add') return added(book, operation, now);
   const item = book.items.find((one) => one.id === operation.id);
   if (item === undefined) return err(`no item ${operation.id}`);
   if (operation.op === 'update')
     return ok({ book: { ...book, items: replaced(book, withFields(item, operation, now)) }, change: { op: 'update', id: item.id, result: 'updated' } });
-  const closed: Item = { ...item, state: operation.state, closed: now, updated: now, ...(operation.why !== undefined && { why: operation.why }) };
-  return ok({ book: { ...book, items: replaced(book, closed) }, change: { op: 'close', id: item.id, result: 'closed' } });
+  return closed(book, item, operation, now, mail);
 };
 
-// Applies the operations in their order: an operation can name an item that an earlier one added.
+// True when an operation says that the owner replied by mail: its proof needs the message index.
+export const needsReplyProof = (operations: ReadonlyArray<ItemOperation>): boolean =>
+  operations.some((operation) => operation.op === 'close' && operation.state === 'done' && operation.by === 'mail');
+
+// Applies the operations in their order: an operation can name an item that an earlier one added. `mail` proves
+// each close by mail: with no `mail`, such a close is refused.
 export const applyOperations = (
   book: ItemBook,
   operations: ReadonlyArray<ItemOperation>,
-  now: string
+  now: string,
+  mail?: MailIndex
 ): Result<{ readonly book: ItemBook; readonly changes: ReadonlyArray<ItemChange> }, { readonly message: string }> => {
   let current = book;
   const changes: ItemChange[] = [];
   for (const [index, operation] of operations.entries()) {
-    const next = step(current, operation, now);
+    const next = step(current, operation, now, mail);
     if (!next.ok) return err({ message: `operation ${index + 1}: ${next.error}` });
     current = next.value.book;
     changes.push(next.value.change);

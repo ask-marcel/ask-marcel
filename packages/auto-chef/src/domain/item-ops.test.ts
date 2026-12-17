@@ -3,6 +3,7 @@ import type { ItemOperation } from './item-ops.ts';
 import { applyOperations, parseOperations } from './item-ops.ts';
 import type { Item } from './items.ts';
 import { EMPTY_BOOK } from './items.ts';
+import type { IndexedMessage } from './message-index.ts';
 
 const NOW = '2026-12-08T02:00:00.000Z';
 
@@ -47,7 +48,10 @@ describe('the operations file of the agent', () => {
       { op: 'update', id: 3 },
       { op: 'close', id: 4, state: 'no-answer' },
       { op: 'close', id: 5, state: 'dropped', why: 'not needed' },
-      { op: 'close', id: 6, state: 'done' },
+      { op: 'close', id: 6, state: 'done', by: 'mail' },
+      { op: 'close', id: 7, state: 'done', by: 'mail', sent: '<m2@example.test>', why: 'sent at 09:12' },
+      { op: 'close', id: 8, state: 'done', by: 'chat', why: 'posted at 14:05' },
+      { op: 'close', id: 9, state: 'done', by: 'other', why: 'the task is closed' },
     ];
 
     expect(parseOperations(JSON.stringify({ operations })) as unknown).toEqual({
@@ -59,7 +63,10 @@ describe('the operations file of the agent', () => {
         { op: 'update', id: 3 },
         { op: 'close', id: 4, state: 'no-answer' },
         { op: 'close', id: 5, state: 'dropped', why: 'not needed' },
-        { op: 'close', id: 6, state: 'done' },
+        { op: 'close', id: 6, state: 'done', by: 'mail' },
+        { op: 'close', id: 7, state: 'done', by: 'mail', sent: '<m2@example.test>', why: 'sent at 09:12' },
+        { op: 'close', id: 8, state: 'done', by: 'chat', why: 'posted at 14:05' },
+        { op: 'close', id: 9, state: 'done', by: 'other', why: 'the task is closed' },
       ],
     });
   });
@@ -92,10 +99,33 @@ describe('the operations file of the agent', () => {
       [{ op: 'close', id: 1, state: 'closed' }, 'state must be done, no-answer or dropped'],
       [{ op: 'close', id: 1, state: 3 }, 'state must be done, no-answer or dropped'],
       [{ op: 'close', id: 1, state: 'done', why: 3 }, 'why must be a text'],
+      [{ op: 'close', id: 1, state: 'done', why: 'the reply is sent' }, 'done needs by: mail, chat or other'],
+      [{ op: 'close', id: 1, state: 'done', by: 'phone', why: 'x' }, 'done needs by: mail, chat or other'],
+      [{ op: 'close', id: 1, state: 'done', by: 'chat' }, 'done by chat needs why'],
+      [{ op: 'close', id: 1, state: 'done', by: 'other', why: ' ' }, 'done by other needs why'],
+      [{ op: 'close', id: 1, state: 'done', by: 'mail', sent: 3 }, 'sent must be a text'],
+      [{ op: 'close', id: 1, state: 'done', by: 'mail', sent: ' ' }, 'sent must be a text'],
+      [{ op: 'close', id: 1, state: 'done', by: 'chat', why: 'x', sent: '<m2@example.test>' }, 'sent is only for by mail'],
+      [{ op: 'close', id: 1, state: 'dropped', sent: '<m2@example.test>' }, 'sent is only for by mail'],
     ];
     for (const [operation, rule] of cases) expect([operation, refusal(operation)]).toEqual([operation, `operation 2: ${rule}`]);
     expect(parseOperations('{"operations": {}}')).toEqual({ ok: false, error: { message: 'the input has no list of operations' } });
   });
+});
+
+const message = (key: string, utc: string, direction: IndexedMessage['direction']): IndexedMessage => ({
+  key,
+  utc,
+  direction,
+  note: 'Mailbox/Offer/Offer.md',
+  from: 'Sender One',
+  subject: 'The offer',
+  folder: 'Inbox',
+  flag: '',
+  position: '1/2',
+  categories: [],
+  importance: 'normal',
+  to: [],
 });
 
 describe('applying the operations to the item file', () => {
@@ -149,14 +179,34 @@ describe('applying the operations to the item file', () => {
 
     const changed = applied(items, [
       { op: 'update', id: 2, due: '2026-12-10', who: 'Sender Two', why: 'asked', links: { draft: 'd' } },
-      { op: 'close', id: 1, state: 'done' },
+      { op: 'close', id: 1, state: 'done', by: 'other', why: 'the task is closed' },
     ]) as { value: { book: { items: ReadonlyArray<Item> } } };
     expect(changed.value.book.items).toEqual([
-      { ...items[0], state: 'done', closed: NOW, updated: NOW },
+      { ...items[0], state: 'done', closed: NOW, updated: NOW, why: 'the task is closed' },
       { ...items[1], due: '2026-12-10', who: 'Sender Two', why: 'asked', links: { draft: 'd' }, updated: NOW },
     ]);
     const why = applied(items, [{ op: 'close', id: 1, state: 'dropped', why: 'not needed' }]) as { value: { book: { items: ReadonlyArray<Item> } } };
     expect(why.value.book.items[0]).toMatchObject({ state: 'dropped', why: 'not needed' });
     expect(applyOperations(EMPTY_BOOK, [], NOW)).toEqual({ ok: true, value: { book: EMPTY_BOOK, changes: [] } });
+  });
+
+  it('a close by mail needs a sent mail in the index, and with no index it is refused; the other closes need no index', () => {
+    const ask = message('<m1@example.test>', '2026-12-07T01:00:00Z', 'received');
+    const reply = message('<m2@example.test>', '2026-12-07T01:30:00Z', 'sent');
+    const book = { nextId: 3, items: [item(1, { keys: { message: ask.key } }), item(2)] };
+    const close: ItemOperation = { op: 'close', id: 1, state: 'done', by: 'mail' };
+    const mail = { messages: [ask, reply], notes: new Map<string, string>() };
+
+    expect(applyOperations(book, [close], NOW, mail)).toMatchObject({ ok: true, value: { changes: [{ op: 'close', id: 1, result: 'closed' }] } });
+    expect(applyOperations(book, [close, { ...close, id: 2, sent: '<m3@example.test>' }], NOW, mail)).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('operation 2: item 2: sent names no sent mail') },
+    });
+    expect(applyOperations(book, [close], NOW)).toEqual({ ok: false, error: { message: 'operation 1: item 1: the message index of the store was not read' } });
+    for (const other of [
+      { op: 'close', id: 2, state: 'done', by: 'chat', why: 'posted' },
+      { op: 'close', id: 2, state: 'dropped' },
+    ] as ReadonlyArray<ItemOperation>)
+      expect(applyOperations(book, [other], NOW).ok).toBe(true);
   });
 });

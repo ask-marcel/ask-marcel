@@ -1,15 +1,26 @@
-import type { ItemChange } from '../domain/item-ops.ts';
-import { applyOperations, parseOperations } from '../domain/item-ops.ts';
+import type { ItemChange, ItemOperation } from '../domain/item-ops.ts';
+import { applyOperations, needsReplyProof, parseOperations } from '../domain/item-ops.ts';
 import type { Item, ItemBook } from '../domain/items.ts';
 import { EMPTY_BOOK, parseItemBook, renderItemBook } from '../domain/items.ts';
+import type { MailIndex } from '../domain/reply-proof.ts';
+import { notesByConversation } from '../domain/reply-proof.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { Clock } from './ports/clock.ts';
-import type { Files } from './ports/files.ts';
+import type { Files, FilesError } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
+import type { Store } from './ports/store.ts';
 
-export type ItemsDeps = { readonly files: Files; readonly clock: Clock; readonly logger: Logger; readonly home: string };
+export type ItemsDeps = {
+  readonly files: Files;
+  // The decant store, read only for the proof of a reply by mail.
+  readonly store: Store;
+  readonly clock: Clock;
+  readonly logger: Logger;
+  readonly home: string;
+  readonly storeFolder: string;
+};
 
 export type ItemsSummary = { readonly file: string; readonly changes: ReadonlyArray<ItemChange>; readonly open: number };
 export type OpenItems = { readonly file: string; readonly items: ReadonlyArray<Item> };
@@ -36,6 +47,18 @@ export const readItemBook = async (files: Files, home: string): Promise<Result<I
 
 const countOf = (changes: ReadonlyArray<ItemChange>, result: ItemChange['result']): number => changes.filter((change) => change.result === result).length;
 
+const noProof = (error: FilesError): Result<never, StepError> => err({ step: STEP, cause: error.kind, message: `cannot prove a reply by mail: ${error.message}` });
+
+// Only a close by mail needs the message index and the thread list of the store.
+const mailIndexFor = async (deps: ItemsDeps, operations: ReadonlyArray<ItemOperation>): Promise<Result<MailIndex | undefined, StepError>> => {
+  if (!needsReplyProof(operations)) return ok(undefined);
+  const meta = `${deps.storeFolder}/Mailbox/_meta`;
+  const index = await deps.store.readMessageIndex(`${meta}/messages.jsonl`);
+  if (!index.ok) return noProof(index.error);
+  const threads = await deps.files.readText(`${meta}/threads.jsonl`);
+  return threads.ok ? ok({ messages: index.value.messages, notes: notesByConversation(threads.value) }) : noProof(threads.error);
+};
+
 const apply = async (deps: ItemsDeps, inputFile: string): Promise<Result<ItemsSummary, StepError>> => {
   const input = await deps.files.readText(inputFile);
   if (!input.ok) return err({ step: STEP, cause: input.error.kind, message: input.error.message });
@@ -43,7 +66,9 @@ const apply = async (deps: ItemsDeps, inputFile: string): Promise<Result<ItemsSu
   if (!operations.ok) return err({ step: STEP, cause: 'invalid-operation', message: operations.error.message });
   const book = await readItemBook(deps.files, deps.home);
   if (!book.ok) return book;
-  const applied = applyOperations(book.value, operations.value, deps.clock.now().toISOString());
+  const mail = await mailIndexFor(deps, operations.value);
+  if (!mail.ok) return mail;
+  const applied = applyOperations(book.value, operations.value, deps.clock.now().toISOString(), mail.value);
   if (!applied.ok) return err({ step: STEP, cause: 'invalid-operation', message: applied.error.message });
   const file = itemsPath(deps.home);
   const written = await deps.files.writeText(file, renderItemBook(applied.value.book));
