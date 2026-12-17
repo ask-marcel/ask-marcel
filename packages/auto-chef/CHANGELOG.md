@@ -18,6 +18,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   itself, it does not wait for a process that the program left.
 - `done`: an `agent` plugin that is `applied` names its `files`. `done` refuses a file that is not there, or that is
   older than the collect. The run types no count in a proof.
+- `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
 
