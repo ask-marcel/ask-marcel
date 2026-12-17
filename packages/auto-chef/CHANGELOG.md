@@ -21,6 +21,13 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
 
+- A release comes from a tag `auto-chef-v<version>`: GitHub runs the gates, builds and signs, tests each zip on its own
+  system, and then makes the release public.
+- `VERSION.json`: `tested` names the smoke test that each public zip passed before the release, and `run` gives the
+  address of that run. A zip of another build says `not by the build`. `signer` has the SHA-256 of the subject of the
+  certificate (`subjectSha256`) and the `issuer`, and no `subject`.
+- `get-tools.ps1` pins the signer by that SHA-256 and the issuer, and prints no name.
+
 ## 0.1.0 - 2026-12-01
 
 The first package, for the first real run.

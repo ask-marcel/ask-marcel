@@ -318,11 +318,13 @@ The build makes one zip for each platform, each with its checksum file, in `dist
 | `ask-marcel-auto-chef-<version>-<platform>.zip` | One folder `ask-marcel-auto-chef/`: the skill text of `skills/ask-marcel-auto-chef/` (`SKILL.md`, `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `get-tools.sh`, `references/`, `agents/`), `CHANGELOG.md`, `VERSION.json`, and `bin/` with the program and `node_modules/` (Playwright, for the sign-in; no exe or dll in it) |
 | `ask-marcel-auto-chef-<version>-<platform>.zip.sha256` | The SHA-256 of the zip. It is a separate file because the zip holds the skill text: the checksum of the zip cannot be inside it. |
 
-| Platform | Bun target | Program | `tested` in `VERSION.json` |
+| Platform | Bun target | Program | `tested` in `VERSION.json` of a release |
 |:---|:---|:---|:---|
-| `win-x64` | `bun-windows-x64` | `bin/auto-chef.exe` | `smoke test` |
-| `linux-x64` | `bun-linux-x64` | `bin/auto-chef` | `smoke test in WSL` |
-| `macos-arm64` | `bun-darwin-arm64` | `bin/auto-chef` | `not on a real machine` |
+| `win-x64` | `bun-windows-x64` | `bin/auto-chef.exe` | `published only after the smoke test on Windows x64 in this release run` |
+| `linux-x64` | `bun-linux-x64` | `bin/auto-chef` | `published only after the smoke test on Linux x64 in this release run` |
+| `macos-arm64` | `bun-darwin-arm64` | `bin/auto-chef` | `published only after the smoke test on macOS arm64 in this release run` |
+
+The zip holds `VERSION.json`, so `tested` cannot change after the test: it names the rule of the release, and `run` gives the address of the release run. In a zip of another build, `tested` is `not by the build`, and there is no `run`.
 
 The build writes each zip itself (`scripts/package/zip.ts`): each entry is marked as made on Unix with its mode, 0755 for the program and 0644 for each other file, so that an unzip on Linux and Mac gives a program that starts. The first build of a new target downloads the Bun runtime of that target one time, into the Bun cache.
 
@@ -332,7 +334,7 @@ Only the Windows program has a signature. The Linux and Mac programs have none, 
 
 `auto-chef.exe` (`auto-chef` on Linux and Mac) is the only program. The program finds its folder, its tools and `VERSION.json` with either name. It holds the Bun runtime one time, and decant and the three office tools as modules (`scripts/package/one-exe.ts`). A tool runs as `auto-chef.exe tool <name> <arguments>`, with the same output, help text and exit code as the separate tool. The tools are in the `INSIDE` table of `scripts/build-package.ts`, one line each. Inside the exe, `collect` and `store-setup` start `auto-chef.exe tool decant`, read, write and decant start their token helper as `auto-chef.exe tool ask-marcel-office-auth token`, and the conversion child of decant is `auto-chef.exe --decant-convert-child`. auth records the exe in the shared locator file `~/.ask-marcel/token-helper.json` as its own token helper, so other programs that sign in start `auto-chef.exe token ...`: the exe answers it as `tool ask-marcel-office-auth token`.
 
-The build signs the exe when `AUTO_CHEF_SIGN_THUMBPRINT` names a code-signing certificate of the Windows store (`Cert:\CurrentUser\My`). It uses `signtool sign /fd SHA256 /tr <url> /td SHA256` when it finds `signtool.exe` (`SIGNTOOL`, the PATH or the Windows SDK), else PowerShell `Set-AuthenticodeSignature` with the same certificate. The time-stamp server is `AUTO_CHEF_TIMESTAMP_URL` (no default); Certum documents `http://time.certum.pl` (its `https` address does not answer). The certificate is in the store only while the owner is connected in SimplySign Desktop: when it is not there, the build stops with `connect SimplySign Desktop, then run the build again`. The build never asks for a token and never writes the thumbprint into a file. Then it checks each signature (`signtool verify /pa /all` and a Valid status with that thumbprint), starts the exe, and writes the signer and the signing time into `VERSION.json`. With no certificate the build stops: `--unsigned` makes a local test package, which is not for a release. Tests and local builds do not sign: the certificate has a monthly limit of signatures.
+The build signs the exe when `AUTO_CHEF_SIGN_THUMBPRINT` names a code-signing certificate of the Windows store (`Cert:\CurrentUser\My`). It uses `signtool sign /fd SHA256 /tr <url> /td SHA256` when it finds `signtool.exe` (`SIGNTOOL`, the PATH or the Windows SDK), else PowerShell `Set-AuthenticodeSignature` with the same certificate. The time-stamp server is `AUTO_CHEF_TIMESTAMP_URL` (no default); Certum documents `http://time.certum.pl` (its `https` address does not answer). The certificate is in the store only while the owner is connected in SimplySign Desktop: when it is not there, the build stops with `connect SimplySign Desktop, then run the build again`. The build never asks for a token and never writes the thumbprint into a file. Then it checks each signature (`signtool verify /pa /all` and a Valid status with that thumbprint), starts the exe, and writes the signer (`subjectSha256`, `issuer`, `thumbprint`) and the signing time into `VERSION.json`, with no name of a person. With no certificate the build stops: `--unsigned` makes a local test package, which is not for a release. Tests and local builds do not sign: the certificate has a monthly limit of signatures.
 
 The tools come from the local repositories `decant` and `ask-marcel-office-cli` next to this repository (or the folders that `DECANT_REPO` and `OFFICE_CLI_REPO` name). The build reads them and never changes them. It patches four texts in the bundle (one of them in two files) and stops when a text is not there exactly once (see `scripts/package/patches.ts`). The build refuses a tree of this repository with changes that no commit holds, a tool repository with changes to its tracked files, a personal name (the identity check of the whole repository), a `SKILL.md` whose `name` is not its folder name or whose `description` is not 1 to 1,024 characters, a file of a workspace or a plugin file in the zip, and a `.sh` file of the zip with a CR byte (a Windows line end, also mixed line ends or a lone CR): bash on Linux and Mac does not run it. The message names each file. The build changes no file. `--dirty` builds uncommitted work for a test: the commit of `auto-chef` in `VERSION.json` then ends with `-dirty`.
 
@@ -357,7 +359,35 @@ It does not test the sign-in (no browser in WSL) or a sync with Microsoft 365. N
 
 `get-tools.sh` (in the skill text) is the script for Linux and Mac. It reads the zip of the platform (`--platform`, by default this machine) from a local folder (`--source`), compares the SHA-256, checks the version, copies `bin/` and `VERSION.json` to `~/.local/share/ask-marcel/auto-chef/<version>`, marks `bin/auto-chef` as a program, and on a Mac removes the quarantine mark of that folder. These zips have no signature that a shell can check, so it downloads nothing from a release, also in a dry run (`--dry-run`). It unzips with `unzip`, or with `python3` when `unzip` is not there.
 
-`get-tools.ps1` (in the skill text) gets the exe for a skill folder with no `bin/`. It reads the version from `metadata.version` of `SKILL.md`, gets the zip and its `.sha256` file from the release `auto-chef-v<version>` of `ask-marcel/skills`, compares the SHA-256, checks the signature of the exe against the signer that the script itself pins (subject and issuer; it reads no signer from the zip), and copies `bin/` and `VERSION.json` to `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>`. It asks nothing; `-DryRun` prints what it will do; `-Source` takes a local folder. While no signer is pinned (before the certificate), it refuses every download from a release, also in a dry run, and a local folder still works with no signature check.
+`get-tools.ps1` (in the skill text) gets the exe for a skill folder with no `bin/`. It reads the version from `metadata.version` of `SKILL.md`, gets the zip and its `.sha256` file from the release `auto-chef-v<version>` of `ask-marcel/skills`, compares the SHA-256, checks the signature of the exe against the signer that the script itself pins (the SHA-256 of the subject of the certificate, and the issuer; it reads no signer from the zip, and no message names the signer), and copies `bin/` and `VERSION.json` to `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>`. It asks nothing; `-DryRun` prints what it will do; `-Source` takes a local folder. While no signer is pinned (before the certificate), it refuses every download from a release, also in a dry run, and a local folder still works with no signature check.
+
+### The release workflow
+
+A pushed tag `auto-chef-v<version>` starts `.github/workflows/release.yml`. Its jobs, in order:
+
+| Job | What it does |
+|:---|:---|
+| `tag` | `scripts/check-release-tag.sh`: the tag is `auto-chef-v` + the version of `package.json`, `CHANGELOG.md` has a section for that version, and the commit is on `main`. It reads the pins. |
+| `gates` | `ci.yml` itself, called as a shared workflow: the same list as for each push. |
+| `build` | Checks out decant and ask-marcel-office-cli at the commits of `release-pins.json`, installs the locked packages with no install script, and runs `build-package.ts --for-signing`: the Linux and Mac zips, and the Windows package with a program that has no signature. |
+| `sign` | Waits for the approval of the environment `release`. It installs SimplySign Desktop (version and SHA-256 in `release-pins.json`), signs in (`scripts/simplysign/login.ps1`), signs the one program (`scripts/sign-exe.ts`, with `scripts/package/sign.ts`) and always signs out. It installs no package, builds nothing, and starts no program of the build. |
+| `package` | `scripts/package-windows.ts`: the Windows zip. It refuses a signed program that is not the program of the build plus a signature (`scripts/package/signed-copy.ts`). Then the release notes, from the section of the version in `CHANGELOG.md`. |
+| `test-windows`, `test-linux`, `test-macos` | The smoke test of each zip on its own system. On Windows also: a valid signature with a time stamp. |
+| `publish` | A draft release with the three zips and their `.sha256` files, then the public release. Only this job can write to the repository. A run that fails before that leaves no public release. |
+
+Each job compares the SHA-256 of the files that it gets with the value that the job before it recorded. `scripts/release-workflow.test.ts` holds the rules of the workflow. The secrets of the environment `release` are `SIMPLYSIGN_USER` and `SIMPLYSIGN_OTPAUTH` (the full otpauth text: it names its own algorithm), and its variable is `AUTO_CHEF_SIGN_THUMBPRINT`. Only the login step gets the secrets. No script prints the subject of the certificate, because it can hold the name of a person: anyone can read it in the signature of the program.
+
+A run by hand (Actions, release, "Run workflow") is a rehearsal: the gates, the build, a Windows zip with no signature, and the smoke test of each zip. It skips `sign` and `publish`, so it reaches no environment, no secret and no write access, and makes no release.
+
+To move decant, ask-marcel-office-cli, Bun or SimplySign Desktop, change `release-pins.json`.
+
+The pin of the signer in `get-tools.ps1` (`$SignerSubjectSha256` and `$SignerIssuer`) comes from the certificate itself. With its public `.cer` file, in PowerShell:
+
+```powershell
+$c = New-Object Security.Cryptography.X509Certificates.X509Certificate2 'C:\path\certificate.cer'
+[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($c.SubjectName.RawData)) -replace '-', ''
+$c.Issuer
+```
 
 ```bash
 auto-chef.exe --version
