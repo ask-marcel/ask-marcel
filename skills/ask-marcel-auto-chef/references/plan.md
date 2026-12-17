@@ -10,7 +10,7 @@ Give each item one state:
 |:---|:---|
 | **Action** | A decision, a reply, a deliverable or a promise of the owner that is not done. |
 | **Decision** | A choice that commits the owner (`decisions.md`). Ask it. Do not choose. |
-| **Waiting** | The owner asked; another person must deliver. Give who, what and a chase date. Its row in `memory/follow-ups.md` is the truth. |
+| **Waiting** | The owner asked, by mail or in a Teams chat; another person must deliver. Give who, what and a chase date. Its row in `memory/follow-ups.md` is the truth. |
 | **Done** | Sent Items has the owner's reply after the ask, or a later message of the owner (chat or mail) says that it is done. |
 | **FYI** | The owner's team owns it, or the owner is only in Cc with no ask. |
 | **No answer wanted** | The owner deleted the draft for this message (`learn-loop.md`). |
@@ -22,6 +22,7 @@ Rules:
 - **Before an action row, read the owner's last messages on the topic.** A promise that the owner made in a chat can already be done.
 - **A team-owned item is FYI**, unless a person asks the owner to act or escalates to the owner. Never "urgent" for the owner.
 - **A draft never counts as sent.** Only Sent Items proves a send. `items` checks it for each close with `by: "mail"` (`plan-commands.md`).
+- **An ask that the owner sent in a Teams chat gets the same follow-up as an ask by mail.** In each run, read the owner's own chat messages after the `since` time of `changes`. An ask to a person, with no later answer in the chat, gives two things: a `waiting` item with the `chat` and `chatMessage` keys, and a row in `memory/follow-ups.md`. The message id of the row is the id of the chat message. The chase date is the date that the ask gives. With no date, propose one: 2 working days after the ask. A thank-you, a question with its answer in the chat, or an ask to nobody by name is not an ask to follow. The chase is a Teams text for the owner to post (`drafts.md`, section 6). Never post it.
 - **A calendar event with the name of a person as title is a meeting with that person**, not a focus block. It gets a prep row and a follow-up row.
 - **A note-to-self is a task or context.** A note that asks for an action ("ask X", "check Y") is a dated task and stays in each new plan until the owner says that it is done. A note or a screenshot that only gives context feeds "Need to know" and the prep rows. Read the notes-to-self (and their images) first at each run: a note with "urgent" or "top priority" goes on top of the plan and gets the first slots of the day.
 - **Each meeting gets a prep row before it and a follow-up row after it**, in the timeline. No separate follow-up table. When the calendar has no block for them, propose a prep block and an actions block in a free slot, as calendar drafts in the write batch (`writes.md`). For a past meeting, read the transcript plugin first, when there is one: the follow-up row says what the owner owes (mail to whom, which points). Never write "not recorded" before you read it.
