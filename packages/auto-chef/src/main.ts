@@ -133,7 +133,7 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     return answer(await createContextFile({ files, logger, contextFolder })(options.thread), renderContextFile, () => EXIT_DONE);
   }
   if (options.command === 'items') {
-    const items = createItems({ files, clock: createSystemClock(), logger, home: options.home });
+    const items = createItems({ files, store: createDecantStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
     return answer(options.inputFile === '' ? await items.open() : await items.apply(options.inputFile), renderItems, () => EXIT_DONE);
   }
   if (options.command === 'plan') {

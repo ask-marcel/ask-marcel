@@ -80,10 +80,13 @@ describe('reading the command line', () => {
   it('items applies an operations file, or with no --input lists the open items', () => {
     expect(parseOptions(['items', '--input', 'C:/work/ops.json', '--workspace', 'C:/work'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'items', home: 'C:/work/.auto-chef', inputFile: 'C:/work/ops.json' },
+      value: { command: 'items', home: 'C:/work/.auto-chef', store: 'C:/work/.auto-chef/store', inputFile: 'C:/work/ops.json' },
     });
-    expect(parseOptions(['items'], 'C:/here')).toEqual({ ok: true, value: { command: 'items', home: 'C:/here/.auto-chef', inputFile: '' } });
-    expect(USAGE).toContain('auto-chef items [--input <file>] [--workspace <folder>]');
+    expect(parseOptions(['items', '--store', 'D:/store'], 'C:/here')).toEqual({
+      ok: true,
+      value: { command: 'items', home: 'C:/here/.auto-chef', store: 'D:/store', inputFile: '' },
+    });
+    expect(USAGE).toContain('auto-chef items [--input <file>] [--workspace <folder>] [--store <folder>]');
   });
 
   it('plan writes the week file from the collect file and the text of the agent; it needs both files', () => {
@@ -191,6 +194,7 @@ describe('reading the command line', () => {
       ok: true,
       value: {
         command: 'done',
+        workspace: 'C:/work',
         home: 'C:/work/.auto-chef',
         store: 'C:/work/.auto-chef/store',
         collectFile: 'C:/work/collect.json',

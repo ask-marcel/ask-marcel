@@ -4,20 +4,27 @@ import { createFilesFake } from '../test-helpers/files-fake.ts';
 import type { FilesFake, FilesFakeSeed } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import type { LoggerFake } from '../test-helpers/logger-fake.ts';
+import type { IndexedMessage } from '../domain/message-index.ts';
+import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { createItems } from './items.ts';
 
 const NOW = '2026-12-08T02:00:00.000Z';
 const HOME = 'work/.auto-chef';
 const BOOK = `${HOME}/items.json`;
 const INPUT = 'work/.auto-chef/runs/2026-12-08T01-55-00Z/items-input.json';
+const STORE = `${HOME}/store`;
+const INDEX = `${STORE}/Mailbox/_meta/messages.jsonl`;
+const THREADS = `${STORE}/Mailbox/_meta/threads.jsonl`;
 
 type Ran = { readonly result: unknown; readonly files: FilesFake; readonly logger: LoggerFake };
 
-const apply = async (operations: ReadonlyArray<unknown> | string, seed: FilesFakeSeed = {}): Promise<Ran> => {
+// With no messages, the store has no message index.
+const apply = async (operations: ReadonlyArray<unknown> | string, seed: FilesFakeSeed = {}, messages?: ReadonlyArray<IndexedMessage>): Promise<Ran> => {
   const input = typeof operations === 'string' ? operations : JSON.stringify({ operations });
   const files = createFilesFake({ ...seed, texts: { [INPUT]: input, ...seed.texts } });
   const logger = createLoggerFake();
-  const result = await createItems({ files, clock: createClockFake(NOW, 0), logger, home: HOME }).apply(INPUT);
+  const store = createStoreFake(messages === undefined ? {} : { indexes: { [INDEX]: messages } });
+  const result = await createItems({ files, store, clock: createClockFake(NOW, 0), logger, home: HOME, storeFolder: STORE }).apply(INPUT);
   return { result, files, logger };
 };
 
@@ -130,7 +137,7 @@ describe('the items of the plan', () => {
     const { result, files } = await apply(
       [
         { op: 'update', id: 1, due: '2026-12-12', who: 'Sender Two', links: { context: '.auto-chef/context/abc.md' } },
-        { op: 'close', id: 2, state: 'done', why: 'sent at 09:12' },
+        { op: 'close', id: 2, state: 'done', by: 'chat', why: 'posted at 09:12' },
         { op: 'close', id: 3, state: 'dropped', why: 'the owner said no' },
       ],
       book
@@ -149,7 +156,7 @@ describe('the items of the plan', () => {
     });
     expect(bookOf(files).items).toEqual([
       item(1, { due: '2026-12-12', who: 'Sender Two', links: { context: '.auto-chef/context/abc.md' }, updated: NOW }),
-      item(2, { state: 'done', closed: NOW, why: 'sent at 09:12', updated: NOW }),
+      item(2, { state: 'done', closed: NOW, why: 'posted at 09:12', updated: NOW }),
       item(3, { state: 'dropped', closed: NOW, why: 'the owner said no', updated: NOW }),
     ]);
   });
@@ -213,14 +220,21 @@ describe('the items of the plan', () => {
       [
         { op: 'add', kind: 'action', title: 'Again', keys: { thread: 'CONV-1' } },
         { op: 'add', kind: 'action', title: 'Back', keys: { thread: 'CONV-2' } },
-        { op: 'close', id: 3, state: 'done' },
+        { op: 'close', id: 3, state: 'done', by: 'other', why: 'the task is closed' },
         { op: 'add', kind: 'task', title: 'New' },
       ],
       seeded(4, [item(1, { keys: { thread: 'CONV-1' } }), item(2, { state: 'no-answer', keys: { thread: 'CONV-2' } }), item(3)])
     );
     const unreadable = await apply([{ op: 'add', kind: 'task', title: 'x' }], { failReadAt: [BOOK] });
     const unwritable = await apply([{ op: 'add', kind: 'task', title: 'x' }], { failWriteAt: [BOOK] });
-    const badOpen = createItems({ files: createFilesFake({ texts: { [BOOK]: '{"nextId": 0}' } }), clock: createClockFake(NOW, 0), logger: createLoggerFake(), home: HOME });
+    const badOpen = createItems({
+      files: createFilesFake({ texts: { [BOOK]: '{"nextId": 0}' } }),
+      store: createStoreFake(),
+      clock: createClockFake(NOW, 0),
+      logger: createLoggerFake(),
+      home: HOME,
+      storeFolder: STORE,
+    });
 
     expect(counted.logger.calls).toEqual([{ level: 'info', event: 'items.changed', meta: { created: 1, updated: 1, reopened: 1, closed: 1, open: 3 } }]);
     expect(unreadable.result).toEqual({ ok: false, error: { step: 'items', cause: 'read-failed', message: `cannot read ${BOOK}` } });
@@ -230,10 +244,62 @@ describe('the items of the plan', () => {
 
   it('the open items: each open item by number, and none with no item file', async () => {
     const files = createFilesFake(seeded(4, [item(3), item(1, { state: 'done' }), item(2, { kind: 'waiting' })]));
-    const items = createItems({ files, clock: createClockFake(NOW, 0), logger: createLoggerFake(), home: HOME });
-    const empty = createItems({ files: createFilesFake(), clock: createClockFake(NOW, 0), logger: createLoggerFake(), home: HOME });
+    const rest = { store: createStoreFake(), clock: createClockFake(NOW, 0), logger: createLoggerFake(), home: HOME, storeFolder: STORE };
+    const items = createItems({ files, ...rest });
+    const empty = createItems({ files: createFilesFake(), ...rest });
 
     expect((await items.open()) as unknown).toEqual({ ok: true, value: { file: BOOK, items: [item(2, { kind: 'waiting' }), item(3)] } });
     expect(await empty.open()).toEqual({ ok: true, value: { file: BOOK, items: [] } });
+  });
+});
+
+const message = (key: string, utc: string, direction: IndexedMessage['direction']): IndexedMessage => ({
+  key,
+  utc,
+  direction,
+  from: 'Sender One',
+  subject: 'The offer',
+  folder: 'Inbox',
+  flag: '',
+  categories: [],
+  importance: 'normal',
+  note: 'Mailbox/Offer/Offer.md',
+  to: [],
+  position: '1/2',
+});
+
+describe('a close that says that the owner replied by mail', () => {
+  const ask = message('<ask@example.test>', '2026-12-07T01:00:00Z', 'received');
+  const threads = JSON.stringify({ file: 'Offer/Offer.md', conversation_ids: ['CONV-1'] });
+  const book = { texts: { ...seeded(2, [item(1, { keys: { thread: 'CONV-1' } })]).texts, [THREADS]: threads } };
+  const close = [
+    { op: 'add', kind: 'task', title: 'Good' },
+    { op: 'close', id: 1, state: 'done', by: 'mail', why: 'sent at 09:12' },
+  ];
+
+  it('refuses the whole file when the reply is still a draft, and the item stays open', async () => {
+    const { result, files } = await apply(close, book, [ask, message('<reply@example.test>', '2026-12-07T01:12:00Z', 'draft')]);
+
+    expect(result).toMatchObject({ ok: false, error: { step: 'items', cause: 'invalid-operation' } });
+    expect(result).toMatchObject({ error: { message: expect.stringContaining('operation 2: item 1: no sent mail in its thread after 2026-12-07T01:00:00Z') } });
+    expect(files.written).toEqual({});
+  });
+
+  it('closes the item when the index has the sent reply', async () => {
+    const { result, files } = await apply(close, book, [ask, message('<reply@example.test>', '2026-12-07T01:12:00Z', 'sent')]);
+
+    expect(result).toMatchObject({ ok: true, value: { changes: [{ id: 2 }, { op: 'close', id: 1, result: 'closed' }] } });
+    expect(bookOf(files).items[0]).toMatchObject({ state: 'done', closed: NOW, why: 'sent at 09:12' });
+  });
+
+  it('refuses the file when the message index or the thread list cannot be read; a file with no such close does not need them', async () => {
+    const noIndex = await apply(close, book);
+    const noThreads = await apply(close, { ...book, failReadAt: [THREADS] }, [ask]);
+    const other = await apply([{ op: 'close', id: 1, state: 'done', by: 'other', why: 'the task is closed' }], { ...book, failReadAt: [THREADS] });
+
+    expect(noIndex.result).toEqual({ ok: false, error: { step: 'items', cause: 'not-found', message: `cannot prove a reply by mail: no such path: ${INDEX}` } });
+    expect(noThreads.result).toEqual({ ok: false, error: { step: 'items', cause: 'read-failed', message: `cannot prove a reply by mail: cannot read ${THREADS}` } });
+    expect([noIndex.files.written, noThreads.files.written]).toEqual([{}, {}]);
+    expect(other.result).toMatchObject({ ok: true });
   });
 });
