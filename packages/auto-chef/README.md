@@ -235,7 +235,7 @@ It prints one JSON document: `mode`, `days`, `keepFolders`, `keptThreads` (the t
 ### The items and the plan file: `items` and `plan`
 
 ```bash
-bun run src/main.ts items [--input <file>] --workspace <folder>
+bun run src/main.ts items [--input <file>] --workspace <folder> [--store <folder>]
 bun run src/main.ts plan --collect <file> --text <file> --workspace <folder> [--store <folder>]
 ```
 
@@ -247,7 +247,9 @@ The plan is a view of the data. Each count, table, time and link of the plan com
 |:---|:---|:---|
 | `add` | `kind`, `title`, and optional `due`, `who`, `keys`, `links`, `why`, `id` | A new item with the next number. An open or `no-answer` item of the same kind with one same key gets the change instead (`updated`, or `reopened` for a `no-answer` item). |
 | `update` | `id`, and the fields to change | It changes the item. |
-| `close` | `id`, `state` (`done`, `no-answer` or `dropped`), and an optional `why` | It closes the item. A deleted draft gives `no-answer`, and a newer mail in the thread opens the item again. |
+| `close` | `id`, `state` (`done`, `no-answer` or `dropped`), `by` for `done` (`mail`, `chat` or `other`), an optional `sent` for `mail`, and `why` (optional, but needed for `chat` and `other`) | It closes the item. A deleted draft gives `no-answer`, and a newer mail in the thread opens the item again. |
+
+A close with `by: "mail"` says that the owner replied by mail, and the store must prove it: `Mailbox/_meta/messages.jsonl` must have a message with the direction `sent`, after the ask, in the thread of the item. A draft is no proof. The thread comes from the `message` key, or from the `thread` key through `Mailbox/_meta/threads.jsonl`. The ask is the mail of the `message` key, else the newest mail that the thread received before the item, else the start of the item. `sent` names a sent mail of a different thread (its `internet_message_id`). With no proof, or with an index that cannot be read, the file is refused.
 
 One bad operation refuses the whole file, and the item file does not change (exit code 1). It prints `file`, `changes` (`op`, `id`, `result`: `created`, `updated`, `reopened` or `closed`) and `open`. With no `--input`, it prints `file` and the open `items`, by number.
 
