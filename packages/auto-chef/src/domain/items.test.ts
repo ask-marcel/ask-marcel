@@ -27,6 +27,16 @@ describe('the item file', () => {
     expect(renderItemBook(EMPTY_BOOK)).toBe('{\n  "nextId": 1,\n  "items": []\n}\n');
   });
 
+  it('a file with the keys of an older version is readable, and so is one with each key of now', () => {
+    for (const keys of [
+      { thread: 'CONV-1', message: '<m@example.test>', draft: 'D', task: 'T', event: 'E' },
+      { chat: '19:a@thread.v2', chatMessage: '1796900000001', recording: 'REC-1' },
+    ]) {
+      const parsed = parseItemBook(bookOf({ keys }));
+      expect(parsed.ok && parsed.value.items[1]?.keys).toEqual(keys);
+    }
+  });
+
   it('a file with no good nextId or no list of items is refused', () => {
     for (const nextId of [0, 1.5, '1', -1])
       expect(parseItemBook(JSON.stringify({ nextId, items: [] }))).toEqual({ ok: false, error: { message: 'nextId must be a whole number' } });

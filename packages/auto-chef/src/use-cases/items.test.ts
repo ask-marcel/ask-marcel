@@ -186,7 +186,7 @@ describe('the items of the plan', () => {
       [{ op: 'add', kind: 'task', title: '' }, 'operation 2: title must be a text'],
       [{ op: 'add', kind: 'task', title: 'x', due: '2026-12-32' }, 'operation 2: due must be a day YYYY-MM-DD'],
       [{ op: 'add', kind: 'task', title: 'x', keys: { thread: 7 } }, 'operation 2: keys.thread must be a text'],
-      [{ op: 'add', kind: 'task', title: 'x', keys: { mailbox: 'x' } }, 'operation 2: keys can hold thread, message, draft, task and event'],
+      [{ op: 'add', kind: 'task', title: 'x', keys: { mailbox: 'x' } }, 'operation 2: keys can hold thread, message, draft, task, event, chat, chatMessage and recording'],
       [{ op: 'add', kind: 'task', title: 'x', links: { web: 'x' } }, 'operation 2: links can hold draft and context'],
       [{ op: 'add', id: 1, kind: 'task', title: 'x' }, 'operation 2: id 1 is in use: update it'],
       [{ op: 'add', id: 0, kind: 'task', title: 'x' }, 'operation 2: id must be a whole number from 1'],

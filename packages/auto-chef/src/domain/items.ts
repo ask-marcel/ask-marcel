@@ -6,13 +6,16 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 // view of it. The code writes the whole file at each change.
 export const ITEM_KINDS = ['action', 'decision', 'task', 'waiting'] as const;
 export const ITEM_STATES = ['open', 'done', 'no-answer', 'dropped'] as const;
-export const KEY_NAMES = ['thread', 'message', 'draft', 'task', 'event'] as const;
+export const KEY_NAMES = ['thread', 'message', 'draft', 'task', 'event', 'chat', 'chatMessage', 'recording'] as const;
+// The keys that name one piece of work: two items of a kind with one of them in common are the same item. A chat holds
+// many asks, and a recording gives many actions, so these two only say where an item comes from.
+export const SAME_ITEM_KEYS = ['thread', 'message', 'draft', 'task', 'event', 'chatMessage'] as const;
 export const LINK_NAMES = ['draft', 'context'] as const;
 
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export type ItemState = (typeof ITEM_STATES)[number];
 // The source keys: the thread (`conversationId`), the mail (`internetMessageId`), the draft id, the To Do or Planner
-// task id, and the event id.
+// task id, the event id, the Teams chat id, the id of a chat message, and the id of a recording.
 export type ItemKeys = Partial<Record<(typeof KEY_NAMES)[number], string>>;
 export type ItemLinks = Partial<Record<(typeof LINK_NAMES)[number], string>>;
 
