@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { signatureOf } from './package/sign.ts';
 
 // The download script of the skill folder, run by Windows PowerShell with a local source: no network.
 const SCRIPT = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef', 'get-tools.ps1');
@@ -10,7 +11,7 @@ const VERSION = '9.8.7';
 const ZIP = `ask-marcel-auto-chef-${VERSION}-win-x64.zip`;
 const TEST_LIMIT = 120_000;
 const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-get-tools-'));
-const PIN = { subject: 'CN=Test signer of auto-chef', issuer: 'CN=Test issuer of auto-chef' };
+const PIN = { subjectSha256: 'ab'.repeat(32), issuer: 'CN=Test issuer of auto-chef' };
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
@@ -24,17 +25,20 @@ const skillFolder = (name: string, pin?: typeof PIN): string => {
   writeFileSync(path.join(folder, 'SKILL.md'), `---\nname: ask-marcel-auto-chef\ndescription: A test.\nmetadata:\n  version: "${VERSION}"\n---\n`);
   const script = readFileSync(SCRIPT, 'utf8');
   const pinned =
-    pin === undefined ? script : script.split("$SignerSubject = ''").join(`$SignerSubject = '${pin.subject}'`).split("$SignerIssuer = ''").join(`$SignerIssuer = '${pin.issuer}'`);
+    pin === undefined
+      ? script
+      : script.split("$SignerSubjectSha256 = ''").join(`$SignerSubjectSha256 = '${pin.subjectSha256}'`).split("$SignerIssuer = ''").join(`$SignerIssuer = '${pin.issuer}'`);
   writeFileSync(path.join(folder, 'get-tools.ps1'), pinned);
   return folder;
 };
 
-// A release folder with the zip and its .sha256 file. `sum` replaces the true checksum.
-const release = (name: string, info: Record<string, unknown>, sum?: string): string => {
+// A release folder with the zip and its .sha256 file. `sum` replaces the true checksum. `exe` is a real program for the
+// place of auto-chef.exe: the script never starts it.
+const release = (name: string, info: Record<string, unknown>, sum?: string, exe?: string): string => {
   const stage = path.join(root, name, 'stage');
   const bin = path.join(stage, 'ask-marcel-auto-chef', 'bin');
   mkdirSync(bin, { recursive: true });
-  for (const tool of TOOLS) writeFileSync(path.join(bin, `${tool}.exe`), `not a real ${tool}`);
+  for (const tool of TOOLS) writeFileSync(path.join(bin, `${tool}.exe`), exe === undefined ? `not a real ${tool}` : readFileSync(exe));
   writeFileSync(path.join(stage, 'ask-marcel-auto-chef', 'VERSION.json'), JSON.stringify(info));
   const source = path.join(root, name, 'release');
   mkdirSync(source);
@@ -57,7 +61,7 @@ describe.skipIf(process.platform !== 'win32')('getting the exe for a skill folde
     () => {
       const folder = skillFolder('good');
       const destination = path.join(root, 'good', 'tools', VERSION);
-      const info = { version: VERSION, signer: { subject: 'CN=Anyone', thumbprint: 'AB' } };
+      const info = { version: VERSION, signer: { subjectSha256: 'cd'.repeat(32), thumbprint: 'AB' } };
 
       const ran = getTools(folder, ['-Source', release('good', info), '-Destination', destination]);
 
@@ -77,7 +81,7 @@ describe.skipIf(process.platform !== 'win32')('getting the exe for a skill folde
       const cases = [
         { name: 'bad-sum', pin: undefined, source: () => release('bad-sum', { version: VERSION }, '0'.repeat(64)), says: 'the .sha256 file says' },
         { name: 'other-version', pin: undefined, source: () => release('other-version', { version: '1.0.0' }), says: 'the zip holds version 1.0.0' },
-        { name: 'not-signed', pin: PIN, source: () => release('not-signed', { version: VERSION }), says: `is not a valid signature of ${PIN.subject}` },
+        { name: 'not-signed', pin: PIN, source: () => release('not-signed', { version: VERSION }), says: 'is not a valid signature of the pinned signer' },
       ];
       for (const { name, pin, source, says } of cases) {
         const destination = path.join(root, name, 'tools');
@@ -87,6 +91,33 @@ describe.skipIf(process.platform !== 'win32')('getting the exe for a skill folde
         expect(ran.exitCode).not.toBe(0);
         expect(ran.output).toContain(says);
         expect(existsSync(destination)).toBe(false);
+      }
+    },
+    TEST_LIMIT
+  );
+
+  it(
+    'an exe with a valid signature is installed only for the pinned subject and the pinned issuer, and no message names the signer',
+    () => {
+      // A program of Windows that Microsoft signed stands for the signed exe.
+      const exe = path.join(process.env['SystemRoot'] ?? String.raw`C:\Windows`, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+      const { subjectSha256, issuer } = signatureOf(exe);
+      const cases = [
+        { name: 'signer-ok', pin: { subjectSha256, issuer }, installs: true, says: 'the exe has a valid signature of the pinned signer' },
+        { name: 'signer-subject', pin: { subjectSha256: PIN.subjectSha256, issuer }, installs: false, says: '(Valid) is not a valid signature of the pinned signer' },
+        { name: 'signer-issuer', pin: { subjectSha256, issuer: PIN.issuer }, installs: false, says: '(Valid) is not a valid signature of the pinned signer' },
+      ];
+      for (const { name, pin, installs, says } of cases) {
+        const destination = path.join(root, name, 'tools');
+
+        const ran = getTools(skillFolder(name, pin), ['-Source', release(name, { version: VERSION }, undefined, exe), '-Destination', destination]);
+
+        // Windows PowerShell wraps a long error: one space for each gap.
+        const output = ran.output.replaceAll(/\s+/g, ' ');
+        expect([name, ran.exitCode === 0, existsSync(destination)]).toEqual([name, installs, installs]);
+        expect(output).toContain(says);
+        expect(output).not.toContain('CN=');
+        expect(output).not.toContain('Microsoft');
       }
     },
     TEST_LIMIT
