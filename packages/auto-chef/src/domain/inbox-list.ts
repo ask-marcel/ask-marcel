@@ -11,7 +11,7 @@ export type InboxThread = { readonly note: string; readonly subject: string; rea
 export type InboxList = { readonly at: string; readonly folders: ReadonlyArray<string>; readonly threads: ReadonlyArray<InboxThread> };
 
 // A thread is one thread note; a message with no note is a thread of its own, by its key.
-const threadOf = (message: IndexedMessage): string => (message.note === '' ? message.key : message.note);
+export const threadOf = (message: IndexedMessage): string => (message.note === '' ? message.key : message.note);
 
 export const inboxListOf = (messages: ReadonlyArray<IndexedMessage>, folders: ReadonlyArray<string>, at: string): InboxList => {
   type Thread = { readonly newest: IndexedMessage; readonly inInbox: boolean };
