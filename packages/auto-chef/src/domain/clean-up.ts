@@ -95,8 +95,19 @@ const isReason = (reason: string): boolean => reason.trim() !== '' && !NO_RULE.t
 
 const inboxThreadsOf = (cleanUp: CleanUp): ReadonlyArray<string> => [...cleanUp.moves.map((move) => move.thread), ...cleanUp.stay.flatMap((group) => group.threads)];
 
+const firstTwice = (keys: ReadonlyArray<string>): number => keys.findIndex((key, at) => keys.indexOf(key) !== at);
+
+// A thread that is in two groups. A thread of the Inbox can also have mails in other folders: each folder is a place of its own.
+const threadInTwoGroups = (cleanUp: CleanUp): string | undefined => {
+  const inbox = inboxThreadsOf(cleanUp);
+  const other = cleanUp.otherMoves.map((move) => JSON.stringify([move.thread, folderKey(move.from)]));
+  return inbox[firstTwice(inbox)] ?? cleanUp.otherMoves[firstTwice(other)]?.thread;
+};
+
 // What is wrong with or without an Inbox list: a move with a wrong target must never be in the move list.
 const problemOf = (cleanUp: CleanUp, rules: ReadonlyArray<FolderRule>): string | undefined => {
+  const twice = threadInTwoGroups(cleanUp);
+  if (twice !== undefined) return `${twice} is in two groups`;
   if (cleanUp.stay.some((group) => !isReason(group.reason))) return 'each group that stays needs a reason. No move rule is not a reason';
   const wrong = [...cleanUp.moves, ...cleanUp.otherMoves].find((move) => !isMoveTarget(rules, move.folder));
   return wrong === undefined ? undefined : `${wrong.folder} is not a folder of folder-rules.md with a role other than inbox`;
