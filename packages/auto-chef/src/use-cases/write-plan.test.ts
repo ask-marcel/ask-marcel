@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Result } from '../domain/result.ts';
-import { ok } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import type { FilesFake, FilesFakeSeed } from '../test-helpers/files-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
@@ -132,5 +132,61 @@ describe('write plan: the batch of a run', () => {
       expect(ran.processes.started).toEqual([]);
       expect(ran.files.written).toEqual({});
     }
+  });
+
+  it('a move list that plan did not write in this form stops the run', async () => {
+    const withMessages = (messages: unknown): string => listOf([move('a'), { ...move('a'), messages }]);
+    const wrong = [
+      'x',
+      '{}',
+      listOf([null]),
+      listOf([{ ...move('a'), to: 3 }]),
+      listOf([{ ...move('a'), subject: 3 }]),
+      withMessages([]),
+      withMessages('AAMk-a'),
+      withMessages([null]),
+      withMessages([
+        { id: 'AAMk-a', key: 'k' },
+        { id: '', key: 'k' },
+      ]),
+      withMessages([{ id: 'AAMk-a' }]),
+    ];
+    for (const text of wrong) {
+      const ran = await run({}, withTexts({ [MOVES]: text }));
+      expect([text, ran.result]).toEqual([text, stopped('invalid-moves', `${MOVES} is not a move list of plan: run plan again`)]);
+      expect(ran.processes.started).toEqual([]);
+    }
+  });
+
+  it('no sign-in, a program that does not start, or an answer that is not JSON stops the run with no batch', async () => {
+    const noSignIn = await run({ [PREP]: failed('no token', 'not_authenticated') });
+    const noProgram = await run({ [PREP]: err({ kind: 'not-started', message: 'not found' }) });
+    const noJson = await run({ [PREP]: ok({ exitCode: 0, output: 'boom' }) });
+
+    expect(noSignIn.result).toEqual(stopped('no-dry-run', 'line 2 (create-calendar-draft): no token'));
+    expect(noProgram.result).toEqual(stopped('not-started', 'line 2 (create-calendar-draft): not found'));
+    expect(noJson.result).toEqual(stopped('no-dry-run', 'line 2 (create-calendar-draft): ask-marcel-office-write gave no dry run'));
+    for (const ran of [noSignIn, noProgram, noJson]) {
+      expect(ran.processes.started).toHaveLength(2);
+      expect(Object.keys(ran.files.written)).toEqual([`${WRITES}/line-1.json`]);
+    }
+  });
+
+  it('with no move and no ops file there is no batch, and the answer says so', async () => {
+    const { result, files, processes } = await run({}, { texts: { [COLLECT]: COLLECT_TEXT, [MOVES]: listOf([]) }, entries: {} });
+
+    expect(result).toEqual({ ok: true, value: { batch: null, file: null, table: null, planned: 0, refused: [] } });
+    expect(files.written).toEqual({});
+    expect(processes.started).toEqual([]);
+  });
+
+  it('a file that cannot be written stops the run with its reason', async () => {
+    const input = await run({}, { failWriteAt: [`${WRITES}/line-1.json`] });
+    const batch = await run({}, { failWriteAt: [BATCH] });
+
+    expect(input.result).toEqual(stopped('write-failed', `cannot write ${WRITES}/line-1.json`));
+    expect(input.processes.started).toEqual([]);
+    expect(batch.result).toEqual(stopped('write-failed', `cannot write ${BATCH}`));
+    expect(batch.files.written[TABLE]).toBeUndefined();
   });
 });
