@@ -131,6 +131,7 @@ bun run src/main.ts tidy --workspace <folder> [--delete-archives]
 | `runs/<stamp>/` | Deletes the run folders older than 2 days |
 | `research-cache/` | Deletes the entries older than 14 days |
 | `context/<key>.md` | Deletes each context file of a mail thread that changed more than 90 days ago (the file time). A file that is not `.md` and a sub-folder stay. No archive, and `--delete-archives` has no effect. |
+| `writes/<id>.json` | Deletes each write batch that changed more than 30 days ago (the write tool keeps an undo for 30 days) |
 | `state/messages-*.jsonl` | Deletes each snapshot that `state.json` does not name |
 | `data/<plugin>/` | Deletes the entries older than the `keep_days` of the plugin. A plugin with no `keep_days` keeps its data. |
 | `memory/archive/<YYYY-MM>/` | Lists the months older than 12 months in `expiredArchives`. Deletes them only with `--delete-archives` (the owner's yes). |

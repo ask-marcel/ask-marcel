@@ -11,6 +11,8 @@ const RUN_DAYS = 2;
 const CACHE_DAYS = 14;
 // A context file of a mail thread stays 90 days after its last change (the file time).
 const CONTEXT_DAYS = 90;
+// A write batch stays as long as the write tool keeps the undo of its runs.
+const BATCH_DAYS = 30;
 
 export type SweepDeps = { readonly files: Files; readonly home: string };
 export type SweepOptions = { readonly deleteArchives: boolean };
@@ -43,6 +45,7 @@ const sweepsOf = async (deps: SweepDeps, plugins: ReadonlyArray<Plugin>, now: Da
     { folder: 'runs', expired: (entry) => entry.isFolder && isExpiredRun(entry.name, now, RUN_DAYS) },
     { folder: 'research-cache', expired: (entry) => isOlderThan(entry.modifiedAt, now, CACHE_DAYS) },
     { folder: 'context', expired: (entry) => !entry.isFolder && entry.name.endsWith('.md') && isOlderThan(entry.modifiedAt, now, CONTEXT_DAYS) },
+    { folder: 'writes', expired: (entry) => !entry.isFolder && entry.name.endsWith('.json') && isOlderThan(entry.modifiedAt, now, BATCH_DAYS) },
     { folder: 'state', expired: (entry) => snapshot !== undefined && entry.name.startsWith('messages-') && `state/${entry.name}` !== snapshot },
     ...plugins.flatMap(({ name, keepDays }) =>
       keepDays === undefined ? [] : { folder: `data/${name}`, expired: (entry: FolderEntry) => isOlderThan(entry.modifiedAt, now, keepDays) }
