@@ -43,3 +43,4 @@ import '../src/presenter/render-snapshot.ts';
 import '../src/presenter/render-store-prune.ts';
 import '../src/presenter/render-store-setup.ts';
 import '../src/presenter/render-tidy.ts';
+import '../src/presenter/render-write-plan.ts';
