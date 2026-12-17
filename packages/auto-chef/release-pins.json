@@ -1,0 +1,16 @@
+{
+  "bun": "1.4.5",
+  "decant": {
+    "repository": "ask-marcel/decant",
+    "commit": "5a0bd20458b2fa2fe5165f2cc7ff2400416c874d"
+  },
+  "office": {
+    "repository": "ask-marcel/ask-marcel-office-cli",
+    "commit": "8fcb043ff26bae5dd3f8365e43cbf133ef30f033"
+  },
+  "simplySign": {
+    "version": "9.4.4.92",
+    "url": "https://files.certum.eu/software/SimplySignDesktop/Windows/9.4.4.92/SimplySignDesktop-9.4.4.92-64-bit-en.msi",
+    "sha256": "8ec420fc27798b86078b7bd02fe7152097e1b3005bab51820eaca8e57df84da3"
+  }
+}
