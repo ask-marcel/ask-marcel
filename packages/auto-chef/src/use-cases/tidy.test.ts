@@ -374,4 +374,15 @@ describe('tidying the workspace at the end of a run', () => {
     expect(result).toEqual(summary({ deleted: ['learn/snapshots/2026-09-17T07-50-00Z'] }));
     expect(removed).toEqual([`${HOME}/learn/snapshots/2026-09-17T07-50-00Z`]);
   });
+
+  it('tidy deletes each write batch that changed more than 30 days ago, the time of its undo, and keeps the younger ones', async () => {
+    const writes = `${HOME}/writes`;
+    const batches = [entry('old.json', '2026-10-19T07:59:59.999Z'), entry('thirty-days.json', '2026-10-19T08:00:00.000Z'), entry('new.json')];
+    const others = [entry('notes.txt', '2026-01-01T00:00:00.000Z'), folder('old-folder.json', '2026-01-01T00:00:00.000Z')];
+
+    const { result, removed } = await run({ entries: { [writes]: [...batches, ...others] } });
+
+    expect(result).toEqual(summary({ deleted: ['writes/old.json'] }));
+    expect(removed).toEqual([`${writes}/old.json`]);
+  });
 });
