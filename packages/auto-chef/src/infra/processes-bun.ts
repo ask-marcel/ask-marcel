@@ -102,13 +102,8 @@ const runProcess = async (resolve: Resolve, command: ReadonlyArray<string>, opti
     // With the pipes closed, a program that did not stop does not keep this one alive.
     child.unref();
     if (exitCode === LATE) return err({ kind: 'timed-out', message: `stopped after ${options.timeoutMs / MS_IN_SECOND} seconds` });
-    return ok({
-      exitCode,
-      output: pipes
-        .map((pipe) => pipe.text())
-        .join('')
-        .slice(-OUTPUT_LIMIT),
-    });
+    const [stdout = '', stderr = ''] = pipes.map((pipe) => pipe.text());
+    return ok({ exitCode, output: options.wholeStdout === true ? stdout : `${stdout}${stderr}`.slice(-OUTPUT_LIMIT) });
   } catch (error) {
     return err({ kind: 'not-started', message: formatError(error) });
   }

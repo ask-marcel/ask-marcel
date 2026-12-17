@@ -183,4 +183,18 @@ console.log('exit code', run.ok && run.value.exitCode);`
     },
     LONG_LIFE_MS * 2
   );
+
+  it(
+    'with wholeStdout, a run gives all of stdout and nothing of stderr; with no option, it gives the end of the two',
+    async () => {
+      const program = [process.execPath, '-e', 'console.error("1 warning"); console.log("start" + "é".repeat(9000) + "end")'];
+
+      const whole = await createBunProcesses().run(program, { ...HERE, wholeStdout: true });
+      const short = await createBunProcesses().run(program, HERE);
+
+      expect(whole.ok && whole.value.output.trim()).toBe(`start${'é'.repeat(9000)}end`);
+      expect(short.ok && short.value.output).toHaveLength(4000);
+    },
+    TEST_LIMIT
+  );
 });
