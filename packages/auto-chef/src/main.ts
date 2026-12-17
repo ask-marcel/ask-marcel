@@ -107,7 +107,9 @@ const runStep = async (options: StepOptions): Promise<number> => {
     // The receipt checks each rule and agent plugin of the folder now, with the hash of its file.
     const list = await createListPlugins({ files, logger, pluginsFolder: options.pluginsFolder })();
     if (!list.ok) return answer(list, renderPlugins, () => EXIT_DONE);
-    const done = createDone({ files, logger, home: options.home, storeFolder: options.store, plugins: accountedOf(list.value.plugins) });
+    const agentPlugins = list.value.plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name);
+    const places = { home: options.home, workspace: options.workspace, storeFolder: options.store };
+    const done = createDone({ files, logger, ...places, plugins: accountedOf(list.value.plugins), agentPlugins });
     return answer(await done(options.collectFile, { pluginsFile: options.pluginsFile, noReceipt: options.noReceipt }), renderDone, () => EXIT_DONE);
   }
   if (options.command === 'snapshot') {
