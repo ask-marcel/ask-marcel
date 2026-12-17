@@ -31,6 +31,8 @@ Write in the primary language of `memory/profile.md`.
 | 2, documents | The files in OneDrive and SharePoint, and the attachments of the mails of round 1. | `search-all-files`, and the attachments that `decant get` gives with each mail of round 1 |
 | 3, wider or a lead | Other words, the other persons of the thread, the chats, the tasks and the calendar. Or a name, a number or a document that an earlier round found. | `microsoft-search-query`, and the commands of round 1 and 2 |
 
+**A card of a Planner plan.** `list-planner-tasks` gives only the tasks of the owner: a card with no assignee, or a card of another person, is not in its answer. To find a card of a plan, run `list-plan-tasks --planner-plan-id <id>`. It gives each task of the plan. The plan id is the `planId` of a task of `list-planner-tasks`, or comes from `list-planner-plans` or `list-group-planner-plans`. Never say that a card does not exist before you read the full plan.
+
 **Find, then read.** The live search only finds: it gives the hits with their id, `conversationId`, `webLink` or `webUrl`. Read the previews to choose. Do not read a mail body or a file through the read tool when `decant get` can get it.
 
 To read a hit, run `decant get <id or address> --out <workspace>/.auto-chef/store`, then read the markdown file whose path it prints. For a mail, that file holds the full thread, and its attachments and linked files are beside it as markdown. Read in full the 1 or 2 best hits of each kind: the related mail and the related document.
