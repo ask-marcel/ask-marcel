@@ -48,6 +48,8 @@ export type Options =
   | { readonly command: 'items'; readonly home: string; readonly store: string; readonly inputFile: string }
   // The week file, written again from the data. `textFile` is the JSON of the text of the agent.
   | { readonly command: 'plan'; readonly workspace: string; readonly home: string; readonly store: string; readonly collectFile: string; readonly textFile: string }
+  // `write plan`: the write batch of a run.
+  | { readonly command: 'write-plan'; readonly workspace: string; readonly home: string; readonly collectFile: string }
   | {
       readonly command: 'store-prune';
       readonly workspace: string;
@@ -88,6 +90,7 @@ export const USAGE = [
   '       auto-chef context-file --thread <conversationId> [--workspace <folder>]',
   '       auto-chef items [--input <file>] [--workspace <folder>] [--store <folder>]',
   '       auto-chef plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]',
+  '       auto-chef write plan --collect <file> [--workspace <folder>]',
   '       auto-chef store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]',
   '       auto-chef store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <decant source flags> [--background] [--workspace <folder>] [--store <folder>]',
 ].join('\n');
@@ -197,6 +200,12 @@ const planOptions = (context: Context): Result<Options, OptionsError> => {
   return withCollect('plan', context, { command: 'plan', ...place, collectFile: context.collectFile, textFile });
 };
 
+// The writes of a run. Each word is one step, and only `plan` is there now: it writes nothing in Microsoft 365.
+const writeOptions = (context: Context): Result<Options, OptionsError> => {
+  if (context.flags[0] !== 'plan') return refuse('write needs a word: plan');
+  return withCollect('write plan', context, { command: 'write-plan', workspace: context.workspace, home: context.home, collectFile: context.collectFile });
+};
+
 // The context file of a mail thread needs the id of its thread.
 const contextFileOptions = (context: Context): Result<Options, OptionsError> => {
   const thread = flagOf(context.flags, '--thread', '');
@@ -246,6 +255,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   'store-prune': storePruneOptions,
   items: (context) => ok({ command: 'items', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
   plan: planOptions,
+  write: writeOptions,
   collect: (context) =>
     ok({ command: 'collect', pluginsFolder: context.pluginsFolder, workspace: context.workspace, home: context.home, store: context.store, marker: context.marker }),
   changes: (context) =>

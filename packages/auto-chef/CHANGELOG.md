@@ -18,6 +18,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   itself, it does not wait for a process that the program left.
 - `done`: an `agent` plugin that is `applied` names its `files`. `done` refuses a file that is not there, or that is
   older than the collect. The run types no count in a proof.
+- `write plan`: the tasks, the calendar drafts and the mail moves of a run in one batch, with a dry run of each line and
+  a table for the owner. It changes nothing in Microsoft 365. A delete, a remove, a notice to other persons and a
+  series are refused. `write apply` and `write undo` come later, and the skill text does not use the batch before that.
+  `tidy` deletes a batch after 30 days.
 - `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.

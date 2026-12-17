@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { exitCodeOfCollect } from './exit-code.ts';
+import { exitCodeOfCollect, exitCodeOfWritePlan } from './exit-code.ts';
 
 const source = (status: 'done' | 'failed' | 'busy'): { status: 'done' | 'failed' | 'busy' } => ({ status });
 
@@ -12,5 +12,10 @@ describe('telling the caller how a collect ended', () => {
 
   it('a busy store is done with failures: the run goes on with the store as it is', () => {
     expect(exitCodeOfCollect({ ok: false, storeBusy: true, sources: [source('busy'), source('done')] })).toBe(3);
+  });
+
+  it('a write plan with a refused line is done with failures', () => {
+    expect(exitCodeOfWritePlan({ refused: [] })).toBe(0);
+    expect(exitCodeOfWritePlan({ refused: [{ n: 1 }] })).toBe(3);
   });
 });
