@@ -140,7 +140,7 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     // The plan shows each time in one zone: the zone of this computer is the last choice, after the profile and the store.
     const computerZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     const places = { workspace: options.workspace, home: options.home, store: options.store };
-    const plan = createPlan({ files, clock: createSystemClock(), logger, ...places, version: packageJson.version, computerZone });
+    const plan = createPlan({ files, reader: createDecantStore(), clock: createSystemClock(), logger, ...places, version: packageJson.version, computerZone });
     return answer(await plan(options.collectFile, options.textFile), renderPlan, () => EXIT_DONE);
   }
   const places = { store: options.store, workspace: options.workspace, home: options.home, marker: options.marker };

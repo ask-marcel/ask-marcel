@@ -1,5 +1,8 @@
-import type { CleanUpState } from '../domain/clean-up.ts';
+import type { CleanUp, CleanUpState } from '../domain/clean-up.ts';
 import { checkCleanUp, cleanUpStatus } from '../domain/clean-up.ts';
+import { inboxFoldersOf } from '../domain/folder-rules.ts';
+import type { IndexedMessage } from '../domain/message-index.ts';
+import { moveListOf, moveListText } from '../domain/move-list.ts';
 import type { PlanParts } from '../domain/plan-file.ts';
 import { nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
 import type { PlanText } from '../domain/plan-text.ts';
@@ -15,14 +18,18 @@ import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
+import type { Store } from './ports/store.ts';
 import { readCollect } from './read-collect.ts';
 import { writeFiles } from './write-files.ts';
 
 // `plan` writes the week file again from the data: the item file, the agenda of the store, the collect summary and
-// the text of the agent. Before it changes a file, it keeps a copy of that file in the folder of the run.
+// the text of the agent. Before it changes a file, it keeps a copy of that file in the folder of the run. It also
+// writes the move list of the run (`moves.json`): the plan shows the counts of that list.
 
 export type PlanDeps = {
   readonly files: Files;
+  // Reads the message index of the store, for the ids of the moves.
+  readonly reader: Store;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly workspace: string;
@@ -45,7 +52,7 @@ export type PlanSummary = {
   // The rows of the agenda of the store, with the cancelled and declined meetings.
   readonly agendaRows: number;
   readonly agendaBadLines: number;
-  // `ok`, `missing` (no counts in the text file) or `not checked: <why>`. Wrong counts refuse the text file.
+  // `ok`, `missing` (no clean-up in the text file) or `not checked: <why>`. A wrong clean-up refuses the text file.
   readonly cleanUp: string;
   // The Inbox threads of the Inbox list of `changes`, or null when the run has no list with an Inbox folder.
   readonly inboxThreads: number | null;
@@ -93,15 +100,28 @@ const carriedOf = async (deps: PlanDeps, place: Place): Promise<Result<Carried, 
   return current.error.kind === 'not-found' ? fromPrevious(deps, place) : err({ step: STEP, cause: current.error.kind, message: current.error.message });
 };
 
-type Checked = { readonly state: CleanUpState; readonly inboxThreads: number | null };
+type Checked = { readonly state: CleanUpState; readonly inboxThreads: number | null; readonly moveList: string };
 
-// The clean-up counts of the text against the Inbox list of the run (`inbox.json` of `changes`) and the folder table.
-const checkedCleanUp = async (deps: PlanDeps, text: PlanText, run: string): Promise<Result<Checked, StepError>> => {
+// The messages of the store, only for a clean-up that moves mail: the plan of a run with no move needs no index.
+const messagesFor = async (deps: PlanDeps, cleanUp: CleanUp | null): Promise<Result<ReadonlyArray<IndexedMessage>, StepError>> => {
+  if (cleanUp === null || cleanUp.moves.length + cleanUp.otherMoves.length === 0) return ok([]);
+  const index = await deps.reader.readMessageIndex(`${deps.store}/Mailbox/_meta/messages.jsonl`);
+  return index.ok ? ok(index.value.messages) : err({ step: STEP, cause: index.error.kind, message: `no message index in the store (${index.error.message})` });
+};
+
+// The clean-up of the text against the Inbox list of the run (`inbox.json` of `changes`) and the folder table, and the
+// text of the move list. No clean-up gives an empty list, so that a list of an earlier plan of the run never stays.
+const checkedCleanUp = async (deps: PlanDeps, text: PlanText, run: string, now: Date): Promise<Result<Checked, StepError>> => {
   const list = await inboxListAt(deps.files, `${run}/inbox.json`);
   const rules = await folderRulesAt(deps.files, `${deps.home}/memory/folder-rules.md`);
   const checked = checkCleanUp(text.cleanUp, list, rules);
   if (!checked.ok) return err({ step: STEP, cause: 'invalid-text', message: checked.error.message });
-  return ok({ state: checked.value, inboxThreads: list === undefined || list.folders.length === 0 ? null : list.threads.length });
+  const messages = await messagesFor(deps, text.cleanUp);
+  if (!messages.ok) return messages;
+  const moves = moveListOf(text.cleanUp, messages.value, inboxFoldersOf(rules), now.toISOString());
+  if (!moves.ok) return err({ step: STEP, cause: 'invalid-text', message: moves.error.message });
+  const moveList = moveListText(moves.value);
+  return ok({ moveList, state: checked.value, inboxThreads: list === undefined || list.folders.length === 0 ? null : list.threads.length });
 };
 
 const placeOf = (deps: PlanDeps, now: Date, zone: string, startedAt: string): Place => {
@@ -122,7 +142,7 @@ export const createPlan =
     const now = deps.clock.now();
     const zone = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig: `${deps.store}/.decant.json` }, deps.computerZone);
     const place = placeOf(deps, now, zone.zone, collected.value.record.startedAt);
-    const cleanUp = await checkedCleanUp(deps, text.value, place.run);
+    const cleanUp = await checkedCleanUp(deps, text.value, place.run, now);
     if (!cleanUp.ok) return cleanUp;
     const carried = await carriedOf(deps, place);
     if (!carried.ok) return carried;
@@ -141,7 +161,7 @@ export const createPlan =
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),
     };
     const plan = renderPlan({ ...view, items: book.value.items, meetings: agenda.rows, text: text.value, pastDays: parts.pastDays, notes: parts.notes });
-    const written = await writeFiles(deps.files, STEP, [...carried.value.writes, [place.file, plan]]);
+    const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan]]);
     if (!written.ok) return written;
     const counts = { open: book.value.items.filter((item) => item.state === 'open').length, agendaRows: agenda.rows.length, agendaBadLines: agenda.badLines };
     const checked = { cleanUp: cleanUpStatus(cleanUp.value.state), inboxThreads: cleanUp.value.inboxThreads };

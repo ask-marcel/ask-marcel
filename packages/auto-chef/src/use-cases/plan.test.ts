@@ -4,6 +4,8 @@ import { createFilesFake } from '../test-helpers/files-fake.ts';
 import type { FilesFake, FilesFakeSeed } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import type { LoggerFake } from '../test-helpers/logger-fake.ts';
+import { createStoreFake } from '../test-helpers/store-fake.ts';
+import type { IndexedMessage } from '../domain/message-index.ts';
 import { createPlan } from './plan.ts';
 
 // Tuesday 2026-12-08, 10:00 in Asia/Singapore.
@@ -16,6 +18,8 @@ const COLLECT = `${RUN}/collect.json`;
 const TEXT = `${RUN}/plan-text.json`;
 const PLAN = `${WORK}/auto-chef-plan-2026-12-07.md`;
 const BEFORE = `${RUN}/plan-before.md`;
+const MOVES = `${RUN}/moves.json`;
+const INDEX = `${STORE}/Mailbox/_meta/messages.jsonl`;
 
 const COLLECT_TEXT = JSON.stringify({
   ok: true,
@@ -72,14 +76,33 @@ const CLEAN_UP_FILES: Readonly<Record<string, string | undefined>> = {
 };
 const moveOf = (thread: string): Readonly<Record<string, unknown>> => ({ thread, folder: 'Waiting', summary: 'They must answer.' });
 const GOOD_CLEAN_UP = { moves: [moveOf('a'), moveOf('b')], stay: [{ reason: 'not sure', threads: ['c'] }] };
+const mail = (note: string): IndexedMessage => ({
+  key: `<${note}@mail>`,
+  messageId: `AAMk-${note}`,
+  utc: THREAD.last,
+  direction: 'received',
+  from: 'Sender One',
+  subject: 'S',
+  folder: 'Inbox',
+  flag: '',
+  categories: [],
+  importance: 'normal',
+  note,
+  to: [],
+  position: '1/1',
+});
+const textWith = (cleanUp: unknown): Readonly<Record<string, string | undefined>> => ({ ...CLEAN_UP_FILES, [TEXT]: JSON.stringify({ cleanUp }) });
+const MAILS = ['a', 'b', 'c'].map((note) => mail(note));
 
 type Ran = { readonly result: unknown; readonly files: FilesFake; readonly logger: LoggerFake };
 
-const run = async (texts: Readonly<Record<string, string | undefined>> = {}, seed: FilesFakeSeed = {}): Promise<Ran> => {
+const run = async (texts: Readonly<Record<string, string | undefined>> = {}, seed: FilesFakeSeed = {}, mails: ReadonlyArray<IndexedMessage> | null = MAILS): Promise<Ran> => {
   const merged = Object.fromEntries(Object.entries({ ...SEED, ...texts }).filter((entry): entry is [string, string] => entry[1] !== undefined));
   const files = createFilesFake({ folders: { [WORK]: [] }, ...seed, texts: merged });
   const logger = createLoggerFake();
-  const plan = createPlan({ files, clock: createClockFake(NOW, 0), logger, workspace: WORK, home: HOME, store: STORE, version: '0.1.0', computerZone: 'Europe/Paris' });
+  const reader = createStoreFake({ indexes: mails === null ? {} : { [INDEX]: mails } });
+  const places = { workspace: WORK, home: HOME, store: STORE };
+  const plan = createPlan({ files, reader, clock: createClockFake(NOW, 0), logger, ...places, version: '0.1.0', computerZone: 'Europe/Paris' });
   return { result: await plan(COLLECT, TEXT), files, logger };
 };
 
@@ -125,7 +148,8 @@ describe('the plan command: the week file as a view of the data', () => {
     expect(plan).toContain('A day of reviews.');
     expect(plan).toContain('| 16:00–16:30 | Meeting | Weekly review |');
     expect(plan).toContain('- #1 Reply on the offer');
-    expect(Object.keys(files.written)).toEqual([PLAN]);
+    expect(Object.keys(files.written)).toEqual([MOVES, PLAN]);
+    expect(JSON.parse(files.written[MOVES] ?? '')).toEqual({ version: 1, at: NOW, moves: [] });
     expect(logger.calls).toContainEqual({
       level: 'info',
       event: 'plan.written',
@@ -188,10 +212,19 @@ describe('the plan command: the week file as a view of the data', () => {
     for (const ran of [refusedText, noText, badItems, badCollect]) expect(ran.files.written).toEqual({});
   });
 
-  it('C1: a clean-up with each Inbox thread of changes gives ok, the header line and the table', async () => {
-    const { result, files } = await run({ ...CLEAN_UP_FILES, [TEXT]: JSON.stringify({ cleanUp: GOOD_CLEAN_UP }) });
+  it('C1: a clean-up with each Inbox thread writes the move list with the ids, and the counts of the plan come from it', async () => {
+    const { result, files } = await run(textWith(GOOD_CLEAN_UP));
 
     expect(result).toMatchObject({ ok: true, value: { cleanUp: 'ok', inboxThreads: 3 } });
+    const move = { subject: 'S', from: 'Inbox', to: 'Waiting', rule: null, summary: 'They must answer.', last: THREAD.last };
+    expect(JSON.parse(files.written[MOVES] ?? '')).toEqual({
+      version: 1,
+      at: NOW,
+      moves: [
+        { thread: 'a', ...move, messages: [{ id: 'AAMk-a', key: '<a@mail>' }] },
+        { thread: 'b', ...move, messages: [{ id: 'AAMk-b', key: '<b@mail>' }] },
+      ],
+    });
     expect(files.written[PLAN]).toContain('- Mail clean-up: Inbox 3 · moves 2 (1 folders) · stay 1');
     expect(files.written[PLAN]).toContain('| **Inbox** | **3** | 3 at the collect |');
   });
@@ -205,6 +238,37 @@ describe('the plan command: the week file as a view of the data', () => {
     expect(noReason.result).toMatchObject({ ok: false, error: { message: 'cleanUp: each group that stays needs a reason. No move rule is not a reason' } });
     expect(noRules.result).toMatchObject({ ok: false, error: { message: 'cleanUp: Waiting is not a folder of folder-rules.md with a role other than inbox' } });
     for (const ran of [forgotten, noReason, noRules]) expect(ran.files.written).toEqual({});
+  });
+
+  it('a move whose mail has no id, or is not in the Inbox now, refuses the text file, and nothing is written', async () => {
+    const texts = textWith(GOOD_CLEAN_UP);
+    const noId = await run(texts, {}, [mail('a'), { ...mail('b'), messageId: '' }]);
+    const gone = await run(texts, {}, [mail('a')]);
+
+    expect(noId.result).toEqual({ ok: false, error: { step: 'plan', cause: 'invalid-text', message: 'cleanUp: b has a message with no id in the store' } });
+    expect(gone.result).toEqual({ ok: false, error: { step: 'plan', cause: 'invalid-text', message: 'cleanUp: b has no message in Inbox now' } });
+    for (const ran of [noId, gone]) expect(ran.files.written).toEqual({});
+  });
+
+  it('a message index that cannot be read refuses a clean-up with moves; with no move, the plan does not need it', async () => {
+    const stay = [{ reason: 'not sure', threads: ['a', 'b', 'c'] }];
+    const inbox = await run(textWith(GOOD_CLEAN_UP), {}, null);
+    const other = await run(textWith({ stay, otherMoves: [{ ...moveOf('d'), from: 'To do' }] }), {}, null);
+    const both = await run(textWith({ moves: [moveOf('a')], stay: [{ reason: 'not sure', threads: ['b', 'c'] }], otherMoves: [{ ...moveOf('d'), from: 'To do' }] }), {}, null);
+    const noMove = await run(textWith({ stay }), {}, null);
+
+    for (const ran of [inbox, other, both]) {
+      expect(ran.result).toEqual({ ok: false, error: { step: 'plan', cause: 'not-found', message: `no message index in the store (no such path: ${INDEX})` } });
+      expect(ran.files.written).toEqual({});
+    }
+    expect(noMove.result).toMatchObject({ ok: true, value: { cleanUp: 'ok' } });
+  });
+
+  it('a move list that cannot be written stops the run before the plan changes', async () => {
+    const { result, files } = await run(textWith(GOOD_CLEAN_UP), { failWriteAt: [MOVES] });
+
+    expect(result).toMatchObject({ ok: false, error: { step: 'plan', cause: 'write-failed' } });
+    expect(files.written).toEqual({});
   });
 
   it('C9: with no Inbox list, or a list with no Inbox folder, the plan is written and says not checked', async () => {
