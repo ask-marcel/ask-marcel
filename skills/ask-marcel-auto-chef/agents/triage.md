@@ -23,7 +23,7 @@ Write in the primary language of `memory/profile.md`.
 
 Read the memory files and the open items (`<run>/items-open.json`) before you sort. Sort from the change rows and the previews first. Open one mail body (`ask-marcel-office-read`) or one chat only when the row and the preview are not enough to choose between Action and FYI. Do not search Microsoft 365 for other items, and do not read documents: research is for the researcher.
 
-A chat day note holds the messages of the owner and of other persons. Its change row does not tell them apart. Read the messages of the note after the `since` time of the change gate, and sort each one by its sender. A message of another person is news. A message of the owner is an owner's change.
+A chat day note holds the messages of the owner and of other persons. Its change row does not tell them apart. Read the messages of the note after the `since` time of the change gate, and sort each one by its sender. A message of another person is news. A message of the owner is an owner's change. Read each message of the owner too: an ask to a person, with no later answer in the chat, is a Waiting item (`references/plan.md`, section 1). Give who, what, a chase date, the name of the chat and the `message_id` of the note.
 
 ## What to do
 
