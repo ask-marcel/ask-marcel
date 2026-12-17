@@ -31,9 +31,15 @@ const row = (fields: Record<string, unknown>): string =>
 
 writeFileSync(
   path.join(meta, 'messages.jsonl'),
-  [row({}), row({ internet_message_id: '', message_id: 'AAMk-2', direction: 'draft', categories: 'none' }), '{ not json', row({ utc: '' }), row({ direction: 'unknown' }), ''].join(
-    '\n'
-  )
+  [
+    row({}),
+    row({ internet_message_id: '', message_id: 'AAMk-2', direction: 'draft', categories: 'none' }),
+    row({ message_id: undefined }),
+    '{ not json',
+    row({ utc: '' }),
+    row({ direction: 'unknown' }),
+    '',
+  ].join('\n')
 );
 writeFileSync(path.join(root, 'Teams', 'Ops', 'post.md'), '# Post');
 utimesSync(path.join(root, 'Teams', 'Ops', 'post.md'), new Date('2026-11-17T07:00:00Z'), new Date('2026-11-17T07:00:00Z'));
@@ -56,6 +62,7 @@ describe('reading the decant store from disk', () => {
         messages: [
           {
             key: '<a1@mail>',
+            messageId: 'AAMk-1',
             utc: '2026-11-17T07:30:00Z',
             direction: 'received',
             from: 'Sam Lee',
@@ -70,6 +77,7 @@ describe('reading the decant store from disk', () => {
           },
           {
             key: 'AAMk-2',
+            messageId: 'AAMk-2',
             utc: '2026-11-17T07:30:00Z',
             direction: 'draft',
             from: 'Sam Lee',
@@ -77,6 +85,21 @@ describe('reading the decant store from disk', () => {
             folder: 'Inbox',
             flag: '',
             categories: [],
+            importance: 'normal',
+            note: 'Mailbox/threads/a/a.md',
+            to: ['owner@example.com'],
+            position: '1/2',
+          },
+          {
+            key: '<a1@mail>',
+            messageId: '',
+            utc: '2026-11-17T07:30:00Z',
+            direction: 'received',
+            from: 'Sam Lee',
+            subject: 'Booking failed',
+            folder: 'Inbox',
+            flag: '',
+            categories: ['Blue'],
             importance: 'normal',
             note: 'Mailbox/threads/a/a.md',
             to: ['owner@example.com'],

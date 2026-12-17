@@ -25,6 +25,7 @@ const toMessage = (raw: Raw): IndexedMessage | undefined => {
   const [from, subject, folder, flag, importance, note, position] = ['from', 'subject', 'folder', 'flag', 'importance', 'note', 'position'].map((field) => textOf(raw, field));
   return {
     key: keyOf(raw),
+    messageId: textOf(raw, 'message_id'),
     utc: textOf(raw, 'utc'),
     direction: raw.direction as IndexedMessage['direction'],
     from,
