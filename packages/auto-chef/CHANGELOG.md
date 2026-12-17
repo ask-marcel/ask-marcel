@@ -4,6 +4,12 @@ All notable changes of the ask-marcel-auto-chef package. The version follows sem
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## Unreleased
+
+- `collect`: the time limit is hard. A program that the source started could keep the output open, and `collect` waited
+  for its end. At the limit, `collect` now stops these programs too, and continues. After a program that ended by
+  itself, it does not wait for a process that the program left.
+
 ## 0.1.0 - 2026-12-01
 
 The first package, for the first real run.

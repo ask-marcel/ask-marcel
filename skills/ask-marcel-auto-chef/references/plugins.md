@@ -19,7 +19,7 @@ To turn a plugin off, move its file out of `plugins/`, for example to `.auto-che
 - Kind `script`: `collect` starts the `run` command at step 2, after the `decant` update, one plugin after the other. It also starts them while a store sync runs.
 - The command starts in the workspace folder. `collect` splits `run` at the spaces, and starts it with no shell: no pipes, no `>`. Double quotes keep one argument with its spaces: `"C:/My Tools/sync.exe"`. A quote that is not closed makes the plugin invalid. Start a script through its runtime, for example `powershell -NoProfile -File <script>.ps1` on Windows, or `bash <script>.sh`.
 - The program is a tool of the package, or a program on the PATH.
-- The time limit is 15 minutes, or `timeout_minutes`. At the limit, `collect` stops the program, and the reason is "stopped after <n> seconds".
+- The time limit is 15 minutes, or `timeout_minutes`. At the limit, `collect` stops the program and the programs that it started, and the reason is "stopped after <n> seconds". A program that ends does not keep `collect` open: `collect` does not wait for a program that it left in the background.
 - Only exit code 0 is a success. Another code is a failure with the reason "exit code <n>: <last line of the output>". A failed plugin does not stop the run: `collect` ends with exit code 3, and the plan header names the source. The data of a failed run stays in the output folder.
 - The program writes its data in the `output` folder. `changes` lists each file in that folder and in its subfolders. A file that changed after the cursor is news of the plugin.
 - The cursor is the end of the last good collect. So a file that `collect` writes is news in this run only.

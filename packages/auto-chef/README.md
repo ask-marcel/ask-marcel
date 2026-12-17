@@ -44,6 +44,8 @@ bun run src/main.ts collect --workspace <folder> [--store <folder>]
 2. With a size limit (`.auto-chef/store-prune.json`, see The size limit of the store) and a store update that is done, `collect` writes the keep list and runs `decant prune --older-than <days>` with the kept folders and the keep list. Its row is `prune`. With no limit, or after a store update that did not end well or a busy store, no prune runs. A limit that cannot be read, or a keep list that cannot be written, gives a failed `prune` row, and no prune.
 3. Each `script` plugin starts its `run` command in the workspace folder. The command is split at runs of spaces and starts with no shell. Double quotes keep one argument with its spaces (`run: "C:/My Tools/sync.exe" --since 2d`). A `run` with a quote that is not closed makes the plugin invalid: "run has a quote that is not closed". The time limit is 15 minutes for each plugin, or the `timeout_minutes` of the plugin file (a whole number from 1 to 120).
 
+Each time limit is hard. At the limit, `collect` stops the program and each program that it started (`taskkill /T` on Windows; on Linux and Mac `ps`, SIGTERM, and SIGKILL 2 seconds later), and continues with the next source in a few seconds, also when one of them lives on. A process that left the tree (its parent ended) is not found. When a program ends by itself and leaves a process that keeps its output open, `collect` waits 2 seconds, takes the exit code, and does not stop that process.
+
 `collect` prints one JSON document:
 
 | Field | Value |
