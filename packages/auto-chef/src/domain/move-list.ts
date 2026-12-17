@@ -4,6 +4,7 @@ import { threadOf } from './inbox-list.ts';
 import type { IndexedMessage } from './message-index.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
+import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // `<run>/moves.json`: each mail move that the run proposes, with the ids of its messages. The agent names the thread
 // and the target. The code finds the messages in the index of the store: no person and no agent matches a subject.
@@ -64,3 +65,21 @@ export const moveListOf = (
 };
 
 export const moveListText = (list: MoveList): string => `${JSON.stringify(list, undefined, 2)}\n`;
+
+const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Readonly<Record<string, unknown>>;
+const isText = (value: unknown): boolean => typeof value === 'string' && value !== '';
+
+const MOVE_TEXTS = ['thread', 'from', 'to', 'summary'];
+
+const isPlannedMove = (value: unknown): value is PlannedMove => {
+  const move = fieldsOf(value);
+  const messages = move['messages'];
+  if (MOVE_TEXTS.some((name) => !isText(move[name])) || typeof move['subject'] !== 'string') return false;
+  return Array.isArray(messages) && messages.length > 0 && messages.every((message) => isText(fieldsOf(message)['id']) && isText(fieldsOf(message)['key']));
+};
+
+// The moves of `<run>/moves.json`, or undefined for a text that `plan` did not write: an agent can edit the file.
+export const parseMoveList = (text: string): ReadonlyArray<PlannedMove> | undefined => {
+  const { moves } = jsonFieldsOf(text);
+  return Array.isArray(moves) && moves.every((move) => isPlannedMove(move)) ? moves : undefined;
+};
