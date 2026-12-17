@@ -70,7 +70,8 @@ const CLEAN_UP_FILES: Readonly<Record<string, string | undefined>> = {
   [RULES_PATH]: '| Folder | Role |\n|---|---|\n| Inbox | inbox |\n| Waiting | waiting for others |\n',
   [INBOX_PATH]: JSON.stringify({ at: NOW, folders: ['Inbox'], threads: ['a', 'b', 'c'].map((note) => ({ note, ...THREAD })) }),
 };
-const GOOD_CLEAN_UP = { inbox: 3, moves: [{ folder: 'Waiting', count: 2 }], stay: [{ count: 1, reason: 'not sure' }] };
+const moveOf = (thread: string): Readonly<Record<string, unknown>> => ({ thread, folder: 'Waiting', summary: 'They must answer.' });
+const GOOD_CLEAN_UP = { moves: [moveOf('a'), moveOf('b')], stay: [{ reason: 'not sure', threads: ['c'] }] };
 
 type Ran = { readonly result: unknown; readonly files: FilesFake; readonly logger: LoggerFake };
 
@@ -187,7 +188,7 @@ describe('the plan command: the week file as a view of the data', () => {
     for (const ran of [refusedText, noText, badItems, badCollect]) expect(ran.files.written).toEqual({});
   });
 
-  it('C1: counts that agree with the Inbox list of changes give ok, the header line and the table', async () => {
+  it('C1: a clean-up with each Inbox thread of changes gives ok, the header line and the table', async () => {
     const { result, files } = await run({ ...CLEAN_UP_FILES, [TEXT]: JSON.stringify({ cleanUp: GOOD_CLEAN_UP }) });
 
     expect(result).toMatchObject({ ok: true, value: { cleanUp: 'ok', inboxThreads: 3 } });
@@ -195,18 +196,15 @@ describe('the plan command: the week file as a view of the data', () => {
     expect(files.written[PLAN]).toContain('| **Inbox** | **3** | 3 at the collect |');
   });
 
-  it('C3, C6 and C7: wrong counts refuse the text file, and nothing is written', async () => {
-    const wrongCount = await run({ ...CLEAN_UP_FILES, [TEXT]: JSON.stringify({ cleanUp: { ...GOOD_CLEAN_UP, inbox: 4 } }) });
-    const noReason = await run({ ...CLEAN_UP_FILES, [TEXT]: JSON.stringify({ cleanUp: { ...GOOD_CLEAN_UP, stay: [{ count: 1, reason: 'no move rules yet' }] } }) });
+  it('C3, C6 and C7: a wrong clean-up refuses the text file, and nothing is written', async () => {
+    const forgotten = await run({ ...CLEAN_UP_FILES, [TEXT]: JSON.stringify({ cleanUp: { ...GOOD_CLEAN_UP, stay: [] } }) });
+    const noReason = await run({ ...CLEAN_UP_FILES, [TEXT]: JSON.stringify({ cleanUp: { ...GOOD_CLEAN_UP, stay: [{ threads: ['c'], reason: 'no move rules yet' }] } }) });
     const noRules = await run({ ...CLEAN_UP_FILES, [RULES_PATH]: undefined, [TEXT]: JSON.stringify({ cleanUp: GOOD_CLEAN_UP }) });
 
-    expect(wrongCount.result).toEqual({
-      ok: false,
-      error: { step: 'plan', cause: 'invalid-text', message: 'cleanUp: you sorted 4 Inbox threads, the Inbox had 3 at the collect' },
-    });
+    expect(forgotten.result).toEqual({ ok: false, error: { step: 'plan', cause: 'invalid-text', message: 'cleanUp: 1 Inbox threads are in no group: c' } });
     expect(noReason.result).toMatchObject({ ok: false, error: { message: 'cleanUp: each group that stays needs a reason. No move rule is not a reason' } });
     expect(noRules.result).toMatchObject({ ok: false, error: { message: 'cleanUp: Waiting is not a folder of folder-rules.md with a role other than inbox' } });
-    for (const ran of [wrongCount, noReason, noRules]) expect(ran.files.written).toEqual({});
+    for (const ran of [forgotten, noReason, noRules]) expect(ran.files.written).toEqual({});
   });
 
   it('C9: with no Inbox list, or a list with no Inbox folder, the plan is written and says not checked', async () => {
