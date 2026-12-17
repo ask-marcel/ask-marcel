@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 // otp.ps1 runs in PowerShell 7 (the Linux runner of CI has it) or in Windows PowerShell. No real secret is here: the
@@ -23,6 +24,45 @@ const run = (body: string): { readonly exitCode: number; readonly output: string
   const ran = Bun.spawnSync([SHELL ?? 'pwsh', '-NoProfile', '-NonInteractive', '-Command', script], { stdout: 'pipe', stderr: 'pipe' });
   return { exitCode: ran.exitCode, output: `${ran.stdout.toString()}${ran.stderr.toString()}`.trim() };
 };
+
+// One script of this folder, with no environment of this machine except what PowerShell needs to start. PowerShell 7
+// wraps a long error and puts a bar before each line, so the output comes back with one space for each such gap.
+const runScript = (name: string, env: Readonly<Record<string, string>>): { readonly exitCode: number; readonly output: string } => {
+  const base = Object.fromEntries(['PATH', 'SystemRoot', 'HOME', 'USERPROFILE'].flatMap((key) => (process.env[key] === undefined ? [] : [[key, process.env[key]]])));
+  const command = [SHELL ?? 'pwsh', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dir, name)];
+  const ran = Bun.spawnSync(command, { cwd: tmpdir(), env: { ...base, NO_COLOR: '1', ...env }, stdout: 'pipe', stderr: 'pipe' });
+  return { exitCode: ran.exitCode, output: `${ran.stdout.toString()}${ran.stderr.toString()}`.replaceAll(/[|\s]+/g, ' ') };
+};
+
+describe.skipIf(SHELL === null)('the SimplySign scripts of the release workflow', () => {
+  it(
+    'stop before any action outside GitHub Actions',
+    () => {
+      for (const name of ['install.ps1', 'login.ps1', 'logout.ps1']) {
+        const ran = runScript(name, {});
+
+        expect([name, ran.exitCode === 0]).toEqual([name, false]);
+        expect(ran.output).toContain('this script is for the release workflow only');
+      }
+    },
+    TEST_LIMIT
+  );
+
+  it(
+    'the login names a missing value, starts nothing, and prints no value that it has',
+    () => {
+      const github = { GITHUB_ACTIONS: 'true', SIMPLYSIGN_USER: 'user-value-of-the-test' };
+      const noSecret = runScript('login.ps1', github);
+      const noThumbprint = runScript('login.ps1', { ...github, SIMPLYSIGN_OTPAUTH: 'otpauth-value-of-the-test' });
+
+      expect(noSecret.output).toContain('the environment has no SIMPLYSIGN_OTPAUTH');
+      expect(noThumbprint.output).toContain('AUTO_CHEF_SIGN_THUMBPRINT is not a SHA-1 thumbprint');
+      expect([noSecret.exitCode === 0, noThumbprint.exitCode === 0]).toEqual([false, false]);
+      expect(`${noSecret.output}${noThumbprint.output}`).not.toContain('value-of-the-test');
+    },
+    TEST_LIMIT
+  );
+});
 
 describe.skipIf(SHELL === null)('the one-time code of SimplySign', () => {
   it(
