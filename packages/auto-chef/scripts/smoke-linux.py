@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""The smoke test of the Linux zip, the same steps as scripts/smoke-package.ts for Windows.
+"""The smoke test of the Linux zip and of the Mac zip, the same steps as scripts/smoke-package.ts for Windows.
 
-It runs on Linux x64 with python3 only (for example WSL Ubuntu, from Windows):
+It runs on the system of the zip, Linux x64 or macOS on Apple Silicon (the release workflow uses a runner of each),
+with python3 only. Linux also runs in WSL Ubuntu, from Windows:
 
     wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/ask-marcel-auto-chef-<version>-linux-x64.zip
 
