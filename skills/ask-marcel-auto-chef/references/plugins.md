@@ -23,7 +23,7 @@ To turn a plugin off, move its file out of `plugins/`, for example to `.auto-che
 - Only exit code 0 is a success. Another code is a failure with the reason "exit code <n>: <last line of the output>". A failed plugin does not stop the run: `collect` ends with exit code 3, and the plan header names the source. The data of a failed run stays in the output folder.
 - The program writes its data in the `output` folder. `changes` lists each file in that folder and in its subfolders. A file that changed after the cursor is news of the plugin.
 - The cursor is the end of the last good collect. So a file that `collect` writes is news in this run only.
-- Kind `agent`: the main run does the `## Collect` section at step 2, with its own tools. `changes` does not read an agent output: the main run gives the new files to the triage.
+- Kind `agent`: the main run does the `## Collect` section at step 2, with its own tools. `changes` does not read an agent output: the main run gives the new files to the triage, and names them in `files` of the receipt (`receipt.md`).
 - The first run is a baseline: `changes` gives no news, also for plugins.
 
 ### Read

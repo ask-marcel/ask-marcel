@@ -5,6 +5,7 @@ import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import type { LoggerFake } from '../test-helpers/logger-fake.ts';
 import type { AccountedPlugin } from '../domain/plugin-receipt.ts';
 import type { CloseOptions, Done } from './done.ts';
+import type { FolderEntry } from './ports/files.ts';
 import { createDone } from './done.ts';
 
 const HOME = 'work/.auto-chef';
@@ -31,10 +32,10 @@ const stateOf = (cursor: string): string => `${JSON.stringify({ cursor, snapshot
 
 type Ran = { readonly result: Awaited<ReturnType<Done>>; readonly written: Readonly<Record<string, string>>; readonly logger: LoggerFake };
 
-const run = async (seed: FilesFakeSeed, plugins: ReadonlyArray<AccountedPlugin> = [], close?: CloseOptions): Promise<Ran> => {
+const run = async (seed: FilesFakeSeed, plugins: ReadonlyArray<AccountedPlugin> = [], close?: CloseOptions, agentPlugins: ReadonlyArray<string> = []): Promise<Ran> => {
   const files = createFilesFake(seed);
   const logger = createLoggerFake();
-  const result = await createDone({ files, logger, home: HOME, storeFolder: STORE, plugins })(COLLECT, close);
+  const result = await createDone({ files, logger, home: HOME, workspace: 'work', storeFolder: STORE, plugins, agentPlugins })(COLLECT, close);
   return { result, written: files.written, logger };
 };
 
@@ -216,7 +217,7 @@ describe('closing a run: the receipt of the plugins', () => {
     const wrong = await run({ texts: { ...GOOD_TEXTS, [INPUT]: '[]' } }, PLUGINS, WITH_INPUT);
 
     expect(missing.result).toEqual(refused('not-found', `no such path: ${INPUT}`));
-    expect(wrong.result).toEqual(refused('invalid-receipt', `${INPUT}: the receipt input must be { "plugins": [{ "name", "hash", "result", "proof" or "why" }] }`));
+    expect(wrong.result).toEqual(refused('invalid-receipt', `${INPUT}: the receipt input must be { "plugins": [{ "name", "hash", "result", "proof" (and "files") or "why" }] }`));
   });
 
   it('P8, P17, P18 and P20: with nothing new, only the always plugins need an entry; with no summary of changes, each plugin does', async () => {
@@ -268,5 +269,45 @@ describe('closing a run: the receipt of the plugins', () => {
 
     expect(result).toMatchObject({ ok: true, value: { moved: false } });
     expect(written).toEqual({});
+  });
+});
+
+const applied = (files?: ReadonlyArray<string>): string =>
+  inputOf({ name: 'notes', hash: 'dddddddddddd', result: 'applied', proof: 'the new notes are read', ...(files !== undefined && { files }) });
+const fileAt = (name: string, modifiedAt: string, isFolder = false): FolderEntry => ({ name, modifiedAt, isFolder });
+
+describe('closing a run: the files that a plugin left', () => {
+  const NOTES: AccountedPlugin = { name: 'notes', hash: 'dddddddddddd', always: false };
+  const DATA = 'work/.auto-chef/data/notes';
+  const entries = {
+    [DATA]: [fileAt('new.md', '2026-11-17T08:05:00.000Z'), fileAt('at-start.md', STARTED), fileAt('old.md', '2026-11-17T07:59:59.000Z'), fileAt('folder', ENDED, true)],
+  };
+  const close = async (files?: ReadonlyArray<string>): Promise<Ran> =>
+    run({ texts: { ...GOOD_TEXTS, [INPUT]: applied(files) }, entries, failEntriesAt: ['work/locked'] }, [NOTES], WITH_INPUT, ['notes']);
+
+  it('a file that changed after the start of the collect passes, by a path from the workspace or a full path, and the receipt keeps the list', async () => {
+    const files = ['.auto-chef/data/notes/new.md', '.auto-chef/data/notes/at-start.md'];
+    const { result, written } = await close(files);
+    const none = await close([]);
+    const full = await run({ texts: { ...GOOD_TEXTS, [INPUT]: applied(['C:/notes/new.md']) }, entries: { 'C:/notes': [fileAt('new.md', ENDED)] } }, [NOTES], WITH_INPUT, ['notes']);
+
+    expect([result.ok, none.result.ok, full.result.ok]).toEqual([true, true, true]);
+    expect(JSON.parse(written[RUN_RECEIPT] ?? '')).toMatchObject({ entries: [{ name: 'notes', files }] });
+  });
+
+  it('no list, a file that is not there, a folder, an old file or a file named two times refuses, and the cursor stays', async () => {
+    const cases: ReadonlyArray<readonly [ReadonlyArray<string> | undefined, string]> = [
+      [undefined, 'notes: an agent plugin that is applied needs files, the list of the files that it left in this run ([] for no file)'],
+      [['.auto-chef/data/notes/new.md', '.auto-chef/data/notes/gone.md'], `notes: files names ${DATA}/gone.md, and there is no such file`],
+      [['.auto-chef/data/other/new.md'], 'notes: files names work/.auto-chef/data/other/new.md, and there is no such file'],
+      [['.auto-chef/data/notes/folder'], `notes: files names ${DATA}/folder, and there is no such file`],
+      [['locked/new.md'], 'notes: files names work/locked/new.md: cannot list work/locked'],
+      [['.auto-chef/data/notes/old.md'], `notes: files names ${DATA}/old.md, and it did not change after the start of the collect (${STARTED})`],
+      [['.auto-chef/data/notes/new.md', '.auto-chef/data/notes/new.md'], `notes: files names ${DATA}/new.md two times`],
+    ];
+    for (const [files, message] of cases) {
+      const { result, written } = await close(files);
+      expect([message, result, written]).toEqual([message, refused('invalid-receipt', message), {}]);
+    }
   });
 });

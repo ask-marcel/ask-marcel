@@ -16,6 +16,8 @@ Write `<run>/plugins-input.json`, then run `done --collect <collect-file> --plug
 ```json
 { "plugins": [
   { "name": "plan-copy", "hash": "3f9a0c11b2de", "result": "applied", "proof": "file \"2026-12-08 plan 1254.md\" on the task" },
+  { "name": "meeting-notes", "hash": "5d20b7c4e1f8", "result": "applied", "proof": "a plan row for each follow-up",
+    "files": [".auto-chef/data/meeting-notes/2026-12-08-review.md"] },
   { "name": "team-goals", "hash": "a81c44e09f72", "result": "not-due", "why": "no 1:1 in the next 24 hours" }
 ] }
 ```
@@ -26,7 +28,10 @@ Write `<run>/plugins-input.json`, then run `done --collect <collect-file> --plug
 | `hash` | The `hash` that `plugins` gave when you read the plugin. Never change a hash by hand. |
 | `result` | `applied`, `not-due` or `failed`. |
 | `proof` | For `applied`: what the run left, as the Proof line of the plugin says. For example a plan line, a file, or a sentence of the close answer. |
+| `files` | The files that the plugin left in this run, by a path from the workspace or a full path. For an `agent` plugin with `applied`, always: `[]` when it left no file. For a `rule` plugin, only when it left files. |
 | `why` | For `not-due` and `failed`: the reason, in one short sentence. |
+
+**Never type a count of files or documents in `proof`.** Name the files in `files`: the length of the list is the count. `done` looks at each file. It must be there, and it must be newer than the start of the collect. `done` cannot know if you read a file, so write in `proof` only what you did.
 
 Write `applied` only with a real proof. When the run could not apply a plugin, write `failed` and the reason. A plugin with `always: true` is due in each run, and the run decides if the time is correct: `applied` or `not-due`.
 
@@ -45,13 +50,15 @@ The cursor stays, and no file changes. Correct the cause, then run `done` again.
 | "no receipt for: <names>" | No `--plugins`, or no entry for these plugins | Do the steps of these plugins. Add their entries. |
 | "no rule or agent plugin named: <name>" | A typo, or a script or tool plugin | Correct the name, or remove the entry. |
 | "changed during the run: <name>: ..." | The plugin file changed after you read it | Run `plugins`, read the plugin again, and do its step again. Then write the entry with the new hash. |
+| "<name>: an agent plugin that is applied needs files ..." | No `files` | Add the list, or `[]`. |
+| "<name>: files names <path> ..." | The file is not there, is older than the collect, or is named two times | Name only the files that this run wrote. If the step was not done, do it now. |
 | "<name>: applied needs proof", or "needs why" | A missing field, or another result | Add the field. |
 
 `--no-receipt "<reason>"` closes the run with no entry. Use it only when the owner says so, with the owner's reason. The next plan shows it.
 
 ## 5. The close answer and the plan
 
-- End the close answer with one line for each rule and agent plugin: its name, and applied, not due or failed with the reason.
+- End the close answer with one line for each rule and agent plugin: its name, and applied, not due or failed with the reason. A count in this line is the length of `files`.
 - The code writes the plan header line "Plugins (last close ...)". It also writes the "Need to know" bullets of a `failed` entry and of a close with no receipt. Do not write them again.
 - `noProof` of `check`: write each name in "Need to know". Offer the owner a Proof line for it (`plugins.md`, section 3).
 - `pluginsChanged` of `changes`: read each named plugin again before its step. Give the list to the triage.

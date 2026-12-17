@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { fromWorkspace } from './plugin-outputs.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 import { isTime } from './run-state.ts';
@@ -15,7 +16,15 @@ export const hashOf = (text: string): string => createHash('sha256').update(text
 export type AccountedPlugin = { readonly name: string; readonly hash: string; readonly always: boolean };
 
 export const RESULTS = ['applied', 'not-due', 'failed'] as const;
-export type ReceiptEntry = { readonly name: string; readonly hash: string; readonly result: string; readonly proof: string | null; readonly why: string | null };
+// `files`: the files that the plugin left in this run. The count of a proof is the length of this list.
+export type ReceiptEntry = {
+  readonly name: string;
+  readonly hash: string;
+  readonly result: string;
+  readonly proof: string | null;
+  readonly why: string | null;
+  readonly files?: ReadonlyArray<string>;
+};
 
 // `plugins`: each rule and agent plugin at the close, with its hash, for the compare of the next run.
 export type Receipt = {
@@ -32,15 +41,20 @@ type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (value: unknown): Fields | undefined => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Fields) : undefined);
 const textOrNull = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value : null);
 
+const isFileList = (value: unknown): value is ReadonlyArray<string> => Array.isArray(value) && value.every((one) => textOrNull(one) !== null);
+
 const entryOf = (value: unknown): ReceiptEntry | undefined => {
   const fields = fieldsOf(value);
   if (fields === undefined) return undefined;
   const { name, hash, result } = fields;
   if (typeof name !== 'string' || typeof hash !== 'string' || typeof result !== 'string') return undefined;
-  return { name, hash, result, proof: textOrNull(fields['proof']), why: textOrNull(fields['why']) };
+  const entry = { name, hash, result, proof: textOrNull(fields['proof']), why: textOrNull(fields['why']) };
+  const files = fields['files'];
+  if (files === undefined) return entry;
+  return isFileList(files) ? { ...entry, files } : undefined;
 };
 
-const INPUT_FORM = 'the receipt input must be { "plugins": [{ "name", "hash", "result", "proof" or "why" }] }';
+const INPUT_FORM = 'the receipt input must be { "plugins": [{ "name", "hash", "result", "proof" (and "files") or "why" }] }';
 
 export const parseReceiptInput = (text: string): Result<ReadonlyArray<ReceiptEntry>, ReceiptError> => {
   const { plugins } = jsonFieldsOf(text);
@@ -74,6 +88,30 @@ const problemOf = (entries: ReadonlyArray<ReceiptEntry>, plugins: ReadonlyArray<
 export const checkReceipt = (entries: ReadonlyArray<ReceiptEntry>, plugins: ReadonlyArray<AccountedPlugin>, nothingNew: boolean): Result<undefined, ReceiptError> => {
   const problem = problemOf(entries, plugins, nothingNew);
   return problem === undefined ? ok(undefined) : err({ message: problem });
+};
+
+export type ReceiptFile = { readonly plugin: string; readonly path: string };
+
+const pathOf = (file: string, workspace: string): string => fromWorkspace(file.replaceAll('\\', '/').replace(/^\.\//, ''), workspace);
+
+const entryFiles = (entry: ReceiptEntry, agents: ReadonlyArray<string>, workspace: string): Result<ReadonlyArray<ReceiptFile>, ReceiptError> => {
+  if (entry.files === undefined && entry.result === 'applied' && agents.includes(entry.name))
+    return err({ message: `${entry.name}: an agent plugin that is applied needs files, the list of the files that it left in this run ([] for no file)` });
+  const paths = (entry.files ?? []).map((file) => pathOf(file, workspace));
+  const twice = paths.find((path, index) => paths.indexOf(path) !== index);
+  return twice === undefined ? ok(paths.map((path) => ({ plugin: entry.name, path }))) : err({ message: `${entry.name}: files names ${twice} two times` });
+};
+
+// The files that the entries name, for `done` to look at. A run can type any number in a proof, and no file of the run
+// holds that number. So an agent plugin (`agents`) names its files, and the list gives the count.
+export const receiptFilesOf = (entries: ReadonlyArray<ReceiptEntry>, agents: ReadonlyArray<string>, workspace: string): Result<ReadonlyArray<ReceiptFile>, ReceiptError> => {
+  const files: ReceiptFile[] = [];
+  for (const entry of entries) {
+    const named = entryFiles(entry, agents, workspace);
+    if (!named.ok) return named;
+    files.push(...named.value);
+  }
+  return ok(files);
 };
 
 export const receiptOf = (at: string, plugins: ReadonlyArray<AccountedPlugin>, entries: ReadonlyArray<ReceiptEntry>, noReceipt: string | null): Receipt => ({

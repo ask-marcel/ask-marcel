@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { AccountedPlugin, Receipt, ReceiptEntry } from './plugin-receipt.ts';
-import { checkReceipt, hashOf, parseReceipt, parseReceiptInput, pluginsChangedOf, receiptOf, receiptText } from './plugin-receipt.ts';
+import { checkReceipt, hashOf, parseReceipt, parseReceiptInput, pluginsChangedOf, receiptFilesOf, receiptOf, receiptText } from './plugin-receipt.ts';
 
 const AT = '2026-12-08T02:10:00.000Z';
 const PLAN_COPY: AccountedPlugin = { name: 'plan-copy', hash: 'aaaaaaaaaaaa', always: true };
@@ -33,7 +33,7 @@ describe('the receipt input of the run', () => {
   });
 
   it('refuses a text that is not the input form', () => {
-    const form = 'the receipt input must be { "plugins": [{ "name", "hash", "result", "proof" or "why" }] }';
+    const form = 'the receipt input must be { "plugins": [{ "name", "hash", "result", "proof" (and "files") or "why" }] }';
     for (const text of [
       'not JSON',
       '[]',
@@ -44,6 +44,9 @@ describe('the receipt input of the run', () => {
       JSON.stringify({ plugins: [{ ...applied, name: 3 }] }),
       JSON.stringify({ plugins: [{ ...applied, hash: null }] }),
       JSON.stringify({ plugins: [{ ...applied, result: 1 }] }),
+      JSON.stringify({ plugins: [{ ...applied, files: 'a.md' }] }),
+      JSON.stringify({ plugins: [{ ...applied, files: ['a.md', ' '] }] }),
+      JSON.stringify({ plugins: [{ ...applied, files: [1] }] }),
     ])
       expect([text, parseReceiptInput(text)]).toEqual([text, refused(form)]);
   });
@@ -96,6 +99,36 @@ describe('the receipt check of done', () => {
   });
 });
 
+const entry = (name: string, files?: ReadonlyArray<string>, result = 'applied'): ReceiptEntry => ({ ...applied, name, result, ...(files !== undefined && { files }) });
+
+describe('the files that a plugin left', () => {
+  it('an applied agent plugin needs the list, also an empty one; a rule plugin, and an agent plugin that is not applied, do not', () => {
+    expect(receiptFilesOf([entry('notes')], ['notes'], 'work')).toEqual(
+      refused('notes: an agent plugin that is applied needs files, the list of the files that it left in this run ([] for no file)')
+    );
+    expect(receiptFilesOf([entry('notes', []), entry('plan-copy'), entry('other', undefined, 'not-due')], ['notes', 'other'], 'work')).toEqual({ ok: true, value: [] });
+  });
+
+  it('gives the path of each file: from the workspace, or a full path', () => {
+    const files = ['.auto-chef/data/notes/a.md', './b.md', String.raw`C:\data\c.md`, '/data/d.md'];
+
+    expect(receiptFilesOf([entry('notes', files), entry('plan-copy', ['b.md'])], ['notes'], 'work')).toEqual({
+      ok: true,
+      value: [
+        { plugin: 'notes', path: 'work/.auto-chef/data/notes/a.md' },
+        { plugin: 'notes', path: 'work/b.md' },
+        { plugin: 'notes', path: 'C:/data/c.md' },
+        { plugin: 'notes', path: '/data/d.md' },
+        { plugin: 'plan-copy', path: 'work/b.md' },
+      ],
+    });
+  });
+
+  it('a file that is named two times refuses, also with another form of the path', () => {
+    expect(receiptFilesOf([entry('notes', ['a/b.md', 'c.md', String.raw`.\a\b.md`])], ['notes'], 'work')).toEqual(refused('notes: files names work/a/b.md two times'));
+  });
+});
+
 describe('the receipt of a close', () => {
   it('keeps the hash of each plugin and the entries, and reads back as the same receipt', () => {
     const receipt = receiptOf(AT, PLUGINS, [applied, notDue], null);
@@ -112,6 +145,8 @@ describe('the receipt of a close', () => {
     expect(receiptText(receipt).endsWith('}\n')).toBe(true);
     expect(parseReceipt(receiptText(receipt))).toEqual(receipt);
     const byHand = receiptText(receiptOf(AT, [], [], 'closed by hand'));
+    const withFiles = receiptOf(AT, PLUGINS, [{ ...applied, files: ['a.md'] }], null);
+    expect(parseReceipt(receiptText(withFiles))).toStrictEqual(withFiles);
     expect(parseReceipt(byHand)).toEqual({ at: AT, noReceipt: 'closed by hand', plugins: [], entries: [] });
   });
 

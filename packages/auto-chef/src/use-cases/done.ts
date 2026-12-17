@@ -1,6 +1,6 @@
 import type { CollectRecord } from '../domain/collect-record.ts';
-import type { AccountedPlugin, Receipt, ReceiptEntry } from '../domain/plugin-receipt.ts';
-import { checkReceipt, parseReceiptInput, receiptOf, receiptText } from '../domain/plugin-receipt.ts';
+import type { AccountedPlugin, Receipt, ReceiptEntry, ReceiptFile } from '../domain/plugin-receipt.ts';
+import { checkReceipt, parseReceiptInput, receiptFilesOf, receiptOf, receiptText } from '../domain/plugin-receipt.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RunState } from '../domain/run-state.ts';
@@ -33,13 +33,16 @@ export type DoneSummary =
 const KEPT = 'a store sync was running at collect: the cursor stays, and the next run reads these changes again';
 const RECEIPT_ONLY = 'the run was closed before: only the receipt is new';
 
-// `plugins`: the rule and agent plugins of the folder now, with the hash of each file.
+// `plugins`: the rule and agent plugins of the folder now, with the hash of each file. `agentPlugins`: the names of the
+// agent plugins, which must name their files. A path of a file is from the workspace, or a full path.
 export type DoneDeps = {
   readonly files: Files;
   readonly logger: Logger;
   readonly home: string;
+  readonly workspace: string;
   readonly storeFolder: string;
   readonly plugins: ReadonlyArray<AccountedPlugin>;
+  readonly agentPlugins: ReadonlyArray<string>;
 };
 
 // `pluginsFile`: the receipt input of the run (`--plugins`). `noReceipt`: the reason of a close by hand (`--no-receipt`).
@@ -74,6 +77,26 @@ const nothingNewIn = async (deps: DoneDeps, run: string): Promise<boolean> => {
   return text.ok && jsonFieldsOf(text.value)['nothingNew'] === true;
 };
 
+// Why a file is not a file that this run left, or undefined when it is: it is there, and it changed after the start of
+// the collect.
+const fileProblem = async (files: Files, { plugin, path }: ReceiptFile, startedAt: string): Promise<string | undefined> => {
+  const at = path.lastIndexOf('/');
+  const entries = await files.listEntries(path.slice(0, at));
+  const named = `${plugin}: files names ${path}`;
+  if (!entries.ok && entries.error.kind !== 'not-found') return `${named}: ${entries.error.message}`;
+  const found = entries.ok ? entries.value.find((entry) => entry.name === path.slice(at + 1) && !entry.isFolder) : undefined;
+  if (found === undefined) return `${named}, and there is no such file`;
+  return Date.parse(found.modifiedAt) < Date.parse(startedAt) ? `${named}, and it did not change after the start of the collect (${startedAt})` : undefined;
+};
+
+const checkFiles = async (deps: DoneDeps, entries: ReadonlyArray<ReceiptEntry>, startedAt: string): Promise<Result<undefined, StepError>> => {
+  const named = receiptFilesOf(entries, deps.agentPlugins, deps.workspace);
+  if (!named.ok) return refuse('invalid-receipt', named.error.message);
+  const problems = await Promise.all(named.value.map(async (file) => fileProblem(deps.files, file, startedAt)));
+  const problem = problems.find((one) => one !== undefined);
+  return problem === undefined ? ok(undefined) : refuse('invalid-receipt', problem);
+};
+
 // Each rule and agent plugin needs an entry with the hash of its file now, unless the owner closes by hand.
 const receiptFor = async (deps: DoneDeps, collected: Collected, close: CloseOptions): Promise<Result<Receipt, StepError>> => {
   const at = collected.record.endedAt;
@@ -82,7 +105,9 @@ const receiptFor = async (deps: DoneDeps, collected: Collected, close: CloseOpti
   if (!entries.ok) return entries;
   const run = `${deps.home}/runs/${runStamp(new Date(collected.record.startedAt))}`;
   const checked = checkReceipt(entries.value, deps.plugins, await nothingNewIn(deps, run));
-  return checked.ok ? ok(receiptOf(at, deps.plugins, entries.value, null)) : refuse('invalid-receipt', checked.error.message);
+  if (!checked.ok) return refuse('invalid-receipt', checked.error.message);
+  const files = await checkFiles(deps, entries.value, collected.record.startedAt);
+  return files.ok ? ok(receiptOf(at, deps.plugins, entries.value, null)) : files;
 };
 
 const close = async (deps: DoneDeps, collected: Collected, state: RunState | undefined, receipt: Receipt): Promise<Result<DoneSummary, StepError>> => {
