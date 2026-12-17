@@ -1,6 +1,6 @@
 import { isDay } from './calendar-day.ts';
 import type { Item, ItemBook, ItemKeys, ItemKind, ItemLinks } from './items.ts';
-import { ITEM_KINDS, KEY_NAMES, LINK_NAMES } from './items.ts';
+import { ITEM_KINDS, KEY_NAMES, LINK_NAMES, SAME_ITEM_KEYS } from './items.ts';
 import type { MailIndex } from './reply-proof.ts';
 import { replyProblem } from './reply-proof.ts';
 import type { Result } from './result.ts';
@@ -139,10 +139,10 @@ export const parseOperations = (text: string): Result<ReadonlyArray<ItemOperatio
   return ok(operations);
 };
 
-// An add names the same item when the kind is the same and one source key is the same: an open item, or a no-answer
+// An add names the same item when the kind is the same and one key of SAME_ITEM_KEYS is the same: an open item, or a no-answer
 // item (a newer mail opens it again). A done or dropped item is history: the same thread gives a new item.
 const sameItem = (item: Item, kind: ItemKind, keys: ItemKeys): boolean =>
-  item.kind === kind && (item.state === 'open' || item.state === 'no-answer') && KEY_NAMES.some((name) => keys[name] !== undefined && item.keys[name] === keys[name]);
+  item.kind === kind && (item.state === 'open' || item.state === 'no-answer') && SAME_ITEM_KEYS.some((name) => keys[name] !== undefined && item.keys[name] === keys[name]);
 
 const withFields = (item: Item, fields: ItemFields, now: string): Item => ({
   ...item,

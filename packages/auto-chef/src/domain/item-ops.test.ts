@@ -89,7 +89,7 @@ describe('the operations file of the agent', () => {
       [{ op: 'add', kind: 'task', title: 'x', keys: null }, 'keys must be an object'],
       [{ op: 'add', kind: 'task', title: 'x', keys: 'CONV-1' }, 'keys must be an object'],
       [{ op: 'add', kind: 'task', title: 'x', keys: ['CONV-1'] }, 'keys must be an object'],
-      [{ op: 'add', kind: 'task', title: 'x', keys: { folder: 'x' } }, 'keys can hold thread, message, draft, task and event'],
+      [{ op: 'add', kind: 'task', title: 'x', keys: { folder: 'x' } }, 'keys can hold thread, message, draft, task, event, chat, chatMessage and recording'],
       [{ op: 'add', kind: 'task', title: 'x', keys: { thread: ' ' } }, 'keys.thread must be a text'],
       [{ op: 'add', kind: 'task', title: 'x', links: { web: 'x' } }, 'links can hold draft and context'],
       [{ op: 'update', id: 1.5 }, 'id must be a whole number from 1'],
@@ -161,6 +161,33 @@ describe('applying the operations to the item file', () => {
     expect(book.items[0]).toEqual({ ...items[0], title: 'New title', keys: { thread: 'CONV-1', message: '<m@example.test>' }, updated: NOW });
     expect(book.items[3]).toEqual({ ...items[3], title: 'Answered at last', state: 'open', closed: null, updated: NOW });
     expect(book.items[1]).toEqual(items[1]);
+  });
+
+  it('the same chat message names the same item; one chat or one recording can give more than one item', () => {
+    const keys = { chat: '19:a@thread.v2', chatMessage: '1796900000001', recording: 'REC-1' };
+    const add = (title: string, some: Item['keys']): ItemOperation => ({ op: 'add', kind: 'waiting', title, keys: some });
+    const result = applied(
+      [item(1, { kind: 'waiting', keys })],
+      [
+        add('The same ask', { chatMessage: keys.chatMessage }),
+        add('A second ask in the chat', { chat: keys.chat, chatMessage: '1796900000002' }),
+        add('An ask with no message id', { chat: keys.chat }),
+        add('A second action of the recording', { recording: keys.recording }),
+      ]
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        changes: [
+          { op: 'add', id: 1, result: 'updated' },
+          { op: 'add', id: 2, result: 'created' },
+          { op: 'add', id: 3, result: 'created' },
+          { op: 'add', id: 4, result: 'created' },
+        ],
+      },
+    });
+    expect((result as { value: { book: { items: ReadonlyArray<Item> } } }).value.book.items[0]).toMatchObject({ title: 'The same ask', keys });
   });
 
   it('an add with an old id keeps the id; an id in use is refused; an update and a close change only their item', () => {

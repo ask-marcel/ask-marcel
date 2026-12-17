@@ -243,11 +243,11 @@ bun run src/main.ts plan --collect <file> --text <file> --workspace <folder> [--
 
 The plan is a view of the data. Each count, table, time and link of the plan comes from a file. The agent writes only the free text.
 
-`items` keeps the open work of the owner in `.auto-chef/items.json`: each item has a number (`id`), a `kind` (`action`, `decision`, `task` or `waiting`), a `state` (`open`, `done`, `no-answer` or `dropped`), a `title`, a `due` day, a `who`, `keys` (`thread`, `message`, `draft`, `task`, `event`) and `links` (`draft`, `context`). The numbers never change. With `--input`, it applies the operations file of the agent, `{ "operations": [...] }`:
+`items` keeps the open work of the owner in `.auto-chef/items.json`: each item has a number (`id`), a `kind` (`action`, `decision`, `task` or `waiting`), a `state` (`open`, `done`, `no-answer` or `dropped`), a `title`, a `due` day, a `who`, `keys` (`thread`, `message`, `draft`, `task`, `event`, `chat`, `chatMessage`, `recording`) and `links` (`draft`, `context`). The numbers never change. With `--input`, it applies the operations file of the agent, `{ "operations": [...] }`:
 
 | `op` | Fields | What it does |
 |:---|:---|:---|
-| `add` | `kind`, `title`, and optional `due`, `who`, `keys`, `links`, `why`, `id` | A new item with the next number. An open or `no-answer` item of the same kind with one same key gets the change instead (`updated`, or `reopened` for a `no-answer` item). |
+| `add` | `kind`, `title`, and optional `due`, `who`, `keys`, `links`, `why`, `id` | A new item with the next number. An open or `no-answer` item of the same kind with one same key (not `chat` or `recording`) gets the change instead (`updated`, or `reopened` for a `no-answer` item). |
 | `update` | `id`, and the fields to change | It changes the item. |
 | `close` | `id`, `state` (`done`, `no-answer` or `dropped`), `by` for `done` (`mail`, `chat` or `other`), an optional `sent` for `mail`, and `why` (optional, but needed for `chat` and `other`) | It closes the item. A deleted draft gives `no-answer`, and a newer mail in the thread opens the item again. |
 
