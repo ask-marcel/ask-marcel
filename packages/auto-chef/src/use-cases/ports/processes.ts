@@ -5,7 +5,13 @@ export type ProcessRun = { readonly exitCode: number; readonly output: string };
 
 export type ProcessError = { readonly kind: 'not-started' | 'timed-out'; readonly message: string };
 
-export type ProcessOptions = { readonly cwd: string; readonly timeoutMs: number };
+export type ProcessOptions = {
+  readonly cwd: string;
+  readonly timeoutMs: number;
+  // True: `output` is all of stdout, with nothing of stderr, for a program that prints one JSON document.
+  // Else `output` is the end of the two, for the reason of a failure.
+  readonly wholeStdout?: boolean;
+};
 
 // Starts a program with its arguments as a list, never through a shell, and stops it at the time limit.
 export type Processes = {
