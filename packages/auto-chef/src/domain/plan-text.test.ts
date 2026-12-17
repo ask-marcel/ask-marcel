@@ -60,13 +60,16 @@ describe('the text of the agent for the plan', () => {
   });
 
   it('the clean-up counts come back with each list; null or no field gives null; a wrong form refuses', () => {
-    const cleanUp = { inbox: 2, moves: [{ folder: 'Waiting', count: 1 }], stay: [{ count: 1, reason: 'not sure' }] };
+    const cleanUp = {
+      moves: [{ thread: 'Mailbox/a.md', folder: 'Waiting', rule: null, summary: 'The supplier must answer.' }],
+      stay: [{ reason: 'not sure', threads: ['Mailbox/b.md'] }],
+    };
 
     expect(parsePlanText(JSON.stringify({ cleanUp }))).toEqual({ ok: true, value: { ...EMPTY, cleanUp: { ...cleanUp, otherMoves: [] } } });
     expect(parsePlanText('{"cleanUp": null}')).toEqual({ ok: true, value: EMPTY });
-    expect(parsePlanText(JSON.stringify({ cleanUp: { inbox: -2 } }))).toEqual({
+    expect(parsePlanText(JSON.stringify({ cleanUp: { inbox: 2, moves: [{ folder: 'Waiting', count: 2 }] } }))).toEqual({
       ok: false,
-      error: { message: 'cleanUp must be an object with inbox, moves, stay and otherMoves (plan-commands.md)' },
+      error: { message: 'cleanUp must be an object with moves, stay and otherMoves that name each thread, with no count (plan-commands.md)' },
     });
   });
 });

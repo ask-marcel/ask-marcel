@@ -1,6 +1,7 @@
 import type { AgendaRow } from './agenda.ts';
 import { isPrivate, isShown, meetingType } from './agenda.ts';
-import type { CleanUp, CleanUpState } from './clean-up.ts';
+import type { CleanUpCounts, CleanUpState } from './clean-up.ts';
+import { cleanUpCounts } from './clean-up.ts';
 import type { Item } from './items.ts';
 import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waitingSection } from './plan-tables.ts';
 import type { PlanText } from './plan-text.ts';
@@ -63,21 +64,21 @@ const noAccessLine = (view: PlanView): string => {
 
 const sumOf = (counts: ReadonlyArray<{ readonly count: number }>): number => counts.reduce((sum, one) => sum + one.count, 0);
 
-const countsLine = (cleanUp: CleanUp): string => {
+const countsLine = (cleanUp: CleanUpCounts): string => {
   const other = cleanUp.otherMoves.length === 0 ? '' : ` · other moves ${sumOf(cleanUp.otherMoves)}`;
   return `Inbox ${cleanUp.inbox} · moves ${sumOf(cleanUp.moves)} (${cleanUp.moves.length} folders) · stay ${sumOf(cleanUp.stay)}${other}`;
 };
 
 const cleanUpLine = (view: PlanView): string => {
-  const { cleanUp } = view.text;
-  if (cleanUp === null) return 'missing';
+  if (view.text.cleanUp === null) return 'missing';
+  const cleanUp = cleanUpCounts(view.text.cleanUp);
   return view.cleanUp.kind === 'not-checked' ? `not checked (${view.cleanUp.why}) · ${countsLine(cleanUp)}` : countsLine(cleanUp);
 };
 
 // The clean-up as a table. The moves wait for the last question of the run, so the plan says "proposed".
 const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
-  const { cleanUp } = view.text;
-  if (cleanUp === null) return [];
+  if (view.text.cleanUp === null) return [];
+  const cleanUp = cleanUpCounts(view.text.cleanUp);
   const checked = view.cleanUp.kind === 'ok' ? `${view.cleanUp.atCollect} at the collect` : 'not checked';
   const rows = [
     ...cleanUp.moves.map((move) => [move.folder, String(move.count), '']),

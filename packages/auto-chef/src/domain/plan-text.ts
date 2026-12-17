@@ -20,7 +20,7 @@ export type PlanText = {
   readonly sections: ReadonlyArray<{ readonly title: string; readonly body: string }>;
   // The files with no access that are new (the skill compares them with its memory), or null.
   readonly noAccessNew: number | null;
-  // The mail clean-up as counts (`plan` checks them), or null when the agent gave none.
+  // The mail clean-up as threads (`plan` checks them), or null when the agent gave none.
   readonly cleanUp: CleanUp | null;
 };
 
@@ -51,7 +51,7 @@ const CHECKS: ReadonlyArray<readonly [string, (value: unknown) => boolean, strin
   ['meetingNotes', (value) => isRecordOf(value, (one) => typeof one === 'string'), 'an object of texts by event id'],
   ['sections', (value) => Array.isArray(value) && value.every((section) => isSection(section)), 'a list of sections with title and body'],
   ['noAccessNew', (value) => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0), 'a whole number or null'],
-  ['cleanUp', (value) => value === null || isCleanUpForm(value), 'an object with inbox, moves, stay and otherMoves (plan-commands.md)'],
+  ['cleanUp', (value) => value === null || isCleanUpForm(value), 'an object with moves, stay and otherMoves that name each thread, with no count (plan-commands.md)'],
 ];
 
 // The JSON object of the text, or undefined for a text that is not JSON, or JSON that is not an object.

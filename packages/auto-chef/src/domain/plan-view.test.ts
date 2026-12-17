@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { AgendaRow } from './agenda.ts';
+import type { MoveChoice } from './clean-up.ts';
 import type { Item } from './items.ts';
 import type { PlanText } from './plan-text.ts';
 import type { PlanView } from './plan-view.ts';
@@ -56,6 +57,9 @@ const view = (fields: Partial<PlanView> = {}): PlanView => ({
   notes: null,
   ...fields,
 });
+
+const movesTo = (folder: string, count: number): ReadonlyArray<MoveChoice> =>
+  Array.from({ length: count }, (_, at) => ({ thread: `Mailbox/${folder}${at}.md`, folder, rule: null, summary: 'It ended.' }));
 
 // A bar in a cell, as the table writes it.
 const ESCAPED_BAR = String.raw`\|`;
@@ -220,12 +224,8 @@ describe('the plan view: the edges', () => {
 
   it('C1: the clean-up line and the clean-up table, after "Learned since last run" and before the free sections', () => {
     const cleanUp = {
-      inbox: 34,
-      moves: [
-        { folder: 'Waiting', count: 12 },
-        { folder: 'Archive 2026', count: 8 },
-      ],
-      stay: [{ count: 14, reason: 'not sure | two folders' }],
+      moves: [...movesTo('Waiting', 12), ...movesTo('Archive 2026', 7), ...movesTo('archive 2026', 1)],
+      stay: [{ reason: 'not sure | two folders', threads: movesTo('', 14).map((move) => move.thread) }],
       otherMoves: [],
     };
     const text = { ...NO_TEXT, cleanUp, sections: [{ title: 'Clean-up', body: 'The drafts.' }] };
@@ -250,7 +250,8 @@ describe('the plan view: the edges', () => {
   });
 
   it('C9 and C20: counts that plan could not check say so; the moves of the other folders come after the Inbox row', () => {
-    const cleanUp = { inbox: 0, moves: [], stay: [], otherMoves: [{ from: 'To do', folder: 'Archive 2026', count: 3 }] };
+    const otherMoves = [...movesTo('Archive 2026', 2).map((move) => ({ ...move, from: 'To do' })), ...movesTo('archive 2026', 1).map((move) => ({ ...move, from: 'to do' }))];
+    const cleanUp = { moves: [], stay: [], otherMoves };
     const plan = renderPlan(view({ text: { ...NO_TEXT, cleanUp }, cleanUp: { kind: 'not-checked', why: 'no Inbox list of changes' } }));
 
     expect(lineOf(plan, '- Mail clean-up:')).toBe('- Mail clean-up: not checked (no Inbox list of changes) · Inbox 0 · moves 0 (0 folders) · stay 0 · other moves 3');
