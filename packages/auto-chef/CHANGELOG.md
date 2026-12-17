@@ -6,6 +6,11 @@ read is a major change.
 
 ## Unreleased
 
+The input of `items` changed: an older skill text does not work with this program.
+
+- `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
+  owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
+  `other` need `why`. The command takes `--store`.
 - `collect`: the time limit is hard. A program that the source started could keep the output open, and `collect` waited
   for its end. At the limit, `collect` now stops these programs too, and continues. After a program that ended by
   itself, it does not wait for a process that the program left.

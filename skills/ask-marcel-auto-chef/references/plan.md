@@ -21,7 +21,7 @@ Rules:
 
 - **Before an action row, read the owner's last messages on the topic.** A promise that the owner made in a chat can already be done.
 - **A team-owned item is FYI**, unless a person asks the owner to act or escalates to the owner. Never "urgent" for the owner.
-- **A draft never counts as sent.** Only Sent Items proves a send.
+- **A draft never counts as sent.** Only Sent Items proves a send. `items` checks it for each close with `by: "mail"` (`plan-commands.md`).
 - **A calendar event with the name of a person as title is a meeting with that person**, not a focus block. It gets a prep row and a follow-up row.
 - **A note-to-self is a task or context.** A note that asks for an action ("ask X", "check Y") is a dated task and stays in each new plan until the owner says that it is done. A note or a screenshot that only gives context feeds "Need to know" and the prep rows. Read the notes-to-self (and their images) first at each run: a note with "urgent" or "top priority" goes on top of the plan and gets the first slots of the day.
 - **Each meeting gets a prep row before it and a follow-up row after it**, in the timeline. No separate follow-up table. When the calendar has no block for them, propose a prep block and an actions block in a free slot, as calendar drafts in the write batch (`writes.md`). For a past meeting, read the transcript plugin first, when there is one: the follow-up row says what the owner owes (mail to whom, which points). Never write "not recorded" before you read it.
@@ -60,9 +60,9 @@ The code writes the plan file from data (`plan-commands.md`). Never edit the pla
 
 ## 5. After a send
 
-When the owner says that a mail is sent, check Sent Items first. Then, at once:
+When the owner says that a mail is sent, check Sent Items first. If the send is after the last collect, run `collect` and `changes` again: `items` proves the send from the store. Then, at once:
 
-1. Plan: `close` the item with `done` and the send time in `why`. Update `needToKnow` and `doneSinceLastPlan`, and run `plan` again (`plan-commands.md`).
+1. Plan: `close` the item with `done`, `by: "mail"` and the send time in `why`. Update `needToKnow` and `doneSinceLastPlan`, and run `plan` again (`plan-commands.md`).
 2. Follow: first a row in `memory/follow-ups.md` with the message id and a chase date. Then, if the owner has a folder with the waiting-for-others role, a move of the thread to it in the write plan.
 3. Tasks: one dated task for each promise in the mail ("I will come back with ...") in the task write plan.
 

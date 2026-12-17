@@ -20,7 +20,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
   { "op": "add", "kind": "waiting", "title": "The signed contract", "who": "<name>", "due": "2026-12-11",
     "keys": { "message": "<internetMessageId>" } },
   { "op": "update", "id": 3, "due": "2026-12-12" },
-  { "op": "close", "id": 1, "state": "done", "why": "the reply is sent" }
+  { "op": "close", "id": 1, "state": "done", "by": "mail", "why": "sent at 09:12" }
 ] }
 ```
 
@@ -34,8 +34,11 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `links` | `draft` (the `webLink`) and `context` (the path of the context file). |
 | `id` | Only for `update` and `close`, and for an `add` of an id of an older plan file. |
 | `state` | For `close`: `done`, `no-answer` (the owner deleted the draft) or `dropped`. |
+| `by` | For `done`, always: `mail` (the owner replied by mail), `chat` (a chat message of the owner) or `other` (a closed task, a delivery, the owner's word). `chat` and `other` need `why`. |
+| `sent` | Only with `by: "mail"`: the `internetMessageId` of the sent mail, when the answer is not in the thread of the item, or when the item has no mail key. |
 
 - Use `add` for each new item. An open or `no-answer` item of the same kind can have one same key. Then `items` changes that item (`updated` or `reopened`), and makes no new one.
+- **`by: "mail"` needs a proof.** The store must have a sent mail of the owner in the thread of the item, after the ask. If it has none, `items` refuses the file: the reply is still a draft, or it went out after the last collect. For a mail sent after the last collect, run `collect` and `changes` again, then close the item. Never write `other` to pass this check: when no sent mail is there, the item stays open.
 - A deleted draft: `close` with `no-answer`. A newer received mail in the thread opens it again: `add` with the same `thread` key.
 - Also give each open row of `memory/follow-ups.md` as a `waiting` item, with the `thread` or `message` key of the row.
 - An `add` with no key always makes a new item. For a row with no id, read `<run>/items-open.json` first. Add the row only when no `waiting` item has it. Else use `update` with its id.
