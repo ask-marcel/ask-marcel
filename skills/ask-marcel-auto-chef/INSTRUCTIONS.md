@@ -142,7 +142,7 @@ In phase 1 of a morning run, ask nothing: write each question to `<run>/question
 
 ### 8. Mail clean-up
 
-In each run with a plan, the main run sorts each Inbox thread of `inboxFile` by the folder roles (`references/writes.md`, section 8). A run that is not a refresh also sorts the other folders. The triage or a helper agent can do the sort, never a drafter. The main run checks the result. Write the counts in `cleanUp` of the text file, with its `otherMoves` (`references/plan-commands.md`), and the clean-up section (`references/plan.md`, section 4). The moves are the last question of the run (step 11).
+In each run with a plan, the main run sorts each Inbox thread of `inboxFile` by the folder roles (`references/writes.md`, section 8). A run that is not a refresh also sorts the other folders. The triage or a helper agent can do the sort, never a drafter. The main run checks the result. Write each thread in `cleanUp` of the text file (`references/plan-commands.md`), and the clean-up section (`references/plan.md`, section 4). The moves are the last question of the run (step 11).
 
 Also list the files with no access (`noAccessFile` of `changes`), and give their requests to one drafter of step 9 (`references/access.md`).
 

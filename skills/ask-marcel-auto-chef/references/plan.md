@@ -55,8 +55,8 @@ The code writes the plan file from data (`plan-commands.md`). Never edit the pla
 - **Waiting items:** compare the folder with the waiting-for-others role with `memory/follow-ups.md`. Propose a move for each thread that does not agree with the file. The file wins.
 - **Mail:** each thread in each folder except the folders with the archive or reference role → its folder now, by the folder roles, with a short reason. **Each Archive proposal has a one-sentence summary** (what it says and how it ended). Sent mails too, with "answered? yes / no (since when)".
 - **Bounces:** non-delivery reports of the owner's mails go on top of "Need to know" ("send again").
-- **Files:** `cleanup-<date>.md` and the JSON files (`-moves.json` with thread id, message ids, target, current folder, summary, and `-tasks.json` with verdict, task id, list id, proposed date, reason). They are the input of the write plans. Until the code builds them (planned), the main run writes them by hand in this format.
-- **Control:** the counts go in `cleanUp`, and `plan` checks them (`plan-commands.md`).
+- **Files:** `<run>/moves.json` and `<run>/writes/tasks.json` are the input of the write plans. `plan` writes `moves.json` from `cleanUp`: for each move its thread, source folder, target, rule, summary, and the ids of its messages. Never write or edit it by hand. The main run writes `tasks.json`: verdict, task id, list id, proposed date, reason. The free text goes in `cleanup-<date>.md`.
+- **Control:** each thread goes in `cleanUp`. `plan` checks the threads and calculates the counts (`plan-commands.md`).
 
 ## 5. After a send
 

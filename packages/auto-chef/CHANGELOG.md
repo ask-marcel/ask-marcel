@@ -92,6 +92,10 @@ The first package, for the first real run.
   counts that do not agree with `inbox.json`, a group that stays with no reason, and a target that is not a folder
   of `folder-rules.md`. It prints `cleanUp` (`ok`, `missing` or `not checked: <why>`) and `inboxThreads`. The plan
   file has a "Mail clean-up" header line and a table of the proposed moves.
+- The mail clean-up names threads, not counts. `cleanUp` of the text file takes `moves` and `otherMoves` (one entry for
+  each thread, with a summary) and `stay` (the threads of each reason). `plan` finds the message ids in the store,
+  writes `moves.json` in the run folder, and calculates the counts from it. It refuses a move with no message id, an
+  Inbox thread in no group or in two groups, and the old form with counts: an old skill text cannot give a clean-up.
 - No plugin is forgotten in a run. `plugins` gives the `hash`, the `proof` and `always` of each plugin, and
   `noProof` (also in `check`, a warning). `done` takes the receipt of the run, `--plugins <file>`: one entry for each
   rule and agent plugin, with the hash that the run read and `applied`, `not-due` or `failed`. A missing entry, an
