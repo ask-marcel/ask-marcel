@@ -3,6 +3,8 @@
 // it is the `internet_message_id`, or the Graph `message_id` for a message that has none.
 export type IndexedMessage = {
   readonly key: string;
+  // The Graph id of the message at the last sync, or '' when the index has none. A move gives the message a new id.
+  readonly messageId?: string;
   readonly utc: string;
   readonly direction: 'received' | 'sent' | 'draft';
   readonly from: string;
