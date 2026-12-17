@@ -12,13 +12,20 @@
  * `signtool verify /pa /all <file>`. Without signtool, the same certificate signs through PowerShell
  * `Set-AuthenticodeSignature`. After the signature, each exe must give the status Valid with that thumbprint,
  * and it must start. The certificate has a monthly limit of signatures: tests and local builds do not sign.
+ *
+ * The release workflow signs in a job of its own (scripts/sign-exe.ts): signFile signs and checks, and starts nothing.
+ * The subject of the certificate can hold the name of a person, so this file gives only the SHA-256 of it, and no
+ * message prints it. get-tools.ps1 pins the same SHA-256 and the issuer, which is a company.
  */
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 export type Signer = { readonly thumbprint: string; readonly timestampUrl: string };
+// What a signature leaves, with no name of a person. `subjectSha256`: the SHA-256 of the subject of the certificate, as
+// the certificate holds it (DER bytes), in lower case.
 export type SignedBy = {
-  readonly subject: string;
+  readonly subjectSha256: string;
+  readonly issuer: string;
   readonly thumbprint: string;
   readonly timestampUrl: string;
   readonly tool: string;
@@ -63,6 +70,17 @@ const checkCertificate = (signer: Signer): void => {
   }
 };
 
+// The error and warning lines of signtool. With /v it also prints the certificate ("Issued to: <name>"), and that
+// name must not go into a log.
+export const errorLinesOf = (...outputs: ReadonlyArray<string>): string => {
+  const lines = outputs
+    .join('\n')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^(?:signtool )?(?:error|warning)\b/i.test(line));
+  return lines.length === 0 ? 'signtool gave no error line' : lines.join('\n');
+};
+
 const signOne = (file: string, signer: Signer, signtool: string | undefined): void => {
   if (signtool === undefined) {
     const certificate = `(Get-Item ${quoted(storePathOf(signer))})`;
@@ -76,33 +94,53 @@ const signOne = (file: string, signer: Signer, signtool: string | undefined): vo
     stdout: 'pipe',
     stderr: 'pipe',
   });
-  if (run.exitCode !== 0) throw new Error(`cannot sign ${file}: ${run.stdout.toString()}${run.stderr.toString()}`);
+  if (run.exitCode !== 0) throw new Error(`cannot sign ${file}: ${errorLinesOf(run.stdout.toString(), run.stderr.toString())}`);
   const verify = Bun.spawnSync([signtool, 'verify', '/pa', '/all', file], { stdout: 'pipe', stderr: 'pipe' });
-  if (verify.exitCode !== 0) throw new Error(`signtool verify refuses ${file}: ${verify.stdout.toString()}${verify.stderr.toString()}`);
+  if (verify.exitCode !== 0) throw new Error(`signtool verify refuses ${file}: ${errorLinesOf(verify.stdout.toString(), verify.stderr.toString())}`);
 };
 
-// The subject of the signature of a file, after a check that it is Valid and made with the thumbprint.
-const verifiedSubject = (file: string, signer: Signer): string => {
-  const answer = powershell(`$s = Get-AuthenticodeSignature -LiteralPath ${quoted(file)}; "$($s.Status)|$($s.SignerCertificate.Thumbprint)|$($s.SignerCertificate.Subject)"`);
-  const [status, thumbprint, subject = ''] = answer.split('|', 3);
+export type Signature = { readonly status: string; readonly thumbprint: string; readonly subjectSha256: string; readonly issuer: string };
+
+// The signature that a file has. A file with none gives the status NotSigned and empty texts.
+export const signatureOf = (file: string): Signature => {
+  const script = [
+    `$s = Get-AuthenticodeSignature -LiteralPath ${quoted(file)}`,
+    '$c = $s.SignerCertificate',
+    "$h = if ($null -eq $c) { '' } else { [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($c.SubjectName.RawData)) -replace '-', '' }",
+    "@($s.Status, $c.Thumbprint, $h, $c.Issuer) -join '|'",
+  ].join('; ');
+  const [status = '', thumbprint = '', subjectSha256 = '', issuer = ''] = powershell(script).split('|', 4);
+  return { status, thumbprint, subjectSha256: subjectSha256.toLowerCase(), issuer };
+};
+
+// The signer of a file, after a check that the signature is Valid and made with the thumbprint.
+const verifiedSigner = (file: string, signer: Signer): Pick<SignedBy, 'subjectSha256' | 'issuer'> => {
+  const { status, thumbprint, subjectSha256, issuer } = signatureOf(file);
   if (status !== 'Valid' || thumbprint !== signer.thumbprint) throw new Error(`${file}: the signature is ${status} with ${thumbprint}, not Valid with ${signer.thumbprint}`);
-  return subject;
+  return { subjectSha256, issuer };
 };
 
-// Signs each exe, checks its signature, and starts it, so that a signature that breaks an exe stops the build.
-// `starts` gives the arguments that make each exe print and end.
-export const signExes = (files: ReadonlyArray<{ readonly file: string; readonly starts: ReadonlyArray<string> }>, signer: Signer): SignedBy => {
+// Signs one file and checks its signature. It does not start the file.
+export const signFile = (file: string, signer: Signer): SignedBy => {
   checkCertificate(signer);
   const signtool = signtoolPath();
-  let subject = '';
-  const signedAt: Record<string, string> = {};
-  for (const { file, starts } of files) {
-    signOne(file, signer, signtool);
-    subject = verifiedSubject(file, signer);
-    signedAt[path.basename(file)] = new Date().toISOString();
-    const run = Bun.spawnSync([file, ...starts], { stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' });
-    if (run.exitCode !== 0) throw new Error(`${file} does not start after its signature (exit ${run.exitCode})`);
-    console.log(`signed: ${path.basename(file)}`);
-  }
-  return { subject, thumbprint: signer.thumbprint, timestampUrl: signer.timestampUrl, tool: signtool === undefined ? 'Set-AuthenticodeSignature' : 'signtool', signedAt };
+  signOne(file, signer, signtool);
+  const signedBy = verifiedSigner(file, signer);
+  return {
+    ...signedBy,
+    thumbprint: signer.thumbprint,
+    timestampUrl: signer.timestampUrl,
+    tool: signtool === undefined ? 'Set-AuthenticodeSignature' : 'signtool',
+    signedAt: { [path.basename(file)]: new Date().toISOString() },
+  };
+};
+
+// Signs the exe, checks its signature, and starts it, so that a signature that breaks the exe stops the build.
+// `starts` gives the arguments that make the exe print and end.
+export const signExe = (file: string, starts: ReadonlyArray<string>, signer: Signer): SignedBy => {
+  const signed = signFile(file, signer);
+  const run = Bun.spawnSync([file, ...starts], { stdout: 'pipe', stderr: 'pipe', stdin: 'ignore' });
+  if (run.exitCode !== 0) throw new Error(`${file} does not start after its signature (exit ${run.exitCode})`);
+  console.log(`signed: ${path.basename(file)}`);
+  return signed;
 };

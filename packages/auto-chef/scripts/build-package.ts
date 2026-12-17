@@ -10,7 +10,7 @@
  *
  * The platforms: win-x64 (bin/auto-chef.exe), linux-x64 and macos-arm64 (bin/auto-chef, with the mode 0755 in the
  * zip). The same commit and the same code go into each zip. `--platform <name>` builds one zip, for a local test.
- * VERSION.json names the platform, the program and how the zip was tested. The build reads the signature block of
+ * VERSION.json names the platform, the program and the test that a public zip has (scripts/package/tested.ts). The build reads the signature block of
  * the Mac program and prints what it found (scripts/package/mac-signature.ts): no Mac is here to start it.
  *
  * The tools come from the local repositories next to the skills repository (or DECANT_REPO and OFFICE_CLI_REPO):
@@ -34,20 +34,26 @@
  *   bun run scripts/build-package.ts --unsigned          # a local test package, not for a release
  *   bun run scripts/build-package.ts --unsigned --dirty  # a test of uncommitted work: its commit ends with -dirty
  *   bun run scripts/build-package.ts --unsigned --platform linux-x64   # one zip
+ *   bun run scripts/build-package.ts --for-signing       # the release workflow: another job signs the Windows program
+ *
+ * --for-signing writes the Linux and Mac zips, and no Windows zip: the folder of the Windows package stays in
+ * dist/to-sign/, with a program that has no signature. scripts/sign-exe.ts signs that program in the job that has the
+ * certificate, and scripts/package-windows.ts makes the zip of it. `--release-run <address of the run>` goes with it in
+ * a release run, not in a rehearsal.
  */
-import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { compileExe } from './package/compile.ts';
+import { checkStage, zipStage } from './package/finish.ts';
 import type { InsideTool } from './package/one-exe.ts';
 import { oneExeEntryText, patchesOf } from './package/one-exe.ts';
 import { CHILD, LOCATOR, LOCATOR_BUNDLE, PLAYWRIGHT_SOURCE } from './package/patches.ts';
 import type { SignedBy } from './package/sign.ts';
-import { signerFromEnv, signExes } from './package/sign.ts';
-import { checkSkillText, pluginFilesIn } from './package/skill-text.ts';
-import { checkShellLineEnds } from './package/line-ends.ts';
+import { signerFromEnv, signExe } from './package/sign.ts';
+import { checkSkillText } from './package/skill-text.ts';
+import { testedOf } from './package/tested.ts';
 import { macSignatureOf } from './package/mac-signature.ts';
-import { checkTree, commitOf, workspaceFilesIn } from './package/tree.ts';
-import { zipFolder } from './package/zip.ts';
+import { checkTree, commitOf } from './package/tree.ts';
 
 const ROOT = process.cwd();
 // This folder is packages/auto-chef of the skills repository; the tool repositories are next to that repository.
@@ -63,15 +69,19 @@ const TEXT = path.join(REPOSITORY, 'skills', SKILL);
 
 const versionOf = async (file: string): Promise<string> => String(((await Bun.file(file).json()) as { version?: unknown }).version);
 
-// Each platform: its Bun target, its program, and the test that a zip of this platform gets (VERSION.json `tested`).
-type Platform = { readonly name: string; readonly target: Bun.Build.CompileTarget; readonly program: string; readonly tested: string };
+// Each platform: its Bun target, its program, and the system of its smoke test (VERSION.json `tested`).
+type Platform = { readonly name: string; readonly target: Bun.Build.CompileTarget; readonly program: string; readonly system: string };
 const PLATFORMS: ReadonlyArray<Platform> = [
-  { name: 'win-x64', target: 'bun-windows-x64', program: 'auto-chef.exe', tested: 'smoke test' },
-  { name: 'linux-x64', target: 'bun-linux-x64', program: 'auto-chef', tested: 'smoke test in WSL' },
-  { name: 'macos-arm64', target: 'bun-darwin-arm64', program: 'auto-chef', tested: 'not on a real machine' },
+  { name: 'win-x64', target: 'bun-windows-x64', program: 'auto-chef.exe', system: 'Windows x64' },
+  { name: 'linux-x64', target: 'bun-linux-x64', program: 'auto-chef', system: 'Linux x64' },
+  { name: 'macos-arm64', target: 'bun-darwin-arm64', program: 'auto-chef', system: 'macOS arm64' },
 ];
-const platformFlag = process.argv.indexOf('--platform');
-const chosen = platformFlag === -1 ? undefined : process.argv[platformFlag + 1];
+// The text after a flag: '' for a flag with no text, undefined for no flag.
+const valueOf = (flag: string): string | undefined => {
+  const at = process.argv.indexOf(flag);
+  return at === -1 ? undefined : (process.argv[at + 1] ?? '');
+};
+const chosen = valueOf('--platform');
 const platforms = chosen === undefined ? PLATFORMS : PLATFORMS.filter((platform) => platform.name === chosen);
 if (platforms.length === 0) throw new Error(`--platform needs one of: ${PLATFORMS.map((platform) => platform.name).join(', ')}`);
 
@@ -81,8 +91,12 @@ const stage = path.join(stageRoot, SKILL);
 const bin = path.join(stage, 'bin');
 
 const dirty = process.argv.includes('--dirty');
+const forSigning = process.argv.includes('--for-signing');
+const releaseRun = valueOf('--release-run');
+if (releaseRun !== undefined && !forSigning) throw new Error('--release-run goes only with --for-signing: no other build is a release run.');
 const signer = signerFromEnv();
-if (signer === undefined && !process.argv.includes('--unsigned')) {
+if (forSigning && signer !== undefined) throw new Error('--for-signing is for a build job with no certificate, but AUTO_CHEF_SIGN_THUMBPRINT is set.');
+if (signer === undefined && !forSigning && !process.argv.includes('--unsigned')) {
   throw new Error('no AUTO_CHEF_SIGN_THUMBPRINT: a package to give out has signed exes. Add --unsigned for a local test package.');
 }
 if (!dirty) checkTree(ROOT, 'this repository', 'all');
@@ -127,7 +141,7 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   console.log(`build: ${platform.name}: ${platform.program} with ${INSIDE.map(({ tool }) => tool).join(', ')}`);
   await compileExe({ entry, outfile: program, target: platform.target, patches: patchesOf(INSIDE) });
   // The Windows program prints its version and ends: the proof that a signature did not break it.
-  const signedBy: SignedBy | undefined = signer === undefined || platform.name !== 'win-x64' ? undefined : signExes([{ file: program, starts: ['--version'] }], signer);
+  const signedBy: SignedBy | undefined = signer === undefined || platform.name !== 'win-x64' ? undefined : signExe(program, ['--version'], signer);
   const macSignature = platform.name === 'macos-arm64' ? macSignatureOf(readFileSync(program)) : undefined;
   // Playwright cannot be inside the program: auth loads it from bin/node_modules, in the version that auth installs.
   for (const module of ['playwright', 'playwright-core']) cpSync(path.join(OFFICE, 'node_modules', module), path.join(bin, 'node_modules', module), { recursive: true });
@@ -138,7 +152,7 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
     name: SKILL,
     version,
     platform: platform.name,
-    tested: platform.tested,
+    ...testedOf(platform.system, releaseRun),
     bun: Bun.version,
     signer: signedBy ?? null,
     exe: `bin/${platform.program}`,
@@ -147,30 +161,23 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
     tools,
   };
   writeFileSync(path.join(stage, 'VERSION.json'), `${JSON.stringify(versionFile, undefined, 2)}\n`);
-  const refused = [...workspaceFilesIn(stage), ...pluginFilesIn(stage)];
-  if (refused.length > 0) throw new Error(`a file of a workspace or a plugin file is in the package: ${refused.join(', ')}`);
-  // Before the zip of each platform: no .sh file of the zip may have a Windows line end.
-  checkShellLineEnds(stage);
+  checkStage(stage);
   const programSize = megabytes(program);
-  const zip = zipFolder({
-    parent: stageRoot,
-    top: SKILL,
-    zip: path.join(DIST, `${SKILL}-${version}-${platform.name}.zip`),
-    executables: [`bin/${platform.program}`],
-    at: new Date(),
-  });
-  // The checksum is a separate file of the release: the zip holds the skill text, so its checksum cannot be inside it.
-  const sha256 = new Bun.CryptoHasher('sha256').update(readFileSync(zip)).digest('hex');
-  writeFileSync(`${zip}.sha256`, `${sha256}  ${path.basename(zip)}\n`);
+  const secondsNow = (): number => Math.round((performance.now() - started) / 1000);
+  if (forSigning && platform.name === 'win-x64') {
+    const toSign = path.join(DIST, 'to-sign');
+    renameSync(stageRoot, toSign);
+    return { platform: platform.name, toSign: path.join(toSign, SKILL, 'bin', platform.program), signed: false, sizes: { program: programSize }, seconds: secondsNow() };
+  }
+  const { zip, sha256 } = zipStage({ stage, dist: DIST, version, platform: platform.name, program: platform.program });
   rmSync(stageRoot, { recursive: true, force: true });
-  const seconds = Math.round((performance.now() - started) / 1000);
   return {
     platform: platform.name,
     zip,
     sha256,
     signed: signedBy !== undefined,
     sizes: { zip: megabytes(zip), program: programSize },
-    seconds,
+    seconds: secondsNow(),
     ...(macSignature !== undefined && { macSignature }),
   };
 };
