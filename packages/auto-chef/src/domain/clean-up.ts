@@ -1,5 +1,5 @@
 import type { FolderRule } from './folder-rules.ts';
-import { isMoveTarget } from './folder-rules.ts';
+import { inboxFoldersOf, isInboxFolder, isMoveTarget } from './folder-rules.ts';
 import type { InboxList } from './inbox-list.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
@@ -108,6 +108,9 @@ const threadInTwoGroups = (cleanUp: CleanUp): string | undefined => {
 const problemOf = (cleanUp: CleanUp, rules: ReadonlyArray<FolderRule>): string | undefined => {
   const twice = threadInTwoGroups(cleanUp);
   if (twice !== undefined) return `${twice} is in two groups`;
+  const inbox = inboxFoldersOf(rules);
+  const fromInbox = cleanUp.otherMoves.find((move) => isInboxFolder(inbox, move.from));
+  if (fromInbox !== undefined) return `the move of ${fromInbox.thread} is out of the Inbox: put it in moves, or let the thread stay`;
   if (cleanUp.stay.some((group) => !isReason(group.reason))) return 'each group that stays needs a reason. No move rule is not a reason';
   const wrong = [...cleanUp.moves, ...cleanUp.otherMoves].find((move) => !isMoveTarget(rules, move.folder));
   return wrong === undefined ? undefined : `${wrong.folder} is not a folder of folder-rules.md with a role other than inbox`;

@@ -82,5 +82,6 @@ Never write a count or a message id. `plan` finds the messages of each move in t
 - A thread has no message in its source folder now, or a message with no id. If the owner moved the thread, put it in `stay` with that reason.
 - A `stay` group has no reason, or the reason "no move rules (yet)".
 - A target of `moves` or `otherMoves` is not a folder of `folder-rules.md`, it is the Inbox, or it has no role.
+- The `from` of an `otherMoves` entry is the Inbox. Put the thread in `moves`, or let it stay in `stay`.
 
 Correct the threads, and run `plan` again. `plan` prints `cleanUp` (`ok`, `missing` or `not checked: <why>`) and `inboxThreads`. The header line of the plan gives the counts, or these words.

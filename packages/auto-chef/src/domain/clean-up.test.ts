@@ -150,6 +150,15 @@ describe('the clean-up check of plan', () => {
     expect(checkWith({ otherMoves: fromToDo })).toEqual(wrongTarget('Old'));
   });
 
+  it('a move out of a folder with the role inbox is not for otherMoves, with or without an Inbox list', () => {
+    const otherMoves = othersTo('Waiting', ' inbox', [noteOf(20)]);
+    const wrong = refused('the move of Mailbox/t20.md is out of the Inbox: put it in moves, or let the thread stay');
+
+    expect(checkWith({ otherMoves })).toEqual(wrong);
+    const noList: unknown = checkCleanUp({ ...NOTHING, otherMoves }, undefined, RULES);
+    expect(noList).toEqual(wrong);
+  });
+
   it('C8: an empty Inbox with no move and no stay passes', () => {
     expect(check(NOTHING, listOf(0))).toEqual({ ok: true, value: { kind: 'ok', atCollect: 0 } });
   });
