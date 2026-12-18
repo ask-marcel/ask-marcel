@@ -4,7 +4,7 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import type { AskedLine, BatchLine } from '../domain/write-batch.ts';
-import { argumentsOf, askedLinesOf, inputOf, lineOf, readDryRun, refusedTarget } from '../domain/write-batch.ts';
+import { askedLinesOf, lineOf, refusedTarget } from '../domain/write-batch.ts';
 import type { AskedWrite } from '../domain/write-ops.ts';
 import { parseWriteOps } from '../domain/write-ops.ts';
 import { writeTable } from '../domain/write-table.ts';
@@ -13,6 +13,7 @@ import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
+import { dryRunOf } from './dry-run.ts';
 import { readCollect } from './read-collect.ts';
 import { writeFiles } from './write-files.ts';
 
@@ -20,8 +21,6 @@ import { writeFiles } from './write-files.ts';
 // moves of `plan`. It starts each command with `--dry-run` only, so it changes nothing in Microsoft 365.
 
 const STEP = 'writePlan';
-const TOOL = 'ask-marcel-office-write';
-const DRY_RUN_LIMIT_MS = 120_000;
 const INDENT = 2;
 
 export type WritePlanDeps = {
@@ -75,25 +74,19 @@ const allWrites = async (files: Files, folder: string): Promise<Result<ReadonlyA
 };
 
 // The dry run of one line. A refusal is a line of the batch. No sign-in, or no answer, stops the run.
-const dryRunOf = async (deps: WritePlanDeps, line: AskedLine, folder: string): Promise<Result<BatchLine, StepError>> => {
+const plannedLine = async (deps: WritePlanDeps, line: AskedLine, folder: string): Promise<Result<BatchLine, StepError>> => {
   const target = refusedTarget(line);
   if (target !== undefined) return ok(lineOf(line, { kind: 'refused', reason: target }));
-  const input = inputOf(line, folder);
-  const saved = await writeFiles(deps.files, STEP, input === undefined ? [] : [[input.path, input.text]]);
-  if (!saved.ok) return saved;
-  const command = [TOOL, ...argumentsOf(line, folder), '--dry-run', '--output=json'];
-  const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: DRY_RUN_LIMIT_MS, wholeStdout: true });
-  const place = `line ${line.n} (${line.command})`;
-  if (!run.ok) return stop(run.error.kind, `${place}: ${run.error.message}`);
-  const answer = readDryRun(run.value.output);
-  return answer.kind === 'stopped' ? stop('no-dry-run', `${place}: ${answer.message}`) : ok(lineOf(line, answer));
+  const answer = await dryRunOf(deps, line, folder);
+  if (!answer.ok) return stop(answer.error.cause, answer.error.cause === 'write-failed' ? answer.error.message : `line ${line.n} (${line.command}): ${answer.error.message}`);
+  return answer.value.kind === 'stopped' ? stop('no-dry-run', `line ${line.n} (${line.command}): ${answer.value.message}`) : ok(lineOf(line, answer.value));
 };
 
 // One line after the other: the write tool reads its token and Microsoft 365 in each start.
 const dryRunAll = async (deps: WritePlanDeps, asked: ReadonlyArray<AskedLine>, folder: string): Promise<Result<ReadonlyArray<BatchLine>, StepError>> => {
   const lines: BatchLine[] = [];
   for (const one of asked) {
-    const line = await dryRunOf(deps, one, folder);
+    const line = await plannedLine(deps, one, folder);
     if (!line.ok) return line;
     lines.push(line.value);
   }
@@ -112,8 +105,8 @@ export const createWritePlan =
   async (collectFile) => {
     const collected = await readCollect(deps.files, collectFile);
     if (!collected.ok) return collected;
-    const { startedAt, endedAt: collectedAt } = collected.value.record;
-    const run = `${deps.home}/runs/${runStamp(new Date(startedAt))}`;
+    const { startedAt: collectStartedAt, endedAt: collectedAt } = collected.value.record;
+    const run = `${deps.home}/runs/${runStamp(new Date(collectStartedAt))}`;
     const asked = await askedOf(deps.files, run);
     if (!asked.ok) return asked;
     const lines = await dryRunAll(deps, asked.value, `${run}/writes`);
@@ -123,7 +116,7 @@ export const createWritePlan =
     if (lines.value.length === 0) return ok({ batch: null, file: null, table: null, planned, refused });
     const id = runStamp(deps.clock.now());
     const [file, table] = [`${deps.home}/writes/${id}.json`, `${run}/write-batch.md`];
-    const batch = { version: 1, id, run, collectedAt, lines: lines.value };
+    const batch = { version: 1, id, run, collectStartedAt, collectedAt, lines: lines.value };
     const written = await writeFiles(deps.files, STEP, [
       [file, `${JSON.stringify(batch, undefined, INDENT)}\n`],
       [table, writeTable(id, lines.value)],

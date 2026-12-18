@@ -4,6 +4,7 @@ import { threadOf } from './inbox-list.ts';
 import type { IndexedMessage } from './message-index.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
+import { isTime } from './run-state.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // `<run>/moves.json`: each mail move that the run proposes, with the ids of its messages. The agent names the thread
@@ -71,11 +72,17 @@ const isText = (value: unknown): boolean => typeof value === 'string' && value !
 
 const MOVE_TEXTS = ['thread', 'from', 'to', 'summary'];
 
+// A Graph id has no white space: an id with a line break would add a second id to the ids file of the move.
+const isId = (value: unknown): boolean => typeof value === 'string' && /^\S+$/.test(value);
+
+// One or more messages, each with its id and its key.
+export const areMessages = (value: unknown): value is ReadonlyArray<MovedMessage> =>
+  Array.isArray(value) && value.length > 0 && value.every((message) => isId(fieldsOf(message)['id']) && isText(fieldsOf(message)['key']));
+
 const isPlannedMove = (value: unknown): value is PlannedMove => {
   const move = fieldsOf(value);
-  const messages = move['messages'];
-  if (MOVE_TEXTS.some((name) => !isText(move[name])) || typeof move['subject'] !== 'string') return false;
-  return Array.isArray(messages) && messages.length > 0 && messages.every((message) => isText(fieldsOf(message)['id']) && isText(fieldsOf(message)['key']));
+  if (MOVE_TEXTS.some((name) => !isText(move[name])) || typeof move['subject'] !== 'string' || !isTime(move['last'])) return false;
+  return areMessages(move['messages']);
 };
 
 // The moves of `<run>/moves.json`, or undefined for a text that `plan` did not write: an agent can edit the file.
