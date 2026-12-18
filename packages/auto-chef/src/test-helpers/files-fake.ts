@@ -12,6 +12,8 @@ export type FilesFakeSeed = {
   readonly failReadAt?: ReadonlyArray<string>;
   // The paths that cannot be written.
   readonly failWriteAt?: ReadonlyArray<string>;
+  // The paths that can be written this number of times, and not after that.
+  readonly failWriteAfter?: Readonly<Record<string, number>>;
   // The entries of each folder. A folder with no seed is not there.
   readonly entries?: Readonly<Record<string, ReadonlyArray<FolderEntry>>>;
   // The folders that are there but cannot be listed, and the paths that cannot be removed.
@@ -35,6 +37,7 @@ const writeFailed = (path: string): Result<never, FilesError> => err({ kind: 'wr
 export const createFilesFake = (seed: FilesFakeSeed = {}): FilesFake => {
   const written: Record<string, string> = {};
   const removed: string[] = [];
+  const writes: string[] = [];
   return {
     written,
     removed,
@@ -45,12 +48,15 @@ export const createFilesFake = (seed: FilesFakeSeed = {}): FilesFake => {
     },
     readText: async (path) => {
       if ((seed.failReadAt ?? []).includes(path)) return err({ kind: 'read-failed', path, message: `cannot read ${path}` });
-      const text = seed.texts?.[path];
+      // A file that the code wrote reads back, as on a disk.
+      const text = Object.hasOwn(written, path) ? written[path] : seed.texts?.[path];
       return text === undefined ? notFound(path) : ok(text);
     },
     exists: async (path) => ok(!(seed.missing ?? []).includes(path)),
     writeText: async (path, text) => {
-      if ((seed.failWriteAt ?? []).includes(path)) return writeFailed(path);
+      const times = writes.filter((one) => one === path).length;
+      if ((seed.failWriteAt ?? []).includes(path) || times >= (seed.failWriteAfter?.[path] ?? Infinity)) return writeFailed(path);
+      writes.push(path);
       written[path] = text;
       return ok(true);
     },
