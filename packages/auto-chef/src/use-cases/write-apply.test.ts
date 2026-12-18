@@ -235,7 +235,7 @@ describe('write apply: a batch that stops and starts again', () => {
     // After a restart of the computer, a different program can have the same process id.
     const old = await run({ seed: withBatch(LINES, {}, { apply: { pid: 99, at: '2026-12-17T09:14:59.000Z' } }), running: [99] });
 
-    expect(busy.result).toEqual(stopped('busy', `a write apply of the batch ${ID} runs now (process 99). Wait for its end, then start the same command again`));
+    expect(busy.result).toEqual(stopped('busy', `a write apply or a write undo of the batch ${ID} runs now (process 99). Wait for its end, then start the same command again`));
     expect([busy.started, busy.files.written]).toEqual([[], {}]);
     expect([ended.result, old.result]).toMatchObject([{ ok: true }, { ok: true }]);
   });
