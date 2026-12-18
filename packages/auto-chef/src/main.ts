@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import path from 'node:path';
 import packageJson from '../package.json' with { type: 'json' };
-import { EXIT_BAD_OPTIONS, EXIT_DONE, EXIT_DONE_WITH_FAILURES, EXIT_STOPPED, exitCodeOfCollect, exitCodeOfWritePlan } from './composition/exit-code.ts';
+import { EXIT_BAD_OPTIONS, EXIT_DONE, EXIT_DONE_WITH_FAILURES, EXIT_STOPPED, exitCodeOfCollect, exitCodeOfWriteApply, exitCodeOfWritePlan } from './composition/exit-code.ts';
 import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf } from './composition/options.ts';
 import type { Result } from './domain/result.ts';
@@ -26,6 +26,7 @@ import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
 import { renderTidy } from './presenter/render-tidy.ts';
+import { renderWriteApply } from './presenter/render-write-apply.ts';
 import { renderWritePlan } from './presenter/render-write-plan.ts';
 import { createChanges } from './use-cases/changes.ts';
 import { createCheckWorkspace } from './use-cases/check-workspace.ts';
@@ -43,6 +44,7 @@ import type { StepError } from './use-cases/ports/step-error.ts';
 import { createSnapshot } from './use-cases/snapshot.ts';
 import { createStoreSetup } from './use-cases/store-setup.ts';
 import { createTidy } from './use-cases/tidy.ts';
+import { createWriteApply } from './use-cases/write-apply.ts';
 import { createWritePlan } from './use-cases/write-plan.ts';
 
 const files = createBunFiles();
@@ -77,14 +79,17 @@ const answer = <T>(step: Result<T, StepError>, render: (value: T) => string, exi
 // The steps of a run that read the collect file or the store, and need no plugin list.
 type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'snapshot' | 'diff' | 'store-setup' }>;
 // The commands of the workspace files: the context file, the size limit of the store, the items and the plan file.
-type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'plan' | 'write-plan' }>;
+type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'plan' }>;
+// The writes of a run in Microsoft 365, through ask-marcel-office-write.
+type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' }>;
 type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' }>;
-type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | OwnOptions>;
+type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
-const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'plan', 'write-plan']);
+const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'plan']);
 const isStep = (options: Options): options is StepOptions => STEPS.has(options.command);
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
+const isWrite = (options: Options): options is WriteOptions => options.command === 'write-plan' || options.command === 'write-apply';
 const isOwn = (options: Options): options is OwnOptions => options.command === 'version' || options.command === 'paths';
 
 const runOwn = async (options: OwnOptions): Promise<number> => {
@@ -130,6 +135,19 @@ const runStep = async (options: StepOptions): Promise<number> => {
   return answer(await diff(options.collectFile), renderDiff, () => EXIT_DONE);
 };
 
+// The write tool runs in the workspace folder, so the paths that it gets must not start from this folder.
+const absolute = (folder: string): string => path.resolve(folder).replaceAll(path.sep, '/');
+
+const runWrite = async (options: WriteOptions): Promise<number> => {
+  const [workspace, home] = [absolute(options.workspace), absolute(options.home)];
+  if (options.command === 'write-plan') {
+    const writePlan = createWritePlan({ files, processes, clock: createSystemClock(), logger, workspace, home });
+    return answer(await writePlan(options.collectFile), renderWritePlan, exitCodeOfWritePlan);
+  }
+  const writeApply = createWriteApply({ files, processes, clock: createSystemClock(), logger, workspace, home, store: absolute(options.store), pid: process.pid });
+  return answer(await writeApply(options.batch, options.without), renderWriteApply, exitCodeOfWriteApply);
+};
+
 const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   if (options.command === 'context-file') {
     // The agent gets an absolute path, with the same separator as the other paths of the program.
@@ -146,12 +164,6 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     const places = { workspace: options.workspace, home: options.home, store: options.store };
     const plan = createPlan({ files, reader: createDecantStore(), clock: createSystemClock(), logger, ...places, version: packageJson.version, computerZone });
     return answer(await plan(options.collectFile, options.textFile), renderPlan, () => EXIT_DONE);
-  }
-  if (options.command === 'write-plan') {
-    // The write tool runs in the workspace folder, so the paths that it gets must not start from this folder.
-    const [workspace = '', home = ''] = [options.workspace, options.home].map((folder) => path.resolve(folder).replaceAll(path.sep, '/'));
-    const writePlan = createWritePlan({ files, processes, clock: createSystemClock(), logger, workspace, home });
-    return answer(await writePlan(options.collectFile), renderWritePlan, exitCodeOfWritePlan);
   }
   const places = { store: options.store, workspace: options.workspace, home: options.home, marker: options.marker };
   const storePrune = createStorePrune({ files, processes, clock: createSystemClock(), logger, ...places });
@@ -201,6 +213,7 @@ const run = async (): Promise<number> => {
   if (isOwn(chosen)) return runOwn(chosen);
   if (isStep(chosen)) return runStep(chosen);
   if (isWorkspace(chosen)) return runWorkspace(chosen);
+  if (isWrite(chosen)) return runWrite(chosen);
   const list = await createListPlugins({ files, logger, pluginsFolder: chosen.pluginsFolder })();
   return list.ok ? runWithPlugins(chosen, list.value) : answer(list, renderPlugins, () => EXIT_DONE);
 };

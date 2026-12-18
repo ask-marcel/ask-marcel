@@ -2,7 +2,8 @@
 export const EXIT_DONE = 0;
 export const EXIT_STOPPED = 1;
 export const EXIT_BAD_OPTIONS = 2;
-// `collect`: a plugin failed. `check`: the workspace is not ready. `write plan`: a line is refused.
+// `collect`: a plugin failed. `check`: the workspace is not ready. `write plan`: a line is refused. `write apply`: a
+// line is not done.
 export const EXIT_DONE_WITH_FAILURES = 3;
 
 export type CollectOutcome = { readonly ok: boolean; readonly storeBusy: boolean; readonly sources: ReadonlyArray<{ readonly status: 'done' | 'failed' | 'busy' }> };
@@ -17,3 +18,6 @@ export const exitCodeOfCollect = (outcome: CollectOutcome): number => {
 
 // The batch holds the good lines also when one is refused: the answer names each refused line.
 export const exitCodeOfWritePlan = (summary: { readonly refused: ReadonlyArray<unknown> }): number => (summary.refused.length === 0 ? EXIT_DONE : EXIT_DONE_WITH_FAILURES);
+
+// A line that is not done (stayed, failed, unknown, partial, refused) needs the owner: the answer names each one.
+export const exitCodeOfWriteApply = (summary: { readonly notDone: ReadonlyArray<unknown> }): number => (summary.notDone.length === 0 ? EXIT_DONE : EXIT_DONE_WITH_FAILURES);
