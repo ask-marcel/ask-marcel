@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { exitCodeOfCollect, exitCodeOfWriteApply, exitCodeOfWritePlan } from './exit-code.ts';
+import { exitCodeOfCollect, exitCodeOfWriteApply, exitCodeOfWritePlan, exitCodeOfWriteUndo } from './exit-code.ts';
 
 const source = (status: 'done' | 'failed' | 'busy'): { status: 'done' | 'failed' | 'busy' } => ({ status });
 
@@ -22,5 +22,11 @@ describe('telling the caller how a collect ended', () => {
   it('a write apply with a line that is not done is done with failures', () => {
     expect(exitCodeOfWriteApply({ notDone: [] })).toBe(0);
     expect(exitCodeOfWriteApply({ notDone: [{ n: 1 }] })).toBe(3);
+  });
+
+  it('a write undo with a line that is not back, or with no undo, is done with failures', () => {
+    expect(exitCodeOfWriteUndo({ lines: [{ complete: true }], noUndo: [] })).toBe(0);
+    expect(exitCodeOfWriteUndo({ lines: [{ complete: true }, { complete: false }], noUndo: [] })).toBe(3);
+    expect(exitCodeOfWriteUndo({ lines: [], noUndo: [{ n: 1 }] })).toBe(3);
   });
 });

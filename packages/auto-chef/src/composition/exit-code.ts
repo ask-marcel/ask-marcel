@@ -21,3 +21,7 @@ export const exitCodeOfWritePlan = (summary: { readonly refused: ReadonlyArray<u
 
 // A line that is not done (stayed, failed, unknown, partial, refused) needs the owner: the answer names each one.
 export const exitCodeOfWriteApply = (summary: { readonly notDone: ReadonlyArray<unknown> }): number => (summary.notDone.length === 0 ? EXIT_DONE : EXIT_DONE_WITH_FAILURES);
+
+// A line that is not back, or a line that possibly changed Microsoft 365 with no undo, is for the owner to look at.
+export const exitCodeOfWriteUndo = (summary: { readonly lines: ReadonlyArray<{ readonly complete: boolean }>; readonly noUndo: ReadonlyArray<unknown> }): number =>
+  summary.noUndo.length === 0 && summary.lines.every((line) => line.complete) ? EXIT_DONE : EXIT_DONE_WITH_FAILURES;

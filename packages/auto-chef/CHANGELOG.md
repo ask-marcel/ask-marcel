@@ -20,13 +20,18 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   older than the collect. The run types no count in a proof.
 - `write plan`: the tasks, the calendar drafts and the mail moves of a run in one batch, with a dry run of each line and
   a table for the owner. It changes nothing in Microsoft 365. A delete, a remove, a notice to other persons and a
-  series are refused. `write undo` comes later, and the skill text does not use the batch before that. `tidy` deletes a
+  series are refused. The skill text does not use the batch before a live test with test items. `tidy` deletes a
   batch after 30 days. The batch has the start of the collect, and the time `last` of each move.
 - `write apply`: writes a batch of `write plan`, line by line: a dry run, the state `started` in the batch file, the
   write, the write log, and the state of the line with its run id. A line whose dry run changed, or a thread with a
   newer mail, stays as it is. `--without` takes lines out. A command that is off stops the run before the first write.
   A stop keeps each written line, and the same command goes on. A second start while the first runs is refused, and a
   line that a different batch of the run did is refused. Exit code 3 when a line is not done.
+- `write undo`: shows the undo of a batch, and does it with `--apply`: `undo <runId>` of the write tool for each line
+  with a run id, the last line first. `--lines` takes some lines only. A line is `undone`, or `undo-partial` with each
+  item that did not come back, and the next start tries it again. A line with no run id (`unknown`, or `no undo`) has
+  no undo: the answer names it. The batch file says `undoing` during each undo, so a stop keeps each undone line, and
+  the same command goes on. The write log gets the items that came back. Exit code 3 when a line is not back.
 - `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.

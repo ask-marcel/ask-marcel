@@ -21,6 +21,7 @@ const prune = (mode: 'dry-run' | 'apply' | 'off', days: number, keepFolders: Rea
 });
 
 const apply = (...flags: ReadonlyArray<string>): ReadonlyArray<string> => ['write', 'apply', '--workspace', 'C:/work', ...flags];
+const undo = (...flags: ReadonlyArray<string>): ReadonlyArray<string> => ['write', 'undo', '--workspace', 'C:/work', ...flags];
 
 describe('reading the command line', () => {
   it('plugins with a workspace reads the plugin files of that workspace, and with no flag it uses the current folder', () => {
@@ -120,8 +121,8 @@ describe('reading the command line', () => {
 
     expect(parseOptions(asked, 'C:/here')).toEqual({ ok: true, value });
     expect(refused(['write', 'plan'])).toBe('write plan needs --collect <file>, the JSON that collect printed');
-    expect(refused(['write'])).toBe('write needs a word: plan or apply');
-    expect(refused(['write', 'send', '--collect', 'C:/work/collect.json'])).toBe('write needs a word: plan or apply');
+    expect(refused(['write'])).toBe('write needs a word: plan, apply or undo');
+    expect(refused(['write', 'send', '--collect', 'C:/work/collect.json'])).toBe('write needs a word: plan, apply or undo');
     expect(refused(['write-plan', '--collect', 'C:/work/collect.json'])).toBe('unknown command: write-plan');
     expect(USAGE).toContain('auto-chef write plan --collect <file> [--workspace <folder>]');
   });
@@ -141,6 +142,18 @@ describe('reading the command line', () => {
     for (const lines of ['', '3;7', '0', '3,', 'all', '--workspace', '99999999999999999999']) expect(refused(apply(...batch, '--without', lines))).toBe(noLines);
     expect(refused(apply(...batch, '--without'))).toBe(noLines);
     expect(USAGE).toContain('auto-chef write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]');
+  });
+
+  it('write undo needs the id of a batch; --apply does the undo, and --lines takes the numbers of some lines', () => {
+    const value: Options = { command: 'write-undo', workspace: 'C:/work', home: 'C:/work/.auto-chef', batch: '2026-12-17T09-15-00Z', lines: [], apply: false };
+    const batch = ['--batch', '2026-12-17T09-15-00Z'];
+
+    expect(parseOptions(undo(...batch), 'C:/here')).toEqual({ ok: true, value });
+    expect(parseOptions(undo(...batch, '--apply', '--lines', '3,7'), 'C:/here')).toEqual({ ok: true, value: { ...value, lines: [3, 7], apply: true } });
+    expect(refused(undo('--batch', '../items'))).toBe('write undo needs --batch <id>, the id that write plan printed');
+    for (const lines of ['', '3;7', '0']) expect(refused(undo(...batch, '--lines', lines))).toBe('write undo --lines needs line numbers with commas between them, for example 3,7');
+    expect(refused(['write', 'send'])).toBe('write needs a word: plan, apply or undo');
+    expect(USAGE).toContain('auto-chef write undo --batch <id> [--apply] [--lines <numbers>] [--workspace <folder>]');
   });
 
   it('an unknown command, or no command, is refused with the usage text', () => {
