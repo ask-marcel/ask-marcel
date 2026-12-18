@@ -28,6 +28,15 @@ describe('the id of an item', () => {
   });
 });
 
+describe('the words of a text', () => {
+  it('counts no empty word for the spaces and the line ends at the start and the end, or for an empty text', () => {
+    expect(wordsOf('  one two\n')).toBe(2);
+    expect(wordsOf('\none\n\ntwo three ')).toBe(3);
+    expect(wordsOf(' \n ')).toBe(0);
+    expect(wordsOf('')).toBe(0);
+  });
+});
+
 describe('the parts of a text', () => {
   it('are cut at the end of a paragraph, each at most the limit', () => {
     const text = [words(60, 'a'), words(30, 'b'), words(50, 'c')].join('\n\n');
