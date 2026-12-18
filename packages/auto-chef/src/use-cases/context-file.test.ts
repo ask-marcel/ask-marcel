@@ -48,6 +48,16 @@ describe('the context file of a mail thread', () => {
     expect(await pathOf('abc')).toBe(`${CONTEXT}/616263.md`);
   });
 
+  it('a character with a byte below 16 gives two hex digits, so two such ids never give the same name', async () => {
+    const pathOf = async (thread: string): Promise<unknown> => {
+      const answer = await createContextFile({ files: createFilesFake(), logger: createLoggerFake(), contextFolder: CONTEXT })(thread);
+      return answer.ok ? answer.value.path : undefined;
+    };
+
+    expect(await pathOf('\u{1}#')).toBe(`${CONTEXT}/0123.md`);
+    expect(await pathOf('\u{12}\u{3}')).toBe(`${CONTEXT}/1203.md`);
+  });
+
   it('when the context folder cannot be listed, context-file stops with the folder error', async () => {
     expect(await contextFileOf({ entries: { [CONTEXT]: [] }, failEntriesAt: [CONTEXT] })).toEqual({
       ok: false,
