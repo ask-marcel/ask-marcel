@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { parseBatch } from './batch-file.ts';
+import type { Batch, FileLine } from './batch-file.ts';
+import { isOpen, leaveOut, parseBatch, repeatOf, resumed } from './batch-file.ts';
 
 const OP = { op: 'add', list: 'Tasks', title: 'Send the offer' };
 const NO_MAIL = { thread: null, from: null, last: null, messages: [] };
@@ -33,6 +34,12 @@ const second = (fields: object): unknown => parse([TASK, { ...DRAFT, ...fields }
 const third = (fields: object): unknown => parse([TASK, DRAFT, { ...MOVE, ...fields }]);
 const refused = (message: string): unknown => ({ ok: false, error: { message } });
 const NOT_A_BATCH = refused('not a write batch of this version');
+
+const batchOf = (...states: ReadonlyArray<FileLine['state']>): Batch => {
+  const lines = states.map((state, at) => ({ ...TASK, ...NOT_WRITTEN, n: at + 1, state, op: { ...OP, title: `Task ${at + 1}` } }) as FileLine);
+  return { ...FILE, version: 1, apply: null, lines };
+};
+const statesOf = (batch: Batch): ReadonlyArray<string> => batch.lines.map((line) => line.state);
 
 describe('the file of a write batch', () => {
   it('a batch of write plan gives its lines, with no write yet; the result of an earlier start stays', () => {
@@ -84,5 +91,54 @@ describe('the file of a write batch', () => {
 
     expect(changed).toMatchObject({ ok: true, value: { lines: [{ command: 'apply-todo-ops', options: {} }, {}, { command: 'move-mail-message' }] } });
     expect(changed).toHaveProperty('value.lines.2.options', { to: 'Waiting' });
+  });
+});
+
+describe('the lines that the owner takes out', () => {
+  it('a line that is not written becomes left-out; a refused line stays refused', () => {
+    const left = leaveOut(batchOf('planned', 'planned', 'stayed', 'failed', 'left-out', 'refused'), [2, 3, 4, 5, 6]);
+
+    expect(left.ok && statesOf(left.value)).toEqual(['planned', 'left-out', 'left-out', 'left-out', 'left-out', 'refused']);
+  });
+
+  it('a number that the batch does not have, or a line that is written or possibly written, is refused', () => {
+    const batch = batchOf('planned', 'done', 'partial', 'unknown');
+
+    expect(leaveOut(batch, [1, 9])).toEqual({ ok: false, error: { message: 'the batch has no line 9' } });
+    expect(leaveOut(batch, [2])).toEqual({ ok: false, error: { message: 'line 2 is done: write undo puts it back, not --without' } });
+    for (const n of [3, 4]) expect(leaveOut(batch, [n]).ok).toBe(false);
+  });
+});
+
+describe('a batch that starts again', () => {
+  it('a line that started and gave no answer becomes unknown, and each other line stays as it is', () => {
+    const batch = resumed(batchOf('done', 'started', 'planned'));
+
+    expect(statesOf(batch)).toEqual(['done', 'unknown', 'planned']);
+    expect(batch.lines[1]?.reason).toBe('the write started and gave no answer: look at the item');
+  });
+
+  it('only a planned, a failed and a stayed line can still be written', () => {
+    const states: ReadonlyArray<FileLine['state']> = ['planned', 'failed', 'stayed', 'refused', 'left-out', 'started', 'unknown', 'done', 'partial'];
+
+    expect(
+      batchOf(...states)
+        .lines.filter((line) => isOpen(line))
+        .map((line) => line.state)
+    ).toEqual(['planned', 'failed', 'stayed']);
+  });
+
+  it('a line that a different batch did, or possibly did, names that batch; a line that it did not write does not', () => {
+    const other: Batch = { ...batchOf('done', 'partial', 'unknown', 'started', 'planned', 'failed'), id: 'other' };
+    const reasons = batchOf('planned', 'planned', 'planned', 'planned', 'planned', 'planned').lines.map((line) => repeatOf(line, [batchOf('planned'), other]));
+
+    expect(reasons).toEqual([
+      'the batch other did this line',
+      'the batch other did a part of this line',
+      'the batch other possibly did this line',
+      'the batch other possibly did this line',
+      undefined,
+      undefined,
+    ]);
   });
 });
