@@ -1,12 +1,13 @@
 import type { Change } from './changes.ts';
 import type { PluginChange } from './plugin-receipt.ts';
+import { kindOfNote } from './reading-kinds.ts';
 
 export type DigestCounts = { readonly since: string; readonly news: number; readonly owner: number };
 
 export const BASELINE_DIGEST = '# Changes\n\nFirst run: the store is the baseline. Nothing is news.\n';
 
 const lineOf = (change: Change): string => {
-  if (change.source === 'file') return `- ${change.at} changed file: ${change.path}`;
+  if (change.source === 'file') return `- ${change.at} changed ${kindOfNote(change.path)} note: ${change.path}`;
   if (change.source === 'plugin') return `- ${change.at} new output of ${change.plugin}: ${change.path}`;
   const details = change.changes.map((field) => `, ${field.field} "${field.before}" to "${field.after}"`).join('');
   return `- ${change.at} ${change.kind} mail from ${change.from}: "${change.subject}" in ${change.folder}${details}. Thread: ${change.note}`;
@@ -27,9 +28,18 @@ const sectionOf = (title: string, changes: ReadonlyArray<Change>): ReadonlyArray
   return changes.length === 0 ? [] : [`## ${title}`, '', ...days.flatMap((day) => dayLines(day, changes))];
 };
 
-// The digest that the agents read first: the counts, then the changes by day, news first.
+// The digest that the agents read first: the counts, then the changes by day, news first. The program compared the
+// store with the last run, so each row is new, also a mail with a received time before the last run (it arrived
+// during the last collect). No text tells an agent to compare a time with the last run.
 export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change>): string => {
-  const header = [`# Changes since ${counts.since}`, '', `News: ${counts.news}. Owner's changes: ${counts.owner}.`, ''];
+  const header = [
+    '# Changes of this run',
+    '',
+    `Each row is new in this run, whatever its time. The last run closed at ${counts.since}.`,
+    '',
+    `News: ${counts.news}. Owner's changes: ${counts.owner}.`,
+    '',
+  ];
   const nothing = counts.news + counts.owner === 0 ? ['Nothing new.', ''] : [];
   const news = sectionOf(
     'News',
