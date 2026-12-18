@@ -59,6 +59,15 @@ export type Options =
       readonly batch: string;
       readonly without: ReadonlyArray<number>;
     }
+  // `write undo`: the undo of the lines of a batch (all of them with no `lines`). With no `apply`, a dry run.
+  | {
+      readonly command: 'write-undo';
+      readonly workspace: string;
+      readonly home: string;
+      readonly batch: string;
+      readonly lines: ReadonlyArray<number>;
+      readonly apply: boolean;
+    }
   | {
       readonly command: 'store-prune';
       readonly workspace: string;
@@ -101,6 +110,7 @@ export const USAGE = [
   '       auto-chef plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]',
   '       auto-chef write plan --collect <file> [--workspace <folder>]',
   '       auto-chef write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]',
+  '       auto-chef write undo --batch <id> [--apply] [--lines <numbers>] [--workspace <folder>]',
   '       auto-chef store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]',
   '       auto-chef store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <decant source flags> [--background] [--workspace <folder>] [--store <folder>]',
 ].join('\n');
@@ -214,25 +224,44 @@ const planOptions = (context: Context): Result<Options, OptionsError> => {
 const BATCH_ID = /^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})Z$/;
 const LINE_NUMBERS = /^\d+(,\d+)*$/;
 
-const withoutOf = (flags: ReadonlyArray<string>): ReadonlyArray<number> | undefined => {
-  if (!flags.includes('--without')) return [];
-  const text = flagOf(flags, '--without', '');
+// The line numbers of a flag, or none when the flag is not there.
+const numbersOf = (flags: ReadonlyArray<string>, flag: string): ReadonlyArray<number> | undefined => {
+  if (!flags.includes(flag)) return [];
+  const text = flagOf(flags, flag, '');
   const numbers = text.split(',').map(Number);
   return LINE_NUMBERS.test(text) && numbers.every((n) => Number.isSafeInteger(n) && n > 0) ? numbers : undefined;
 };
 
+const batchOf = (flags: ReadonlyArray<string>): string | undefined => {
+  const batch = flagOf(flags, '--batch', '');
+  return BATCH_ID.test(batch) && !Number.isNaN(Date.parse(batch.replace(BATCH_ID, '$1:$2:$3Z'))) ? batch : undefined;
+};
+
+const noBatch = (word: string): Result<never, OptionsError> => refuse(`write ${word} needs --batch <id>, the id that write plan printed`);
+const noNumbers = (words: string): Result<never, OptionsError> => refuse(`write ${words} needs line numbers with commas between them, for example 3,7`);
+
 const applyOptions = (context: Context): Result<Options, OptionsError> => {
-  const batch = flagOf(context.flags, '--batch', '');
-  if (!BATCH_ID.test(batch) || Number.isNaN(Date.parse(batch.replace(BATCH_ID, '$1:$2:$3Z')))) return refuse('write apply needs --batch <id>, the id that write plan printed');
-  const without = withoutOf(context.flags);
-  if (without === undefined) return refuse('write apply --without needs line numbers with commas between them, for example 3,7');
+  const batch = batchOf(context.flags);
+  if (batch === undefined) return noBatch('apply');
+  const without = numbersOf(context.flags, '--without');
+  if (without === undefined) return noNumbers('apply --without');
   return ok({ command: 'write-apply', workspace: context.workspace, home: context.home, store: context.store, batch, without });
 };
 
-// The writes of a run, one word for each step. `plan` writes nothing in Microsoft 365; `apply` writes a batch.
+const undoOptions = (context: Context): Result<Options, OptionsError> => {
+  const batch = batchOf(context.flags);
+  if (batch === undefined) return noBatch('undo');
+  const lines = numbersOf(context.flags, '--lines');
+  if (lines === undefined) return noNumbers('undo --lines');
+  return ok({ command: 'write-undo', workspace: context.workspace, home: context.home, batch, lines, apply: context.flags.includes('--apply') });
+};
+
+// The writes of a run, one word for each step. `plan` writes nothing in Microsoft 365; `apply` writes a batch, and
+// `undo` puts it back.
 const writeOptions = (context: Context): Result<Options, OptionsError> => {
   if (context.flags[0] === 'apply') return applyOptions(context);
-  if (context.flags[0] !== 'plan') return refuse('write needs a word: plan or apply');
+  if (context.flags[0] === 'undo') return undoOptions(context);
+  if (context.flags[0] !== 'plan') return refuse('write needs a word: plan, apply or undo');
   return withCollect('write plan', context, { command: 'write-plan', workspace: context.workspace, home: context.home, collectFile: context.collectFile });
 };
 

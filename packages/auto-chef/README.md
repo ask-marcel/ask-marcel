@@ -77,7 +77,7 @@ bun run src/main.ts changes --collect <file> --workspace <folder> [--store <fold
 
 ### The write log `.auto-chef/writes.jsonl`
 
-The skill adds one line for each write that it makes (a draft, a mail move, a task). `write apply` adds the lines of the writes of a batch. One line is one JSON object:
+The skill adds one line for each write that it makes (a draft, a mail move, a task). `write apply` adds the lines of the writes of a batch, and `write undo` the lines of the items that its undo put back. One line is one JSON object:
 
 ```json
 {"at":"2026-11-30T09:15:00Z","kind":"mail-moved","key":"<SE1PPF10@example.com>","folder":"Archive"}
@@ -86,12 +86,12 @@ The skill adds one line for each write that it makes (a draft, a mail move, a ta
 | Field | Value |
 |:---|:---|
 | `at` | The time of the write, in UTC. Required. A line with no time is skipped. |
-| `kind` | What the skill did, for example `draft-created`, `mail-moved`, `task-added`. |
+| `kind` | What the skill did, for example `draft-created`, `mail-moved`, `task-added`. After an undo: `mail-moved-back`, `task-removed`, `task-changed-back`, `calendar-draft-removed`, `calendar-draft-changed-back`. |
 | `key` | For a mail or a draft: its `internet_message_id`. `changes` leaves out the mail change with this key. |
 | `path` | For a note of the store (for example a To Do task): its path from the store folder, with `/`. |
-| `id`, `batch`, `runId` | From `write apply`: the Graph id of a task or a calendar draft, the batch, and the run id of the write tool. |
+| `id`, `batch`, `runId` | From `write apply` and `write undo`: the Graph id of a task or a calendar draft, the batch, and the run id of the write tool. |
 
-Only a line with `at` after the cursor counts. A line that is not JSON is skipped. The kinds of `write apply` are `mail-moved` (one line for each message that moved, with `key` and `folder`), `task-added`, `task-changed`, `calendar-draft-created` and `calendar-draft-changed` (with `id`).
+Only a line with `at` after the cursor counts. A line that is not JSON is skipped. The kinds of `write apply` are `mail-moved` (one line for each message that moved, with `key` and `folder`), `task-added`, `task-changed`, `calendar-draft-created` and `calendar-draft-changed` (with `id`). The kinds of `write undo` are `mail-moved-back` (one line for each message that came back, with `key` and the `folder` of before), `task-removed`, `task-changed-back`, `calendar-draft-removed` and `calendar-draft-changed-back` (with `id`).
 
 `changes` writes `.auto-chef/runs/<stamp>/changes.jsonl` (one row for each change) and `.auto-chef/runs/<stamp>/digest.md` (the counts, then the changes grouped by UTC day under `### YYYY-MM-DD`, news first). It prints one JSON document: `stamp`, `baseline`, `nothingNew` (nothing changed: the skill stops the run with no plan), `since` (the cursor: the skill reads the live sources from this time), `news`, `owner`, `badLines` (lines of the index that are not a message), `ownWrites`, `extensionBaseline`, `changesFile`, `digestFile`, `noAccess`, `noAccessWhole`, `noAccessUnread`, `noAccessGap`, `noAccessFile` and `pruned` (the mails that left the message index because decant pruned them: with a size limit, a removed mail older than the limit minus one day; they are not news and not owner changes, and they do not change `nothingNew`), `inboxFile`, `inboxThreads`, `pluginsChanged` (each rule and agent plugin that is `new`, `changed` or `removed` since the last receipt `.auto-chef/plugins-applied.json`, by its hash; empty with no last receipt, so the first run after the update is a baseline) and `alwaysDue` (the plugins with `always: true`). With a plugin in `pluginsChanged`, `digest.md` starts with "Plugins changed since the last run: read them again". `changes` also writes its summary to `.auto-chef/runs/<stamp>/changes-summary.json`, for `done`. A size limit that cannot be read stops `changes`.
 
@@ -285,7 +285,7 @@ The header of the plan also has a `Plugins` line from the receipt of the last cl
 bun run src/main.ts write plan --collect <file> --workspace <folder>
 ```
 
-`write plan` puts the writes of a run in one batch, so that the owner can read them and say one yes. It starts `ask-marcel-office-write` with `--dry-run` only: it changes nothing in Microsoft 365. `write undo` does not exist yet, and the skill text does not use the batch before that.
+`write plan` puts the writes of a run in one batch, so that the owner can read them and say one yes. It starts `ask-marcel-office-write` with `--dry-run` only: it changes nothing in Microsoft 365. The skill text does not use the batch yet: it changes after a live test with test items.
 
 It reads `runs/<stamp>/moves.json` of `plan` (it stops when there is none), and each `runs/<stamp>/writes/<group>/ops.json` of the drafters:
 
@@ -313,7 +313,7 @@ Before the first write, it refuses (exit code 1, nothing written):
 
 - a batch that is not there, that `write plan` did not write in this form, or with a run folder out of the workspace. An agent can edit the file, so each line passes the checks of `write plan` again, and the command of a line comes from its kind, never from the file;
 - a batch older than 30 days (the undo of the write tool keeps 30 days);
-- a batch that another `write apply` writes now: its process is there, and it saved the file less than 15 minutes ago;
+- a batch that another `write apply` or a `write undo` changes now: its process is there, and it saved the file less than 15 minutes ago;
 - a command of the batch that is off in `ask-marcel-office-write config --list`. The answer names each command with its lines. The program never turns a command on: the owner does it, or takes the lines out with `--without`.
 
 A line that a different batch of the same run did, or possibly did, becomes `refused`, and the reason names that batch.
@@ -329,6 +329,26 @@ Then it writes the open lines (`planned`, `failed` and `stayed`) in their order:
 A stop leaves each written line in the file. No sign-in, a command that is off, a dry run with no answer, a program that does not start, or a batch file that cannot be saved stops the run (exit code 1): the answer says how many lines are done, and the same command goes on with the lines that are still open. A line that has the state `started` at the next start becomes `unknown`: look at the item. A write log that cannot be written stops nothing: the batch file says which lines are not logged, and the next start adds them one time.
 
 It prints `batch`, `file`, `counts` (the number of lines in each state), `runs` (`n`, `title`, `runId` of each write: `write undo` puts a run back), `notDone` (`n`, `title`, `state`, `reason`, `runId` of each line that is not done or left out) and `notLogged`. Exit code 0 when each line is done or left out, else 3.
+
+### The undo of a batch: `write undo`
+
+```bash
+bun run src/main.ts write undo --batch <id> [--apply] [--lines <numbers>] --workspace <folder>
+```
+
+`write undo` puts back the lines of a batch: for each line with a run id (`done`, `partial`, `undo-partial` or `undoing`), the last line first, it starts `ask-marcel-office-write undo <runId>`. With no `--apply` it shows what the undo of each line puts back, and changes no file. With `--apply` it does the undo. `--lines 3,7` takes only these lines: a number that the batch does not have refuses the command (exit code 1). It refuses the batches that `write apply` refuses (not there, not of this form, older than 30 days, or changed by another process now), and a wrong id or a wrong list gives exit code 2. A switch of `config` never refuses an undo.
+
+The write tool checks each change before it puts it back, and passes over an item that changed after the write (`changed`) or that is gone (`missing`). Thus the undo of a line can start again. With `--apply`, for each line:
+
+1. The batch file gets the state `undoing`, then the undo starts (limit 10 minutes).
+2. The answer gives the state of the line: `undone` (each change is back: a moved mail with a new id, a new task or calendar draft deleted, a changed one with its fields of before), or `undo-partial` (an item did not come back: the reason names each one, and the next start tries it again). A run that the write tool had put back before is `undone`. A run that is too old or not in its journal keeps its state, with the reason. An undo that the journal of the tool could not record is `undone`, with that reason.
+3. The write log gets a line for each item that came back, then the batch file gets the state of the line and the result of its undo (`undo`: `at`, `reason`, and for each change `after`, `status` and the new ids `now`).
+
+A line with no run id has no undo: a line `unknown` or `started` (the write possibly changed the item), and a line `done` or `partial` with `no undo`. No program starts for it, and the answer names it with its ids: look at the item. A line that was not written keeps its state. A line that `write undo` touched is not written again by `write apply`.
+
+No sign-in, a program that does not start, or a batch file that cannot be saved stops the run (exit code 1): the lines that are undone stay undone, and the same command goes on. An undo with no answer (the time limit, an error that the program does not know) keeps the line `undoing`: the next start does its undo again, and an item that is not where the write put it gets the reason `possibly put back at the stop: look at the item`.
+
+It prints `batch`, `file`, `applied`, `lines` (for each line with a run id: `n`, `title`, `kind`, `state`, `reason`, `runId`, `complete` and the `items` of the answer), `noUndo` (`n`, `title`, `kind`, `state`, `reason`, `before`, `changes` of each line with no undo) and `notLogged`. Exit code 0 when each line is back (or will be back, with no `--apply`) and no line is in `noUndo`, else 3.
 
 ## Plugins
 
