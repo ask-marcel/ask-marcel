@@ -4,7 +4,7 @@ import { isOpen, leaveOut, parseBatch, repeatOf, resumed } from './batch-file.ts
 
 const OP = { op: 'add', list: 'Tasks', title: 'Send the offer' };
 const NO_MAIL = { thread: null, from: null, last: null, messages: [] };
-const NOT_WRITTEN = { runId: null, writtenAt: null, changes: [], logged: false };
+const NOT_WRITTEN = { runId: null, writtenAt: null, changes: [], logged: false, undo: null };
 const PLANNED = { state: 'planned', before: [null], reason: null };
 const TASK = { n: 1, kind: 'task', command: 'apply-todo-ops', options: {}, op: OP, ...NO_MAIL, title: 'Send the offer', why: 'A promise.', ...PLANNED };
 const DRAFT = { ...TASK, n: 2, kind: 'calendar', command: 'create-calendar-draft', options: { subject: 'Prep' }, op: null, title: 'Prep' };
@@ -140,5 +140,45 @@ describe('a batch that starts again', () => {
       undefined,
       undefined,
     ]);
+  });
+});
+
+describe('a batch after write undo', () => {
+  const UNDO = { at: '2026-12-18T10:00:00.000Z', reason: null, items: [{ after: { taskId: 'T1' }, status: 'undone', reason: null, now: null }], logged: true };
+
+  it('the states of an undo and the result of the last undo are read; an undo with no time is not', () => {
+    const undone = { ...TASK, state: 'undone', runId: 'r1', undo: UNDO };
+
+    expect(parse([undone, { ...DRAFT, state: 'undoing', runId: 'r2' }, { ...MOVE, state: 'undo-partial', runId: 'r3' }])).toMatchObject({
+      ok: true,
+      value: {
+        lines: [
+          { state: 'undone', undo: UNDO },
+          { state: 'undoing', undo: null },
+          { state: 'undo-partial', undo: null },
+        ],
+      },
+    });
+    expect(parse([{ ...undone, undo: { ...UNDO, at: 'today' } }])).toMatchObject({ ok: true, value: { lines: [{ undo: null }] } });
+    expect(parse([{ ...undone, undo: { at: UNDO.at, items: [{ status: 7 }] } }])).toMatchObject({
+      ok: true,
+      value: { lines: [{ undo: { at: UNDO.at, reason: null, items: [{ after: undefined, status: '7', reason: null, now: null }], logged: false } }] },
+    });
+  });
+
+  it('write apply passes over a line that write undo touched, and --without refuses it', () => {
+    const batch = batchOf('undoing', 'undone', 'undo-partial');
+
+    expect(batch.lines.filter((line) => isOpen(line))).toEqual([]);
+    expect(statesOf(resumed(batch))).toEqual(['undoing', 'undone', 'undo-partial']);
+    expect(leaveOut(batch, [2])).toEqual({ ok: false, error: { message: 'line 2 is undone: write apply passes over it' } });
+    for (const n of [1, 3]) expect(leaveOut(batch, [n]).ok).toBe(false);
+  });
+
+  it('a line that a different batch put back is not a repeat; one that it possibly did not put back is', () => {
+    const other: Batch = { ...batchOf('undone', 'undoing', 'undo-partial'), id: 'other' };
+    const reasons = batchOf('planned', 'planned', 'planned').lines.map((line) => repeatOf(line, [other]));
+
+    expect(reasons).toEqual([undefined, 'the batch other possibly did this line', 'the batch other did a part of this line']);
   });
 });

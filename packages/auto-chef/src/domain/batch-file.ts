@@ -14,10 +14,17 @@ import { checkedWrite } from './write-ops.ts';
 // planned, refused: from `write plan`. left-out: the owner took it out. started: the write started and the file has no
 // answer yet. unknown: the write possibly changed Microsoft 365. done, partial: the write changed all, or a part. stayed:
 // the item is where it was (a dry run that differs, a newer mail, no change). failed: Microsoft 365 refused the write.
-export type LineState = 'planned' | 'refused' | 'left-out' | 'started' | 'unknown' | 'done' | 'partial' | 'stayed' | 'failed';
+// undoing: the undo started and the file has no answer yet. undone, undo-partial: the undo put back all, or a part.
+export type LineState = 'planned' | 'refused' | 'left-out' | 'started' | 'unknown' | 'done' | 'partial' | 'stayed' | 'failed' | 'undoing' | 'undone' | 'undo-partial';
 
 // The ids before and after one change, for `write undo` and the write log.
 export type LineChange = { readonly before: unknown; readonly after: unknown };
+
+// One change of the last undo: the ids after the write, the status of the undo, and the new ids (`now`).
+export type UndoItem = { readonly after: unknown; readonly status: string; readonly reason: string | null; readonly now: unknown };
+
+// The last undo of a line. `logged` is true when the write log has the items that came back.
+export type LineUndo = { readonly at: string; readonly reason: string | null; readonly items: ReadonlyArray<UndoItem>; readonly logged: boolean };
 
 export type FileLine = Omit<BatchLine, 'state'> & {
   readonly state: LineState;
@@ -26,6 +33,7 @@ export type FileLine = Omit<BatchLine, 'state'> & {
   readonly changes: ReadonlyArray<LineChange>;
   // True when the write log has the lines of this write.
   readonly logged: boolean;
+  readonly undo: LineUndo | null;
 };
 
 export type Batch = {
@@ -41,7 +49,7 @@ export type Batch = {
 
 type Refusal = { readonly message: string };
 
-const STATES: ReadonlySet<unknown> = new Set(['planned', 'refused', 'left-out', 'started', 'unknown', 'done', 'partial', 'stayed', 'failed']);
+const STATES: ReadonlySet<unknown> = new Set(['planned', 'refused', 'left-out', 'started', 'unknown', 'done', 'partial', 'stayed', 'failed', 'undoing', 'undone', 'undo-partial']);
 
 const NOT_A_BATCH: Refusal = { message: 'not a write batch of this version' };
 
@@ -53,6 +61,18 @@ const isText = (value: unknown): value is string => typeof value === 'string' &&
 
 const changesOf = (value: unknown): ReadonlyArray<LineChange> =>
   Array.isArray(value) ? value.map((change) => ({ before: fieldsOf(change)['before'], after: fieldsOf(change)['after'] })) : [];
+
+const itemOf = (value: unknown): UndoItem => {
+  const { after, status, reason, now = null } = fieldsOf(value);
+  return { after, status: String(status), reason: textOrNull(reason), now };
+};
+
+// The result of the last undo is for the owner and the write log only: no write depends on it.
+const undoOf = (value: unknown): LineUndo | null => {
+  const { at, reason, items, logged } = fieldsOf(value);
+  if (!isTime(at)) return null;
+  return { at, reason: textOrNull(reason), items: Array.isArray(items) ? items.map((item) => itemOf(item)) : [], logged: logged === true };
+};
 
 type Write = Pick<FileLine, 'kind' | 'command' | 'options' | 'op' | 'thread' | 'from' | 'last' | 'messages'>;
 
@@ -97,6 +117,7 @@ const lineOf = (value: unknown, n: number): Result<FileLine, Refusal> => {
     writtenAt: textOrNull(fields['writtenAt']),
     changes: changesOf(fields['changes']),
     logged: fields['logged'] === true,
+    undo: undoOf(fields['undo']),
   };
   // A refused line is never written: its target can stay in the file for the owner to read.
   const target = line.state === 'refused' ? undefined : refusedTarget(line);
@@ -132,6 +153,9 @@ const WRITTEN: Readonly<Partial<Record<LineState, string>>> = {
   partial: 'write undo puts it back, not --without',
   started: 'it is possibly written: look at the item',
   unknown: 'it is possibly written: look at the item',
+  undoing: 'write apply passes over it',
+  undone: 'write apply passes over it',
+  'undo-partial': 'write apply passes over it',
 };
 
 // The lines that the owner takes out with `--without`. A refused line stays refused.
@@ -164,6 +188,8 @@ const REPEATS: Readonly<Partial<Record<LineState, string>>> = {
   partial: 'did a part of this line',
   started: 'possibly did this line',
   unknown: 'possibly did this line',
+  undoing: 'possibly did this line',
+  'undo-partial': 'did a part of this line',
 };
 
 // Why a line must not be written again: a different batch of the same run did it, or possibly did it.
