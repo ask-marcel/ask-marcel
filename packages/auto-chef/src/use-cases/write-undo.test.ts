@@ -105,8 +105,109 @@ const statesIn = (files: FilesFake): string =>
 const commandsOf = (ran: Ran): ReadonlyArray<string> => ran.started.map((one) => one.command.join(' '));
 const stopped = (cause: string, message: string): unknown => ({ ok: false, error: { step: 'writeUndo', cause, message } });
 const logOf = (files: FilesFake): ReadonlyArray<Line> => (files.written[LOG] ?? '').split('\n').flatMap((line) => (line === '' ? [] : [JSON.parse(line)]));
+const LOGGED = { at: NOW, batch: ID };
 const textOf = (lines: ReadonlyArray<Line>): string => lines.map((line) => `${JSON.stringify(line)}\n`).join('');
 const lineThreeStopped = (reason: string): string => `line 3 (undo of r3): ${reason}. Lines undone: 1. Start the same command again to go on`;
+
+describe('write undo: the undo of a batch', () => {
+  it('the dry run shows the undo of each line with a run id, the last line first, and changes no file', async () => {
+    const ran = await run({ apply: false });
+
+    expect(ran.result).toMatchObject({
+      ok: true,
+      value: {
+        batch: ID,
+        applied: false,
+        lines: [
+          { n: 4, title: 'Subject b', state: 'partial', runId: 'r4', complete: true, reason: null, items: [{ status: 'will-undo', after: { messageId: 'NEW-b' } }] },
+          { n: 3, complete: true },
+          { n: 2, complete: true },
+          { n: 1, complete: true },
+        ],
+        noUndo: [],
+      },
+    });
+    expect(commandsOf(ran)).toEqual(['r4', 'r3', 'r2', 'r1'].map((runId) => dryOf(runId)));
+    expect(ran.files.written).toEqual({});
+
+    const outcomes = { [dryOf('r4')]: failed('too old', 'run_expired'), [dryOf('r3')]: failed('done before', 'run_already_undone') };
+    const others = await run({ apply: false, outcomes });
+    const noSignIn = await run({ apply: false, outcomes: { [dryOf('r4')]: failed('no token', 'not_authenticated') } });
+
+    expect(others.result).toMatchObject({
+      ok: true,
+      value: { lines: [{ n: 4, complete: false, reason: 'too old' }, { n: 3, complete: true, reason: 'the write tool had put it back before' }, {}, {}] },
+    });
+    expect(noSignIn.result).toEqual(stopped('no-answer', 'line 4 (undo of r4): no token. Lines undone: 0. Start the same command again to go on'));
+    expect([others.files.written, noSignIn.files.written]).toEqual([{}, {}]);
+  });
+
+  it('--apply saves undoing before each undo and undone after it, and adds the items that came back to the write log', async () => {
+    const states: string[] = [];
+    const files = createFilesFake(withBatch(LINES));
+    const fake = createProcessesFake(GOOD);
+    const processes = {
+      ...fake,
+      run: async (...args: Parameters<typeof fake.run>): ReturnType<typeof fake.run> => {
+        states.push(statesIn(files));
+        return fake.run(...args);
+      },
+    };
+    const undo = createWriteUndo({ files, processes, clock: createClockFake(NOW, 0), logger: createLoggerFake(), workspace: WORK, home: HOME, pid: PID });
+    const result = await undo(ID, [], true);
+
+    expect(result).toMatchObject({ ok: true, value: { applied: true, lines: [{ n: 4, state: 'undone', complete: true }, { n: 3 }, { n: 2 }, { n: 1 }], notLogged: 0 } });
+    // The states in the batch file at the start of each undo.
+    expect(states).toEqual(['done done done undoing', 'done done undoing undone', 'done undoing undone undone', 'undoing undone undone undone']);
+    expect([statesIn(files), savedIn(files).apply]).toEqual(['undone undone undone undone', null]);
+    // A log that is not there gets the lines with no empty line before them.
+    expect(files.written[LOG]).toBe(
+      textOf([
+        { ...LOGGED, runId: 'r4', kind: 'mail-moved-back', key: '<b@mail>', folder: 'Inbox' },
+        { ...LOGGED, runId: 'r3', kind: 'mail-moved-back', key: '<a@mail>', folder: 'Inbox' },
+        { ...LOGGED, runId: 'r2', kind: 'calendar-draft-removed', id: 'E1' },
+        { ...LOGGED, runId: 'r1', kind: 'task-removed', id: 'T1' },
+      ])
+    );
+  });
+
+  it('a line with no run id starts no program, and the answer names it with its title, kind and ids', async () => {
+    const lines = withStates({ 1: { runId: null, reason: 'no undo: the disk is full' }, 2: { state: 'unknown', runId: null, changes: [], reason: 'timed out' } });
+    const ran = await run({ seed: withBatch(lines) });
+
+    expect(ran.result).toMatchObject({
+      ok: true,
+      value: {
+        lines: [{ n: 4 }, { n: 3 }],
+        noUndo: [
+          { n: 1, title: 'Send the offer', kind: 'task', state: 'done', reason: 'no undo: the disk is full', before: [null], changes: [{ before: null, after: { taskId: 'T1' } }] },
+          { n: 2, title: 'Prep', kind: 'calendar', state: 'unknown', reason: 'timed out', before: [null], changes: [] },
+        ],
+      },
+    });
+    expect(commandsOf(ran)).toEqual([undoOf('r4'), undoOf('r3')]);
+  });
+
+  it('a line that is not written starts no program and keeps its state', async () => {
+    const lines = ['planned', 'refused', 'left-out', 'stayed', 'failed'].map((state, at) => ({ ...TASK, n: at + 1, state, runId: null, changes: [], logged: false }));
+    const ran = await run({ seed: withBatch(lines) });
+
+    expect(ran.result).toMatchObject({ ok: true, value: { lines: [], noUndo: [] } });
+    expect([ran.started, statesIn(ran.files)]).toEqual([[], 'planned refused left-out stayed failed']);
+    expect(savedIn(ran.files).lines.map((line) => line['logged'])).toEqual([false, false, false, false, false]);
+    expect(ran.files.written[LOG]).toBeUndefined();
+  });
+
+  it('--lines undoes only those lines; a number that the batch does not have is refused, and nothing starts', async () => {
+    const some = await run({ lines: [3, 4] });
+    const wrong = await run({ lines: [3, 9] });
+
+    expect(commandsOf(some)).toEqual([undoOf('r4'), undoOf('r3')]);
+    expect(statesIn(some.files)).toEqual('done done undone undone');
+    expect(wrong.result).toEqual(stopped('wrong-lines', 'the batch has no line 9'));
+    expect([wrong.started, wrong.files.written]).toEqual([[], {}]);
+  });
+});
 
 describe('write undo: an undo that is not complete, and a stop', () => {
   it('an item that changed makes the line undo-partial; the next start tries the line again', async () => {
