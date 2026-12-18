@@ -8,6 +8,14 @@ read is a major change.
 
 The input of `items` and of `done` changed: an older skill text does not work with this program.
 
+- `reading` and `reading-check`: each new item of a run gets a reader. The program cuts the exact new text of each item
+  from the store (the own text of a mail, the new chat messages, the changed lines of a document), puts the items in
+  packs of 6,000 words and 25 items (at most 40 packs in one run), and checks the receipt of the readers by a quote
+  in the text. An item that is not read goes to the next run. The skip rules of the owner are in
+  `memory/reading-rules.md`. `done` keeps the items not read, the hash of each note, and the record of the rules.
+- `plan`: a `Reading:` header line, a `Reading account` section, and the items not read in 3 runs in "Need to know".
+- `check`: `invalidReadingRules`. A wrong `reading-rules.md` makes the workspace not ready.
+- `changes`: `digest.md` says that each row is new in this run, and gives the kind of each changed note.
 - `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
   owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
   `other` need `why`. The command takes `--store`.
