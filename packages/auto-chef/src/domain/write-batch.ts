@@ -12,6 +12,8 @@ export type AskedLine = Omit<AskedWrite, 'kind'> & {
   // A move only: the note of its thread, its source folder, and its messages. Else null, null and an empty list.
   readonly thread: string | null;
   readonly from: string | null;
+  // A move only: the time of the newest message of the thread in the store. A newer mail keeps the thread in its folder.
+  readonly last: string | null;
   readonly messages: ReadonlyArray<MovedMessage>;
 };
 
@@ -26,15 +28,16 @@ export type DryRun =
 
 type Unnumbered = Omit<AskedLine, 'n'>;
 
-const lineOfWrite = (write: AskedWrite): Unnumbered => ({ ...write, thread: null, from: null, messages: [] });
+const lineOfWrite = (write: AskedWrite): Unnumbered => ({ ...write, thread: null, from: null, last: null, messages: [] });
 
-const lineOfMove = ({ thread, from, to, messages, subject, summary }: PlannedMove): Unnumbered => ({
+const lineOfMove = ({ thread, from, to, last, messages, subject, summary }: PlannedMove): Unnumbered => ({
   kind: 'move',
   command: 'move-mail-message',
   options: { to },
   op: null,
   thread,
   from,
+  last,
   messages,
   title: subject,
   why: summary,
@@ -73,7 +76,7 @@ export const refusedTarget = (line: AskedLine): string | undefined => {
 };
 
 // The sign-in codes of the write tool: each later line would fail in the same way.
-const SIGN_IN_CODES: ReadonlySet<unknown> = new Set([
+export const SIGN_IN_CODES: ReadonlySet<unknown> = new Set([
   'not_authenticated',
   'secondary_token_unavailable',
   'auth_cancelled',

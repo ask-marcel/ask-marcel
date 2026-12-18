@@ -79,7 +79,8 @@ describe('write plan: the batch of a run', () => {
     expect(processes.started).toEqual(commands);
     expect(files.written[`${WRITES}/line-1.json`]).toBe(JSON.stringify({ ops: [OP] }));
     expect(files.written[`${WRITES}/line-3.txt`]).toBe('AAMk-a\n');
-    expect(JSON.parse(files.written[BATCH] ?? '')).toMatchObject({ version: 1, id: '2026-12-17T09-15-00Z', run: RUN, collectedAt: '2026-12-17T08:20:00.000Z' });
+    const collect = { collectStartedAt: '2026-12-17T08:00:00.000Z', collectedAt: '2026-12-17T08:20:00.000Z' };
+    expect(JSON.parse(files.written[BATCH] ?? '')).toMatchObject({ version: 1, id: '2026-12-17T09-15-00Z', run: RUN, ...collect });
     expect(linesIn(files)).toHaveLength(4);
     expect(linesIn(files)[2]).toEqual({
       n: 3,
@@ -89,6 +90,7 @@ describe('write plan: the batch of a run', () => {
       op: null,
       thread: 'Mailbox/a.md',
       from: 'Inbox',
+      last: '2026-12-16T08:00:00Z',
       messages: [{ id: 'AAMk-a', key: '<a@mail>' }],
       title: 'Subject a',
       why: 'They must answer.',
@@ -142,6 +144,7 @@ describe('write plan: the batch of a run', () => {
       listOf([null]),
       listOf([{ ...move('a'), to: 3 }]),
       listOf([{ ...move('a'), subject: 3 }]),
+      listOf([{ ...move('a'), last: undefined }]),
       withMessages([]),
       withMessages('AAMk-a'),
       withMessages([null]),

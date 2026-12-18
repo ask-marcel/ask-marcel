@@ -28,7 +28,7 @@ const MOVE: PlannedMove = {
   last: '2026-12-07T08:00:00Z',
   messages: MESSAGES,
 };
-const NO_MAIL = { thread: null, from: null, messages: [] };
+const NO_MAIL = { thread: null, from: null, last: null, messages: [] };
 
 const lines = askedLinesOf([DRAFT, TASK], [MOVE, { ...MOVE, thread: 'Mailbox/b.md' }]);
 const at = (index: number): AskedLine => lines[index];
@@ -44,6 +44,7 @@ describe('the lines of a write batch', () => {
       options: { to: 'Waiting' },
       op: null,
       from: 'Inbox',
+      last: '2026-12-07T08:00:00Z',
       messages: MESSAGES,
       title: 'The offer',
       why: 'They must answer.',

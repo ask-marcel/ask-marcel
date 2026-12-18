@@ -10,6 +10,7 @@ const line = (fields: Partial<BatchLine>): BatchLine => ({
   op: { op: 'add', list: 'Tasks', title: 'Send the offer', due: '2026-12-18' },
   thread: null,
   from: null,
+  last: null,
   messages: [],
   title: 'Send the offer',
   why: 'A promise.',
