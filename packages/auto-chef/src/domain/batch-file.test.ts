@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'bun:test';
+import { parseBatch } from './batch-file.ts';
+
+const OP = { op: 'add', list: 'Tasks', title: 'Send the offer' };
+const NO_MAIL = { thread: null, from: null, last: null, messages: [] };
+const NOT_WRITTEN = { runId: null, writtenAt: null, changes: [], logged: false };
+const PLANNED = { state: 'planned', before: [null], reason: null };
+const TASK = { n: 1, kind: 'task', command: 'apply-todo-ops', options: {}, op: OP, ...NO_MAIL, title: 'Send the offer', why: 'A promise.', ...PLANNED };
+const DRAFT = { ...TASK, n: 2, kind: 'calendar', command: 'create-calendar-draft', options: { subject: 'Prep' }, op: null, title: 'Prep' };
+const MOVE = {
+  ...TASK,
+  n: 3,
+  kind: 'move',
+  command: 'move-mail-message',
+  options: { to: 'Waiting' },
+  op: null,
+  thread: 'Mailbox/a.md',
+  from: 'Inbox',
+  last: '2026-12-16T08:00:00Z',
+  messages: [{ id: 'AAMk-a', key: '<a@mail>' }],
+  title: 'The offer',
+};
+const FILE = {
+  version: 1,
+  id: '2026-12-17T09-15-00Z',
+  run: 'C:/work/.auto-chef/runs/2026-12-17T08-00-00Z',
+  collectStartedAt: '2026-12-17T08:00:00.000Z',
+  collectedAt: '2026-12-17T08:20:00.000Z',
+};
+
+const parse = (lines: unknown, fields: object = {}): unknown => parseBatch(JSON.stringify({ ...FILE, lines, ...fields }));
+const second = (fields: object): unknown => parse([TASK, { ...DRAFT, ...fields }]);
+const third = (fields: object): unknown => parse([TASK, DRAFT, { ...MOVE, ...fields }]);
+const refused = (message: string): unknown => ({ ok: false, error: { message } });
+const NOT_A_BATCH = refused('not a write batch of this version');
+
+describe('the file of a write batch', () => {
+  it('a batch of write plan gives its lines, with no write yet; the result of an earlier start stays', () => {
+    const done = { ...MOVE, state: 'done', runId: 'r1', writtenAt: '2026-12-17T09:20:00.000Z', changes: [{ before: {}, after: {} }], logged: true };
+
+    expect(parse([TASK, DRAFT, MOVE])).toEqual({
+      ok: true,
+      value: { ...FILE, apply: null, lines: [TASK, DRAFT, MOVE].map((line) => ({ ...line, ...NOT_WRITTEN })) },
+    });
+    expect(parse([TASK, DRAFT, done], { apply: { pid: 7, at: '2026-12-17T09:20:00.000Z' } })).toMatchObject({
+      ok: true,
+      value: { apply: { pid: 7, at: '2026-12-17T09:20:00.000Z' }, lines: [{}, {}, done] },
+    });
+  });
+
+  it('a text that is not a batch is refused', () => {
+    for (const text of ['', '[]', '{}']) {
+      const read: unknown = parseBatch(text);
+      expect([text, read]).toEqual([text, NOT_A_BATCH]);
+    }
+    expect(parse([TASK], { version: 2 })).toEqual(NOT_A_BATCH);
+    expect(parse([TASK], { id: 3 })).toEqual(NOT_A_BATCH);
+    expect(parse([TASK], { run: '' })).toEqual(NOT_A_BATCH);
+    expect(parse([TASK], { collectStartedAt: 'x' })).toEqual(NOT_A_BATCH);
+    expect(parse([TASK], { collectedAt: undefined })).toEqual(NOT_A_BATCH);
+    expect(parse({})).toEqual(NOT_A_BATCH);
+    expect(parse([TASK], { apply: { pid: 'x', at: FILE.collectedAt } })).toEqual(NOT_A_BATCH);
+    expect(parse([TASK], { apply: { pid: 7, at: 'x' } })).toEqual(NOT_A_BATCH);
+  });
+
+  it('a line that write plan does not write is refused with its number: an agent can edit the file', () => {
+    expect(second({ n: 5 })).toEqual(refused('line 2: the lines are not in order'));
+    expect(second({ state: 'ready' })).toEqual(refused('line 2: unknown state ready'));
+    expect(second({ before: null })).toEqual(refused('line 2: is not complete'));
+    expect(second({ title: 4 })).toEqual(refused('line 2: is not complete'));
+    expect(second({ command: 'delete-calendar-draft' })).toEqual(refused('line 2: the command delete-calendar-draft is not for a batch'));
+    expect(second({ kind: 'task', command: 'create-planner-task', options: { 'notify-others': 'true' } })).toEqual(refused('line 2: the option notify-others is not for a batch'));
+    expect(second({ kind: 'task', op: { ...OP, op: 'delete' } })).toEqual(refused('line 2: the op delete is not for a batch'));
+    expect(third({ messages: [] })).toEqual(refused('line 3: is not a mail move'));
+    expect(third({ messages: [{ id: 'AAMk-a\nAAMk-b', key: '<a@mail>' }] })).toEqual(refused('line 3: is not a mail move'));
+    expect(third({ options: {} })).toEqual(refused('line 3: is not a mail move'));
+    expect(third({ last: 'x' })).toEqual(refused('line 3: is not a mail move'));
+    expect(third({ options: { to: 'Outbox' } })).toEqual(refused('line 3: a batch never moves mail to Outbox'));
+    expect(third({ options: { to: 'Outbox' }, state: 'refused' })).toMatchObject({ ok: true });
+  });
+
+  it('the command and the options of a line come from its kind, not from the file', () => {
+    const changed = parse([{ ...TASK, command: 'delete-todo-task', options: { x: 'y' } }, DRAFT, { ...MOVE, command: 'send-mail', options: { to: 'Waiting', x: 'y' } }]);
+
+    expect(changed).toMatchObject({ ok: true, value: { lines: [{ command: 'apply-todo-ops', options: {} }, {}, { command: 'move-mail-message' }] } });
+    expect(changed).toHaveProperty('value.lines.2.options', { to: 'Waiting' });
+  });
+});

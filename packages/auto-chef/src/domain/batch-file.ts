@@ -1,0 +1,177 @@
+import { areMessages } from './move-list.ts';
+import type { Result } from './result.ts';
+import { err, ok } from './result.ts';
+import { isTime } from './run-state.ts';
+import { jsonFieldsOf } from './utilities/json-fields.ts';
+import type { BatchLine } from './write-batch.ts';
+import { refusedTarget } from './write-batch.ts';
+import type { AskedWrite } from './write-ops.ts';
+import { checkedWrite } from './write-ops.ts';
+
+// `.auto-chef/writes/<id>.json`: the batch of `write plan`, and the state of each line while `write apply` writes it.
+// `write apply` saves the file before and after each write, so a stop in the middle never loses a write.
+
+// planned, refused: from `write plan`. left-out: the owner took it out. started: the write started and the file has no
+// answer yet. unknown: the write possibly changed Microsoft 365. done, partial: the write changed all, or a part. stayed:
+// the item is where it was (a dry run that differs, a newer mail, no change). failed: Microsoft 365 refused the write.
+export type LineState = 'planned' | 'refused' | 'left-out' | 'started' | 'unknown' | 'done' | 'partial' | 'stayed' | 'failed';
+
+// The ids before and after one change, for `write undo` and the write log.
+export type LineChange = { readonly before: unknown; readonly after: unknown };
+
+export type FileLine = Omit<BatchLine, 'state'> & {
+  readonly state: LineState;
+  readonly runId: string | null;
+  readonly writtenAt: string | null;
+  readonly changes: ReadonlyArray<LineChange>;
+  // True when the write log has the lines of this write.
+  readonly logged: boolean;
+};
+
+export type Batch = {
+  readonly version: 1;
+  readonly id: string;
+  readonly run: string;
+  readonly collectStartedAt: string;
+  readonly collectedAt: string;
+  // The process that writes the batch now, and the time of its last save. Null when no process writes it.
+  readonly apply: { readonly pid: number; readonly at: string } | null;
+  readonly lines: ReadonlyArray<FileLine>;
+};
+
+type Refusal = { readonly message: string };
+
+const STATES: ReadonlySet<unknown> = new Set(['planned', 'refused', 'left-out', 'started', 'unknown', 'done', 'partial', 'stayed', 'failed']);
+
+const NOT_A_BATCH: Refusal = { message: 'not a write batch of this version' };
+
+type Fields = Readonly<Record<string, unknown>>;
+
+const fieldsOf = (value: unknown): Fields => new Object(value) as Fields;
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
+
+const changesOf = (value: unknown): ReadonlyArray<LineChange> =>
+  Array.isArray(value) ? value.map((change) => ({ before: fieldsOf(change)['before'], after: fieldsOf(change)['after'] })) : [];
+
+type Write = Pick<FileLine, 'kind' | 'command' | 'options' | 'op' | 'thread' | 'from' | 'last' | 'messages'>;
+
+// A move takes its folder from `options.to` only, and the command is always the move.
+const moveOf = (fields: Fields): Result<Write, Refusal> => {
+  const { to } = fieldsOf(fields['options']);
+  const { thread, from, last, messages } = fields;
+  if (!isText(to) || !isText(thread) || !isText(from) || !isTime(last) || !areMessages(messages)) return err({ message: 'is not a mail move' });
+  return ok({ kind: 'move', command: 'move-mail-message', options: { to }, op: null, thread, from, last, messages });
+};
+
+const writeOf = (fields: Fields): Result<Write, Refusal> => {
+  if (fields['kind'] === 'move') return moveOf(fields);
+  const write = checkedWrite(fields['kind'] as AskedWrite['kind'], fields);
+  if (!write.ok) return write;
+  const { kind, command, options, op } = write.value;
+  return ok({ kind, command, options, op, thread: null, from: null, last: null, messages: [] });
+};
+
+const KINDS: ReadonlySet<unknown> = new Set(['task', 'calendar', 'move']);
+
+const isComplete = (fields: Fields): boolean =>
+  KINDS.has(fields['kind']) && typeof fields['title'] === 'string' && typeof fields['why'] === 'string' && Array.isArray(fields['before']);
+
+// The command and the options come from the checks, not from the file: an agent can edit the file.
+const lineOf = (value: unknown, n: number): Result<FileLine, Refusal> => {
+  const fields = fieldsOf(value);
+  if (fields['n'] !== n) return err({ message: 'the lines are not in order' });
+  if (!STATES.has(fields['state'])) return err({ message: `unknown state ${String(fields['state'])}` });
+  if (!isComplete(fields)) return err({ message: 'is not complete' });
+  const write = writeOf(fields);
+  if (!write.ok) return write;
+  const line = {
+    n,
+    ...write.value,
+    title: String(fields['title']),
+    why: String(fields['why']),
+    state: fields['state'] as LineState,
+    before: fields['before'] as ReadonlyArray<unknown>,
+    reason: textOrNull(fields['reason']),
+    runId: textOrNull(fields['runId']),
+    writtenAt: textOrNull(fields['writtenAt']),
+    changes: changesOf(fields['changes']),
+    logged: fields['logged'] === true,
+  };
+  // A refused line is never written: its target can stay in the file for the owner to read.
+  const target = line.state === 'refused' ? undefined : refusedTarget(line);
+  return target === undefined ? ok(line) : err({ message: target });
+};
+
+const applyOf = (value: unknown): Result<Batch['apply'], Refusal> => {
+  if (value === undefined || value === null) return ok(null);
+  const { pid, at } = fieldsOf(value);
+  return Number.isSafeInteger(pid) && isTime(at) ? ok({ pid: Number(pid), at }) : err(NOT_A_BATCH);
+};
+
+const isHead = (fields: Fields): boolean =>
+  fields['version'] === 1 && isText(fields['id']) && isText(fields['run']) && isTime(fields['collectStartedAt']) && isTime(fields['collectedAt']);
+
+export const parseBatch = (text: string): Result<Batch, Refusal> => {
+  const fields = jsonFieldsOf(text);
+  const { id, run, collectStartedAt, collectedAt, lines } = fields;
+  if (!isHead(fields) || !Array.isArray(lines)) return err(NOT_A_BATCH);
+  const apply = applyOf(fields['apply']);
+  if (!apply.ok) return apply;
+  const read: FileLine[] = [];
+  for (const [at, value] of lines.entries()) {
+    const line = lineOf(value, at + 1);
+    if (!line.ok) return err({ message: `line ${at + 1}: ${line.error.message}` });
+    read.push(line.value);
+  }
+  return ok({ version: 1, id: String(id), run: String(run), collectStartedAt: String(collectStartedAt), collectedAt: String(collectedAt), apply: apply.value, lines: read });
+};
+
+const WRITTEN: Readonly<Partial<Record<LineState, string>>> = {
+  done: 'write undo puts it back, not --without',
+  partial: 'write undo puts it back, not --without',
+  started: 'it is possibly written: look at the item',
+  unknown: 'it is possibly written: look at the item',
+};
+
+// The lines that the owner takes out with `--without`. A refused line stays refused.
+export const leaveOut = (batch: Batch, numbers: ReadonlyArray<number>): Result<Batch, Refusal> => {
+  for (const n of numbers) {
+    const line = batch.lines.find((one) => one.n === n);
+    if (line === undefined) return err({ message: `the batch has no line ${n}` });
+    const written = WRITTEN[line.state];
+    if (written !== undefined) return err({ message: `line ${n} is ${line.state}: ${written}` });
+  }
+  const lines = batch.lines.map((line) => (numbers.includes(line.n) && line.state !== 'refused' ? { ...line, state: 'left-out' as const } : line));
+  return ok({ ...batch, lines });
+};
+
+// A line that started and has no answer in the file: the process stopped during the write.
+export const resumed = (batch: Batch): Batch => ({
+  ...batch,
+  lines: batch.lines.map((line) => (line.state === 'started' ? { ...line, state: 'unknown', reason: 'the write started and gave no answer: look at the item' } : line)),
+});
+
+const OPEN: ReadonlySet<LineState> = new Set(['planned', 'failed', 'stayed']);
+
+// A line that this start can write: it never changed Microsoft 365.
+export const isOpen = (line: FileLine): boolean => OPEN.has(line.state);
+
+const keyOf = (line: FileLine): string => JSON.stringify([line.command, line.options, line.op, line.messages.map((message) => message.id)]);
+
+const REPEATS: Readonly<Partial<Record<LineState, string>>> = {
+  done: 'did this line',
+  partial: 'did a part of this line',
+  started: 'possibly did this line',
+  unknown: 'possibly did this line',
+};
+
+// Why a line must not be written again: a different batch of the same run did it, or possibly did it.
+export const repeatOf = (line: FileLine, others: ReadonlyArray<Batch>): string | undefined => {
+  const key = keyOf(line);
+  for (const other of others) {
+    const same = other.lines.find((one) => REPEATS[one.state] !== undefined && keyOf(one) === key);
+    if (same !== undefined) return `the batch ${other.id} ${REPEATS[same.state] ?? ''}`;
+  }
+  return undefined;
+};

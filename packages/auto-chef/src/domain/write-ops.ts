@@ -81,6 +81,13 @@ const commandWrite = (entry: Fields, kind: AskedWrite['kind'], commands: Command
   return ok({ kind, command: textOf(entry['command']), options: options as Readonly<Record<string, string>>, op: null, title, why: textOf(entry['why']) });
 };
 
+// A line of a batch file passes the same checks as an entry of ops.json: an agent can edit the file. Its kind and its op
+// give the command; a To Do line has no options.
+export const checkedWrite = (kind: AskedWrite['kind'], { why, op, command, options }: Fields): Parsed<AskedWrite> => {
+  if (kind === 'calendar') return commandWrite({ why, command, options }, kind, CALENDAR_COMMANDS);
+  return op === null ? commandWrite({ why, command, options }, kind, PLANNER_COMMANDS) : toDoWrite({ why, op });
+};
+
 const READERS: Readonly<Record<string, (entry: Fields) => Parsed<AskedWrite>>> = {
   todo: toDoWrite,
   planner: (entry) => commandWrite(entry, 'task', PLANNER_COMMANDS),
