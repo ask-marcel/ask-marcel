@@ -14,6 +14,10 @@ import { STEP } from './write-line.ts';
 // of --without, the repeats of a different batch, and the commands that are off.
 
 const MS_IN_MINUTE = 60_000;
+const MS_IN_DAY = 86_400_000;
+// The write tool keeps the undo of a run 30 days.
+const KEEP_DAYS = 30;
+const INDENT = 2;
 // A write apply saves the batch file at least each 15 minutes: a dry run and a write are each shorter.
 const BUSY_MS = 15 * MS_IN_MINUTE;
 // The id of a batch and the name of a run folder: a time in UTC with no `:`.
@@ -29,6 +33,19 @@ export type CheckDeps = {
 };
 
 const stop = (cause: string, message: string): Result<never, StepError> => err({ step: STEP, cause, message });
+
+const timeOfStamp = (id: string): number => Date.parse(id.replace(BATCH_STAMP, '$1:$2:$3Z'));
+
+// A batch older than the undo of the write tool. `next` says what the owner can do.
+export const expiredStop = (deps: Pick<CheckDeps, 'clock'>, id: string, next: string): Result<never, StepError> | undefined =>
+  deps.clock.now().getTime() - timeOfStamp(id) > KEEP_DAYS * MS_IN_DAY ? stop('expired', `the batch ${id} is older than ${KEEP_DAYS} days: ${next}`) : undefined;
+
+// `locked`: the file names this process while it writes the batch.
+export const saveBatch = async (deps: CheckDeps, file: string, batch: Batch, locked: boolean): Promise<Result<Batch, StepError>> => {
+  const apply = locked ? { pid: deps.pid, at: deps.clock.now().toISOString() } : null;
+  const saved = await deps.files.writeText(file, `${JSON.stringify({ ...batch, apply }, undefined, INDENT)}\n`);
+  return saved.ok ? ok({ ...batch, apply }) : stop(saved.error.kind, saved.error.message);
+};
 
 // The input files of a line go in the run folder: it must be a run of this workspace.
 const batchProblem = (deps: CheckDeps, id: string, batch: Batch): string | undefined => {
@@ -56,6 +73,9 @@ export const isBusy = (deps: CheckDeps, batch: Batch): boolean => {
   const recent = deps.clock.now().getTime() - Date.parse(apply.at) < BUSY_MS;
   return recent && apply.pid !== deps.pid && deps.processes.isRunning(apply.pid);
 };
+
+export const busyStop = (batch: Batch): Result<never, StepError> =>
+  stop('busy', `a write apply or a write undo of the batch ${batch.id} runs now (process ${batch.apply?.pid}). Wait for its end, then start the same command again`);
 
 // The other batches of the same run. A file that is not a batch of this version was never applied.
 const otherBatches = async (deps: CheckDeps, batch: Batch): Promise<Result<ReadonlyArray<Batch>, StepError>> => {
