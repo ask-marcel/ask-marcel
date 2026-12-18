@@ -648,3 +648,48 @@ describe('checking that a workspace is ready for a run', () => {
     expect(await keptOf('{ not json')).toEqual({ ready: true, keptSkip: [] });
   });
 });
+
+type RulesCheck = false | { readonly ready: boolean; readonly invalid: string | undefined };
+
+const checkRules = async (rules: string | undefined): Promise<RulesCheck> => {
+  const texts = rules === undefined ? WITH_RULES.texts : { ...WITH_RULES.texts, [`${MEMORY}/reading-rules.md`]: rules };
+  const check = createCheckWorkspace({
+    files: createFilesFake({ ...WITH_RULES, texts }),
+    tools: createToolsFake(ALL_TOOLS),
+    logger: createLoggerFake(),
+    memoryFolder: MEMORY,
+    storeFolder: STORE,
+    pluginsFolder: PLUGINS,
+    processes: createProcessesFake(),
+    marker: MARKER,
+    home: HOME,
+    oldHome: OLD_HOME,
+    clock: createClockFake(NOW, 0),
+  });
+  const readiness = await check(NO_PLUGINS);
+  return readiness.ok && { ready: readiness.value.ready, invalid: readiness.value.invalidReadingRules };
+};
+const table = (row: string): string => `# Reading rules\n\n| Kind | Match | Value | Why |\n|---|---|---|---|\n${row}\n`;
+
+describe('checking the skip rules of the owner', () => {
+  it('4.2.3 a rule with a kind that is not a kind: check names the line and the cause, and the workspace is not ready', async () => {
+    expect(await checkRules(table('| mails | from | a@example.com | x |'))).toEqual({
+      ready: false,
+      invalid: 'reading-rules.md: line 5: the kind "mails" is not a kind (mail, group-mail, chat, channel, calendar, task, document, plugin, other)',
+    });
+  });
+
+  it('4.2.4 a rule that skips a whole kind is refused', async () => {
+    expect(await checkRules(table('| document | path starts | / | everything |'))).toEqual({
+      ready: false,
+      invalid: 'reading-rules.md: line 5: the value "/" skips too much: a rule cannot skip a whole kind',
+    });
+  });
+
+  it('a good rule file, or no file, gives no problem', async () => {
+    expect([await checkRules(table('| mail | from | noreply@example.com | notifications |')), await checkRules(undefined)]).toEqual([
+      { ready: true, invalid: undefined },
+      { ready: true, invalid: undefined },
+    ]);
+  });
+});

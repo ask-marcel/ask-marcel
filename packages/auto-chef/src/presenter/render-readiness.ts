@@ -26,6 +26,7 @@ export type ReadinessView = {
   readonly noProof: ReadonlyArray<string>;
   readonly staleFollowUps: ReadonlyArray<{ readonly since: string; readonly row: string }>;
   readonly missingResearchTools: ReadonlyArray<{ readonly plugin: string; readonly command: string }>;
+  readonly invalidReadingRules?: string;
 };
 
 // One JSON document: the skill reads `ready`, then asks the owner for each thing that is missing.

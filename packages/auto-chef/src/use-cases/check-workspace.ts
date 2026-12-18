@@ -14,6 +14,7 @@ import type { Processes } from './ports/processes.ts';
 import { isStoreSetUp } from './store-set-up.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { keptSkipOf } from '../domain/store-prune.ts';
+import { parseReadingRules } from '../domain/reading-rules.ts';
 import type { SyncRead } from './store-sync.ts';
 import { readStoreSync } from './store-sync.ts';
 
@@ -51,6 +52,8 @@ export type Readiness = {
   readonly staleFollowUps: ReadonlyArray<StaleFollowUp>;
   // A research tool does not stop the daily run, so this list does not change `ready`.
   readonly missingResearchTools: ReadonlyArray<MissingResearchTool>;
+  // Only when `memory/reading-rules.md` is wrong: each wrong line and its cause. `reading` stops on the same file.
+  readonly invalidReadingRules?: string;
 };
 
 export type StoreSyncReport = {
@@ -133,6 +136,13 @@ const missingResearchOf = async (deps: CheckWorkspaceDeps, plugins: PluginList):
   return programs.filter((program) => missing.includes(program.command));
 };
 
+// The skip rules of the owner, checked as `reading` reads them. No file is no rule.
+const readingRulesProblem = async (deps: CheckWorkspaceDeps): Promise<Pick<Readiness, 'invalidReadingRules'>> => {
+  const text = await deps.files.readText(`${deps.memoryFolder}/reading-rules.md`);
+  const rules = text.ok ? parseReadingRules(text.value) : undefined;
+  return rules === undefined || rules.ok ? {} : { invalidReadingRules: rules.error.message };
+};
+
 const isThere = async (files: Files, path: string): Promise<boolean> => {
   const there = await files.exists(path);
   return there.ok && there.value;
@@ -152,7 +162,9 @@ export const createCheckWorkspace =
     const storeSync = reportOf(await readStoreSync(deps, deps.clock.now()));
     const store = await storeSizeOf(deps);
     const oldWorkspace = await oldWorkspaceOf(deps);
-    const ready = storeSetUp && oldWorkspace === null && [missingTools, missingMemory, plugins.invalid].every((list) => list.length === 0);
+    const readingRules = await readingRulesProblem(deps);
+    const ready =
+      storeSetUp && oldWorkspace === null && readingRules.invalidReadingRules === undefined && [missingTools, missingMemory, plugins.invalid].every((list) => list.length === 0);
     deps.logger.info('workspace.checked', { ready, missingTools: missingTools.length, missingMemory: missingMemory.length, invalidPlugins: plugins.invalid.length });
     return ok({
       ready,
@@ -169,5 +181,6 @@ export const createCheckWorkspace =
       noProof: plugins.noProof,
       staleFollowUps: await staleIn(deps.files, deps.memoryFolder, deps.clock.now()),
       missingResearchTools: await missingResearchOf(deps, plugins),
+      ...readingRules,
     });
   };
