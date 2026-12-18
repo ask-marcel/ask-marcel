@@ -15,6 +15,7 @@ No file can grow with no stop: each file has a limit, and `tidy` moves the old p
 | `decisions.md` | Each answer of the owner, with its date | 8 KB, last 30 days | Older rows to the archive. A lasting decision becomes a rule in `feedback.md` |
 | `follow-ups.md` | The one register of the waiting items: who owes the owner what, the chase date, the state | 8 KB, open items only | A closed item goes to the archive on the day it closes. An open item older than 60 days is stale (section 2) |
 | `key-dates.md` | Deadlines and fixed dates | 6 KB, future dates only | A past date goes to the archive after 7 days |
+| `reading-rules.md` (optional) | The skip rules (`reading.md`, section 6) | 50 rules | Only the owner removes one |
 
 `check` compares each file with its limit, and lists each file over it in `overLimit`.
 
@@ -99,14 +100,14 @@ The folder with the waiting-for-others role is only a view: at each clean-up, th
 |:---|:---|:---|
 | Each plugin file | 5 KB | `check` |
 | All the plugin files together | 50 KB | `check` |
-| `INSTRUCTIONS.md` | 4,000 words | the gate `scripts/check-skill-words.ts` of the repository |
-| Each file of `references/` | 2,000 words | the gate `scripts/check-skill-words.ts` of the repository |
+| `INSTRUCTIONS.md` | 4,000 words | the gate `scripts/check-skill-words.ts` |
+| Each file of `references/` | 2,000 words | the same gate |
 
 No file only grows. A new rule in a memory file, a plugin file or the package text replaces or merges an old rule. A rule that moves into the package replaces or merges an old text of the package.
 
 ## 6. Over the limit
 
-`check` lists a file in `overLimit` when the file is larger than its limit. Over the limit is a warning, not a stop: the run continues. In a full run, the clean-up is the first question to the owner. In phase 1 of a morning run, write the warning in "Need to know" and in `questions.md`. Phase 2 asks the clean-up first.
+`check` lists a file in `overLimit` when the file is larger than its limit. Over the limit is a warning, not a stop: the run continues. In a full run, the clean-up is the first question to the owner. For phase 1 of a morning run, obey `INSTRUCTIONS.md`, step 1.
 
 The clean-up of each file:
 
