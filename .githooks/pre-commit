@@ -4,6 +4,10 @@
 # from inside that folder.
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
+# In a linked worktree, git gives the hook GIT_DIR and no GIT_WORK_TREE, so git takes the current folder as the
+# top. After the cd below, `git diff --cached --relative` would give paths from the repository root. The real top
+# keeps the same work tree; GIT_DIR and GIT_INDEX_FILE do not change.
+if [ -n "${GIT_DIR:-}" ] && [ -z "${GIT_WORK_TREE:-}" ]; then export GIT_WORK_TREE="${root}"; fi
 if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^(packages/auto-chef|skills/ask-marcel-auto-chef)/'; then
   echo "pre-commit: packages/auto-chef"
   (cd "${root}/packages/auto-chef" && bash .githooks/pre-commit)
