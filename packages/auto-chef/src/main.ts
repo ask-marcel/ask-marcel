@@ -31,7 +31,7 @@ import { renderDone } from './presenter/render-done.ts';
 import { renderPaths } from './presenter/render-paths.ts';
 import { renderPlan } from './presenter/render-plan.ts';
 import { renderPlugins } from './presenter/render-plugins.ts';
-import { renderReading } from './presenter/render-reading.ts';
+import { renderReading, renderReadingCheck } from './presenter/render-reading.ts';
 import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
@@ -52,6 +52,7 @@ import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
 import { createPaths } from './use-cases/paths.ts';
 import { createPlan } from './use-cases/plan.ts';
 import { createReading } from './use-cases/reading.ts';
+import { createReadingCheck } from './use-cases/reading-check.ts';
 import type { StepError } from './use-cases/ports/step-error.ts';
 import { createSnapshot } from './use-cases/snapshot.ts';
 import { createStoreSetup } from './use-cases/store-setup.ts';
@@ -96,8 +97,8 @@ type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 's
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
 type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' }>;
-// The reading account of a run: the packs for the readers.
-type ReadingOptions = Extract<Options, { readonly command: 'reading' }>;
+// The reading account of a run: the packs for the readers, and the check of their receipt.
+type ReadingOptions = Extract<Options, { readonly command: 'reading' | 'reading-check' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | ReadingOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
@@ -107,7 +108,7 @@ const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
 const isWrite = (options: Options): options is WriteOptions => WRITE_COMMANDS.has(options.command);
 const isOwn = (options: Options): options is OwnOptions => options.command === 'version' || options.command === 'paths';
-const isReading = (options: Options): options is ReadingOptions => options.command === 'reading';
+const isReading = (options: Options): options is ReadingOptions => options.command === 'reading' || options.command === 'reading-check';
 
 const runOwn = async (options: OwnOptions): Promise<number> => {
   if (options.command === 'version') {
@@ -156,6 +157,10 @@ const runStep = async (options: StepOptions): Promise<number> => {
 const absolute = (folder: string): string => path.resolve(folder).replaceAll(path.sep, '/');
 
 const runReading = async (options: ReadingOptions): Promise<number> => {
+  if (options.command === 'reading-check') {
+    const check = createReadingCheck({ files, logger, home: options.home });
+    return answer(await check(options.collectFile), renderReadingCheck, () => EXIT_DONE);
+  }
   // The output folders of the script plugins: a plugin output is an item to read.
   const list = await createListPlugins({ files, logger, pluginsFolder: options.pluginsFolder })();
   if (!list.ok) return answer(list, renderPlugins, () => EXIT_DONE);

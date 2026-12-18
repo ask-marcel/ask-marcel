@@ -252,6 +252,18 @@ describe('reading the command line', () => {
     expect(USAGE).toContain('auto-chef reading --collect <file> [--after <phase 1 run folder>] [--workspace <folder>] [--store <folder>]');
   });
 
+  it('reading-check reads the collect file of the run, and with no collect file it is refused', () => {
+    expect(parseOptions(['reading-check', '--collect', 'c.json'], 'C:/work')).toEqual({
+      ok: true,
+      value: { command: 'reading-check', home: 'C:/work/.auto-chef', collectFile: 'c.json' },
+    });
+    expect(parseOptions(['reading-check'], 'C:/here')).toEqual({
+      ok: false,
+      error: { message: `reading-check needs --collect <file>, the JSON that collect printed\n\n${USAGE}` },
+    });
+    expect(USAGE).toContain('auto-chef reading-check --collect <file> [--workspace <folder>]');
+  });
+
   it('done reads the collect file that the command line names, and with no collect file it is refused with the usage text', () => {
     expect(parseOptions(['done', '--collect', 'C:/work/collect.json', '--workspace', 'C:/work'], 'C:/here')).toEqual({
       ok: true,
