@@ -6,7 +6,8 @@ import type { FilesError } from './files.ts';
 export type MessageIndex = { readonly messages: ReadonlyArray<IndexedMessage>; readonly badLines: number };
 
 // A file of the store: its path from the store folder, with `/`, and its last change in UTC.
-export type StoreFile = { readonly path: string; readonly modifiedAt: string };
+// `bytes`: the size of the file, when the store gives it.
+export type StoreFile = { readonly path: string; readonly modifiedAt: string; readonly bytes?: number };
 
 // The decant store, read only. The snapshot of a run is a copy of a message index, so the same reader reads it.
 export type Store = {
