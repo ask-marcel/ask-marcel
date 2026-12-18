@@ -319,3 +319,49 @@ describe('the plan command: the week file as a view of the data', () => {
     expect(noPrevious.files.written).toEqual({});
   });
 });
+
+describe('the plan command: the reading account of the run', () => {
+  const READING = `${RUN}/reading`;
+  const QUIET = 'chat | chat | Bot';
+  const HIT = 'mail | from | noreply@example.com';
+  const item = (id: string, state: string, more: Readonly<Record<string, unknown>> = {}): string => {
+    const fields = {
+      id,
+      kind: 'mail',
+      source: `Mailbox/threads/${id}/t.md`,
+      title: `Subject ${id}`,
+      at: NOW,
+      text: 'Please sign the offer today.',
+      state,
+      rule: null,
+      carried: null,
+      runs: 0,
+    };
+    return `${JSON.stringify({ ...fields, ...more })}\n`;
+  };
+  const ACCOUNT = JSON.stringify({ run: '2026-12-08T01-55-00Z', baseline: false, packs: 1, rules: [{ rule: HIT }, { rule: QUIET }], until: NOW });
+  const SEEN = JSON.stringify({ [QUIET]: { firstSeen: '2026-10-01T00:00:00Z' }, [HIT]: { firstSeen: '2026-10-01T00:00:00Z' } });
+
+  it('4.2.1, 4.2.5 and 4.3.6: the header counts, the rule counts, a quiet rule as a warning, and the item not read in 3 runs in Need to know', async () => {
+    const items = item('m1', 'to-read', { carried: '2026-12-04T01-55-00Z', runs: 2 }) + item('s1', 'skipped', { rule: HIT }) + item('m2', 'to-read');
+    const receipt = `${JSON.stringify({ id: 'm2', read: true, verdict: 'action', reason: 'sign', quote: 'please sign the offer' })}\n`;
+    const { files } = await run(
+      { [`${READING}/items.jsonl`]: items, [`${READING}/account.json`]: ACCOUNT, [`${READING}/read-01.jsonl`]: receipt, [`${HOME}/state/reading-rules-seen.json`]: SEEN },
+      { folders: { [WORK]: [], [READING]: ['items.jsonl', 'account.json', 'read-01.jsonl'] } }
+    );
+    const plan = files.written[PLAN] ?? '';
+
+    expect(plan).toContain('- Reading: 3 items. Read 1 · Skipped by your rules 1 · Re-saves 0 · Not read 1 (carried to the next run)');
+    expect(plan).toContain(`- Skip rule \`${HIT}\`: 1`);
+    expect(plan).toContain(`- Warning: the skip rule \`${QUIET}\` skipped nothing in 30 days. It stays until you remove it.`);
+    expect(plan).not.toContain(`the skip rule \`${HIT}\` skipped nothing`);
+    expect(plan).toContain('- Not read in 3 runs: mail "Subject m1" (Mailbox/threads/m1/t.md). Cause: no receipt line for the item.');
+  });
+
+  it('a run with no reading, or a reading that cannot be read, shows no reading line', async () => {
+    const none = await run();
+    const broken = await run({ [`${READING}/items.jsonl`]: item('m1', 'to-read') }, { failReadAt: [`${READING}/account.json`] });
+
+    expect([(none.files.written[PLAN] ?? '').includes('- Reading:'), (broken.files.written[PLAN] ?? '').includes('- Reading:')]).toEqual([false, false]);
+  });
+});

@@ -6,10 +6,14 @@ import type { InboxList } from '../domain/inbox-list.ts';
 import { parseInboxList } from '../domain/inbox-list.ts';
 import type { Receipt } from '../domain/plugin-receipt.ts';
 import { parseReceipt } from '../domain/plugin-receipt.ts';
+import type { ReadingView } from '../domain/reading-view.ts';
+import { quietRules, rulesSeenOf } from '../domain/rules-seen.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { ZoneChoice } from '../domain/zone-time.ts';
 import { chooseZone } from '../domain/zone-time.ts';
 import type { Files } from './ports/files.ts';
+import { RULES_SEEN } from './reading-close.ts';
+import { readReadingRun } from './reading-run.ts';
 
 // The inputs of the plan that never stop a run: with no profile, no store zone, no agenda or no access report, the
 // plan says so and uses what it has.
@@ -67,3 +71,20 @@ export const folderRulesAt = async (files: Files, path: string): Promise<Readonl
 
 // The receipt of the last close (`plugins-applied.json`), or null when there is none or it cannot be read.
 export const receiptAt = async (files: Files, path: string): Promise<Receipt | null> => parseReceipt(await textOrEmpty(files, path)) ?? null;
+
+// The reading account of the run, or null when the run has no reading or it cannot be read. A rule that skipped an
+// item in this run is never quiet.
+export const readingViewOf = async (files: Files, paths: { readonly run: string; readonly home: string }, now: Date): Promise<ReadingView | null> => {
+  const reading = await readReadingRun(files, paths.run);
+  if (!reading.ok || reading.value === undefined) return null;
+  const { account } = reading.value;
+  const seen = rulesSeenOf(await textOrEmpty(files, `${paths.home}/${RULES_SEEN}`));
+  return {
+    account,
+    quiet: quietRules(
+      seen,
+      account.rules.filter((rule) => rule.count === 0).map((rule) => rule.rule),
+      now
+    ),
+  };
+};
