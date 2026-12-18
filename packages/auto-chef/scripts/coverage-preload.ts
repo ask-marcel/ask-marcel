@@ -39,6 +39,7 @@ import '../src/presenter/render-paths.ts';
 import '../src/presenter/render-plan.ts';
 import '../src/presenter/render-plugins.ts';
 import '../src/presenter/render-readiness.ts';
+import '../src/presenter/render-reading.ts';
 import '../src/presenter/render-snapshot.ts';
 import '../src/presenter/render-store-prune.ts';
 import '../src/presenter/render-store-setup.ts';

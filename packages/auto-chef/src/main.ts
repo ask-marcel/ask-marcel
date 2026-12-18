@@ -31,6 +31,7 @@ import { renderDone } from './presenter/render-done.ts';
 import { renderPaths } from './presenter/render-paths.ts';
 import { renderPlan } from './presenter/render-plan.ts';
 import { renderPlugins } from './presenter/render-plugins.ts';
+import { renderReading } from './presenter/render-reading.ts';
 import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
@@ -50,6 +51,7 @@ import type { PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
 import { createPaths } from './use-cases/paths.ts';
 import { createPlan } from './use-cases/plan.ts';
+import { createReading } from './use-cases/reading.ts';
 import type { StepError } from './use-cases/ports/step-error.ts';
 import { createSnapshot } from './use-cases/snapshot.ts';
 import { createStoreSetup } from './use-cases/store-setup.ts';
@@ -94,7 +96,9 @@ type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 's
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
 type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' }>;
-type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions>;
+// The reading account of a run: the packs for the readers.
+type ReadingOptions = Extract<Options, { readonly command: 'reading' }>;
+type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | ReadingOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
 const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'plan']);
@@ -103,6 +107,7 @@ const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
 const isWrite = (options: Options): options is WriteOptions => WRITE_COMMANDS.has(options.command);
 const isOwn = (options: Options): options is OwnOptions => options.command === 'version' || options.command === 'paths';
+const isReading = (options: Options): options is ReadingOptions => options.command === 'reading';
 
 const runOwn = async (options: OwnOptions): Promise<number> => {
   if (options.command === 'version') {
@@ -149,6 +154,15 @@ const runStep = async (options: StepOptions): Promise<number> => {
 
 // The write tool runs in the workspace folder, so the paths that it gets must not start from this folder.
 const absolute = (folder: string): string => path.resolve(folder).replaceAll(path.sep, '/');
+
+const runReading = async (options: ReadingOptions): Promise<number> => {
+  // The output folders of the script plugins: a plugin output is an item to read.
+  const list = await createListPlugins({ files, logger, pluginsFolder: options.pluginsFolder })();
+  if (!list.ok) return answer(list, renderPlugins, () => EXIT_DONE);
+  const places = { home: options.home, storeFolder: options.store, workspace: options.workspace };
+  const reading = createReading({ files, store: createDecantStore(), logger, ...places, plugins: list.value.plugins });
+  return answer(await reading(options.collectFile, options.after ?? undefined), renderReading, () => EXIT_DONE);
+};
 
 const runWrite = async (options: WriteOptions): Promise<number> => {
   const [workspace, home] = [absolute(options.workspace), absolute(options.home)];
@@ -230,6 +244,7 @@ const run = async (): Promise<number> => {
   if (isStep(chosen)) return runStep(chosen);
   if (isWorkspace(chosen)) return runWorkspace(chosen);
   if (isWrite(chosen)) return runWrite(chosen);
+  if (isReading(chosen)) return runReading(chosen);
   const list = await createListPlugins({ files, logger, pluginsFolder: chosen.pluginsFolder })();
   return list.ok ? runWithPlugins(chosen, list.value) : answer(list, renderPlugins, () => EXIT_DONE);
 };
