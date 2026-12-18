@@ -50,6 +50,15 @@ export type Options =
   | { readonly command: 'plan'; readonly workspace: string; readonly home: string; readonly store: string; readonly collectFile: string; readonly textFile: string }
   // `write plan`: the write batch of a run.
   | { readonly command: 'write-plan'; readonly workspace: string; readonly home: string; readonly collectFile: string }
+  // `write apply`: the writes of a batch, without the lines that the owner took out.
+  | {
+      readonly command: 'write-apply';
+      readonly workspace: string;
+      readonly home: string;
+      readonly store: string;
+      readonly batch: string;
+      readonly without: ReadonlyArray<number>;
+    }
   | {
       readonly command: 'store-prune';
       readonly workspace: string;
@@ -91,6 +100,7 @@ export const USAGE = [
   '       auto-chef items [--input <file>] [--workspace <folder>] [--store <folder>]',
   '       auto-chef plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]',
   '       auto-chef write plan --collect <file> [--workspace <folder>]',
+  '       auto-chef write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]',
   '       auto-chef store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]',
   '       auto-chef store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <decant source flags> [--background] [--workspace <folder>] [--store <folder>]',
 ].join('\n');
@@ -200,9 +210,29 @@ const planOptions = (context: Context): Result<Options, OptionsError> => {
   return withCollect('plan', context, { command: 'plan', ...place, collectFile: context.collectFile, textFile });
 };
 
-// The writes of a run. Each word is one step, and only `plan` is there now: it writes nothing in Microsoft 365.
+// The id of a batch is the time of its plan: it names a file, so it can never be a path.
+const BATCH_ID = /^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})Z$/;
+const LINE_NUMBERS = /^\d+(,\d+)*$/;
+
+const withoutOf = (flags: ReadonlyArray<string>): ReadonlyArray<number> | undefined => {
+  if (!flags.includes('--without')) return [];
+  const text = flagOf(flags, '--without', '');
+  const numbers = text.split(',').map(Number);
+  return LINE_NUMBERS.test(text) && numbers.every((n) => Number.isSafeInteger(n) && n > 0) ? numbers : undefined;
+};
+
+const applyOptions = (context: Context): Result<Options, OptionsError> => {
+  const batch = flagOf(context.flags, '--batch', '');
+  if (!BATCH_ID.test(batch) || Number.isNaN(Date.parse(batch.replace(BATCH_ID, '$1:$2:$3Z')))) return refuse('write apply needs --batch <id>, the id that write plan printed');
+  const without = withoutOf(context.flags);
+  if (without === undefined) return refuse('write apply --without needs line numbers with commas between them, for example 3,7');
+  return ok({ command: 'write-apply', workspace: context.workspace, home: context.home, store: context.store, batch, without });
+};
+
+// The writes of a run, one word for each step. `plan` writes nothing in Microsoft 365; `apply` writes a batch.
 const writeOptions = (context: Context): Result<Options, OptionsError> => {
-  if (context.flags[0] !== 'plan') return refuse('write needs a word: plan');
+  if (context.flags[0] === 'apply') return applyOptions(context);
+  if (context.flags[0] !== 'plan') return refuse('write needs a word: plan or apply');
   return withCollect('write plan', context, { command: 'write-plan', workspace: context.workspace, home: context.home, collectFile: context.collectFile });
 };
 

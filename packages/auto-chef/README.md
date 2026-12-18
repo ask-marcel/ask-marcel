@@ -77,7 +77,7 @@ bun run src/main.ts changes --collect <file> --workspace <folder> [--store <fold
 
 ### The write log `.auto-chef/writes.jsonl`
 
-The skill adds one line for each write that it makes (a draft, a mail move, a task), until the write port writes this file. One line is one JSON object:
+The skill adds one line for each write that it makes (a draft, a mail move, a task). `write apply` adds the lines of the writes of a batch. One line is one JSON object:
 
 ```json
 {"at":"2026-11-30T09:15:00Z","kind":"mail-moved","key":"<SE1PPF10@example.com>","folder":"Archive"}
@@ -89,8 +89,9 @@ The skill adds one line for each write that it makes (a draft, a mail move, a ta
 | `kind` | What the skill did, for example `draft-created`, `mail-moved`, `task-added`. |
 | `key` | For a mail or a draft: its `internet_message_id`. `changes` leaves out the mail change with this key. |
 | `path` | For a note of the store (for example a To Do task): its path from the store folder, with `/`. |
+| `id`, `batch`, `runId` | From `write apply`: the Graph id of a task or a calendar draft, the batch, and the run id of the write tool. |
 
-Only a line with `at` after the cursor counts. A line that is not JSON is skipped.
+Only a line with `at` after the cursor counts. A line that is not JSON is skipped. The kinds of `write apply` are `mail-moved` (one line for each message that moved, with `key` and `folder`), `task-added`, `task-changed`, `calendar-draft-created` and `calendar-draft-changed` (with `id`).
 
 `changes` writes `.auto-chef/runs/<stamp>/changes.jsonl` (one row for each change) and `.auto-chef/runs/<stamp>/digest.md` (the counts, then the changes grouped by UTC day under `### YYYY-MM-DD`, news first). It prints one JSON document: `stamp`, `baseline`, `nothingNew` (nothing changed: the skill stops the run with no plan), `since` (the cursor: the skill reads the live sources from this time), `news`, `owner`, `badLines` (lines of the index that are not a message), `ownWrites`, `extensionBaseline`, `changesFile`, `digestFile`, `noAccess`, `noAccessWhole`, `noAccessUnread`, `noAccessGap`, `noAccessFile` and `pruned` (the mails that left the message index because decant pruned them: with a size limit, a removed mail older than the limit minus one day; they are not news and not owner changes, and they do not change `nothingNew`), `inboxFile`, `inboxThreads`, `pluginsChanged` (each rule and agent plugin that is `new`, `changed` or `removed` since the last receipt `.auto-chef/plugins-applied.json`, by its hash; empty with no last receipt, so the first run after the update is a baseline) and `alwaysDue` (the plugins with `always: true`). With a plugin in `pluginsChanged`, `digest.md` starts with "Plugins changed since the last run: read them again". `changes` also writes its summary to `.auto-chef/runs/<stamp>/changes-summary.json`, for `done`. A size limit that cannot be read stops `changes`.
 
@@ -284,7 +285,7 @@ The header of the plan also has a `Plugins` line from the receipt of the last cl
 bun run src/main.ts write plan --collect <file> --workspace <folder>
 ```
 
-`write plan` puts the writes of a run in one batch, so that the owner can read them and say one yes. It starts `ask-marcel-office-write` with `--dry-run` only: it changes nothing in Microsoft 365. `write apply` and `write undo` do not exist yet, and the skill text does not use the batch before that.
+`write plan` puts the writes of a run in one batch, so that the owner can read them and say one yes. It starts `ask-marcel-office-write` with `--dry-run` only: it changes nothing in Microsoft 365. `write undo` does not exist yet, and the skill text does not use the batch before that.
 
 It reads `runs/<stamp>/moves.json` of `plan` (it stops when there is none), and each `runs/<stamp>/writes/<group>/ops.json` of the drafters:
 
@@ -298,7 +299,36 @@ Each `op` has the form of `apply-todo-ops`, and each name in `options` is an opt
 
 One task, one calendar draft or one mail thread is one line of the batch, in this order. Each line gets one dry run. A line is `planned`, with its state before the write, or `refused`, with its reason: an error of the command, a message that is not in its folder now, or a move to Deleted Items, Junk Email or Outbox. A refused line does not stop the others (exit code 3). With no sign-in, or with no answer of the tool, the run stops and there is no batch (exit code 1).
 
-`write plan` writes the batch in `.auto-chef/writes/<id>.json` (`<id>` is the time in UTC) and the tables for the owner in `runs/<stamp>/write-batch.md`. It prints `batch` (the id), `file`, `table`, `planned` (a count) and `refused` (`n`, `title`, `reason`). With nothing to write, the first three are null.
+`write plan` writes the batch in `.auto-chef/writes/<id>.json` (`<id>` is the time in UTC, with the start and the end of the collect, and for a move the time `last` of `moves.json`) and the tables for the owner in `runs/<stamp>/write-batch.md`. It prints `batch` (the id), `file`, `table`, `planned` (a count) and `refused` (`n`, `title`, `reason`). With nothing to write, the first three are null.
+
+### The writes of a batch: `write apply`
+
+```bash
+bun run src/main.ts write apply --batch <id> [--without <numbers>] --workspace <folder> [--store <folder>]
+```
+
+`write apply` writes a batch of `write plan` after the yes of the owner. `--without 3,7` takes lines out: they become `left-out`, and a later start does not write them. A number that the batch does not have, or a line that is written or possibly written, refuses the command, and nothing starts. An id that is not the time form of `write plan` is refused (exit code 2).
+
+Before the first write, it refuses (exit code 1, nothing written):
+
+- a batch that is not there, that `write plan` did not write in this form, or with a run folder out of the workspace. An agent can edit the file, so each line passes the checks of `write plan` again, and the command of a line comes from its kind, never from the file;
+- a batch older than 30 days (the undo of the write tool keeps 30 days);
+- a batch that another `write apply` writes now: its process is there, and it saved the file less than 15 minutes ago;
+- a command of the batch that is off in `ask-marcel-office-write config --list`. The answer names each command with its lines. The program never turns a command on: the owner does it, or takes the lines out with `--without`.
+
+A line that a different batch of the same run did, or possibly did, becomes `refused`, and the reason names that batch.
+
+Then it writes the open lines (`planned`, `failed` and `stayed`) in their order: the tasks, the calendar drafts, then the moves. For each line:
+
+1. A move first reads the mails that came since the start of the collect, one time for the run, in all the folders (`ask-marcel-office-read list-mail-messages`, at most 1,000). A mail of the thread that is not a draft, that is newer than `last` and that the store does not have keeps the thread in its folder: the line is `stayed`. With more than 1,000 mails, no list, or a thread with no conversation id in the store, each move stays, and the tasks and the drafts go on.
+2. One dry run. When its answer is not the one of `write plan` (an error, or a state before the write that changed), the line is `stayed`, and its write does not start.
+3. The batch file gets the state `started`, then the real write starts (limit 10 minutes).
+4. The answer gives the state of the line: `done` (each change made), `partial` (some items failed or were passed over), `stayed` (no change), `failed` (Microsoft 365 refused the write before a change: access, not found, a bad request, too many requests) or `unknown` (a network error, the time limit, an error that the program does not know, or an answer that it cannot read: the write possibly changed the item). A write that the journal of the tool could not record is `done` with the reason `no undo`.
+5. The write log gets the lines of the write, then the batch file gets the state of the line, its `runId`, `writtenAt` and the ids before and after each change.
+
+A stop leaves each written line in the file. No sign-in, a command that is off, a dry run with no answer, a program that does not start, or a batch file that cannot be saved stops the run (exit code 1): the answer says how many lines are done, and the same command goes on with the lines that are still open. A line that has the state `started` at the next start becomes `unknown`: look at the item. A write log that cannot be written stops nothing: the batch file says which lines are not logged, and the next start adds them one time.
+
+It prints `batch`, `file`, `counts` (the number of lines in each state), `runs` (`n`, `title`, `runId` of each write: `write undo` puts a run back), `notDone` (`n`, `title`, `state`, `reason`, `runId` of each line that is not done or left out) and `notLogged`. Exit code 0 when each line is done or left out, else 3.
 
 ## Plugins
 
