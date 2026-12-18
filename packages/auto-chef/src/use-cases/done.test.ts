@@ -311,3 +311,101 @@ describe('closing a run: the files that a plugin left', () => {
     }
   });
 });
+
+const readingItem = (id: string, state: string, more: Readonly<Record<string, unknown>> = {}): Readonly<Record<string, unknown>> => ({
+  id,
+  kind: 'mail',
+  source: `Mailbox/threads/${id}/${id}.md`,
+  title: `Subject ${id}`,
+  at: '2026-11-17T07:00:00Z',
+  text: `Please review the offer ${id} today.`,
+  attachments: [],
+  marks: [],
+  carried: null,
+  runs: 0,
+  state,
+  rule: null,
+  ...more,
+});
+const jsonLinesOf = (rows: ReadonlyArray<unknown>): string => rows.map((row) => `${JSON.stringify(row)}\n`).join('');
+const A1_QUOTE = { id: 'a1', read: true, verdict: 'action', reason: 'r', quote: 'the offer a1 today' };
+
+describe('closing a run: the reading account', () => {
+  const READING = `${RUN}/reading`;
+  const RULE = 'mail | from | noreply@example.com';
+  const reading = (items: ReadonlyArray<unknown>, receipt: ReadonlyArray<unknown>): Readonly<Record<string, string>> => ({
+    [`${READING}/items.jsonl`]: jsonLinesOf(items),
+    [`${READING}/account.json`]: JSON.stringify({ run: '2026-11-17T08-00-00Z', baseline: false, packs: 1, rules: [{ rule: RULE, count: 1 }], until: ENDED }),
+    [`${READING}/read-01.jsonl`]: jsonLinesOf(receipt),
+    [`${READING}/hashes.jsonl`]: jsonLinesOf([{ path: 'OneDrive/b.md', hash: 'new-b' }]),
+    [`${HOME}/state/notes-hash.jsonl`]: jsonLinesOf([
+      { path: 'OneDrive/a.md', hash: 'a' },
+      { path: 'OneDrive/b.md', hash: 'old-b' },
+    ]),
+  });
+  const BASE = { [COLLECT]: collectOf(true), [STATE]: stateOf(CURSOR), [INDEX]: INDEX_TEXT };
+  const folders = { [READING]: ['items.jsonl', 'account.json', 'read-01.jsonl', 'hashes.jsonl'] };
+
+  it('4.3.1 all items read: the cursor moves, the carry-over is empty, and the hash snapshot and the rule record are written before the state', async () => {
+    const { result, written } = await run({ texts: { ...BASE, ...reading([readingItem('a1', 'to-read'), readingItem('s1', 'skipped', { rule: RULE })], [A1_QUOTE]) }, folders });
+
+    expect(result.ok && result.value.moved).toBe(true);
+    expect(written[`${HOME}/state/reading-unread.jsonl`]).toBe('');
+    expect(written[`${HOME}/state/notes-hash.jsonl`]).toBe(
+      jsonLinesOf([
+        { path: 'OneDrive/a.md', hash: 'a' },
+        { path: 'OneDrive/b.md', hash: 'new-b' },
+      ])
+    );
+    expect(JSON.parse(written[`${HOME}/state/reading-rules-seen.json`] ?? '{}')).toEqual({ [RULE]: { firstSeen: ENDED, lastHit: ENDED } });
+    expect(Object.keys(written).at(-1)).toBe(STATE);
+  });
+
+  it('4.3.2 the items still not read after the retry are carried, with the count of runs that did not read them', async () => {
+    const { written } = await run({
+      texts: {
+        ...BASE,
+        ...reading([readingItem('a1', 'to-read'), readingItem('a2', 'to-read', { carried: '2026-11-15T08-00-00Z', runs: 2 }), readingItem('a3', 'over-cap')], [A1_QUOTE]),
+      },
+      folders,
+    });
+    const carried = (written[`${HOME}/state/reading-unread.jsonl`] ?? '')
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+
+    expect(carried.map((one) => [one.id, one.carried, one.runs, one.state])).toEqual([
+      ['a2', '2026-11-15T08-00-00Z', 3, undefined],
+      ['a3', '2026-11-17T08-00-00Z', 1, undefined],
+    ]);
+  });
+
+  it('4.3.5 a carried item lost to a prune leaves the carry-over', async () => {
+    const { written } = await run({ texts: { ...BASE, ...reading([readingItem('c1', 'lost-pruned', { carried: '2026-11-15T08-00-00Z', runs: 1 })], []) }, folders });
+
+    expect(written[`${HOME}/state/reading-unread.jsonl`]).toBe('');
+  });
+
+  it('4.4.1 the first done writes the hash snapshot of the baseline reading, with no carry-over', async () => {
+    const baseline = {
+      [`${READING}/items.jsonl`]: '',
+      [`${READING}/account.json`]: JSON.stringify({ run: '2026-11-17T08-00-00Z', baseline: true, packs: 0, rules: [], until: ENDED }),
+      [`${READING}/hashes.jsonl`]: jsonLinesOf([{ path: 'OneDrive/a.md', hash: 'a' }]),
+    };
+    const { written } = await run({
+      texts: { [COLLECT]: collectOf(true), [INDEX]: INDEX_TEXT, ...baseline },
+      folders: { [READING]: ['items.jsonl', 'account.json', 'hashes.jsonl'] },
+    });
+
+    expect([written[`${HOME}/state/notes-hash.jsonl`], written[`${HOME}/state/reading-unread.jsonl`]]).toEqual([jsonLinesOf([{ path: 'OneDrive/a.md', hash: 'a' }]), '']);
+  });
+
+  it('a run with no reading keeps the old carry-over, and a reading that cannot be read stops the close before the state', async () => {
+    const none = await run({ texts: BASE });
+    const broken = await run({ texts: { ...BASE, ...reading([], []) }, folders, failReadAt: [`${READING}/account.json`] });
+
+    expect(Object.keys(none.written).some((path) => path.includes('reading'))).toBe(false);
+    expect(broken.result.ok).toBe(false);
+    expect(broken.written[STATE]).toBeUndefined();
+  });
+});

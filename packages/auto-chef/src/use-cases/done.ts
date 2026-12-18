@@ -12,6 +12,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { Collected } from './read-collect.ts';
 import { readCollect } from './read-collect.ts';
 import { readRunState } from './read-run-state.ts';
+import { readingCloseWrites } from './reading-close.ts';
 import { writeFiles } from './write-files.ts';
 
 // `moved`: the cursor moved to the end of the collect. Not moved: a store sync was running at collect, the cursor
@@ -116,6 +117,8 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
   const stamp = runStamp(new Date(collected.record.startedAt));
   const summary = { moved: true as const, cursor: collected.record.endedAt, previousCursor: state?.cursor ?? null, snapshot: `state/messages-${stamp}.jsonl` };
   const paths = { collectFile: `${deps.home}/runs/${stamp}/collect.json`, stateFile: `${deps.home}/state.json`, receiptFile: `${deps.home}/runs/${stamp}/plugins-applied.json` };
+  const reading = await readingCloseWrites(deps.files, deps.home, `${deps.home}/runs/${stamp}`, summary.cursor);
+  if (!reading.ok) return reading;
   const stateText = `${JSON.stringify({ cursor: summary.cursor, snapshot: summary.snapshot }, undefined, 2)}\n`;
   // The state file is written last: a stop before it leaves the old cursor with its old snapshot.
   const written = await writeFiles(deps.files, 'writeRun', [
@@ -123,6 +126,7 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
     [paths.collectFile, collected.text],
     [paths.receiptFile, receiptText(receipt)],
     [`${deps.home}/plugins-applied.json`, receiptText(receipt)],
+    ...reading.value,
     [paths.stateFile, stateText],
   ]);
   if (!written.ok) return written;
