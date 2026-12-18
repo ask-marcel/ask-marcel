@@ -18,6 +18,7 @@ const STORE = `${HOME}/store`;
 const RUN = `${HOME}/runs/2026-12-17T08-00-00Z`;
 const ID = '2026-12-17T09-15-00Z';
 const BATCH = `${HOME}/writes/${ID}.json`;
+const LOG = `${HOME}/writes.jsonl`;
 const INPUTS = `${RUN}/writes`;
 const PID = 4711;
 
@@ -64,7 +65,7 @@ const real = (command: string): string => `${command} --output=json`;
 type Outcome = Result<ProcessRun, ProcessError>;
 
 const printed = (document: unknown): Outcome => ok({ exitCode: 0, output: JSON.stringify(document) });
-const failed = (error: string): Outcome => ok({ exitCode: 1, output: JSON.stringify({ ok: false, error }) });
+const failed = (error: string, errorCode?: string): Outcome => ok({ exitCode: 1, output: JSON.stringify({ ok: false, error, errorCode }) });
 const switches = (off: ReadonlyArray<string>): Outcome => {
   const names = ['apply-todo-ops', 'create-calendar-draft', 'move-mail-message'];
   return printed({ ok: true, data: { commands: names.map((name) => ({ name, state: off.includes(name) ? 'off' : 'on' })) } });
@@ -99,6 +100,7 @@ type Setup = {
   readonly outcomes?: Readonly<Record<string, Outcome>>;
   readonly seed?: FilesFakeSeed;
   readonly without?: ReadonlyArray<number>;
+  readonly running?: ReadonlyArray<number>;
 };
 
 const savedIn = (files: FilesFake): Saved => JSON.parse(files.written[BATCH] ?? '{"lines":[]}');
@@ -107,9 +109,9 @@ const statesIn = (files: FilesFake): string =>
     .lines.map((line) => line['state'])
     .join(' ');
 
-const run = async ({ outcomes = {}, seed = {}, without = [] }: Setup = {}): Promise<Ran> => {
+const run = async ({ outcomes = {}, seed = {}, without = [], running = [] }: Setup = {}): Promise<Ran> => {
   const files = createFilesFake({ texts: TEXTS, ...seed });
-  const fake = createProcessesFake({ ...GOOD, ...outcomes });
+  const fake = createProcessesFake({ ...GOOD, ...outcomes }, { running });
   const statesAtWrite: string[] = [];
   const processes: Processes = {
     ...fake,
@@ -128,7 +130,10 @@ const withBatch = (lines: ReadonlyArray<Line>, more: Readonly<Record<string, str
 });
 const commandsOf = (ran: Ran): ReadonlyArray<string> => ran.started.map((one) => one.command.join(' '));
 const stopped = (cause: string, message: string): unknown => ({ ok: false, error: { step: 'writeApply', cause, message } });
+const logOf = (files: FilesFake): ReadonlyArray<Line> => (files.written[LOG] ?? '').split('\n').flatMap((line) => (line === '' ? [] : [JSON.parse(line)]));
 
+const lineTwoStopped = (reason: string): string => `line 2 (create-calendar-draft): ${reason}. Lines done: 1. Start the same command again to go on`;
+// write apply of a batch of this id, with no line.
 const applyAt = async (id: string): Promise<unknown> => {
   const files = createFilesFake({ texts: { [`${HOME}/writes/${id}.json`]: batchText([], { id }) } });
   const deps = { files, processes: createProcessesFake(), clock: createClockFake(NOW, 0), logger: createLoggerFake() };
@@ -219,6 +224,161 @@ describe('write apply: the writes of a batch', () => {
     expect(commandsOf(one)).not.toContain(dry(WRITE_3));
     expect(none.result).toMatchObject({ value: { counts: { done: 2, stayed: 2 }, notDone: [{ reason: 'the new mails cannot be read: stopped after 120 seconds' }, {}] } });
     expect(noThreads.result).toMatchObject({ value: { counts: { done: 2, stayed: 2 }, notDone: [{ reason: 'the store has no conversation id of this thread' }, {}] } });
+  });
+});
+
+describe('write apply: a batch that stops and starts again', () => {
+  it('a second start while the first one runs is refused, and starts no program', async () => {
+    const apply = { pid: 99, at: '2026-12-17T09:20:00.000Z' };
+    const busy = await run({ seed: withBatch(LINES, {}, { apply }), running: [99] });
+    const ended = await run({ seed: withBatch(LINES, {}, { apply }) });
+    // After a restart of the computer, a different program can have the same process id.
+    const old = await run({ seed: withBatch(LINES, {}, { apply: { pid: 99, at: '2026-12-17T09:14:59.000Z' } }), running: [99] });
+
+    expect(busy.result).toEqual(stopped('busy', `a write apply of the batch ${ID} runs now (process 99). Wait for its end, then start the same command again`));
+    expect([busy.started, busy.files.written]).toEqual([[], {}]);
+    expect([ended.result, old.result]).toMatchObject([{ ok: true }, { ok: true }]);
+  });
+
+  it('the process id and the time are in the file while the batch runs', async () => {
+    const ran = await run({ outcomes: { [dry(WRITE_1)]: err({ kind: 'not-started', message: 'not found' }) }, seed: { texts: TEXTS, failWriteAfter: { [BATCH]: 1 } } });
+
+    expect(savedIn(ran.files).apply).toEqual({ pid: PID, at: NOW });
+  });
+
+  it('the next start does only the lines that can still be written; a line that gave no answer is unknown and does not start', async () => {
+    const lines = withStates({ 1: { state: 'done', runId: 'run-1', logged: true }, 2: { state: 'started' }, 3: { state: 'failed', reason: 'busy' } });
+    const ran = await run({ seed: withBatch(lines) });
+
+    expect(ran.result).toMatchObject({
+      ok: true,
+      value: {
+        counts: { done: 3, unknown: 1 },
+        runs: [{ n: 1 }, { n: 3 }, { n: 4 }],
+        notDone: [{ n: 2, state: 'unknown', reason: 'the write started and gave no answer: look at the item' }],
+      },
+    });
+    expect(commandsOf(ran)).toEqual([CONFIG, MAILS, dry(WRITE_3), real(WRITE_3), dry(WRITE_4), real(WRITE_4)]);
+    expect(savedIn(ran.files).lines[2]).toMatchObject({ state: 'done', reason: null });
+  });
+
+  it('a batch with no line to write starts no program', async () => {
+    const ran = await run({ seed: withBatch(LINES.map((line) => ({ ...line, state: 'done', logged: true }))) });
+
+    expect(ran.result).toMatchObject({ ok: true, value: { counts: { done: 4 } } });
+    expect(ran.started).toEqual([]);
+  });
+
+  it('a write that passes its time limit is unknown, and the next line is done', async () => {
+    const ran = await run({ outcomes: { [real(WRITE_1)]: err({ kind: 'timed-out', message: 'stopped after 600 seconds' }) } });
+
+    const notDone = [{ n: 1, title: 'Send the offer', state: 'unknown', reason: 'stopped after 600 seconds: look at the item', runId: null }];
+    expect(ran.result).toMatchObject({ ok: true, value: { counts: { done: 3, unknown: 1 }, notDone } });
+  });
+
+  it('a partial line names its run id, for the undo', async () => {
+    const change = { before: { messageId: 'AAMk-a' }, after: { messageId: 'AAMk-a2' } };
+    const partial = printed({ ok: true, data: { done: 1, runId: 'run-3', changes: [change], failed: [{ reason: 'busy' }] } });
+    const ran = await run({ outcomes: { [real(WRITE_3)]: partial } });
+
+    expect(ran.result).toMatchObject({ value: { counts: { done: 3, partial: 1 }, notDone: [{ n: 3, state: 'partial', reason: 'busy', runId: 'run-3' }] } });
+  });
+
+  it('no sign-in in the middle stops the run: the lines before it stay done, and the next ones stay planned', async () => {
+    const atDryRun = await run({ outcomes: { [dry(WRITE_2)]: failed('no token', 'not_authenticated') } });
+    const atWrite = await run({ outcomes: { [real(WRITE_2)]: failed('no token', 'not_authenticated') } });
+    const noStart = await run({ outcomes: { [real(WRITE_2)]: err({ kind: 'not-started', message: 'not found' }) } });
+    const noDryRun = await run({ outcomes: { [dry(WRITE_2)]: err({ kind: 'timed-out', message: 'stopped after 120 seconds' }) } });
+
+    expect(atDryRun.result).toEqual(stopped('no-answer', lineTwoStopped('no token')));
+    expect(atWrite.result).toEqual(stopped('no-answer', lineTwoStopped('no token')));
+    expect(noStart.result).toEqual(stopped('not-started', lineTwoStopped('not found')));
+    expect(noDryRun.result).toEqual(stopped('timed-out', lineTwoStopped('stopped after 120 seconds')));
+    for (const ran of [atDryRun, atWrite, noStart, noDryRun]) {
+      expect([statesIn(ran.files), savedIn(ran.files).apply]).toEqual(['done planned planned planned', null]);
+    }
+  });
+
+  it('a batch file that cannot be saved before a write stops the run, and the write does not start', async () => {
+    const atStart = await run({ seed: { texts: TEXTS, failWriteAt: [BATCH] } });
+    // The first save has the process id, and the second one has the state started.
+    const beforeWrite = await run({ seed: { texts: TEXTS, failWriteAfter: { [BATCH]: 1 } } });
+    const noInput = await run({ seed: { texts: TEXTS, failWriteAt: [`${INPUTS}/line-1.json`] } });
+
+    expect(atStart.result).toEqual(stopped('write-failed', `cannot write ${BATCH}`));
+    expect(atStart.started).toEqual([]);
+    expect(beforeWrite.result).toEqual(stopped('write-failed', `line 1 (apply-todo-ops): cannot write ${BATCH}. Lines done: 0. Start the same command again to go on`));
+    expect(commandsOf(beforeWrite)).toEqual([CONFIG, dry(WRITE_1)]);
+    expect(noInput.result).toMatchObject({ ok: false, error: { cause: 'write-failed' } });
+    expect(commandsOf(noInput)).toEqual([CONFIG]);
+  });
+
+  it('a batch file that cannot be saved after a write stops the run, and the answer gives the run id', async () => {
+    const ran = await run({ seed: { texts: TEXTS, failWriteAfter: { [BATCH]: 2 } } });
+
+    const written = `line 1 (apply-todo-ops) is written with the run id run-1, but its state is not saved: cannot write ${BATCH}`;
+    expect(ran.result).toEqual(stopped('write-failed', `${written}. The next start shows it as unknown`));
+    expect(commandsOf(ran)).toEqual([CONFIG, dry(WRITE_1), real(WRITE_1)]);
+  });
+});
+
+describe('write apply: the write log', () => {
+  it('each write adds its line: a mail by its key, a task and a draft by its id', async () => {
+    // A log that does not end with a line break.
+    const before = JSON.stringify({ at: '2026-12-16T08:00:00Z', kind: 'draft-created', key: '<x@mail>' });
+    const { files } = await run({ seed: { texts: { ...TEXTS, [LOG]: before } } });
+
+    const common = { at: NOW, batch: ID };
+    expect(logOf(files)).toEqual([
+      { at: '2026-12-16T08:00:00Z', kind: 'draft-created', key: '<x@mail>' },
+      { ...common, kind: 'task-added', id: 'task-9', runId: 'run-1' },
+      { ...common, kind: 'calendar-draft-created', id: 'event-9', runId: 'run-2' },
+      { ...common, kind: 'mail-moved', key: '<a@mail>', folder: 'Waiting', runId: 'run-3' },
+      { ...common, kind: 'mail-moved', key: '<b@mail>', folder: 'Waiting', runId: 'run-4' },
+    ]);
+  });
+
+  it('a log that cannot be written stops nothing, and the next start adds the missing lines one time', async () => {
+    const noLog = await run({ seed: { texts: TEXTS, failWriteAt: [LOG] } });
+    const next = await run({ seed: { texts: { ...TEXTS, [BATCH]: noLog.files.written[BATCH] ?? '' } } });
+    const last = await run({ seed: { texts: { ...TEXTS, [BATCH]: next.files.written[BATCH] ?? '' } } });
+
+    expect(noLog.result).toMatchObject({ ok: true, value: { counts: { done: 4 }, notLogged: 4 } });
+    expect(next.result).toMatchObject({ ok: true, value: { counts: { done: 4 }, notLogged: 0 } });
+    expect(logOf(next.files).map((line) => line['kind'])).toEqual(['task-added', 'calendar-draft-created', 'mail-moved', 'mail-moved']);
+    expect([next.started, logOf(last.files)]).toEqual([[], []]);
+  });
+
+  it('a log that cannot be read is not written again: its lines would be lost', async () => {
+    const { result, files } = await run({ seed: { texts: TEXTS, failReadAt: [LOG] } });
+
+    expect(result).toMatchObject({ ok: true, value: { notLogged: 4 } });
+    expect(files.written[LOG]).toBeUndefined();
+  });
+
+  it('the line of an update says what changed, and a partial move logs only the mails that moved', async () => {
+    const update = { ...TASK, op: { op: 'update', list: 'Tasks', id: 'task-1', set: { status: 'completed' } } };
+    const planner = { ...TASK, n: 2, op: null, command: 'update-planner-task', options: { 'task-id': 'x' } };
+    const two = [...(moveOf(3, 'a')['messages'] as ReadonlyArray<unknown>), { id: 'AAMk-z', key: '<z@mail>' }];
+    const event = { ...DRAFT, n: 4, command: 'update-calendar-draft', options: { 'event-id': 'e' } };
+    const plannerWrite = 'ask-marcel-office-write update-planner-task --task-id=x';
+    const eventWrite = 'ask-marcel-office-write update-calendar-draft --event-id=e';
+    const names = ['apply-todo-ops', 'update-planner-task', 'move-mail-message', 'update-calendar-draft'];
+    const outcomes = {
+      [CONFIG]: printed({ ok: true, data: { commands: names.map((name) => ({ name, state: 'on' })) } }),
+      [dry(plannerWrite)]: dryRun(),
+      [real(plannerWrite)]: wrote('run-2', {}, { taskId: 'x' }),
+      [dry(eventWrite)]: dryRun(),
+      [real(eventWrite)]: wrote('run-4', {}, { eventId: 'e' }),
+    };
+    const { files } = await run({ seed: withBatch([update, planner, { ...moveOf(3, 'a'), messages: two }, event]), outcomes });
+
+    expect(logOf(files).map((line) => [line['kind'], line['id'] ?? line['key']])).toEqual([
+      ['task-changed', 'task-9'],
+      ['task-changed', 'x'],
+      ['mail-moved', '<a@mail>'],
+      ['calendar-draft-changed', 'e'],
+    ]);
   });
 });
 
