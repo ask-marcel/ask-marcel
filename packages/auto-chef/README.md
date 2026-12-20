@@ -454,6 +454,13 @@ A run by hand (Actions, release, "Run workflow") is a rehearsal: the gates, the 
 
 To move decant, ask-marcel-office-cli, Bun or SimplySign Desktop, change `release-pins.json`.
 
+To raise the pin of a tool:
+
+1. In the repository of the tool, release the version first: its tag `v<version>` comes before the change of this repository that needs it. Do this for ask-marcel-office-cli and for decant separately.
+2. Open one pull request for one tool. Set its `commit` in `release-pins.json` to the full commit of that tag.
+3. Put in the same pull request the changes of the skill text and the code that this version of the tool needs, so that no commit of `main` has a pin and a skill that do not agree.
+4. Before you ask for the merge, run the build with the tool repository at that tag (`bun run scripts/build-package.ts`), the smoke test (`bun run scripts/smoke-package.ts`) and the Verify commands below. Then run the release workflow by hand (a rehearsal) on the branch.
+
 The pin of the signer in `get-tools.ps1` (`$SignerSubjectSha256` and `$SignerIssuer`) comes from the certificate itself. With its public `.cer` file, in PowerShell:
 
 ```powershell
