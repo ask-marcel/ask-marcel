@@ -8,9 +8,16 @@ fails on each finding:
 
   DEFAULT  the default branch is not main;
   RULE     main lacks an active rule of a type the ruleset file lists (host-ruleset.json as
-           shipped: deletion, non_fast_forward, required_linear_history);
+           shipped: deletion, non_fast_forward, required_linear_history, pull_request,
+           required_status_checks), or does not require a status check the file names (gates,
+           the job of ci.yml);
   MERGE    merge commits or squash merges are allowed, rebase merges are not, or a merged head
            branch is not deleted automatically.
+
+Every change reaches main through a pull request whose gates check passed, and land.yml merges it
+with the workflow's own token: no bypass actor. The pull request rule asks for no review while the
+repository has one maintainer, so separation of duties (references/governance.md) is not met yet:
+raise required_approving_review_count when a second maintainer joins.
 
 It needs read access only. GitHub's REST API hides the merge settings from a read-only token, so
 they come from GraphQL, which shows them (probed 2026-10-15); a setting GitHub still does not show
@@ -96,7 +103,7 @@ class GitHub:
                 **{rest: repo.get(graphql) for rest, (graphql, _) in MERGE.items()}}
 
     def rules_on_main(self) -> set:
-        return {rule.get("type") for rule in self._api(f"repos/{self.repo}/rules/branches/main") or []}
+        return required(list(self._api(f"repos/{self.repo}/rules/branches/main") or []))
 
     def branch_exists(self, branch: str) -> bool:
         try:
@@ -125,6 +132,16 @@ class GitHub:
         self._api("-X", "POST", f"repos/{self.repo}/rulesets", body=body)
 
 
+def required(rules: list) -> set:
+    """What a list of rules holds main to: each rule type, and each status check as `status check <name>`."""
+    held = {rule.get("type") for rule in rules}
+    for rule in rules:
+        if rule.get("type") == "required_status_checks":
+            checks = (rule.get("parameters") or {}).get("required_status_checks") or []
+            held |= {f"status check {check.get('context')}" for check in checks}
+    return held
+
+
 def load_ruleset(path: Path) -> dict:
     """The ruleset main is held to. A file naming no rule would pass every repository: an error."""
     try:
@@ -150,7 +167,7 @@ def check(host: GitHub, ruleset: dict, opt_out: bool) -> tuple[list, list]:
     findings, notes = [], []
     if seen["default"] != "main":
         findings.append(f"DEFAULT  the default branch is {seen['default']}, not main")
-    kinds = [rule["type"] for rule in ruleset["rules"]]
+    kinds = sorted(required(ruleset["rules"]))
     if opt_out:
         # A private repository on GitHub Free answers the rules read itself with a 403, so the
         # opt-out never asks: main's rules are named as unchecked, never failed.
@@ -294,7 +311,7 @@ class FakeGitHub:
 
     def put_ruleset(self, ruleset_id: int, body: dict) -> None:
         self.writes.append(f"put {ruleset_id}")
-        self.rules = {rule["type"] for rule in body["rules"]}
+        self.rules = required(body["rules"])
 
     def post_ruleset(self, body: dict) -> None:
         if self.private and not self.paid:
@@ -302,13 +319,13 @@ class FakeGitHub:
                             "repository public to enable this feature. (HTTP 403)")
         self.writes.append("post")
         self.own.append({"id": 7, "name": body["name"]})
-        self.rules = {rule["type"] for rule in body["rules"]}
+        self.rules = required(body["rules"])
 
 
 def selftest() -> int:
     failures: list[str] = []
     ruleset = load_ruleset(Path(__file__).resolve().parent / "host-ruleset.json")
-    kinds = [rule["type"] for rule in ruleset["rules"]]
+    kinds = sorted(required(ruleset["rules"]))
     good = {rest: want for rest, (_, want) in MERGE.items()}
 
     def outcome(host: FakeGitHub, opt_out: bool = False, set_first: bool = False) -> tuple[int, str]:
@@ -408,8 +425,8 @@ def selftest() -> int:
         if seen != {"default": "main", "private": False, **{rest: rest != "delete_branch_on_merge" for rest in MERGE}}:
             failures.append(f"the probe's GraphQL answer read as {seen}")
         findings, _ = check(host, ruleset, False)
-        if len(findings) != 5:
-            failures.append(f"the probe's answer gave {len(findings)} findings, wanted 5: {findings}")
+        if len(findings) != len(kinds) + 2:
+            failures.append(f"the probe's answer gave {len(findings)} findings, wanted {len(kinds) + 2}: {findings}")
         if host.branch_exists("main"):
             failures.append("a 404 read as a branch that exists")
         try:
@@ -448,6 +465,18 @@ def selftest() -> int:
     query = next(args for args, _ in calls if args[0] == "graphql")
     if not all(f"{graphql} " in query[2] for graphql, _ in MERGE.values()) or query[3:] != ["-f", "owner=acme", "-f", "name=widget"]:
         failures.append(f"the GraphQL call was {query}")
+
+    # main's rules as GitHub answers them, parameters included: a required check of another name
+    # does not hold main to gates, and no rule at all holds it to nothing.
+    answer = [{"type": "pull_request", "parameters": {"required_approving_review_count": 0}},
+              {"type": "required_status_checks", "parameters": {"required_status_checks": [
+                  {"context": "build", "integration_id": 15368}], "strict_required_status_checks_policy": True}}]
+    if required(answer) != {"pull_request", "required_status_checks", "status check build"}:
+        failures.append(f"GitHub's rules read as {required(answer)}")
+    if "status check gates" not in kinds or required([]) != set():
+        failures.append(f"the shipped ruleset holds main to {kinds}, not to the gates check")
+    expect("main requiring another check", outcome(FakeGitHub(rules=[k for k in kinds if k != "status check gates"]
+           + ["status check build"])), 1, "no active status check gates rule")
 
     for failure in failures:
         print(f"check-host.py --selftest: {failure}")

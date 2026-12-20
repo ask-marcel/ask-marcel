@@ -4,8 +4,9 @@
 # branch whose work already landed is still on the remote, or one has stayed off
 # the trunk for more than a day. Delete or land what it lists. The second step
 # checks the host itself: main the default branch and protected against deletion,
-# force pushes and merge commits, merges by rebase only, head branches deleted on
-# merge (check-host.py; its owner sets them once with --apply).
+# force pushes and merge commits, changed only by a pull request whose gates check
+# passed, merges by rebase only, head branches deleted on merge (check-host.py and
+# host-ruleset.json; its owner sets them once with --apply).
 name: branches
 on:
   schedule:
