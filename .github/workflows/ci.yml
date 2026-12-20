@@ -39,6 +39,8 @@ jobs:
         run: bash scripts/check-commit-messages.sh
       - name: commit size per commit in the range (gate 1 / canon 8.1)
         run: bash scripts/check-commit-range.sh
+      - name: git hooks executable in the index (the gate, then its self-test that must see it fail)
+        run: bash scripts/check-hooks-executable.sh && bash scripts/check-hooks-executable.sh --selftest
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - run: bun install --frozen-lockfile # lockfile drift fails here (canon 5.3)
       - name: package.json (no latest / * / bare dist-tag)
