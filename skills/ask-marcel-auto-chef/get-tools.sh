@@ -59,7 +59,7 @@ esac
 version="$(tr -d '\r' < "$here/SKILL.md" | sed -n 's/^[[:space:]]\{1,\}version:[[:space:]]*"\{0,1\}\([0-9]\{1,\}\.[0-9]\{1,\}\.[0-9]\{1,\}\)"\{0,1\}[[:space:]]*$/\1/p' | head -n 1)"
 [ "$version" != '' ] || fail 'SKILL.md has no metadata version.'
 zip_name="ask-marcel-auto-chef-$version-$platform.zip"
-[ "$source" != '' ] || source="https://github.com/ask-marcel/skills/releases/download/auto-chef-v$version"
+[ "$source" != '' ] || source="https://github.com/ask-marcel/ask-marcel/releases/download/auto-chef-v$version"
 [ "$destination" != '' ] || destination="$HOME/.local/share/ask-marcel/auto-chef/$version"
 
 say "version $version"
