@@ -22,6 +22,9 @@
 set -euo pipefail
 
 if [ "${1:-}" = "--selftest" ]; then
+  # Clear what a hook or an alias hands to git (GIT_DIR, GIT_INDEX_FILE, ...): the self-test's git calls must
+  # reach only its own temporary repositories, never the repository around it.
+  while read -r var; do unset "$var"; done < <(git rev-parse --local-env-vars)
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   gate=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
@@ -54,7 +57,25 @@ if [ "${1:-}" = "--selftest" ]; then
   expect "MAX_BRANCH_AGE_HOURS was ignored" 1 "LANDED  rebased" "STALE  old" MAX_BRANCH_AGE_HOURS=48
   git push -q origin --delete rebased squashed old
   expect "the cleaned remote failed" 0 "1 open branch" "main"
-  echo "selftest OK: rejects a rebase-merged and a squash-merged branch left on the remote and a day-old one, keeps release/ unless KEEP_BRANCHES says otherwise, passes a fresh branch"
+  # A hook or a git alias hands GIT_DIR to its command. The self-test reruns itself under the GIT_DIR of a
+  # throwaway repository with a separate git dir (the shape of a linked worktree's clone): it must pass and leave
+  # that repository as it was. BRANCHES_SELFTEST_CHILD stops the child from starting a child of its own.
+  if [ -z "${BRANCHES_SELFTEST_CHILD:-}" ]; then
+    repo_state() { # $1 a git dir: its config, HEAD and refs, read as files (no git call, so no GIT_* variable counts)
+      cat "$1/config" "$1/HEAD"
+      find "$1/refs" -type f -print -exec cat {} \; | sort
+      if [ -f "$1/packed-refs" ]; then cat "$1/packed-refs"; fi
+    }
+    git init -q --separate-git-dir "$tmp/victim.git" "$tmp/victim"
+    before=$(repo_state "$tmp/victim.git")
+    if ! BRANCHES_SELFTEST_CHILD=1 GIT_DIR="$tmp/victim.git" bash "$gate" --selftest >/dev/null 2>&1; then
+      echo "selftest FAIL: the self-test failed under the GIT_DIR of another repository" >&2; exit 1
+    fi
+    if [ "$before" != "$(repo_state "$tmp/victim.git")" ]; then
+      echo "selftest FAIL: the self-test changed the config, HEAD or refs of the repository named by GIT_DIR" >&2; exit 1
+    fi
+  fi
+  echo "selftest OK: rejects a rebase-merged and a squash-merged branch left on the remote and a day-old one, keeps release/ unless KEEP_BRANCHES says otherwise, passes a fresh branch, leaves the repository named by GIT_DIR unchanged"
   exit 0
 fi
 

@@ -35,6 +35,9 @@ set -euo pipefail
 # can be trusted on a machine that is not running the full smoke suite
 # (canon 15.10: a gate only ever seen green is a hypothesis).
 if [ "${1:-}" = "--selftest" ]; then
+  # Clear what a hook or an alias hands to git (GIT_DIR, GIT_INDEX_FILE, ...): the self-test's git calls must
+  # reach only its own temporary repository, never the repository around it.
+  while read -r var; do unset "$var"; done < <(git rev-parse --local-env-vars)
   tmp=$(mktemp -d)
   trap "rm -rf '$tmp'" EXIT
   gate=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
@@ -78,7 +81,25 @@ if [ "${1:-}" = "--selftest" ]; then
   git checkout -q --detach "$trunk" && git merge -q --no-ff pr2 -m "Merge $(git rev-parse pr2) into $trunk" >/dev/null 2>&1
   out=$(bash "$gate" "$trunk" 2>&1) && { echo "selftest FAIL: a merge inside a pull request was accepted" >&2; exit 1; }
   case "$out" in *"MERGE COMMIT"*"rule 38"*) ;; *) echo "selftest FAIL: a merge inside a pull request was rejected, but not for rule 38:" >&2; echo "$out" >&2; exit 1 ;; esac
-  echo "selftest OK: gate rejects an oversized commit and a merge commit (rule 38), accepts a small one and a pure mass rename, counts a renamed-and-edited file, steps over GitHub's synthetic pull-request merge and still sees a merge inside the pull request"
+  # A hook or a git alias hands GIT_DIR to its command. The self-test reruns itself under the GIT_DIR of a
+  # throwaway repository with a separate git dir (the shape of a linked worktree's clone): it must pass and leave
+  # that repository as it was. RANGE_SELFTEST_CHILD stops the child from starting a child of its own.
+  if [ -z "${RANGE_SELFTEST_CHILD:-}" ]; then
+    repo_state() { # $1 a git dir: its config, HEAD and refs, read as files (no git call, so no GIT_* variable counts)
+      cat "$1/config" "$1/HEAD"
+      find "$1/refs" -type f -print -exec cat {} \; | sort
+      if [ -f "$1/packed-refs" ]; then cat "$1/packed-refs"; fi
+    }
+    git init -q --separate-git-dir "$tmp/victim.git" "$tmp/victim"
+    before=$(repo_state "$tmp/victim.git")
+    if ! RANGE_SELFTEST_CHILD=1 GIT_DIR="$tmp/victim.git" bash "$gate" --selftest >/dev/null 2>&1; then
+      echo "selftest FAIL: the self-test failed under the GIT_DIR of another repository" >&2; exit 1
+    fi
+    if [ "$before" != "$(repo_state "$tmp/victim.git")" ]; then
+      echo "selftest FAIL: the self-test changed the config, HEAD or refs of the repository named by GIT_DIR" >&2; exit 1
+    fi
+  fi
+  echo "selftest OK: gate rejects an oversized commit and a merge commit (rule 38), accepts a small one and a pure mass rename, counts a renamed-and-edited file, steps over GitHub's synthetic pull-request merge and still sees a merge inside the pull request, leaves the repository named by GIT_DIR unchanged"
   exit 0
 fi
 
