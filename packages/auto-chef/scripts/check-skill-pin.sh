@@ -160,6 +160,9 @@ run() {
 }
 
 selftest() {
+  # Clear what a hook or an alias hands to git (GIT_DIR, GIT_INDEX_FILE, ...): the self-test's git calls must
+  # reach only its own temporary repositories, never the repository around it.
+  while read -r var; do unset "$var"; done < <(git rev-parse --local-env-vars)
   local t="$WORK/selftest"
   mkdir -p "$t"
   printf 'doctrine v1\n' > "$t/upstream.md"
@@ -228,7 +231,26 @@ selftest() {
   if UPSTREAM="file://$t/repo" run "$t/vend" >/dev/null 2>&1; then
     echo "selftest FAIL: a stale reference passed against a cloned upstream" >&2; exit 1
   fi
-  echo "selftest OK: gate rejects a stale vendored copy (file, tree, and cloned upstream), accepts a current one (also cloned under core.autocrlf=true), degrades when it cannot check"
+  # A hook or a git alias hands GIT_DIR to its command. The self-test reruns itself under the GIT_DIR of a
+  # throwaway repository with a separate git dir (the shape of a linked worktree's clone): it must pass and leave
+  # that repository as it was. SKILL_PIN_SELFTEST_CHILD stops the child from starting a child of its own.
+  if [ -z "${SKILL_PIN_SELFTEST_CHILD:-}" ]; then
+    repo_state() { # $1 a git dir: its config, HEAD and refs, read as files (no git call, so no GIT_* variable counts)
+      cat "$1/config" "$1/HEAD"
+      find "$1/refs" -type f -print -exec cat {} \; | sort
+      if [ -f "$1/packed-refs" ]; then cat "$1/packed-refs"; fi
+    }
+    git init -q --separate-git-dir "$t/victim.git" "$t/victim"
+    local before
+    before=$(repo_state "$t/victim.git")
+    if ! SKILL_PIN_SELFTEST_CHILD=1 GIT_DIR="$t/victim.git" bash "$0" --selftest >/dev/null 2>&1; then
+      echo "selftest FAIL: the self-test failed under the GIT_DIR of another repository" >&2; exit 1
+    fi
+    if [ "$before" != "$(repo_state "$t/victim.git")" ]; then
+      echo "selftest FAIL: the self-test changed the config, HEAD or refs of the repository named by GIT_DIR" >&2; exit 1
+    fi
+  fi
+  echo "selftest OK: gate rejects a stale vendored copy (file, tree, and cloned upstream), accepts a current one (also cloned under core.autocrlf=true), degrades when it cannot check, leaves the repository named by GIT_DIR unchanged"
 }
 
 if [ "${1:-}" = "--selftest" ]; then
