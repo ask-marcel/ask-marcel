@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -11,9 +11,14 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+// What a hook or an alias hands to git (GIT_DIR, GIT_INDEX_FILE, ...): the git calls of the tests must work on their
+// own repositories, never on the repository those name.
+const LOCAL_VARIABLES = new Set(Bun.spawnSync(['git', 'rev-parse', '--local-env-vars'], { cwd: root }).stdout.toString().split('\n'));
+const cleanEnvironment = (): Record<string, string | undefined> => Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !LOCAL_VARIABLES.has(name)));
+
 const git = (folder: string, ...args: ReadonlyArray<string>): void => {
   const identity = ['-c', 'user.name=tester', '-c', 'user.email=tester@users.noreply.github.com', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false'];
-  const run = Bun.spawnSync(['git', ...identity, ...args], { cwd: folder, stdout: 'pipe', stderr: 'pipe' });
+  const run = Bun.spawnSync(['git', ...identity, ...args], { cwd: folder, env: cleanEnvironment(), stdout: 'pipe', stderr: 'pipe' });
   if (run.exitCode !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr.toString()}`);
 };
 
@@ -31,9 +36,49 @@ const repository = (name: string, version: string, changes: string = version): s
 };
 
 const check = (folder: string, tag: string): { readonly exitCode: number; readonly stdout: string; readonly stderr: string } => {
-  const run = Bun.spawnSync(['bash', SCRIPT, tag], { cwd: folder, stdout: 'pipe', stderr: 'pipe' });
+  const run = Bun.spawnSync(['bash', SCRIPT, tag], { cwd: folder, env: cleanEnvironment(), stdout: 'pipe', stderr: 'pipe' });
   return { exitCode: run.exitCode, stdout: run.stdout.toString(), stderr: run.stderr.toString() };
 };
+
+// The config, HEAD and refs of a git dir, read as files (no git call, so no GIT_* variable counts).
+const repositoryState = (gitDir: string): string => {
+  const refs = readdirSync(path.join(gitDir, 'refs'), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name));
+  return [path.join(gitDir, 'config'), path.join(gitDir, 'HEAD'), ...refs.toSorted((one, other) => one.localeCompare(other))]
+    .map((file) => `${file}\n${readFileSync(file, 'utf8')}`)
+    .join('\n');
+};
+
+describe('the repositories of the tests', () => {
+  // A hook or a git alias hands GIT_DIR to its command. The case reruns this file under the GIT_DIR, GIT_WORK_TREE and
+  // GIT_INDEX_FILE of a throwaway repository and checks that its config, HEAD and refs stay as they were.
+  // RELEASE_TAG_TEST_CHILD stops the child from starting a child of its own: there the case checks its own repository.
+  it(
+    'are built in their own folder when a hook or an alias hands GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE to the tests',
+    () => {
+      if (Bun.env['RELEASE_TAG_TEST_CHILD'] === '1') {
+        const folder = repository('handed', '1.2.3');
+        expect(readFileSync(path.join(folder, '.git', 'refs', 'remotes', 'origin', 'main'), 'utf8')).toMatch(/^[\da-f]{40}\n$/);
+        return;
+      }
+      const victim = mkdtempSync(path.join(root, 'victim-'));
+      git(root, 'init', '-q', '--separate-git-dir', path.join(victim, 'victim.git'), path.join(victim, 'work'));
+      const before = repositoryState(path.join(victim, 'victim.git'));
+      const handed = { GIT_DIR: path.join(victim, 'victim.git'), GIT_WORK_TREE: path.join(victim, 'work'), GIT_INDEX_FILE: path.join(victim, 'victim.git', 'index') };
+
+      const child = Bun.spawnSync([process.execPath, 'test', import.meta.path], {
+        cwd: path.dirname(import.meta.dir),
+        env: { ...Bun.env, ...handed, RELEASE_TAG_TEST_CHILD: '1' },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
+
+      expect({ exitCode: child.exitCode, state: repositoryState(path.join(victim, 'victim.git')) }).toEqual({ exitCode: 0, state: before });
+    },
+    TEST_LIMIT
+  );
+});
 
 describe('the tag of a release', () => {
   it(
