@@ -80,6 +80,22 @@ describe('the release workflow', () => {
     expect(uses.filter((use) => !use.startsWith('./') && !/^[\w./-]+@[0-9a-f]{40}$/.test(use))).toEqual([]);
   });
 
+  it('pins each action of every workflow at a full commit, so no moving tag runs in a job that can write', () => {
+    const files = readdirSync(WORKFLOWS)
+      .filter((name) => /\.ya?ml$/.test(name))
+      .toSorted((a, b) => a.localeCompare(b));
+    const uses = files.flatMap((name) =>
+      Object.values(read(name).jobs)
+        .flatMap((job) => [job.uses, ...(job.steps ?? []).map((step) => step.uses)])
+        .filter((use) => use !== undefined)
+        .map((use) => `${name}: ${use}`)
+    );
+
+    expect(files.length).toBeGreaterThanOrEqual(6);
+    expect(uses.length).toBeGreaterThan(30);
+    expect(uses.filter((use) => !/^[\w.-]+: (?:\.\/\S+|[\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@[0-9a-f]{40})$/.test(use))).toEqual([]);
+  });
+
   it('runs the gates of ci.yml itself, and ci.yml keeps its name, its triggers and its one job', () => {
     expect(release.jobs['gates']?.uses).toBe('./.github/workflows/ci.yml');
     expect(ci.name).toBe('ci');
