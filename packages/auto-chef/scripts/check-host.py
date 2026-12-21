@@ -9,8 +9,11 @@ fails on each finding:
   DEFAULT  the default branch is not main;
   RULE     main lacks an active rule of a type the ruleset file lists (host-ruleset.json as
            shipped: deletion, non_fast_forward, required_linear_history, pull_request,
-           required_status_checks), or does not require a status check the file names (gates,
-           the job of ci.yml);
+           required_status_checks); holds a parameter the file names at another value (as shipped:
+           0 approvals, rebase as the only merge method, the branch up to date before merging); or
+           does not require a status check the file names, by its name and by the integration id
+           the file gives it (gates, the job of ci.yml, from GitHub Actions). A parameter GitHub
+           adds and the file does not name is not compared;
   MERGE    merge commits or squash merges are allowed, rebase merges are not, or a merged head
            branch is not deleted automatically.
 
@@ -133,12 +136,24 @@ class GitHub:
 
 
 def required(rules: list) -> set:
-    """What a list of rules holds main to: each rule type, and each status check as `status check <name>`."""
-    held = {rule.get("type") for rule in rules}
+    """What a list of rules holds main to, one string per item: each rule type; each parameter of a rule
+    as `<type> with <parameter> <value as JSON>`, a list in sorted order; and each required status check
+    as `status check <name>` and, when it names one, `status check <name> from integration <id>`. Main
+    holds the file when every string of the file is among GitHub's, so a parameter or a check GitHub
+    adds and the file does not name is never compared."""
+    held = set()
     for rule in rules:
-        if rule.get("type") == "required_status_checks":
-            checks = (rule.get("parameters") or {}).get("required_status_checks") or []
-            held |= {f"status check {check.get('context')}" for check in checks}
+        kind = rule.get("type")
+        held.add(kind)
+        for name, value in (rule.get("parameters") or {}).items():
+            if name == "required_status_checks":
+                held |= {f"status check {check.get('context')}" for check in value or []}
+                held |= {f"status check {check.get('context')} from integration {check['integration_id']}"
+                         for check in value or [] if "integration_id" in check}
+                continue
+            if isinstance(value, list):
+                value = sorted(value, key=lambda item: json.dumps(item, sort_keys=True))
+            held.add(f"{kind} with {name} {json.dumps(value, sort_keys=True)}")
     return held
 
 
@@ -425,8 +440,10 @@ def selftest() -> int:
         if seen != {"default": "main", "private": False, **{rest: rest != "delete_branch_on_merge" for rest in MERGE}}:
             failures.append(f"the probe's GraphQL answer read as {seen}")
         findings, _ = check(host, ruleset, False)
-        if len(findings) != len(kinds) + 2:
-            failures.append(f"the probe's answer gave {len(findings)} findings, wanted {len(kinds) + 2}: {findings}")
+        # Every item of the shipped file but deletion (5 rule types, 8 parameters, the gates check by name and
+        # by integration, less 1) and three merge settings: a literal, so a miscount in required() shows.
+        if len(findings) != 17:
+            failures.append(f"the probe's answer gave {len(findings)} findings, wanted 17: {findings}")
         if host.branch_exists("main"):
             failures.append("a 404 read as a branch that exists")
         try:
@@ -471,19 +488,45 @@ def selftest() -> int:
     answer = [{"type": "pull_request", "parameters": {"required_approving_review_count": 0}},
               {"type": "required_status_checks", "parameters": {"required_status_checks": [
                   {"context": "build", "integration_id": 15368}], "strict_required_status_checks_policy": True}}]
-    if required(answer) != {"pull_request", "required_status_checks", "status check build"}:
+    if required(answer) != {"pull_request", "required_status_checks", "status check build",
+                            "pull_request with required_approving_review_count 0",
+                            "required_status_checks with strict_required_status_checks_policy true",
+                            "status check build from integration 15368"}:
         failures.append(f"GitHub's rules read as {required(answer)}")
     if "status check gates" not in kinds or required([]) != set():
         failures.append(f"the shipped ruleset holds main to {kinds}, not to the gates check")
     expect("main requiring another check", outcome(FakeGitHub(rules=[k for k in kinds if k != "status check gates"]
            + ["status check build"])), 1, "no active status check gates rule")
 
+    # main's rules as GitHub answers them for the shipped file, with parameters changed: each value the
+    # file names and GitHub holds otherwise is one finding; a parameter GitHub adds by itself is none.
+    def on_github(kind: str, change: dict) -> FakeGitHub:
+        rules = json.loads(json.dumps(ruleset["rules"]))
+        for rule in rules:
+            if rule["type"] == kind:
+                rule["parameters"].update(change)
+        return FakeGitHub(rules=required(rules))
+
+    expect("GitHub adding parameters the file does not name", outcome(on_github("pull_request", {
+           "require_extra_approval_for_unattributed_changes": True, "required_reviewers": [],
+           "dismissal_restriction": {"enabled": False, "allowed_actors": []}})), 0, "protected by the ruleset")
+    expect("a wrong approval count", outcome(on_github("pull_request", {"required_approving_review_count": 1})), 1,
+           "1 finding(s)", "no active pull_request with required_approving_review_count 0 rule")
+    expect("a merge method that is not allowed", outcome(on_github("pull_request", {
+           "allowed_merge_methods": ["merge", "rebase"]})), 1, "1 finding(s)", 'allowed_merge_methods ["rebase"]')
+    expect("the strict flag off", outcome(on_github("required_status_checks", {
+           "strict_required_status_checks_policy": False})), 1, "1 finding(s)", "strict_required_status_checks_policy true")
+    expect("a wrong integration id", outcome(on_github("required_status_checks", {
+           "required_status_checks": [{"context": "gates", "integration_id": 99}]})), 1, "1 finding(s)",
+           "no active status check gates from integration 15368 rule")
+
     for failure in failures:
         print(f"check-host.py --selftest: {failure}")
     if failures:
         return 1
     print("check-host.py --selftest: each drift fails for its own reason (the default branch, each rule, each "
-          "merge setting), a setting GitHub does not show and a ruleset naming no rule are errors, the opt-out "
+          "rule parameter and check integration the file names, each merge setting), a parameter GitHub adds by "
+          "itself is not a finding, a setting GitHub does not show and a ruleset naming no rule are errors, the opt-out "
           "holds only on a private repository, --apply renames or repoints, writes the merge settings and "
           "creates or updates the ruleset, and gh receives the documented calls")
     return 0
