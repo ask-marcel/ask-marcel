@@ -53,6 +53,18 @@ jobs:
       - run: bun install --frozen-lockfile # lockfile drift fails here (canon 5.3)
       - name: package.json (no latest / * / bare dist-tag)
         run: bash scripts/check-package-json.sh
+      - name: self-tests of the script gates (each must see its gate fail; check-reply.py needs the skill tree)
+        run: |
+          failed=""
+          bash scripts/check-branches.sh --selftest || failed="$failed check-branches.sh"
+          bash scripts/check-commit-range.sh --selftest || failed="$failed check-commit-range.sh"
+          bash scripts/check-skill-pin.sh --selftest || failed="$failed check-skill-pin.sh"
+          bash scripts/land-on-green.sh --selftest || failed="$failed land-on-green.sh"
+          python3 scripts/check-host.py --selftest || failed="$failed check-host.py"
+          bun run scripts/check-coverage.ts --selftest || failed="$failed check-coverage.ts"
+          bun run scripts/check-mutation-score.ts --selftest || failed="$failed check-mutation-score.ts"
+          bun run scripts/regenerate-coverage-preload.ts --selftest || failed="$failed regenerate-coverage-preload.ts"
+          if [ -n "$failed" ]; then echo "::error::self-test failed:$failed"; exit 1; fi
       - name: install gitleaks (pinned and checksum-verified; not preinstalled on ubuntu runners)
         working-directory: .
         run: |
