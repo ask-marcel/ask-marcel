@@ -20,14 +20,17 @@ DEFAULT_DIRS=(.githooks packages/auto-chef/.githooks)
 
 # check REPO DIR...: exit 0 when every tracked file in the folders is 100755.
 check() {
-  local repo="$1" listed bad
+  local repo="$1" listed bad dir
   shift
+  # Each folder by itself: an empty folder fails even when another folder holds hooks.
+  for dir in "$@"; do
+    # No hook listed is a failure to check, never a pass: zero files checked is zero files executable.
+    if [ -z "$(git -C "$repo" ls-files -- "$dir")" ]; then
+      echo "check-hooks-executable: no tracked file in $dir; nothing was checked" >&2
+      return 1
+    fi
+  done
   listed=$(git -C "$repo" ls-files -s -- "$@")
-  # No hook listed is a failure to check, never a pass: zero files checked is zero files executable.
-  if [ -z "$listed" ]; then
-    echo "check-hooks-executable: no tracked file in $*; nothing was checked" >&2
-    return 1
-  fi
   bad=$(printf '%s\n' "$listed" | awk '$1 != "100755" {print "      " $1 "  " $4}')
   if [ -n "$bad" ]; then
     {
@@ -41,7 +44,10 @@ check() {
 }
 
 selftest() {
-  local tmp
+  local tmp var
+  # Clear what a hook or an alias hands to git (GIT_DIR, GIT_INDEX_FILE, ...): the self-test's git calls must
+  # reach only its own temporary repository, never the repository around it.
+  while read -r var; do unset "$var"; done < <(git rev-parse --local-env-vars)
   tmp=$(mktemp -d)
   trap "rm -rf '$tmp'" RETURN
   git -C "$tmp" init -q .
@@ -61,7 +67,33 @@ selftest() {
   if check "$tmp" empty >/dev/null 2>&1; then
     echo "selftest FAIL: a folder with no tracked hook was accepted" >&2; return 1
   fi
-  echo "selftest OK: rejects a hook stored as 100644 and a folder with no hook, accepts an executable hook"
+  git -C "$tmp" rm -q --cached hooks/commit-msg
+  if check "$tmp" hooks empty >/dev/null 2>&1; then
+    echo "selftest FAIL: a folder with no tracked hook was accepted next to a folder with an executable hook" >&2; return 1
+  fi
+  # A hook or a git alias hands GIT_DIR to its command. The self-test reruns itself under the GIT_DIR of a
+  # throwaway repository with a separate git dir (the shape of a linked worktree's clone): it must pass and leave
+  # that repository as it was. HOOKS_SELFTEST_CHILD stops the child from starting a child of its own.
+  if [ -z "${HOOKS_SELFTEST_CHILD:-}" ]; then
+    local before after
+    git init -q --separate-git-dir "$tmp/victim.git" "$tmp/victim"
+    before=$(repo_state "$tmp/victim.git")
+    if ! HOOKS_SELFTEST_CHILD=1 GIT_DIR="$tmp/victim.git" bash "${BASH_SOURCE[0]}" --selftest >/dev/null 2>&1; then
+      echo "selftest FAIL: the self-test failed under the GIT_DIR of another repository" >&2; return 1
+    fi
+    after=$(repo_state "$tmp/victim.git")
+    if [ "$before" != "$after" ]; then
+      echo "selftest FAIL: the self-test changed the config, HEAD or refs of the repository named by GIT_DIR" >&2; return 1
+    fi
+  fi
+  echo "selftest OK: rejects a hook stored as 100644, a folder with no hook, and a folder with no hook next to one with an executable hook; accepts an executable hook; leaves the repository named by GIT_DIR unchanged"
+}
+
+# repo_state GITDIR: the config, HEAD and refs of a git dir, read as files (no git call, so no GIT_* variable counts).
+repo_state() {
+  cat "$1/config" "$1/HEAD"
+  find "$1/refs" -type f -print -exec cat {} \; | sort
+  if [ -f "$1/packed-refs" ]; then cat "$1/packed-refs"; fi
 }
 
 if [ "${1:-}" = "--selftest" ]; then
