@@ -94,7 +94,7 @@ const stopTree = async (pid: number): Promise<void> => {
 const runProcess = async (resolve: Resolve, command: ReadonlyArray<string>, options: ProcessOptions): Promise<Result<ProcessRun, ProcessError>> => {
   try {
     const [program = '', ...rest] = command;
-    const child = Bun.spawn([...resolve(program), ...rest], { cwd: options.cwd, stdout: 'pipe', stderr: 'pipe' });
+    const child = Bun.spawn([...resolve(program), ...rest], { cwd: options.cwd, stdout: 'pipe', stderr: 'pipe', windowsHide: true });
     const pipes = [readingOf(child.stdout), readingOf(child.stderr)];
     const exitCode = await within(child.exited, options.timeoutMs);
     await (exitCode === LATE ? stopTree(child.pid) : within(Promise.all(pipes.map(async (pipe) => pipe.ended)), GRACE_MS));
