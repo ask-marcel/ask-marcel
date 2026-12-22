@@ -56,7 +56,7 @@ A rule plugin (`kind: rule`, planned) gives rules and a map to the helper agents
 
 ## Releases
 
-Each release has the tag `<skill>-v<version>`, for example `auto-chef-v0.1.0`, and holds two files:
+Each release has the tag `v<version>`, for example `v0.1.0`, and holds two files:
 
 | File | Content |
 |:---|:---|
@@ -64,7 +64,7 @@ Each release has the tag `<skill>-v<version>`, for example `auto-chef-v0.1.0`, a
 | `ask-marcel-auto-chef-<version>-win-x64.zip.sha256` | The SHA-256 checksum of the zip |
 
 ```bash
-gh release download auto-chef-v0.1.0 --repo ask-marcel/ask-marcel
+gh release download v0.1.0 --repo ask-marcel/ask-marcel
 ```
 
 ## Verify a release zip

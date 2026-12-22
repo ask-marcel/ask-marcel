@@ -32,11 +32,11 @@ const jobsWhere = (check: (job: Job) => boolean): ReadonlyArray<string> => jobs.
 
 // The condition of each job that only a pushed release tag can start. With no status function in it, GitHub also asks
 // that every job before has passed.
-const RELEASE_ONLY = "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/auto-chef-v')";
+const RELEASE_ONLY = "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')";
 
 describe('the release workflow', () => {
   it('starts with a version tag of auto-chef or by hand, one release at a time, and no run that started is cancelled', () => {
-    expect(release.on).toEqual({ push: { tags: ['auto-chef-v*'] }, workflow_dispatch: null });
+    expect(release.on).toEqual({ push: { tags: ['v*'] }, workflow_dispatch: null });
     expect(release.concurrency).toEqual({ group: "${{ github.event_name == 'push' && 'auto-chef-release' || 'auto-chef-rehearsal' }}", 'cancel-in-progress': false });
   });
 
