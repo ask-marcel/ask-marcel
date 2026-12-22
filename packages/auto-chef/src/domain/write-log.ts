@@ -16,20 +16,44 @@ export const parseWriteLog = (text: string): ReadonlyArray<OwnWrite> =>
     return { at: writeTimeOf(line), key: fields.key, path: fields.path, id: fields.id };
   });
 
-// A change that a write after the cursor names is the skill's own change: not news, and not an owner change. `ids`: the
-// Graph ids of the item that changed.
-export const isOwnChange = (change: Change, ids: ReadonlyArray<string>, writes: ReadonlyArray<OwnWrite>, cursor: number): boolean =>
-  writes.some(
-    (write) => write.at > cursor && (ids.some((id) => id !== '' && id === write.id) || (change.source === 'mail' ? write.key === change.key : write.path === change.path))
-  );
+// The item that changed: its Graph ids, and the time of its last change in Microsoft 365 when its note says it.
+export type ChangedItem = { readonly ids: ReadonlyArray<string>; readonly changedAt?: number };
+export const NO_ITEM: ChangedItem = { ids: [] };
 
+// The write tool answers after the write, and the run adds the line of the log after that.
+const NEAR_MS = 5 * 60_000;
+
+// Whose change it is. A change that a write after the cursor names by its key or its path is the skill's own change: not
+// news, and not an owner change. An id of a task or an event is not enough: a colleague can change the item after the
+// write. So its last change must be close to the write, and with no such time the answer is `maybe`.
+export const makerOf = (change: Change, item: ChangedItem, writes: ReadonlyArray<OwnWrite>, cursor: number): 'own' | 'maybe' | 'other' => {
+  const recent = writes.filter((write) => write.at > cursor);
+  const byId = recent.filter((write) => item.ids.some((id) => id !== '' && id === write.id));
+  if (recent.some((write) => (change.source === 'mail' ? write.key === change.key : write.path === change.path))) return 'own';
+  if (byId.length === 0) return 'other';
+  if (change.source === 'mail') return 'own';
+  const { changedAt } = item;
+  if (changedAt === undefined) return 'maybe';
+  return byId.some((write) => changedAt <= write.at + NEAR_MS) ? 'own' : 'other';
+};
+
+const TIME_LINE = /^last_modified: "?([^"]+)"?$/;
 const ID_LINE = /^(?:task_id|event_id): (.+)$/;
 
-// The id of the task or the event in the front matter of a store note. decant puts quotes around some values.
-export const noteIdsOf = (note: string): ReadonlyArray<string> => {
+const frontMatterOf = (note: string): ReadonlyArray<string> => {
   const [first, ...lines] = note.split(/\r?\n/);
-  const end = first === '---' ? Math.max(lines.indexOf('---'), 0) : 0;
-  return lines.slice(0, end).flatMap((line) => ID_LINE.exec(line)?.[1]?.replace(/^"(.*)"$/, '$1') ?? []);
+  return lines.slice(0, first === '---' ? Math.max(lines.indexOf('---'), 0) : 0);
+};
+
+// The id of the task or the event in the front matter of a store note. The store puts quotes around some values.
+export const noteIdsOf = (note: string): ReadonlyArray<string> => frontMatterOf(note).flatMap((line) => ID_LINE.exec(line)?.[1]?.replace(/^"(.*)"$/, '$1') ?? []);
+
+// The ids and the last change of the item of a note. A card of Planner has no such time.
+export const changedItemOf = (note: string): ChangedItem => {
+  const changedAt = frontMatterOf(note)
+    .map((line) => Date.parse(TIME_LINE.exec(line)?.[1] ?? ''))
+    .find((time) => !Number.isNaN(time));
+  return { ids: noteIdsOf(note), ...(changedAt !== undefined && { changedAt }) };
 };
 
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Readonly<Record<string, unknown>>;

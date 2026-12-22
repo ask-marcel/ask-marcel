@@ -87,7 +87,11 @@ const note = (...lines: ReadonlyArray<string>): string => ['---', 'source: Plann
 describe('a write of the run that the log names by its Graph id', () => {
   const AFTER = '2026-12-21T09:00:00Z';
   const [TASK, EVENT, OTHER] = ['Planner/Team/Card.md', 'Calendar/2026-12-21/Prep.md', 'To Do/Tasks/Call.md'];
-  const notes = { [TASK]: note('task_id: "0-task=="'), [EVENT]: note('event_id: AAMkEvent='), [OTHER]: note('task_id: AAMkOther=') };
+  const notes = {
+    [TASK]: note('last_modified: 2026-12-21T09:00:00Z\ntask_id: "0-task=="'),
+    [EVENT]: note('last_modified: 2026-12-21T09:00:00Z\nevent_id: AAMkEvent='),
+    [OTHER]: note('task_id: AAMkOther='),
+  };
   const changedNotes = Object.keys(notes).map((path) => `changed ${path}`);
 
   it('is not a change of the owner: the task and the calendar draft are left out, and a task that the log does not name stays', async () => {

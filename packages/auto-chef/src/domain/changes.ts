@@ -16,7 +16,16 @@ export type MailChange = {
   readonly note: string;
   readonly changes: ReadonlyArray<FieldChange>;
 };
-export type FileChange = { readonly source: 'file'; readonly group: 'news'; readonly kind: 'changed'; readonly path: string; readonly at: string };
+// `maybeOwn`: the run wrote this item, and its note does not say when it changed last. Somebody else can have changed it
+// after the write.
+export type FileChange = {
+  readonly source: 'file';
+  readonly group: 'news';
+  readonly kind: 'changed';
+  readonly path: string;
+  readonly at: string;
+  readonly maybeOwn?: true;
+};
 // A file that a script plugin wrote in its output folder after the cursor: news of that plugin. `path` is from the output folder.
 export type PluginChange = { readonly source: 'plugin'; readonly group: 'news'; readonly kind: 'changed'; readonly plugin: string; readonly path: string; readonly at: string };
 export type Change = MailChange | FileChange | PluginChange;

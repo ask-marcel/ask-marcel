@@ -36,7 +36,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   A stop keeps each written line, and the same command goes on. A second start while the first runs is refused, and a
   line that a different batch of the run did is refused. Exit code 3 when a line is not done.
 - `changes`: a line of the write log can name a task, an event or a mail by its `id`. The tasks and the calendar drafts
-  that the run made no longer come back as changed files.
+  that the run made no longer come back as changed files, when their last change is at most 5 minutes after the write.
+  A Planner card has no such time: it stays in the digest with a mark, because a colleague can have changed it.
 - `write undo`: shows the undo of a batch, and does it with `--apply`: `undo <runId>` of the write tool for each line
   with a run id, the last line first. `--lines` takes some lines only. A line is `undone`, or `undo-partial` with each
   item that did not come back, and the next start tries it again. A line with no run id (`unknown`, or `no undo`) has
