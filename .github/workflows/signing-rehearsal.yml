@@ -1,0 +1,44 @@
+# .github/workflows/signing-rehearsal.yml - the login of the release, up to the login window, with no secret.
+#
+# The job `sign` of release.yml installs SimplySign Desktop and types into its login window. This run does the same on
+# the same runner, with an invented text and with no Enter, so it sends no login. It shows that the installer of
+# release-pins.json and the screen automation work, before a tag needs them.
+#
+# It starts by hand, and on a pull request that changes the scripts, the pins or this file. It has no environment, no
+# secret and no write access (scripts/signing-rehearsal.test.ts holds these rules).
+name: signing-rehearsal
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/signing-rehearsal.yml
+      - packages/auto-chef/scripts/simplysign/**
+      - packages/auto-chef/release-pins.json
+permissions:
+  contents: read
+concurrency:
+  group: signing-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  login-window:
+    runs-on: windows-2025 # the runner of the job `sign`
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+        working-directory: packages/auto-chef
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: install SimplySign Desktop
+        timeout-minutes: 15
+        run: ./scripts/simplysign/install.ps1
+      - name: open the login window and type an invented text
+        timeout-minutes: 6
+        run: ./scripts/simplysign/rehearse-login.ps1
+      - name: logout
+        if: always()
+        timeout-minutes: 5
+        run: ./scripts/simplysign/logout.ps1
