@@ -39,6 +39,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 1. Make one list of all the items: mail threads, chats, notes-to-self, document comments, tasks, follow-ups with a chase date of today or before, plugin items, and the open items.
 2. Give each item that matches an open item its number (`#<id>`). Never make a number.
 3. Drop the clear FYI by the folder rules first, before any judgment: newsletters, notifications, auto-replies, meeting accepts, mails where the owner is only in Cc with no question. Do not open these items. Count them. Do not list them.
+   **A report is not a clear FYI**: a mail that comes again each day or week with a list of open work (tickets, late tasks, approvals). Open only the newest copy, look for the rows of the owner and of the owner's team, and give one item for each row that waits for the owner. Count the older copies as FYI.
 4. Drop each thread whose draft the owner deleted, unless a newer message asks the owner something.
 5. Merge the items of the same thread or topic.
 6. Give each item a first state: Action, Waiting, Decision, Done, FYI, or "check" (`references/plan.md`, section 1). An item that the owner's team owns is FYI unless someone asks the owner to act.
