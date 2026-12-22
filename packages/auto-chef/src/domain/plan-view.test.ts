@@ -67,16 +67,15 @@ const ESCAPED_BAR = String.raw`\|`;
 const linesOf = (text: string): ReadonlyArray<string> => text.split('\n');
 
 describe('the plan as a view of the data', () => {
-  it('the header: the times of the zone, where the zone came from, the sources, the planned commands, no access and the version', () => {
+  it('the header: the times of the zone, where the zone came from, the sources, no access and the version', () => {
     const plan = renderPlan(view({ made: '2026-12-07 09:00', text: { ...NO_TEXT, noAccessNew: 1 } }));
 
-    expect(linesOf(plan).slice(0, 10)).toEqual([
+    expect(linesOf(plan).slice(0, 9)).toEqual([
       '# Plan, week of 2026-12-07',
       '',
       '- Made: 2026-12-07 09:00 · Updated: **2026-12-08 10:00**',
       '- Time zone: Asia/Singapore (from the store; the profile line "Singapore Standard Time, Singapore, UTC+8" is not a zone name)',
       '- Sources: decant done · tickets failed (exit code 1: no token)',
-      '- Planned command missing: `write`',
       '- No access: 2 files (1 new), 1 lines not read',
       '- Mail clean-up: missing',
       '- Plugins: no receipt yet',
