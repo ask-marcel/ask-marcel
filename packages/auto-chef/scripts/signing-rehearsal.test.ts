@@ -18,7 +18,7 @@ const textOf = (folder: string, name: string): string => readFileSync(path.join(
 const read = (name: string): Workflow => Bun.YAML.parse(textOf(WORKFLOWS, name)) as Workflow;
 const rehearsal = read('signing-rehearsal.yml');
 const jobs = Object.values(rehearsal.jobs);
-const runs = jobs.flatMap((job) => job.steps).filter((step) => step.run !== undefined);
+const runs = (rehearsal.jobs['login-window']?.steps ?? []).filter((step) => step.run !== undefined);
 
 // A script without its comment lines.
 const codeOf = (name: string): string =>
@@ -51,7 +51,20 @@ describe('the rehearsal of the signing login', () => {
   it('installs, types and always logs out, on the runner of the job "sign"', () => {
     expect(runs.map((step) => step.run)).toEqual(['./scripts/simplysign/install.ps1', './scripts/simplysign/rehearse-login.ps1', './scripts/simplysign/logout.ps1']);
     expect(runs.at(-1)?.if).toBe('always()');
-    expect(jobs.map((job) => job['runs-on'])).toEqual([read('release.yml').jobs['sign']?.['runs-on'] ?? 'no job sign']);
+    expect([rehearsal.jobs['login-window']?.['runs-on']]).toEqual([read('release.yml').jobs['sign']?.['runs-on'] ?? 'no job sign']);
+  });
+
+  it('has one more job only, which skips the login window for the pins of other programs, and never when it fails', () => {
+    const changed = rehearsal.jobs['changed'] as unknown as { readonly outputs: unknown; readonly steps: ReadonlyArray<Record<string, unknown>> };
+
+    expect(Object.keys(rehearsal.jobs)).toEqual(['changed', 'login-window']);
+    expect(rehearsal.jobs['login-window']).toMatchObject({ needs: 'changed', if: "${{ !cancelled() && needs.changed.outputs.rehearse != 'false' }}" });
+    expect(changed.outputs).toEqual({ rehearse: '${{ steps.needed.outputs.rehearse }}' });
+    expect(changed.steps).toEqual([
+      { uses: expect.stringMatching(/^actions\/checkout@[0-9a-f]{40}$/), with: { 'persist-credentials': false, 'fetch-depth': 2 } },
+      { id: 'needed', env: { BASE: "${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}" }, run: 'bash scripts/rehearsal-needed.sh "$BASE" >> "$GITHUB_OUTPUT"' },
+    ]);
+    expect(changed).not.toHaveProperty('continue-on-error');
   });
 
   it('opens the window with the functions of the release, and never presses Enter', () => {

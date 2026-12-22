@@ -5,7 +5,8 @@
 # release-pins.json and the screen automation work, before a tag needs them.
 #
 # It starts by hand, and on a pull request that changes the scripts, the pins or this file. It has no environment, no
-# secret and no write access (scripts/signing-rehearsal.test.ts holds these rules).
+# secret and no write access (scripts/signing-rehearsal.test.ts holds these rules). The pins of other programs are in the
+# same file: the job `changed` skips the login window for them. When that job fails, the login window is tried.
 name: signing-rehearsal
 on:
   workflow_dispatch:
@@ -21,7 +22,27 @@ concurrency:
   group: signing-rehearsal-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rehearse: ${{ steps.needed.outputs.rehearse }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: packages/auto-chef
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # a pull request gets a merge commit: its first parent is the base
+      - id: needed
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: bash scripts/rehearsal-needed.sh "$BASE" >> "$GITHUB_OUTPUT"
   login-window:
+    needs: changed
+    if: ${{ !cancelled() && needs.changed.outputs.rehearse != 'false' }}
     runs-on: windows-2025 # the runner of the job `sign`
     timeout-minutes: 30
     defaults:
