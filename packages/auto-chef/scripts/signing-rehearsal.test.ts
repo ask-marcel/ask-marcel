@@ -16,7 +16,6 @@ type Workflow = { readonly on: unknown; readonly permissions: unknown; readonly 
 
 const textOf = (folder: string, name: string): string => readFileSync(path.join(folder, name), 'utf8');
 const read = (name: string): Workflow => Bun.YAML.parse(textOf(WORKFLOWS, name)) as Workflow;
-const text = textOf(WORKFLOWS, 'signing-rehearsal.yml');
 const rehearsal = read('signing-rehearsal.yml');
 const jobs = Object.values(rehearsal.jobs);
 const runs = jobs.flatMap((job) => job.steps).filter((step) => step.run !== undefined);
@@ -28,11 +27,15 @@ const codeOf = (name: string): string =>
     .filter((line) => !line.trimStart().startsWith('#'))
     .join('\n');
 
+// The keys of each Send-Keys call.
+const keysOf = (name: string): ReadonlyArray<string> => Array.from(codeOf(name).matchAll(/Send-Keys \$(?:login\.Id|ProcessId) (.+)$/gm), ([, keys = '']) => keys);
+
 describe('the rehearsal of the signing login', () => {
   it('has no environment, no secret, no variable and no write access', () => {
     expect(rehearsal.permissions).toEqual({ contents: 'read' });
     expect(jobs.filter((job) => job.environment !== undefined || job.permissions !== undefined)).toEqual([]);
-    expect(text).not.toMatch(/secrets\.|vars\.|inherit|pull_request_target/);
+    // The parsed file has no comments: no expression, and no other key, can name the secrets or the variables.
+    expect(JSON.stringify(rehearsal)).not.toMatch(/secrets|vars|inherit|pull_request_target/i);
   });
 
   it('starts by hand, and on a pull request that changes the scripts, the pins or the workflow', () => {
@@ -56,9 +59,36 @@ describe('the rehearsal of the signing login', () => {
       expect([name, codeOf(name).includes("'window.ps1')"), codeOf(name).includes('Open-LoginWindow')]).toEqual([name, true, true]);
       expect([name, /DllImport|Start-Process|\.SendKeys\(/.test(codeOf(name))]).toEqual([name, false]);
     }
-    expect(codeOf('login.ps1')).toContain('{ENTER}');
-    expect(codeOf('rehearse-login.ps1')).not.toMatch(/ENTER|~'/);
-    expect(codeOf('window.ps1')).not.toContain('ENTER');
+    expect(keysOf('login.ps1')).toContain("'{ENTER}'");
+    // SendKeys reads {ENTER} in any case, and also ~, as the Enter key.
+    expect(`${codeOf('rehearse-login.ps1')}${codeOf('window.ps1')}`).not.toMatch(/enter|~/i);
+  });
+
+  it('types only while the login window is in front, and exactly the keys that it gets', () => {
+    expect(codeOf('window.ps1')).toContain(
+      "  if (-not (Test-InFront $ProcessId)) { throw 'simplysign: the login window is not in front, so nothing more is typed.' }\n  $shell.SendKeys($Keys)\n"
+    );
+    expect(codeOf('window.ps1').match(/SendKeys/g)).toHaveLength(1);
+  });
+
+  it('types into the two fields, proves that TAB left the first one, and clears both', () => {
+    const [first = '', second = '', end = ''] = codeOf('rehearse-login.ps1')
+      .split('$login = Open-LoginWindow\n')
+      .at(-1)
+      ?.split(/^if \(\$copied -ne \$invented\) \{ throw .*$/m) as ReadonlyArray<string>;
+    const typed = [first, second, end].map((part) =>
+      Array.from(part.matchAll(/^(?:Send-Keys \$login\.Id (.+)|\$copied = (Copy-Field) \$login\.Id)$/gm), ([, keys, copy]) => keys ?? copy)
+    );
+
+    expect(typed).toEqual([
+      ["'^a'", '(ConvertTo-SendKeys $invented)', 'Copy-Field'],
+      ["'{TAB}'", "'^a'", "'000000'", "'+{TAB}'", 'Copy-Field'],
+      ["'{DEL}'", "'{TAB}'", "'^a'", "'{DEL}'"],
+    ]);
+    expect(keysOf('rehearse-login.ps1')).toHaveLength(12);
+    expect(codeOf('rehearse-login.ps1')).toContain(
+      "  Set-Clipboard -Value 'nothing copied'\n  Send-Keys $ProcessId '^a'\n  Send-Keys $ProcessId '^c'\n  return ([string](Get-Clipboard -Raw)).Trim()\n"
+    );
   });
 
   it('copies a field back in the rehearsal only: the login never puts a value on the clipboard', () => {
@@ -67,7 +97,7 @@ describe('the rehearsal of the signing login', () => {
   });
 });
 
-const runRehearsal = (env: Readonly<Record<string, string>>): { readonly exitCode: number; readonly output: string } => {
+const runRehearsal = (env: Readonly<Record<string, string>>): { readonly exitCode: number | null; readonly output: string } => {
   const base = Object.fromEntries(['PATH', 'SystemRoot', 'HOME', 'USERPROFILE'].flatMap((key) => (process.env[key] === undefined ? [] : [[key, process.env[key]]])));
   const command = [SHELL ?? 'pwsh', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(SCRIPTS, 'rehearse-login.ps1')];
   const ran = Bun.spawnSync(command, { cwd: tmpdir(), env: { ...base, NO_COLOR: '1', ...env }, stdout: 'pipe', stderr: 'pipe' });
