@@ -19,6 +19,11 @@ describe('the notes of the owner when the exact heading is not there', () => {
     expect(notesOf('# Your notes', '', 'Of the trip.', '', '##### YOUR NOTES', '', 'Call Ann.')).toBe('Of the trip.\n\n##### YOUR NOTES\n\nCall Ann.');
   });
 
+  it('with two full names at level 1 or 2 outside a code block, the first one counts, so the notes between them stay', () => {
+    const rest = ['Call Ann.', '', '# YOUR NOTES', '', 'Pay Bob.'];
+    expect(notesOf('## Trip', '', '## your notes', '', ...rest)).toBe(rest.join('\n'));
+  });
+
   it('a short name counts only at level 1 or 2 and outside a code block', () => {
     expect(notesOf('### My notes', '', 'x')).toBeNull();
     expect(notesOf('```', '## My notes', '```')).toBeNull();
