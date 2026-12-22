@@ -17,6 +17,6 @@ export const notesNamedIn = (changeFile: string): ReadonlyArray<unknown> => chan
 
 // The time of the last post, from the front matter of the note. NaN when the note does not give it.
 export const lastPostOf = (note: string): number => {
-  const [frontMatter = ''] = note.split('\n---', 1);
-  return Date.parse(/^last_message: "(.+)"$/m.exec(frontMatter)?.[1] ?? '');
+  const frontMatter = note.slice(0, note.indexOf('\n---'));
+  return Date.parse(String(/^last_message: "(.+)"$/m.exec(frontMatter)?.[1]));
 };
