@@ -7,7 +7,7 @@ The run learns on two paths only. These two paths give the best signal. Path 1 i
 | Path | Source | When it becomes a rule |
 |:---|:---|:---|
 | 1. Correction in the session | The owner corrects an output of the run during the session | At once, with its date and its cause. No counter. |
-| 2. Draft against sent mail | `diff` compares each draft of the last snapshot with the mail that the owner sent, or finds that the owner deleted it | After the three guards (section 6) |
+| 2. Draft against sent mail | `diff` compares each open draft of the snapshots with the mail that the owner sent, or finds that the owner deleted it | After the three guards (section 6) |
 
 Mail moves are learned as move rules (section 5, and `writes.md`, section 8). Not learned yet: To Do and Planner tasks, calendar drafts, documents, plan rows and decision questions. The run does not compare them and does not count them.
 
@@ -27,9 +27,9 @@ Then run `snapshot --collect <collect-file> --input <run>/snapshot-input.json`. 
 
 ## 4. Diff (path 2)
 
-At the start of each run (step 4), before any draft is touched, `diff --collect <collect-file>` compares the last snapshot before this run with the store now. It writes plain facts to `<run>/learn-facts.jsonl`, with no model:
+At the start of each run (step 4), before any draft is touched, `diff --collect <collect-file>` compares each open draft of the snapshots with the store now. It follows a draft until the owner sends or deletes it, also over many runs. It writes plain facts to `<run>/learn-facts.jsonl`, with no model:
 
-- `draft-changed`: the draft is unsent, and the owner changed its text.
+- `draft-changed`: the draft of the last snapshot is unsent, and the owner changed its text. An older draft that is still unsent gives no fact.
 - `draft-sent`: the owner sent it with changes. `draft-sent-as-drafted`: the owner sent it with no change, so the form was right.
 - `draft-deleted`: no answer wanted.
 - `no-sure-match`: two drafts have the same subject and recipients. Check them by hand before you trust a match.
