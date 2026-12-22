@@ -33,11 +33,6 @@ export const agendaRowsOf = (text: string): { readonly rows: ReadonlyArray<Agend
 // A meeting that the plan shows: not cancelled, and not declined by the owner.
 export const isShown = (row: AgendaRow): boolean => !row.cancelled && row.response !== 'declined';
 
-// An event that the plan shows with its time and the word Private only: no subject and no note of the agent.
-const PRIVATE: ReadonlySet<string> = new Set(['private', 'personal', 'confidential']);
-
-export const isPrivate = (row: AgendaRow): boolean => PRIVATE.has(row.sensitivity);
-
 // The calendar draft commands of the skill write a draft event with this subject prefix and no attendee.
 const DRAFT_PREFIX = '[DRAFT] ';
 
