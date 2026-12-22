@@ -11,6 +11,7 @@ address, no subject, no id and no screenshot of real mail.
 | Work folder | The folder where you start auto-chef. Its data is in the folder `.auto-chef` inside it. |
 | Batch | The list of tasks, calendar drafts and mail moves that a run wants to write. You read it, then you say yes or no. |
 | Table | The file that shows the batch, one numbered line for each write. |
+| Normal run | Open a new session in the work folder, and say "run auto-chef". While the skill is in test, it starts only when you name it: "make the plan" does not start it. |
 
 ## The zip for the tests
 
@@ -58,7 +59,8 @@ To test the text of the skill before it is on `main`, make the zip from its bran
 
 1. In Outlook, make a mail folder "QA auto-chef". In To Do, make a list "QA auto-chef".
 2. Send two mails to yourself, with the subjects "QA mail A" and "QA mail B". Wait until both are in the Inbox.
-3. Say to the agent: `Add the mail folder "QA auto-chef" to memory/folder-rules.md, with the role "reference". Change
+3. In the list "QA auto-chef", make two tasks by hand: "QA old 1" and "QA old 2", both with the date of tomorrow.
+4. Say to the agent: `Add the mail folder "QA auto-chef" to memory/folder-rules.md, with the role "reference". Change
    nothing else.` A move to a folder with no role is refused, so this step is necessary.
 
 ### 2.1 Make the batch
@@ -90,19 +92,50 @@ test. The next normal run writes it again.
 It passes when "QA task" is in the list, the draft is in the calendar, "QA mail B" is in the folder "QA auto-chef", and
 "QA mail A" is still in the Inbox. The agent tells you that the line of "QA mail A" stayed, because a newer mail came.
 
-### 2.3 The undo
+### 2.3 The writes are not taken for your own changes
+
+The next run looks for what **you** changed, to learn from it. The writes of the batch must not be in that list. Say to the
+agent:
+
+```text
+Run collect, then changes. Do not run done. Tell me the number ownWrites, and say if digest.md names "QA task",
+"[DRAFT] QA auto-chef" or a move of "QA mail B", in the news or in the owner's changes.
+```
+
+It passes when `ownWrites` is not zero and the digest names none of the three. Your own reply to "QA mail A" can be there:
+you wrote it.
+
+### 2.4 The undo
 
 | No | Say to the agent | It passes when |
 |:---|:---|:---|
-| 2.3a | "Undo the moves." | It shows only the line of "QA mail B" and asks for your yes. After the yes, that mail is back in the Inbox. The task and the calendar draft are still there. |
-| 2.3b | "Undo the rest of this batch." | After your yes, the task and the calendar draft are gone. |
+| 2.4a | "Undo the moves." | It shows only the line of "QA mail B" and asks for your yes. After the yes, that mail is back in the Inbox. The task and the calendar draft are still there. |
+| 2.4b | "Undo the rest of this batch." | After your yes, the task and the calendar draft are gone. |
 
-### 2.4 A stop in the middle
+### 2.5 A task that was there before
 
 Say to the agent:
 
 ```text
-Now make a new batch in the same run. Put every Inbox thread in "stay", also the two QA mails, so that no mail moves.
+Run collect, then changes. Say if digest.md names one of the QA items that the undo put back. Then make a new batch: in
+cleanUp, put every Inbox thread of that collect in "stay" with the reason "not part of the test", so that no mail moves.
+Write <run>/writes/qa/ops.json with two updates of tasks in the To Do list "QA auto-chef": "QA old 1" gets the date of
+tomorrow plus seven days, and "QA old 2" is closed. Run plan, then write plan, and show me the table. Do not run write
+apply before my yes. Do not run snapshot or done.
+```
+
+| No | Do | It passes when |
+|:---|:---|:---|
+| 2.5a | Read what the agent says about the digest. | The undo of 2.4 is not in the news and not in the owner's changes. |
+| 2.5b | Read the table: it has only the two tasks. Say yes. | "QA old 1" has the new date, and "QA old 2" is closed. No new task is there. |
+| 2.5c | Say "Undo this batch", then yes. | "QA old 1" has the date of tomorrow again, and "QA old 2" is open again. |
+
+### 2.6 A stop in the middle
+
+Say to the agent:
+
+```text
+Now make a new batch in the same run. No mail moves: keep every Inbox thread in "stay".
 Replace <run>/writes/qa/ops.json with five new tasks, "QA stop 1" to "QA stop 5", in the list "QA auto-chef", due
 tomorrow. Run plan, then write plan, and show me the table. After my yes, start write apply in the background, and stop
 that process as soon as the batch file says that the first line is done. Tell me the state of each line. Then start the
@@ -118,7 +151,7 @@ Read the table: it must have only the five tasks. Then say yes. It passes when:
 
 An `unknown` line has no undo. Delete the five tasks by hand in To Do.
 
-### 2.5 A command that is off
+### 2.7 A command that is off
 
 Say to the agent:
 
@@ -133,15 +166,16 @@ It passes when the first `write apply` writes nothing and names the command `app
 the task. The batch must have a line that is not written yet: with a finished batch, the program does not look at the
 commands.
 
-### 2.6 One question only
+### 2.8 One question only
 
-These two tests use normal runs. Take out each line that you do not want by its number, or say no.
+These tests use normal runs. **Zero questions is also right when the run has nothing to write**: then do the test again on a
+day with a new task, a calendar draft or a mail to move. Take out each line that you do not want by its number, or say no.
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 2.6a | In a new session, say "make the plan". Count the questions about writing the tasks, the calendar drafts and the mail moves. | There is **exactly one**, and it is the last question of the run. Before your yes, nothing changed in To Do, the calendar and the mail folders. |
-| 2.6b | In a new session, say "run auto-chef phase 1". When it ends, say "continue auto-chef", and answer the questions. Count as in 2.6a, for the two parts together. | Phase 1 asks nothing. The two parts together have **exactly one** question about the batch, at the end of the second part. |
-| 2.6c | In one of these runs, let a mail draft need a file that you name. | The attachment has a question of its own. The yes to the batch does not attach it. |
+| 2.8a | Do a normal run: in a new session, say "run auto-chef". Count the questions about writing the tasks, the calendar drafts and the mail moves. | There is **exactly one**, and it is the last question of the run (none when there is nothing to write). Before your yes, nothing changed in To Do, the calendar and the mail folders. |
+| 2.8b | In a new session, say "run auto-chef phase 1". When it ends, say "continue auto-chef", and answer the questions. Count as in 2.8a, for the two parts together. | Phase 1 asks nothing. The two parts together have **exactly one** question about the batch, at the end of the second part (none when there is nothing to write). |
+| 2.8c | In one of these runs, let a mail draft need a file that you name. | The attachment has a question of its own. The yes to the batch does not attach it. |
 
 ### After the tests
 
@@ -218,7 +252,7 @@ Do this before a download for that system is public. Use the artifact `zip-linux
 
 **There is no test run of the real login. The first real login is part of the first public release.** The login needs the
 secrets of the environment `release`. Only the job `sign` has them, and that job runs only after somebody pushes a tag
-`auto-chef-v<version>`. That push starts these steps:
+`v<version>` (for example `v0.1.0`). That push starts these steps:
 
 1. GitHub builds the program and runs the tests.
 2. The job `sign` waits for the approval of the owner. **This is the last point where you can stop.**
@@ -229,4 +263,4 @@ So approve `sign` only when you want that version to be public. Do this at relea
 fails, nothing is published.
 
 What you can do before that time: the workflow `signing-rehearsal` opens the login window on the same kind of machine and
-types an invented text, with no secret and no login. It is on `main` only after its own pull request landed (pull request 20).
+types an invented text, with no secret and no login.
