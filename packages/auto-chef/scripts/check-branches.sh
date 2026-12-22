@@ -11,6 +11,8 @@
 #     limit of references/workflow.md, Branch lifecycle).
 # KEEP_BRANCHES is an extended regex of branch names to leave alone (default
 # ^release/: a release branch is cut from the trunk when a release ships and lives on).
+# KEEP_WHILE_OPEN is "<branch> <pull request number>": this one branch, by its exact name, is left
+# alone while that pull request is open and comes from it. When gh cannot tell, the branch is checked.
 # Not a merge gate: a branch goes stale while nobody pushes, so the shipped
 # branches.yml runs this on a schedule, and the owner deletes what it lists.
 #
@@ -18,7 +20,8 @@
 #   bash scripts/check-branches.sh             # the remote's branches, fetched first
 #   bash scripts/check-branches.sh --selftest  # prove it fails on each case
 # Env: DEFAULT_BRANCH (default: the remote's HEAD, else main), MAX_BRANCH_AGE_HOURS,
-#      KEEP_BRANCHES, REMOTE (default origin). Needs git 2.38+ (merge-tree --write-tree).
+#      KEEP_BRANCHES, KEEP_WHILE_OPEN (needs gh and GH_TOKEN), REMOTE (default origin).
+#      Needs git 2.38+ (merge-tree --write-tree).
 set -euo pipefail
 
 if [ "${1:-}" = "--selftest" ]; then
@@ -98,11 +101,24 @@ trunk="refs/remotes/$remote/$default"
 git rev-parse --verify -q "$trunk" >/dev/null || { echo "check-branches: no $remote/$default to compare against" >&2; exit 2; }
 trunk_tree=$(git rev-parse "$trunk^{tree}")
 
+kept_open=""
+if [ -n "${KEEP_WHILE_OPEN:-}" ]; then
+  read -r kept_name kept_number <<< "$KEEP_WHILE_OPEN"
+  state=$(gh pr view "$kept_number" --json state,headRefName --jq '.state + " " + .headRefName' 2>/dev/null) || state=""
+  if [ "$state" = "OPEN $kept_name" ]; then
+    kept_open="$kept_name"
+    echo "check-branches: $kept_name is left alone while pull request $kept_number is open"
+  else
+    echo "check-branches: $kept_name is checked: pull request $kept_number is not open from it (${state:-gh gave no answer})" >&2
+  fi
+fi
+
 now=$(date +%s)
 landed=0 stale=0 open=0
 while IFS= read -r ref; do
   name="${ref#refs/remotes/"$remote"/}"
   if [ "$name" = "$default" ] || [ "$name" = HEAD ]; then continue; fi
+  if [ -n "$kept_open" ] && [ "$name" = "$kept_open" ]; then continue; fi
   if [ -n "$keep" ] && [[ "$name" =~ $keep ]]; then continue; fi
   merged=$(git merge-tree --write-tree "$trunk" "$ref" 2>/dev/null | head -1) || merged=""
   if [ "$merged" = "$trunk_tree" ]; then

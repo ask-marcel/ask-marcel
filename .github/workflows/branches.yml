@@ -14,6 +14,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  pull-requests: read        # the state of the pull request of KEEP_WHILE_OPEN
 defaults:
   run:
     # The code of each skill is one package; the skill text is in skills/<name>/.
@@ -30,6 +31,10 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
           # release/ is the script's own default; a dependabot/ branch waits for the owner, who merges it by hand
           KEEP_BRANCHES: '^(release|dependabot)/'
+          # the owner keeps this one branch until its pull request is merged or closed: then the check reports it again
+          KEEP_WHILE_OPEN: 'auto-chef-reading 7'
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: bash scripts/check-branches.sh
       - name: main is the default branch and protected, merges rebase only (rule 38)
         if: ${{ !cancelled() }}
