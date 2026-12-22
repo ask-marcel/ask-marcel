@@ -45,13 +45,13 @@ Run each command as `<auto-chef> <command> --workspace <workspace>`. Each comman
 
 | Command | What it does |
 |:---|:---|
-| `paths` | Prints `version`, `tools` (for each tool: `tool`, `path`, `place`, `version`, `command`) and `missing`. |
+| `paths` | Prints `version`, `tools` (one for each tool, with its `command`) and `missing`. |
 | `plugins` | Lists the plugins: `plugins`, `invalid`, `waiting` (no yes yet), `research` (with a `## Research` section) and `rules` (`steps`, `rules`, `map`). |
 | `plugins approve <name>` | Keeps the owner's yes for a plugin. |
-| `check [--store <folder>]` | Tells if the workspace is ready: tools, memory files, plugin files, research tools, and the store (`storeSetUp`, `storeSync`, `store`). Exit 3 = not ready. Also prints `overLimit` (each file over its size limit, in bytes), `staleFollowUps` (each open follow-up older than 60 days) and `noProof` (`references/receipt.md`). These do not change `ready`. |
+| `check [--store <folder>]` | Tells if the workspace is ready: tools, memory files, plugin files, research tools, and the store (`storeSetUp`, `storeSync`, `store`). Exit 3 = not ready. Also prints `overLimit`, `staleFollowUps` and `noProof` (`references/receipt.md`). These do not change `ready`. |
 | `store-setup --days <n> \| --since <YYYY-MM-DD\|all> <decant source flags>` | Starts a `decant` sync, with a time limit of 4 hours. `--background` returns at once (`references/store-setup.md`). Prints `ok`, `since`, `sources`, `lastLine`. Exit 1 = failed. |
 | `store-prune --days <n> --keep-folder <folder> [--apply] \| --off` | A size limit for the store: a dry run, or a prune with `--apply` (`references/store-setup.md`, section 5). |
-| `collect` | `decant update`, then each `script` plugin, one after the other, each with a time limit (15 min, or `timeout_minutes` of the plugin). Exit 3 = a plugin failed, or a store sync runs (`storeBusy: true`, `ok: false`). A store with no source is a failed collect ("the store is not set up"). |
+| `collect` | `decant update`, then each `script` plugin, one after the other, each with a time limit (15 min, or `timeout_minutes` of the plugin). Exit 3 = a plugin failed, or a store sync runs (`storeBusy: true`, `ok: false`). |
 | `changes --collect <collect-file>` | The change gate. It reads the store and the `output` folder of each script plugin. It gives each change after the cursor, with no cap. Writes `<run>/changes.jsonl` and `<run>/digest.md`, and prints `baseline`, `nothingNew`, `since`, `news`, `owner`, `ownWrites`, `extensionBaseline`, `noAccess`, `noAccessWhole`, `noAccessUnread`, `noAccessGap`, `noAccessFile`, `pruned`, `inboxFile`, `inboxThreads`, `pluginsChanged`, `alwaysDue`. |
 | `tidy [--delete-archives]` | Moves the old rows of `decisions.md`, `follow-ups.md` and `key-dates.md` to `memory/archive/<YYYY-MM>/`, and deletes expired data (old runs, research cache, old snapshots, old candidates, old context files, old lines of `<writes-log>`, plugin data after its `keep_days`). Prints `deleted`, `moved`, `unreadRows`, `expiredArchives`, `expiredRows`. |
 | `context-file --thread <conversationId>` | Prints `path` and `exists` of the context file of a mail thread (`references/drafts.md`). |
