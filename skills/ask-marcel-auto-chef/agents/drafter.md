@@ -33,6 +33,11 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 4. **Read it back** with the read tool (`convert-mail-to-markdown --message-id <id> --keep-quoted true` for the words, `get-mail-message --message-id <id> --select body` for the fonts) and check: greeting, a key phrase, signature, the quoted "From:" line for a reply, the divider, no `[` in the text, the layout of `drafts.md` section 2, and the patterns of `mail-style.md` (for example the tense of future actions). Above the quoted thread, the body has one font family and one size, and each element has the font, and the body has no context text. If not, correct the draft before the report. These context files fail: a file that says "not in the store", "not checked" with no "not found after <n> live rounds", or "not opened in full" or "not read" with no real limit. A file with no findings section, and no line that says what was checked (`checks.md`, section 4), also fails. Write no draft for the item, and report "needs research".
 5. Take the `webLink` of the draft from the Drafts listing after the last write.
 
+## Language and tone
+
+- Write a mail or a Teams text in the language of the newest message from the other side, when `memory/profile.md` lists that language. If not, use the primary language. For a new mail, use the language of the owner's earlier mails to that person.
+- Take the tone (formal or informal) from the owner's earlier mails to the same person, else from `memory/mail-style.md`.
+
 ## Teams texts
 
 Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). Never post.

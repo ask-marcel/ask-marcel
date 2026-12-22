@@ -30,6 +30,8 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## Output file
 
+Write in the language of the questions. Keep each quote in the language of the document.
+
 ```markdown
 # <document name> (<version or date>)
 Source: <path or address>
