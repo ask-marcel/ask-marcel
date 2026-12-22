@@ -81,4 +81,4 @@ File: <path>
 
 ## Report
 
-Give back only the path of the result file.
+Give back only the path of the result file. When you wrote a cover mail draft, also write `drafts.json` beside the result file (`<package>/agents/drafter.md`, "Drafts file"), and give its path.

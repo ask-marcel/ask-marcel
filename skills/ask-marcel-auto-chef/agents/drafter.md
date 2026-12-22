@@ -44,6 +44,17 @@ Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). N
 
 Write these files in `<run>/writes/<group>/`. Do not run the plan or the apply step: the main run does it after the owner's yes.
 
+## Drafts file
+
+After your last write, write `<run>/writes/<group>/drafts.json`: a list with one object for each mail draft that you created or updated.
+
+```json
+[{ "id": "<draft id>", "internetMessageId": "<abc@example.com>", "subject": "Offer of March", "to": ["ann@example.com"], "cc": [],
+   "text": "<the mail text, with no signature and no quoted mail>", "kind": "draft-created", "at": "2026-11-30T09:15:00Z" }]
+```
+
+`kind` is `draft-created` or `draft-changed`. `at` is the time of the last write in UTC. `get-mail-message --message-id <id> --select id,internetMessageId,webLink` of the read tool gives the ids. The main run copies this file into its write log and its snapshot, so that your draft is not read as a change of the owner.
+
 ## Report (your final message, plain text, no other text)
 
 One line for each item:
@@ -52,6 +63,7 @@ One line for each item:
 Then:
 - **Decisions for the owner:** each decision with its options, the recommended option and the draft that waits.
 - **Questions that a colleague can answer:** who, question, the draft that asks it.
+- **Drafts file:** its path, and the count of drafts in it.
 - **Attach:** draft and file path.
 - **Write plan inputs:** the files you wrote and the count of ops.
 - **Blocked:** what you could not do and why.
