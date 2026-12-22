@@ -130,7 +130,7 @@ Record each difference of a draft against the sent mail as a candidate. Apply th
 
 Start one triage helper agent (`agents/triage.md`). It sorts the changes, `<run>/chats.json` when it exists, and the plugin outputs, and writes `<run>/triage.md` and the research batches. Give it `<run>/items-open.json` (the output of `items`), the plan file, and `<workspace>/.auto-chef/notes-seen.md`. Read only `triage.md`.
 
-Write the first version of the plan at once with the urgent items (`references/plan-commands.md`). Add each line of `triage-overflow.md` as an `action` item, "Check: <subject>", with the keys of its change row. A line with a number keeps its item. When each note-to-self is an item or a row of the plan, copy `<run>/notes.md` over `.auto-chef/notes-seen.md`.
+Write the first version of the plan at once with the urgent items (`references/plan-commands.md`). Add each line of `triage-overflow.md` as an `action` item, "Check: <subject>", with the keys of its change row. A line with a number keeps its item. When each note-to-self is an item or a line of the plan, copy `<run>/notes.md` over `.auto-chef/notes-seen.md`.
 
 ### 6. Research, only when necessary
 
