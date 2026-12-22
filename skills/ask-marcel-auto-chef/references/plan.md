@@ -56,7 +56,7 @@ The code writes the plan file from data (`plan-commands.md`). Never edit the pla
 - **Waiting items:** compare the folder with the waiting-for-others role with `memory/follow-ups.md`. Propose a move for each thread that does not agree with the file. The file wins.
 - **Mail:** each thread in each folder except the folders with the archive or reference role → its folder now, by the folder roles, with a short reason. **Each Archive proposal has a one-sentence summary** (what it says and how it ended). Sent mails too, with "answered? yes / no (since when)".
 - **Bounces:** non-delivery reports of the owner's mails go on top of "Need to know" ("send again").
-- **Files:** `<run>/moves.json` and `<run>/writes/tasks.json` are the input of the write plans. `plan` writes `moves.json` from `cleanUp`: for each move its thread, source folder, target, rule, summary, and the ids of its messages. Never write or edit it by hand. The main run writes `tasks.json`: verdict, task id, list id, proposed date, reason. The free text goes in `cleanup-<date>.md`.
+- **Files:** `<run>/moves.json` and `<run>/writes/clean-up/ops.json` are the input of the write batch. `plan` writes `moves.json` from `cleanUp`: for each move its thread, source folder, target, rule, summary, and the ids of its messages. Never write or edit it by hand. The main run writes the tasks in `ops.json` (`writes.md`, section 4). The free text goes in `cleanup-<date>.md`.
 - **Control:** each thread goes in `cleanUp`. `plan` checks the threads and calculates the counts (`plan-commands.md`).
 
 ## 5. After a send
@@ -64,8 +64,8 @@ The code writes the plan file from data (`plan-commands.md`). Never edit the pla
 When the owner says that a mail is sent, check Sent Items first. If the send is after the last collect, run `collect` and `changes` again: `items` proves the send from the store. Then, at once:
 
 1. Plan: `close` the item with `done`, `by: "mail"` and the send time in `why`. Update `needToKnow` and `doneSinceLastPlan`, and run `plan` again (`plan-commands.md`).
-2. Follow: first a row in `memory/follow-ups.md` with the message id and a chase date. Then, if the owner has a folder with the waiting-for-others role, a move of the thread to it in the write plan.
-3. Tasks: one dated task for each promise in the mail ("I will come back with ...") in the task write plan.
+2. Follow: first a row in `memory/follow-ups.md` with the message id and a chase date. Then, if the owner has a folder with the waiting-for-others role, a move of the thread to it in `cleanUp`.
+3. Tasks: one dated task for each promise in the mail ("I will come back with ...") in `ops.json` (`writes.md`, section 4).
 
 ## 6. Operations alerts
 

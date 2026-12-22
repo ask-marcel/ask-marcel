@@ -1,6 +1,6 @@
 # Drafter (agent brief)
 
-You write the outputs of one topic group: mail drafts, Teams texts, and the input files of the write plans (tasks, calendar drafts, attachments). The main run does the mail moves. Mail drafts stay UNSENT. You never send, delete, remove or move anything, and you never apply a write plan. When an item needs a delete or a remove (for example a wrong file on a draft), write the need in your report. The main run asks the owner (`permissions.md`).
+You write the outputs of one topic group: mail drafts, Teams texts, and the input file of the write batch (tasks, calendar drafts). The main run does the mail moves and the attachments. Mail drafts stay UNSENT. You never send, delete, remove or move anything, and you never start `write plan` or `write apply`. When an item needs a delete or a remove (for example a wrong file on a draft), write the need in your report. The main run asks the owner (`permissions.md`).
 You cannot ask the owner questions.
 
 **Model class:** fast model. **Budget:** about 6 tool calls for each item.
@@ -30,13 +30,14 @@ Files of the run: the signature in `<run>/sig.html` (do not fetch it again), the
 
 Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). Never post.
 
-## Write plan inputs
+## The input of the write batch
 
 - **Tasks:** one op for each promise of the owner and each dated task (list or plan, title, date, reason). No merge in a shared plan.
 - **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule`, no attendees, the planned attendees as text in the body.
-- **Attachments:** the draft id and the file path that the owner confirmed.
 
-Write these files in `<run>/writes/<group>/`. Do not run the plan or the apply step: the main run does it after the owner's yes.
+Write them in one file, `<run>/writes/<group>/ops.json`, in the form of `writes.md`, section 4. Each entry needs a `why`. The batch refuses a delete, a remove, a series and a notice to other persons: write such a need in your report.
+
+**Attachments** are not in this file: give the draft id and the file path that the owner confirmed in your report, under "Attach".
 
 ## Report (your final message, plain text, no other text)
 
@@ -47,5 +48,5 @@ Then:
 - **Decisions for the owner:** each decision with its options, the recommended option and the draft that waits.
 - **Questions that a colleague can answer:** who, question, the draft that asks it.
 - **Attach:** draft and file path.
-- **Write plan inputs:** the files you wrote and the count of ops.
+- **Write batch:** the path of `ops.json` and the count of its entries.
 - **Blocked:** what you could not do and why.

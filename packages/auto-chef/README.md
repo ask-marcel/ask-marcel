@@ -285,7 +285,7 @@ The header of the plan also has a `Plugins` line from the receipt of the last cl
 bun run src/main.ts write plan --collect <file> --workspace <folder>
 ```
 
-`write plan` puts the writes of a run in one batch, so that the owner can read them and say one yes. It starts `ask-marcel-office-write` with `--dry-run` only: it changes nothing in Microsoft 365. The skill text does not use the batch yet: it changes after a live test with test items.
+`write plan` puts the writes of a run in one batch, so that the owner can read them and say one yes. It starts `ask-marcel-office-write` with `--dry-run` only: it changes nothing in Microsoft 365. The skill text uses the batch for each task, calendar draft and mail move (`references/writes.md`), and `scripts/write-guide.test.ts` checks that text against the code.
 
 It reads `runs/<stamp>/moves.json` of `plan` (it stops when there is none), and each `runs/<stamp>/writes/<group>/ops.json` of the drafters:
 
