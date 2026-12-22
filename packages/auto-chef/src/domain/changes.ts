@@ -59,7 +59,7 @@ const earlierOf = (snapshot: ReadonlyArray<IndexedMessage>, index: ReadonlyArray
   const take = (message: IndexedMessage, isSame: (was: IndexedMessage) => boolean): void => {
     const copies = left.get(message.key) ?? [];
     const at = earlier.has(message) ? -1 : copies.findIndex((was) => isSame(was));
-    const [was] = at === -1 ? [] : copies.splice(at, 1);
+    const was = at === -1 ? undefined : copies.splice(at, 1).at(0);
     if (was !== undefined) earlier.set(message, was);
   };
   for (const message of index) take(message, (was) => was.folder === message.folder);
