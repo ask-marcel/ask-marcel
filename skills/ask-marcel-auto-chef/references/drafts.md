@@ -68,6 +68,7 @@ A draft has two parts, in this order:
 - **One writer for each draft.** A drafter touches only the drafts and threads of its task list.
 - **Message ids change** when a mail moves or a draft is sent. List the thread again before you read or update.
 - **Links:** take the `webLink` field of the Drafts listing after the last write. Never build a link from the id.
+- **Update a reply or forward draft with `--comment "<HTML>"`**: it keeps the quoted mail. The tool refuses `--body-file` there (`agents/drafter.md`).
 - **Command-line limit (about 32,000 characters on Windows):** write the HTML to a file with the file tool, never with a shell here-document. Pass it with `--body-file <file>` and `--body-content-type HTML`, in an argument array, never in one shell string.
 - **After each write, read the draft back** (`convert-mail-to-markdown --keep-quoted true`): the greeting, a key phrase, the signature, the quoted "From:" line for a reply, no `[` and no context text in the body.
 
