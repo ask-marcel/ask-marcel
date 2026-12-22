@@ -16,7 +16,7 @@ Write the plan, the answers to the owner and the memory files in the primary lan
 
 ## Harness capabilities
 
-Before step 1, find the tool of your harness for each capability. Use only the tools that your harness shows you. When your harness has no tool for a capability, use the fallback.
+Before step 1, find the tool of your harness for each capability. Use only the tools that your harness shows you.
 
 | Capability | With it | Without it |
 |:---|:---|:---|
