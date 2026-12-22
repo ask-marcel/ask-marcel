@@ -79,7 +79,7 @@ export const textFact = (draft: DraftShot, match: Extract<DraftMatch, { readonly
 export const moveFacts = (moves: ReadonlyArray<MoveShot>, index: ReadonlyArray<IndexedMessage>): ReadonlyArray<MoveFact> =>
   moves.flatMap((move) => {
     const copies = index.filter((one) => one.key === move.key);
-    const message = copies.find((copy) => copy.direction === 'received') ?? copies[0];
+    const message = copies.find((copy) => copy.direction === 'received') ?? copies.at(0);
     return message === undefined || copies.some((copy) => copy.folder === move.folder)
       ? []
       : { kind: 'move-changed', key: move.key, subject: move.subject, proposed: move.folder, now: message.folder };
