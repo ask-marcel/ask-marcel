@@ -82,3 +82,11 @@ describe('the reading account in the plan', () => {
     ]);
   });
 });
+
+describe('the attachment line of the reading account', () => {
+  it('shows when the count of attachments listed and the count of items sent are the same', () => {
+    const account = { ...ACCOUNT, attachments: { listedNotRead: 1, sentToReader: 1 } };
+
+    expect(readingSection({ account, quiet: [] })?.split('\n')).toContain('- Attachments: 1 listed and not read · 1 items sent to the document reader');
+  });
+});

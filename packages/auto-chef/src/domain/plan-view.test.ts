@@ -479,3 +479,30 @@ describe('the reading account in the plan', () => {
     expect([none.includes('Reading'), baseline.includes('- Reading: first run'), baseline.includes('## Reading account')]).toEqual([false, true, false]);
   });
 });
+
+describe('the plan, in more cases', () => {
+  it('shows the first copy of a meeting when no copy has a note', () => {
+    const meetings = [
+      meeting('E1', '2026-12-08T06:00:00Z', '2026-12-08T07:00:00Z', 'Offer review'),
+      meeting('E2', '2026-12-08T06:00:00Z', '2026-12-08T07:00:00Z', 'Offer review', { sensitivity: 'private' }),
+    ];
+
+    expect(renderPlan(view({ meetings }))).toContain('| 14:00–15:00 | Meeting | Offer review |');
+  });
+
+  it('adds only the reading line to the plan of the baseline run', () => {
+    const account: ReadingAccount = {
+      run: '2026-12-08T09-00-00Z',
+      baseline: true,
+      packs: 0,
+      kinds: [],
+      rules: [],
+      attachments: { listedNotRead: 0, sentToReader: 0 },
+      notRead: [],
+      lostPruned: [],
+    };
+    const baseline = renderPlan(view({ reading: { account, quiet: [] } }));
+
+    expect(baseline.replace('- Reading: first run, the store is the baseline. No item to read.\n', '')).toBe(renderPlan(view({ reading: null })));
+  });
+});

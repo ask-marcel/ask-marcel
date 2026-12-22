@@ -53,3 +53,11 @@ describe('4.2.5 a rule that skips nothing', () => {
     expect(quietRules(seen, [A, B, 'old', 'new'], new Date('2026-12-18T07:00:00Z'))).toEqual([A, 'old']);
   });
 });
+
+describe('a rule that skipped nothing for exactly 30 days', () => {
+  it('is not a warning yet', () => {
+    const seen = rulesSeenOf(JSON.stringify({ [A]: { firstSeen: '2026-10-01T00:00:00Z', lastHit: '2026-11-18T07:00:00Z' } }));
+
+    expect(quietRules(seen, [A], new Date('2026-12-18T07:00:00Z'))).toEqual([]);
+  });
+});

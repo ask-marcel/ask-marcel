@@ -27,3 +27,18 @@ describe('the version of a note at the cursor', () => {
     expect(versionAt(NOTE, [{ path: `_archive/notaday/${NOTE}`, modifiedAt: '2026-12-17T07:00:00Z' }], CURSOR)).toEqual({ kind: 'none' });
   });
 });
+
+describe('the archived copies of a note', () => {
+  it('count a copy of the cursor time, and a day folder with a number of two digits', () => {
+    const files = [
+      { path: NOTE, modifiedAt: '2026-12-18T07:00:00Z' },
+      { path: `_archive/2026-12-17-12/${NOTE}`, modifiedAt: '2026-12-17T08:10:00Z' },
+    ];
+
+    expect(versionAt(NOTE, files, CURSOR)).toEqual({ kind: 'archive', path: `_archive/2026-12-17-12/${NOTE}` });
+  });
+
+  it('are only in the archive folder at the top of the store', () => {
+    expect(versionAt(NOTE, [{ path: `Old/_archive/2026-12-17/${NOTE}`, modifiedAt: '2026-12-17T07:00:00Z' }], CURSOR)).toEqual({ kind: 'none' });
+  });
+});

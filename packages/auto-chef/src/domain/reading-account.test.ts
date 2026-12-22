@@ -103,3 +103,30 @@ describe('the verdicts for the triage', () => {
     ]);
   });
 });
+
+describe('the reading account, in more cases', () => {
+  it('names the cap of packs in the cause of an item over it', () => {
+    expect(OVER_CAP).toBe('over the cap of 40 packs in one run');
+  });
+
+  it('does not count a carried item lost to a prune in the row of its kind', () => {
+    const items = [item('m1'), item('m2', { state: 'lost-pruned', carried: '2026-12-16T07-00-00Z', runs: 1 })];
+
+    expect(accountOf(HEAD, items, new Map()).kinds).toEqual([{ kind: 'mail', new: 1, carriedIn: 0, read: 0, skipped: 0, resaves: 0, notRead: 1 }]);
+  });
+
+  it('uses only the outcome of an item to read, and sends to the document reader only an item with attachments', () => {
+    const items = [item('m1', { state: 'resave', attachments: ['a.pdf (1 KB)'] }), item('m2'), item('m3')];
+    const outcomes = new Map<string, ReadOutcome>([
+      ['m1', { ...READ, attachmentsNeeded: true }],
+      ['m3', { ...READ, attachmentsNeeded: true }],
+    ]);
+    const account = accountOf(HEAD, items, outcomes);
+    const lines = verdictsText(items, outcomes, account).split('\n');
+
+    expect([account.kinds[0]?.read, account.attachments]).toEqual([1, { listedNotRead: 0, sentToReader: 0 }]);
+    expect(lines.slice(lines.indexOf('## Read') + 2, lines.indexOf('## Not read (carried to the next run)') - 1)).toEqual([
+      '- m3 | mail | action | Title m3 | asks to sign | Mailbox/m3.md | attachment: read needed',
+    ]);
+  });
+});

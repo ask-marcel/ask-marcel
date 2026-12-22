@@ -112,3 +112,47 @@ describe('the cut of a calendar event, a task or another note', () => {
     ]).toEqual([{ resave: false, text: now, marks: [] }, { resave: true }, { resave: true }]);
   });
 });
+
+describe('the cut of each kind, in more cases', () => {
+  it('tells the reader in words what each document text is', () => {
+    expect([NEW_DOCUMENT, NOT_KEPT, CHANGED_LINES]).toEqual([
+      'A new document: the full text.',
+      'The version before is not kept (pruned): the full text.',
+      'The changed lines only: `+ ` new, `- ` removed, `  ` the same (for the place).',
+    ]);
+  });
+
+  it('gives two new chat messages with a blank line between them, and names each edited message', () => {
+    const before = chat([
+      ['m1', 'a'],
+      ['m2', 'b'],
+    ]);
+    const now = chat([
+      ['m1', 'a2'],
+      ['m2', 'b2'],
+    ]);
+
+    expect(cutOf({ kind: 'chat', before, now })).toEqual({
+      resave: false,
+      text: '### 08:00 · Person\n\nmessage_id `m1`\n\na2\n\n### 08:00 · Person\n\nmessage_id `m2`\n\nb2',
+      marks: ['Edited messages (new text, same id): m1, m2'],
+    });
+  });
+
+  it('with a version at the cursor, gives each section that it did not have, whatever its time, with a blank line between them', () => {
+    const before = thread(['## 2026-12-18 09:00 — Late\n\nkept before']);
+    const now = thread(['## 2026-12-17 16:00 — Old\n\nnew to the store', '## 2026-12-18 09:00 — Late\n\nkept before', '## 2026-12-18 10:00 — New\n\nnew']);
+
+    expect(cutOf({ kind: 'group-mail', before, now })).toEqual({
+      resave: false,
+      text: '## 2026-12-17 16:00 — Old\n\nnew to the store\n\n## 2026-12-18 10:00 — New\n\nnew',
+      marks: [],
+    });
+  });
+
+  it('gives a calendar event whose body changed since the version at the cursor, with no blank line at its end', () => {
+    const now = '---\nstart: 2026-12-19T09:00\n---\n\n# Weekly\n\nRoom 3\n';
+
+    expect(cutOf({ kind: 'calendar', now, before: '---\nstart: 2026-12-19T09:00\n---\n\n# Weekly\n\nRoom 2\n' })).toEqual({ resave: false, text: now.trim(), marks: [] });
+  });
+});

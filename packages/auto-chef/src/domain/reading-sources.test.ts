@@ -73,3 +73,15 @@ describe('the hash snapshot of the notes', () => {
     expect(hashLines(hashes)).toBe('{"path":"a.md","hash":"1"}\n{"path":"b.md","hash":"2"}\n');
   });
 });
+
+describe('the news rows and the hashes, in more cases', () => {
+  it('read a new note as a note row, not a mail row', () => {
+    expect(newsRowsOf(jsonLines([{ source: 'file', group: 'news', kind: 'new', path: 'Chats/Team/2026-12-18.md', at: '2026-12-18T08:07:00Z' }]))).toEqual([
+      { source: 'file', path: 'Chats/Team/2026-12-18.md', at: '2026-12-18T08:07:00Z' },
+    ]);
+  });
+
+  it('leave out a hash line with no path', () => {
+    expect(hashesOf(jsonLines([{ hash: '3' }])).size).toBe(0);
+  });
+});
