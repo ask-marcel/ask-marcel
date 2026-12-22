@@ -87,4 +87,6 @@ At each run, read `store` of `check`:
 
 ## 6. The first run after a package update
 
+After the update that keeps the quoted part of each mail, the store update writes each mail thread and each group thread again one time. They are not news: `changes` counts the group threads in `extensionBaseline`. This store update can take long on a large store. If it stops at the time limit of `collect`, the source `decant` is failed and the cursor stays. Tell the owner that the next `collect` continues where this one stopped, and that nothing is lost.
+
 The `version` of `paths` differs from the header of the last plan. Then `changes` can give many changed To Do, Planner and calendar notes: `decant` writes ids into them one time. Treat these three sources as a baseline in that run (`INSTRUCTIONS.md`, step 3, item 4).
