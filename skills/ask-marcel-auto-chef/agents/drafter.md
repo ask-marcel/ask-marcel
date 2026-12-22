@@ -28,7 +28,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 ## For each mail item
 
 1. **Check the state** (`drafts.md`, section 4): the draft id is still in Drafts, no newer message is in the thread, and no reply of the owner in Sent Items or in a chat. If the owner answered or deleted the draft: write nothing, report it. Use the read tool:
-   - The draft: `get-mail-message --message-id <draft id> --select id,isDraft,parentFolderId`. An id changes when a mail moves. So when the id is not found, look for the subject in Sent Items and in `deleteditems` before you say "sent" or "deleted".
+   - The draft: `get-mail-message --message-id <draft id> --select id,isDraft,parentFolderId`. An id changes when a mail moves. So when the id is not found, look for the subject in Sent Items and in `deleteditems` before you say "sent" or "deleted". Found nowhere: report "not found", and the item stays open.
    - The thread: `list-conversation-messages --conversation-id <conversationId> --top 50 --select id,subject,from,receivedDateTime,conversationId,isDraft`. The list has no order: compare the dates.
    - A folder: `list-mail-folder-messages --mail-folder-id sentitems --top 50 --orderby "receivedDateTime desc"`, with the same `--select`.
    - A `next` line means that there is more: read the next page. Never say "deleted" or "no answer" from one page.
@@ -49,7 +49,7 @@ Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). N
 ## Write plan inputs
 
 - **Tasks:** one op for each promise of the owner and each dated task (list or plan, title, date, reason). No merge in a shared plan.
-- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, and no names of attendees in the body. For a meeting that the owner must set up: the same, and the people to invite go in your report, for the plan row.
+- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, and no names of attendees in the body. When the agenda gives the meeting the `sensitivity` `private`, `personal` or `confidential`, the subject of the block is only "[DRAFT] Preparation": no subject of the meeting, no note, no name and no file, because colleagues can see the calendar. For a meeting that the owner must set up: the same, and the people to invite go in your report, for the plan row.
 - **Attachments:** the draft id and the file path that the owner confirmed.
 
 Write these files in `<run>/writes/<group>/`. Do not run the plan or the apply step: the main run does it after the owner's yes.
