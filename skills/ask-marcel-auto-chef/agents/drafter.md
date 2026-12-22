@@ -49,7 +49,7 @@ Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). N
 ## Write plan inputs
 
 - **Tasks:** one op for each promise of the owner and each dated task (list or plan, title, date, reason). No merge in a shared plan.
-- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, and no names of attendees in the body. When the agenda gives the meeting the `sensitivity` `private`, `personal` or `confidential`, the subject of the block is only "[DRAFT] Preparation": no subject of the meeting, no note, no name and no file, because colleagues can see the calendar. For a meeting that the owner must set up: the same, and the people to invite go in your report, for the plan row.
+- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, and no names of attendees in the body. For a meeting that the owner must set up: the same, and the people to invite go in your report, for the plan row. Look up each meeting by its `event_id` in `<workspace>/.auto-chef/store/Calendar/_agenda.jsonl`. When its `sensitivity` is `private`, `personal` or `confidential`, the subject of each of its blocks, before and after the meeting, is only "[DRAFT] Preparation", with no body and no file: colleagues can see the calendar. When you cannot find the meeting, do the same.
 - **Attachments:** the draft id and the file path that the owner confirmed.
 
 Write these files in `<run>/writes/<group>/`. Do not run the plan or the apply step: the main run does it after the owner's yes.
