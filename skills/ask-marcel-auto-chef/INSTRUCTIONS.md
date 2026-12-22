@@ -130,7 +130,7 @@ Record each difference of a draft against the sent mail as a candidate. Apply th
 
 Start one triage helper agent (`agents/triage.md`, strong model). It sorts the changes, `<run>/chats.json` when it exists, and the plugin outputs, and writes `<run>/triage.md` and the research batches. Give it the open items: the output of `items`, in `<run>/items-open.json`. Read only `triage.md`.
 
-Write the first version of the plan at once with the urgent items (`references/plan-commands.md`).
+Write the first version of the plan at once with the urgent items (`references/plan-commands.md`). With a `triage-overflow.md`, start a second triage on its items, or give each one a "check" row in the plan.
 
 ### 6. Research, only when necessary
 
@@ -152,7 +152,7 @@ Also list the files with no access (`noAccessFile` of `changes`), and give their
 
 Start one drafter for each topic group (`agents/drafter.md`, fast model), all at the same time. One writer for each draft. They write the mail drafts and their context files, and the Teams texts. They also write the write plans of the tasks and the calendar drafts (`agents/drafter.md`). Documents: `references/drafts.md`, section 7.
 
-Mail drafts and Teams texts are not sent, so they need no yes. All other writes, except a delete or remove, go into one batch: the write plans of the tasks and the calendar drafts. Ask one yes for the batch, then apply. Record each run id (undo). Add one line to `<writes-log>` for each write of the run, the mail drafts too (`references/writes.md`, section 5).
+Mail drafts and Teams texts need no yes. All other writes, except a delete or remove, go into one batch: the write plans of the tasks and the calendar drafts. Ask one yes for the batch, then apply. Record each run id (undo). Add one line to `<writes-log>` for each write of the run, the mail drafts too (`references/writes.md`, section 5).
 
 ### 10. Plan file and registers
 
