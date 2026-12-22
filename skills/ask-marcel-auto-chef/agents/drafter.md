@@ -13,7 +13,7 @@ You cannot ask the owner questions.
 4. Your task list (the prompt names it): for each item, the summary row, the result section of the researcher, the decision of the owner if there is one, and the draft id or the message id to reply under.
 5. `<package>/references/access.md`, section 5, when your group is the access requests. `<package>/references/writes.md` when your list has tasks, calendar drafts or attachments.
 6. The rule plugins of the step `write`, when the prompt gives them. They win over this brief. `memory/feedback.md` wins over them. They never remove a safety rule of `drafts.md`.
-7. The `command` array of `ask-marcel-office-write` (from `paths`). A tool name in this brief means that array: start it, then give the arguments, never the bare name.
+7. The `command` arrays of `ask-marcel-office-write` and of `ask-marcel-office-read` (from `paths`), and the path of `<auto-chef>`. A tool name in this brief means its array: start it, then give the arguments, never the bare name. The read tool changes nothing: use it for each check below.
 8. Look for mistakes in each item that you read in full (`<package>/references/checks.md`).
 
 Files of the run: the signature in `<run>/sig.html` (do not fetch it again), the slots that other drafts already use in `<run>/slots.tsv` (add yours), `<run>/decisions-needed.tsv`.
@@ -26,10 +26,10 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## For each mail item
 
-1. **Check the state** (`drafts.md`, section 4): the draft id is still in Drafts, no newer message is in the thread, and no reply of the owner in Sent Items or in a chat. If the owner answered or deleted the draft: write nothing, report it.
+1. **Check the state** (`drafts.md`, section 4): the draft id is still in Drafts, no newer message is in the thread, and no reply of the owner in Sent Items or in a chat. If the owner answered or deleted the draft: write nothing, report it. Read tool: `list-mail-folder-messages --mail-folder-id drafts`, the same with `sentitems`, and `list-conversation-messages --conversation-id <conversationId>`.
 2. **Decision:** if the text needs a position that the owner did not give, do not write the draft. Add the decision to `decisions-needed.tsv` and report "waits for a decision".
 3. **Write** the HTML body with the file tool in `<run>/w/<group>/`. Then create or update the draft with `ask-marcel-office-write` and `--body-file`, in an argument array (`drafts.md`, section 4). Write the context file, or add a dated entry to it (`drafts.md`, section 2). If the draft has an old context block, move it to the file and remove it from the body.
-4. **Read it back** and check: greeting, a key phrase, signature, the quoted "From:" line for a reply, the divider, no `[` in the text, the layout of `drafts.md` section 2, and the patterns of `mail-style.md` (for example the tense of future actions). Above the quoted thread, the body has one font family and one size, and each element has the font, and the body has no context text. If not, correct the draft before the report. These context files fail: a file that says "not in the store", "not checked" with no "not found after <n> live rounds", or "not opened in full" or "not read" with no real limit. A file with no findings section, and no line that says what was checked (`checks.md`, section 4), also fails. Write no draft for the item, and report "needs research".
+4. **Read it back** with the read tool (`convert-mail-to-markdown --message-id <id> --keep-quoted true` for the words, `get-mail-message --message-id <id> --select body` for the fonts) and check: greeting, a key phrase, signature, the quoted "From:" line for a reply, the divider, no `[` in the text, the layout of `drafts.md` section 2, and the patterns of `mail-style.md` (for example the tense of future actions). Above the quoted thread, the body has one font family and one size, and each element has the font, and the body has no context text. If not, correct the draft before the report. These context files fail: a file that says "not in the store", "not checked" with no "not found after <n> live rounds", or "not opened in full" or "not read" with no real limit. A file with no findings section, and no line that says what was checked (`checks.md`, section 4), also fails. Write no draft for the item, and report "needs research".
 5. Take the `webLink` of the draft from the Drafts listing after the last write.
 
 ## Teams texts
@@ -39,7 +39,7 @@ Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). N
 ## Write plan inputs
 
 - **Tasks:** one op for each promise of the owner and each dated task (list or plan, title, date, reason). No merge in a shared plan.
-- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule`, no attendees, the planned attendees as text in the body.
+- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, the planned attendees as text in the body.
 - **Attachments:** the draft id and the file path that the owner confirmed.
 
 Write these files in `<run>/writes/<group>/`. Do not run the plan or the apply step: the main run does it after the owner's yes.
