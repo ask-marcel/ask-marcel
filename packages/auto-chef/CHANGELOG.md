@@ -48,7 +48,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   a flag was ignored: `write apply --without=3,7` wrote the lines that the owner took out.
 - `write undo --apply` needs `--lines`, or `--all` for the whole batch.
 - `diff` follows each draft until the owner sends or deletes it. Before, it read the last snapshot only, so a draft that
-  was still unsent when the next run ended was never compared with its sent mail.
+  was still unsent when the next run ended was never compared with its sent mail. The first `diff` after this update
+  can give the facts of many old drafts. A draft that the store does not have is `draft-missing`, no more
+  `draft-deleted`: a gap of the store looks the same. `notCompared` names a draft from before the size limit of the
+  store, or with a note that cannot be read.
 - `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
 - `plan` finds "Your notes" also when the owner changed its heading (case, spaces, level, "Notes", "My notes"), and
   names each section of the old file that the new one does not have (`leftOut`).

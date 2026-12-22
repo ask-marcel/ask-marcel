@@ -59,7 +59,7 @@ Run each command as `<auto-chef> <command> --workspace <workspace>`. Each comman
 | `plan --collect <collect-file> --text <file>` | Writes the week file again from the items, the agenda of the store, the collect and the text file. Keeps the old file in `<run>/plan-before.md`. Prints `file`, `zone`, `zoneSource`, `open`, `agendaRows`, `agendaBadLines`. |
 | `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect, and keeps the message snapshot for the next `changes`. Exit 1 = refused (a collect with `ok: false`, older than the cursor, or a wrong plugin receipt: `references/receipt.md`): the cursor stays. A busy collect gives `moved: false`. |
 | `snapshot --collect <collect-file> --input <file>` | Saves the drafts and the moves that the run proposed, from an input file, in `learn/snapshots/<stamp>/` (`references/learn-loop.md`, section 3). |
-| `diff --collect <collect-file>` | Compares the last snapshot with the store now, and writes plain facts to `<run>/learn-facts.jsonl` (`references/learn-loop.md`, section 4). |
+| `diff --collect <collect-file>` | Compares each open draft with the store now, and writes plain facts to `<run>/learn-facts.jsonl` (`references/learn-loop.md`, section 4). |
 
 The `write` command is planned. Until it exists, use the commands of `ask-marcel-office-write` in `references/writes.md`: plan (`--dry-run`), one yes for the batch, apply, record the run id.
 
@@ -124,7 +124,7 @@ The run learns on two paths only (`references/learn-loop.md`). Path 1: a correct
 
 Path 2: before any draft, run `diff --collect <collect-file>` and read `<run>/learn-facts.jsonl` (when `snapshot` is `null`, skip path 2). Keep the owner's edits.
 
-Record each difference of a draft against the sent mail as a candidate. Apply the rules that passed the guards, and fill the plan section "Learned since last run". A new rule replaces or merges an old rule: no memory file and no package file only grows. A draft that the owner deleted means "no answer wanted".
+Record each difference of a draft against the sent mail as a candidate. Apply the rules that passed the guards, and fill the plan section "Learned since last run". A new rule replaces or merges an old rule: no memory file and no package file only grows. A deleted draft means "no answer wanted", a missing one does not (section 4).
 
 ### 5. Triage
 
