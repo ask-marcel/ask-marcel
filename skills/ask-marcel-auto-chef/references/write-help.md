@@ -22,9 +22,9 @@ The first row is a question of its own. In phase 1, write it in `questions.md` a
 On the owner's yes, turn on the names of the row that are off. The run does this itself: do not ask the owner to type a command. On a no, take the lines of that row out of the batch with `--without`, and write them as text in the plan.
 
 - Never `--enable all`, and never a group name: a group turns on more commands than the question names, and most groups hold a delete or remove command.
-- Turn on a `delete-*` or `remove-*` command only after the yes of `permissions.md`, and only the commands of that question. No row above turns one on.
+- Never `--enable` a `delete-*` or `remove-*` command, except as `permissions.md`, section 3, says: for the call only, and off after it. No row above turns one on.
 - `config --list` gives `apply-todo-ops` the effect `delete`, because one of its ops can delete. The batch refuses that op. Use the command only through the batch.
-- Never `--disable` or `--reset` without the owner's words.
+- Never `--disable` or `--reset` without the owner's words, except as that section says.
 
 ## 2. The lines that `write apply` did not do
 

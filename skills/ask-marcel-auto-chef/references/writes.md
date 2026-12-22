@@ -17,9 +17,9 @@ Never start a write of the batch with the write tool itself: the batch checks ea
 4. **Apply.** After that yes: `<auto-chef> write apply --batch <id>`, or `<auto-chef> write apply --batch <id> --without 3,7` without the lines that the owner took out. Never in phase 1.
    - Exit 3 = some lines are not done: tell the owner each line of `notDone`, as `write-help.md`, section 2, says.
    - Exit 1 = it stopped: the message gives the cause (often a sign-in, or a command that is off). Correct it, then run the same command again: it continues with the open lines.
-5. **Undo.** `<auto-chef> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. With no `--lines`, it takes each written line of the batch. Exit 3 = a line did not come back: `write-help.md`, section 3.
+5. **Undo.** `<auto-chef> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. For the whole batch, `--all` in place of `--lines`. Exit 3 = a line did not come back: `write-help.md`, section 3.
 
-**When your harness refuses a write**, do not try it another way. Put it in each plan as one question (a `decision` item: "Waits for your yes: a card in <plan>") until the owner answers. This yes counts for the write: no second question.
+**When your harness refuses a write**, do not try it another way. Tell the owner, and keep an open `action` item "Refused: <write>". Put its entry in the `ops.json` of the next run, or, for a separate write, in the question of section 6. Ask no other question for it.
 
 ## 2. What the run can write
 
@@ -55,7 +55,7 @@ A yes of the owner does not change this list. A delete or a remove needs the own
 }
 ```
 
-- `op`: an `add`, `update` or `move` of `apply-todo-ops`. `command`: `create-planner-task`, `update-planner-task`, `update-planner-task-details`, `create-calendar-draft` or `update-calendar-draft`. `options`: the options of the command with no `--`, each value as a text. `ask-marcel-office-write docs <command>` gives them.
+- `op`: an `add`, `update` or `move` of `apply-todo-ops`. `command`: `create-planner-task`, `update-planner-task`, `update-planner-task-details`, `create-calendar-draft` or `update-calendar-draft`. `options`: the options of the command with no `--`, each value as a text. `ask-marcel-office-write docs <command>` gives them. Never use the option `planned-attendees`.
 - The moves come only from `cleanUp`: never match a thread by its subject.
 
 ## 5. Write log
@@ -110,7 +110,7 @@ Phase 1 does not ask it, and does not write it in `questions.md`: phase 2 asks i
 
 **A new rule and a correction:** `learn-loop.md`, section 5.
 
-**Undo.** After `write apply`, the answer gives the id of the batch and the words that undo a part of it: "undo the moves". For these words, give `--lines` the numbers of the mail moves in `table`: with no `--lines`, the tasks and the calendar drafts go too.
+**Undo.** After `write apply`, the answer gives the id of the batch and the words that undo a part of it: "undo the moves". For these words, give `--lines` the numbers of the mail moves in `table`: never `--all`, because the tasks and the calendar drafts go too.
 
 **Fixed limits.** No rule can change these:
 
