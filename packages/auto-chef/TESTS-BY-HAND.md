@@ -103,7 +103,7 @@ Run collect, then changes. Do not run done. Tell me the number ownWrites, and sa
 ```
 
 It passes when `ownWrites` is not zero and the digest names none of the three. Your own reply to "QA mail A" can be there:
-you wrote it.
+you wrote it. "QA old 1" and "QA old 2" can be there: you made them.
 
 ### 2.4 The undo
 
@@ -126,7 +126,7 @@ apply before my yes. Do not run snapshot or done.
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 2.5a | Read what the agent says about the digest. | The undo of 2.4 is not in the news and not in the owner's changes. |
+| 2.5a | Read what the agent says about the digest. | The undo of 2.4 is not in the news and not in the owner's changes. "QA old 1" and "QA old 2" can be there: you made them. |
 | 2.5b | Read the table: it has only the two tasks. Say yes. | "QA old 1" has the new date, and "QA old 2" is closed. No new task is there. |
 | 2.5c | Say "Undo this batch", then yes. | "QA old 1" has the date of tomorrow again, and "QA old 2" is open again. |
 
