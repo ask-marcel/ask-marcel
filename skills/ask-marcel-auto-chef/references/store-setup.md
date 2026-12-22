@@ -46,7 +46,7 @@ While a sync runs, `store-setup` refuses a second sync with exit code 1: "a stor
 
 ## 4. The first plan: the open threads of the last 14 days
 
-At the first run only (the baseline run), the store holds 3 days. Also list live the Inbox and each folder with a work role (`memory.md`, "Folder roles"), for the last 14 days, headers only:
+At the first run only (`baseline` is true), the store holds 3 days, `changes` gives no news, and `since` is 2 days before the run. Give the triage the messages, notes and chat day notes of the last 2 days in the store, and the live chats (`INSTRUCTIONS.md`, step 3, item 2). Also list live the Inbox and each folder with a work role (`memory.md`, "Folder roles"), for the last 14 days, headers only:
 
 `list-mail-folder-messages --mail-folder-id <folder> --filter "receivedDateTime ge <date>T00:00:00Z" --select id,subject,from,receivedDateTime,conversationId,bodyPreview --orderby "receivedDateTime desc" --top 200`
 
@@ -89,4 +89,4 @@ At each run, read `store` of `check`:
 
 After the update that keeps the quoted part of each mail, the store update writes each mail thread and each group thread again one time. They are not news: `changes` counts the group threads in `extensionBaseline`. This store update can take long on a large store. If it stops at the time limit of `collect`, the source `decant` is failed and the cursor stays. Tell the owner that the next `collect` continues where this one stopped, and that nothing is lost.
 
-The `version` of `paths` differs from the header of the last plan. Then `changes` can give many changed To Do, Planner and calendar notes: `decant` writes ids into them one time. Treat these three sources as a baseline in that run (`INSTRUCTIONS.md`, step 3, item 4).
+The `version` of `paths` differs from the header of the last plan. Then `changes` can give many changed To Do, Planner and calendar notes: `decant` writes ids into them one time. Treat these three sources as a baseline in that run: they give no news.
