@@ -24,11 +24,19 @@ export type PluginListView = {
 };
 
 // `files`: what the yes covers (a new plugin), or what changed since the yes.
-export type WaitingPluginView = { readonly name: string; readonly kind: string; readonly why: string; readonly command: string | null; readonly files: ReadonlyArray<string> };
+// `warning`: the command names no program file that the yes can cover.
+export type WaitingPluginView = {
+  readonly name: string;
+  readonly kind: string;
+  readonly why: string;
+  readonly command: string | null;
+  readonly files: ReadonlyArray<string>;
+  readonly warning?: string;
+};
 
 // What `plugins approve` prints: the plugins that got the yes, with the files that it covers, and the ones that still wait.
 export type ApprovalView = {
-  readonly approved: ReadonlyArray<{ readonly name: string; readonly kind: string; readonly command: string | null; readonly files: ReadonlyArray<string> }>;
+  readonly approved: ReadonlyArray<Omit<WaitingPluginView, 'why'>>;
   readonly waiting: ReadonlyArray<WaitingPluginView>;
 };
 

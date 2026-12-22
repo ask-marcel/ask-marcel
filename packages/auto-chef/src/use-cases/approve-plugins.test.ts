@@ -150,6 +150,38 @@ describe('plugins approve', () => {
   });
 });
 
+const warned = (list: ReadonlyArray<{ readonly name: string; readonly warning?: string }>): ReadonlyArray<string> =>
+  list.flatMap(({ name, warning }) => (warning?.startsWith('no program file') === true ? name : []));
+
+describe('a command with no program file that the yes can cover', () => {
+  it('has a warning, before the yes and in the answer of the yes, and the other plugins have none', async () => {
+    const workspace = open();
+    delete workspace.disk['C:/work/tools/ledger.exe'];
+    const { waiting } = await listed(workspace);
+    const answer = await commandsOf(workspace).approve(['ledger', 'tickets']);
+
+    expect(warned(waiting ?? [])).toEqual(['ledger']);
+    expect(warned(answer.ok ? answer.value.approved : [])).toEqual(['ledger']);
+    const others = (waiting ?? []).filter((one) => one.name !== 'ledger');
+    for (const one of others) expect(one).not.toHaveProperty('warning');
+  });
+
+  it('a program found with its extension waits again when it changes', async () => {
+    const workspace = open();
+    const plugin = text('kind: tool', 'command: tools/ledger', '---', '## Research', '- Tools: `ledger show`.');
+    workspace.disk[`${FOLDER}/ledger.md`] = plugin;
+    const first = commandsOf(workspace);
+    await first.approve(['ledger']);
+    const after = { ...workspace, seed: { ...workspace.seed, texts: { [APPROVALS]: first.files.written[APPROVALS] ?? '' } } };
+    const { plugins } = await listed(after);
+    expect(namesOf(plugins)).toEqual(['ledger']);
+    after.disk['C:/work/tools/ledger.exe'] = 'ledger 2';
+
+    const { waiting } = await listed(after);
+    expect(waiting).toContainEqual(expect.objectContaining({ name: 'ledger', why: 'changed', files: ['tools/ledger.exe'] }) as never);
+  });
+});
+
 describe('a plugin that changed after the yes', () => {
   it('waits again, and only this one: for a change of its file, of its program, a program that went away or one that came', async () => {
     const approvals = await approvalsFor(...ALL);

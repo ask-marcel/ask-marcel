@@ -21,6 +21,14 @@ describe('the hash of a file on disk', () => {
     expect(await hashes.hashOf(path.join(root, 'one.exe'))).not.toEqual(await hashes.hashOf(path.join(root, 'two.exe')));
   });
 
+  it.skipIf(process.platform === 'win32')('a pipe or a device (/dev/stdin) has none: its content can come with no end', async () => {
+    const pipe = path.join(root, 'pipe');
+    Bun.spawnSync(['mkfifo', pipe]);
+    const answer = await createBunFileHashes().hashOf(pipe);
+
+    expect(!answer.ok && answer.error.kind).toBe('not-found');
+  });
+
   it('a file that is not there, and a folder, have none', async () => {
     const [missing, folder] = [await createBunFileHashes().hashOf(path.join(root, 'absent')), await createBunFileHashes().hashOf(root)];
 
