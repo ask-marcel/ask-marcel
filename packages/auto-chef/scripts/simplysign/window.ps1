@@ -35,18 +35,25 @@ function Send-Keys([int]$ProcessId, [string]$Keys) {
   Start-Sleep -Milliseconds 300
 }
 
-# The first start puts SimplySign Desktop into the tray. The second start shows its login window. Gives its process.
+# The first start puts SimplySign Desktop into the tray. A later start shows its login window, but only when the first one
+# is ready: a start that comes too early is lost, and then no wait brings the window. So this starts it again after 10
+# seconds with no window. Measured on 12 runners: with the first one ready, the window came 2.1 seconds after a start or
+# sooner (84 starts). This only opens the window and types nothing, so the login is still sent one time only. Gives the
+# process.
 function Open-LoginWindow {
+  $clock = [Diagnostics.Stopwatch]::StartNew()
   Start-Process -FilePath $program
   Start-Sleep -Seconds 5
-  Start-Process -FilePath $program
-  for ($second = 0; $second -lt 60; $second++) {
-    Start-Sleep -Seconds 1
-    $login = Get-LoginProcess
-    if ($null -ne $login) {
-      Write-Host 'simplysign: the login window is open'
-      return $login
+  for ($start = 2; $start -le 7; $start++) {
+    Start-Process -FilePath $program
+    for ($second = 0; $second -lt 10; $second++) {
+      Start-Sleep -Seconds 1
+      $login = Get-LoginProcess
+      if ($null -ne $login) {
+        Write-Host "simplysign: the login window is open (start $start, $([int]$clock.Elapsed.TotalSeconds) seconds)"
+        return $login
+      }
     }
   }
-  throw 'simplysign: no login window in 60 seconds.'
+  throw "simplysign: no login window after 7 starts and $([int]$clock.Elapsed.TotalSeconds) seconds."
 }
