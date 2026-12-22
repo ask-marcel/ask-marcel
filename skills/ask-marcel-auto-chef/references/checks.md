@@ -51,14 +51,14 @@ Write no finding with no evidence. When you find no mistake, write what you chec
 
 A refresh ("update the plan") comes after a full run of the same day. Do these steps of `INSTRUCTIONS.md`, in this order:
 
-1. Steps 1 to 3. When nothing is new, stop there, as step 3 says. Do not do step 4: the next full run does the learn loop.
+1. Steps 1 to 3. When nothing is new, stop there, as step 3 says. Do not do path 2 of step 4: the next full run does it. A correction of the owner is still a rule at once (path 1).
 2. Step 5, on the new changes only.
 3. Step 6, only for a new action or decision row that needs it ("What to read for a new row", below). Step 7 for each new decision.
-4. Step 8 for the Inbox only.
-5. Each open draft of the plan: read its thread and the draft again. It is still valid, it needs an update, or it is overtaken (mark it "OLD DRAFT – DELETE"). Keep the words that the owner changed in it.
+4. Step 8: sort the Inbox only, and handle `noAccessFile` as in a full run. The next run does not get these files again.
+5. Each open draft of the plan: read its thread and the draft again. It is still valid, it needs an update, or it is overtaken (mark it "OLD DRAFT – DELETE"). Sent or deleted by the owner (`drafts.md`, section 4): close its item with `done` or `no-answer`. Keep the words that the owner changed in it.
 6. Step 9, only for the new items and the drafts to update.
-7. Step 10. `items` gets the new facts only: the open items stay. The text file must be complete, because `plan` leaves out each field that is missing: start from `plan-text.json` of the last run, remove what is over, and add the new facts. Write `cleanUp` again from the new `inboxFile`. `plan` writes the same week file again.
-8. Step 11: `snapshot` when the refresh wrote or changed a draft, `done` with the receipt, `tidy`, and a short answer with only what changed. Ask the clean-up question only when there are new moves.
+7. Step 10. `items` gets the new facts only: the open items stay. The text file must be complete, because `plan` leaves out each field that is missing: start from `plan-text.json` of the newest run folder that has one, remove what is over, and add the new facts. Write `cleanUp` again from the new `inboxFile`. `plan` writes the same week file again.
+8. Step 11: `snapshot` when the refresh wrote or changed a draft, `done` with the receipt, `tidy`, and a short answer with only what changed. Ask for the write batch and the clean-up only when there is something new to write or to move.
 
 ### What to read for a new row
 
