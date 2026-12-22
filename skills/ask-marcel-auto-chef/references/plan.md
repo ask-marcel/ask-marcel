@@ -46,7 +46,7 @@ The code writes the plan file from data (`plan-commands.md`). Never edit the pla
 - **Links at the place of use**, relative Markdown links: the alerts row links the alerts file, the clean-up heading links the clean-up file. No list of files at the start.
 - **A draft item** has the links `draft` and `context`. Its title ends with "Check before the send: ..." (open points, files to attach, "optional").
 - **The folder tables:** one section for each folder with a work role (for example "Id | Date | Mail | Action | Where" for own action, "Id | Read by | Mail | Why" for to read). The folder with the waiting-for-others role has no table: its threads are `waiting` items.
-- **Calendar drafts:** one section, Date | Time | Block | Meeting | state.
+- **Calendar drafts:** one section, Date | Time | Block | Meeting | People to invite (a proposed meeting only) | state.
 
 ## 4. Clean-up section (each run with a plan)
 
