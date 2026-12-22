@@ -62,7 +62,7 @@ A draft has two parts, in this order:
 
 ## 4. Mechanics
 
-- **Check before an update.** List the Drafts folder and check that the id is still there. When it is gone, look in Deleted Items (by subject, `isDraft`) and in Sent Items (by subject). Record "deleted by the owner" or "sent". Never create it again.
+- **Check before an update.** Get the draft by its id. When it is gone, look in Deleted Items (by subject, `isDraft`) and in Sent Items (by subject). Record "deleted by the owner" or "sent". Never create it again.
 - **Read the current body before an update.** When the owner changed the draft (text is cut or changed), keep the owner's version and change only the stale point.
 - **Read the thread again** for messages newer than the draft, and Sent Items for a reply of the owner in this thread or a parallel thread. If the owner answered, do not draft.
 - **One writer for each draft.** A drafter touches only the drafts and threads of its task list.

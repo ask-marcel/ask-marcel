@@ -2,7 +2,7 @@
 
 One run reads all the sources, writes one plan file, and prepares the work of the owner.
 
-Write the plan, the answers to the owner and the memory files in the primary language of `memory/profile.md`. Use only the style of `memory/feedback.md`. Write a mail or chat draft in the language of the thread when `profile.md` lists that language. If not, use the primary language. Write each mail draft in the voice of `memory/mail-style.md`.
+Write the plan, the answers to the owner and the memory files in the primary language of `memory/profile.md`. Use only the style of `memory/feedback.md`. Write a mail or chat draft in the language of the thread when `profile.md` lists that language. If not, use the primary language (details: `agents/drafter.md`). Write each mail draft in the voice of `memory/mail-style.md`.
 
 ## Principles
 

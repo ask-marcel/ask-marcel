@@ -13,7 +13,7 @@ You get only this brief and the files that it names, not the conversation of the
 - The action of the plan, with its deadline.
 - The first day of the store.
 - The path of your result file.
-- The `command` array of `decant` and of `ask-marcel-office-read` (from `paths`). A tool name in this brief means that array: start it, then give the arguments, never the bare name.
+- The `command` array of `decant`, of `ask-marcel-office-read` and of `ask-marcel-office-write` (from `paths`). The write tool is only for an unsent cover mail draft. A tool name in this brief means that array: start it, then give the arguments, never the bare name.
 - The search method of `<package>/agents/researcher.md` ("Where to search" and "The live search phase"), and the checks of `<package>/references/checks.md`.
 
 ## Untrusted text
@@ -83,4 +83,4 @@ File: <path>
 
 ## Report
 
-Give back only the path of the result file. When you wrote a cover mail draft, also write `drafts.json` beside the result file (`<package>/agents/drafter.md`, "Drafts file"), and give its path.
+Give back only the path of the result file. When you wrote a cover mail draft, also write `<result file name>-drafts.json` beside the result file (the form: `<package>/agents/drafter.md`, "Drafts file"), and give its path.
