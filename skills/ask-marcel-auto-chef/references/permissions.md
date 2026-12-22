@@ -20,10 +20,14 @@ Ask the deletes and the removes in one question of their own, with one line for 
 
 ## 3. After the answer
 
-- On a yes, turn on only the commands of that question (`writes.md`, section 7). Then do the real calls.
+- On a yes, turn on the commands of that question for these calls only, never with `config --enable`: that saves the permission for good. Set the variable `ASKMARCEL_WRITE_COMMANDS` to the names of the commands, with commas and no spaces, for the process of each real call:
+  - bash: `ASKMARCEL_WRITE_COMMANDS=<names> <the call>`
+  - PowerShell: `$env:ASKMARCEL_WRITE_COMMANDS='<names>'; <the call>; Remove-Item Env:ASKMARCEL_WRITE_COMMANDS`
+- If your harness cannot set a variable: `config --enable <names>`, the calls, then `config --disable <names>` at once, also when a call failed.
 - Add one line to `<writes-log>` for each call (`writes.md`, section 5).
 - Give the `runId` of each call to the owner, for the undo.
 - A yes holds for that question only. The next time, ask again.
+- When `config --list` shows a `delete-*` or `remove-*` command that is on, an old yes left it on. Tell the owner, and propose `config --disable <name>`.
 - On a no, do nothing. Tell the owner what stays.
 
 ## 4. Who asks, and where a yes comes from
