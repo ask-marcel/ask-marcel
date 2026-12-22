@@ -58,6 +58,7 @@ import { createPlan } from './use-cases/plan.ts';
 import type { StepError } from './use-cases/ports/step-error.ts';
 import { createSnapshot } from './use-cases/snapshot.ts';
 import { createStoreSetup } from './use-cases/store-setup.ts';
+import { readStoreSync } from './use-cases/store-sync.ts';
 import { createTidy } from './use-cases/tidy.ts';
 import { createWriteApply } from './use-cases/write-apply.ts';
 import { createWritePlan } from './use-cases/write-plan.ts';
@@ -227,7 +228,12 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList): Promise
       home: options.home,
     });
     // Inside the file writer: the file that the next steps read holds the check of the sign-in too.
-    const signedIn = createSignedInCollect({ processes, logger, workspace: options.workspace, collect });
+    const syncAccess = { files, processes, logger, marker: options.marker };
+    const isStoreBusy = async (): Promise<boolean> => {
+      const sync = await readStoreSync(syncAccess, createSystemClock().now());
+      return sync?.status === 'running';
+    };
+    const signedIn = createSignedInCollect({ processes, logger, workspace: options.workspace, collect, isStoreBusy });
     const collected = options.outFile === undefined ? signedIn : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect: signedIn });
     return answer(await collected(list.plugins), renderCollect, exitCodeOfCollect);
   }
