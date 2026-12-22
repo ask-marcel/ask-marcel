@@ -31,7 +31,7 @@ At the start of each run (step 4), before any draft is touched, `diff --collect 
 
 - `draft-changed`: the draft of the last snapshot is unsent, and the owner changed its text. An older draft that is still unsent gives no fact.
 - `draft-sent`: the owner sent it with changes. `draft-sent-as-drafted`: the owner sent it with no change, so the form was right.
-- `draft-deleted`: no answer wanted.
+- `draft-deleted`: the draft is in Deleted Items, or the store does not have it. The second can be a gap of the store. So check each one with a live read before you close an item: `ask-marcel-office-read get-mail-message --message-id <id> --select id,isDraft`. A message that is still a draft is not deleted: drop the fact, and keep the item open. Only "not found", or a draft in Deleted Items, means "no answer wanted".
 - `no-sure-match`: two drafts have the same subject and recipients. Check them by hand before you trust a match.
 - `move-changed`: the owner put a proposed move in a different folder.
 

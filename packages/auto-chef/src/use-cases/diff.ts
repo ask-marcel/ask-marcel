@@ -88,6 +88,8 @@ export const createDiff =
     if (!snapshots.ok) return snapshots;
     const [last] = snapshots.value;
     if (last === undefined) return report(deps, stamp, null, [], []);
+    if (Number.isNaN(last.takenAt))
+      return err({ step: 'readSnapshot', cause: 'invalid-snapshot', message: `no time in ${last.folder}/meta.json: a draft with no match would count as deleted` });
     const index = await readIndex(deps, `${deps.storeFolder}/Mailbox/_meta/messages.jsonl`, 'readMessageIndex', 'no message index in the store');
     if (!index.ok) return index;
     const judged = await judge(deps, openDraftsOf(snapshots.value, Date.parse(collected.value.record.startedAt)), index.value.messages);

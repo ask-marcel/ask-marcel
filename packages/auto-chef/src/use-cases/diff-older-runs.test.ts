@@ -118,6 +118,18 @@ describe('a draft that is still unsent when a later run writes its own snapshot'
 });
 
 describe('a snapshot with no readable time', () => {
+  it('diff refuses the last snapshot: with no time, a draft with no match would count as deleted, which means "no answer wanted"', async () => {
+    for (const text of ['not json', '{"signature":"Owner"}', '{"signature":"Owner","takenAt":"soon"}']) {
+      const { result, facts, closed } = await run({ [WEDNESDAY]: [shot('offer')] }, [], { [WEDNESDAY]: text });
+
+      expect(result).toEqual({
+        ok: false,
+        error: { step: 'readSnapshot', cause: 'invalid-snapshot', message: `no time in ${folderOf(WEDNESDAY)}/meta.json: a draft with no match would count as deleted` },
+      });
+      expect([facts, closed]).toEqual([[], []]);
+    }
+  });
+
   it('an older snapshot with no time is left out, and the others are compared', async () => {
     const { facts } = await run({ [MONDAY]: [shot('offer')], [TUESDAY]: [shot('rates')], [WEDNESDAY]: [] }, [message('rates')], { [MONDAY]: 'not json' });
 
