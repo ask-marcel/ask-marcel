@@ -113,7 +113,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 1. Run `changes --collect <collect-file>`. Read `<run>/digest.md`, not the full `changes.jsonl`. Read again each plugin that `pluginsChanged` names. It gives two groups: **news** (changes from other people: to triage) and **owner's changes** (to the learn loop, and to close plan rows).
 2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news. Do not read the chats live. A note holds the messages of the owner and of other persons: the triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
-3. Stop only when `nothingNew` is true, item 2 gives no live chat message, and `alwaysDue` is empty. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
+3. Stop only when `nothingNew` is true, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no new line. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
 4. `extensionBaseline` counts the items that a store sync added, and `pruned` the mails that a prune removed: they are not news. `baseline` is true (the first run): `changes` gives no news, and `since` is 2 days before the run. Give the triage the messages, notes and chat day notes of the last 2 days in the store. Add the live chats of item 2. Also give it the open threads of 14 days in the Inbox and the work-role folders (`references/store-setup.md`, section 4).
 5. The first run after a package update: `references/store-setup.md`, section 6.
 6. `changes` drops each change that `<writes-log>` names: a write of this package is not an owner's change. (`references/writes.md`, section 5).
@@ -128,9 +128,9 @@ Record each difference of a draft against the sent mail as a candidate. Apply th
 
 ### 5. Triage
 
-Start one triage helper agent (`agents/triage.md`, strong model). It sorts the changes, `<run>/chats.json` when it exists, and the plugin outputs, and writes `<run>/triage.md` and the research batches. Give it the open items: the output of `items`, in `<run>/items-open.json`. Read only `triage.md`.
+Start one triage helper agent (`agents/triage.md`). It sorts the changes, `<run>/chats.json` when it exists, and the plugin outputs, and writes `<run>/triage.md` and the research batches. Give it `<run>/items-open.json` (the output of `items`), the plan file, and `plan-before.md` of the last run folder. Read only `triage.md`.
 
-Write the first version of the plan at once with the urgent items (`references/plan-commands.md`). With a `triage-overflow.md`, start a second triage on its items, or give each one a "check" row in the plan.
+Write the first version of the plan at once with the urgent items (`references/plan-commands.md`). Add each line of `triage-overflow.md` as an `action` item, "Check: <subject>".
 
 ### 6. Research, only when necessary
 
