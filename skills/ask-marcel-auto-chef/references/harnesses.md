@@ -18,8 +18,15 @@ From its documentation ("Schedule recurring tasks in Claude Code Desktop", read 
 |:---|:---|
 | The app has local tasks and cloud tasks. | Make a local task: "Only on this computer", with `<workspace>` as its folder. |
 | A local task runs only while the app is open and the computer is awake. | Tell the owner. Never say that a run comes "also when the computer is off". |
-| When the app opens or the computer wakes, one run starts for the last time that it missed. | Phase 1 can start late in the day. That is correct: it reads all changes after the cursor. |
-| A permission prompt stops the run until a person answers it. | After you make the task, ask the owner to click "Run now" and to answer "always allow" for the auto-chef program. |
+| When the app opens or the computer wakes, one run starts for the last time that it missed, but only for a time in the last seven days. | Phase 1 can start late in the day. That is correct: it reads all changes after the cursor. After more than seven days, no run starts by itself: tell the owner to start one. |
+| A permission prompt stops the run until a person answers it. | Phase 1 starts programs and writes many files. Do both steps below the table. |
+| "Always allow" is kept for the later runs of the task, but for a file edit it holds for that session only. | Set the permission mode of the task to "Accept edits". Without it, each run can stop at its first file. |
+
+After you make the task:
+
+1. Ask the owner to set the permission mode of the task to "Accept edits". The run can then write files in `<workspace>` with no prompt. Say this to the owner first: it is their choice.
+2. Ask the owner to click "Run now" one time, to stay at the computer, and to answer each prompt with "always allow": for the auto-chef program, and for each other command that the run starts. Prompts that the owner does not want to allow for each run get a no.
+3. Tell the owner that the app promises to skip most prompts, not all. Look at the first runs on the schedule: a run that waits for an answer has a prompt that needs step 2 again.
 
 ## 3. What was tried
 

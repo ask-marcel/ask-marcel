@@ -38,7 +38,7 @@ In this text, "ask the owner" means a choice question, and "a helper agent" mean
 - `<workspace>`: the folder where the owner starts the run. Its data is in `<workspace>/.auto-chef/`.
 - `<run>`: `<workspace>/.auto-chef/runs/<stamp>/`, the work folder of this run (kept 2 days). `<stamp>` is the start of the collect in UTC, for example `2026-11-17T08-00-00Z`.
 - `<collect-file>`: `<workspace>/.auto-chef/collect-last.json`, the stdout of the last `collect`. `changes` and `done` read it.
-- `<writes-log>`: `<workspace>/.auto-chef/writes.jsonl`, one line for each write of this package (`references/writes.md`, section 5). `changes` drops the changes that it names.
+- `<writes-log>`: `<workspace>/.auto-chef/writes.jsonl`, one line for each write of this package (`references/writes.md`, section 5).
 - `<pending-file>`: `<workspace>/.auto-chef/pending-run.json`. Phase 1 of a morning run writes it, and phase 2 deletes it ("Two phases").
 
 Run each command as `<auto-chef> <command> --workspace <workspace>`. Each command prints one JSON document on stdout.
@@ -66,7 +66,7 @@ Microsoft 365: read the local store (`<workspace>/.auto-chef/store/`, made by `d
 
 ## Plugins
 
-Plugins are optional: a full run works with zero plugins. A plugin is one `.md` file in `<workspace>/.auto-chef/plugins/` that the owner writes. Each file there is on: to turn it off, move it out of that folder. `references/plugins.md` gives the format, and `references/plugin-samples.md` one sample of each kind.
+Plugins are optional: a full run works with zero plugins. A plugin is one `.md` file in `<workspace>/.auto-chef/plugins/` that the owner writes. Each file there is on: to turn it off, move it out of that folder. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
 
 There are four kinds: `script` and `agent` (sources), `tool` (research) and `rule` (a way to do the steps that its `steps:` line names).
 
@@ -214,4 +214,5 @@ A morning run can start with no owner, from a scheduled run. Then it has two pha
 | `references/access.md` | Step 8, and each time a read gives "access denied". |
 | `references/plugins.md` | The owner adds or changes a plugin, or `check` lists an invalid plugin. |
 | `references/receipt.md` | Step 11, and each time `done` refuses the plugin receipt. |
+| `references/harnesses.md` | You make or change a scheduled run, or one did not start. |
 | `agents/*.md` | You start a helper agent: give it the path of its brief. Without helper agents, do the brief yourself. |
