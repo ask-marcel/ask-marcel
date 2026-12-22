@@ -9,6 +9,9 @@ export type CollectView = {
   readonly storeBusy: boolean;
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: 'done' | 'failed' | 'busy'; readonly seconds: number; readonly reason?: string }>;
   readonly agentPlugins: ReadonlyArray<string>;
+  // The check of the sign-in before the sources.
+  readonly signIn?:
+    { readonly status: 'ok'; readonly renewed: boolean; readonly endsAt: string | null } | { readonly status: 'needs-owner' | 'not-checked'; readonly reason: string };
 };
 
 export const renderCollect = (summary: CollectView): string => toJsonDocument(summary);

@@ -89,7 +89,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 1. Run `paths`, then `check`. Then act on each list of the result:
    - `oldWorkspace`: the data is in an old folder. Stop, and give the owner one command: `Rename-Item -LiteralPath "<oldWorkspace>" -NewName ".auto-chef"`. Copy nothing, move nothing, ask nothing more.
    - `missingTools`: stop. Tell the owner the tool and how to install it. Never install a tool for the owner.
-   - Sign-in: run `<auto-chef> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message says "run `ask-marcel-office-auth login`", run `<auto-chef> tool ask-marcel-office-auth login` with the owner (a browser opens). One sign-in serves `decant`, read and write. The sign-in session ends about 24 hours after the browser sign-in (`session.endsAt` of `status`). When it ends in less than 2 hours, run `login --renew`: it asks for no password. In phase 1, do no other sign-in. When the renew fails (Microsoft asks for a password or MFA), write it in `questions.md`, and continue with the old store.
+   - Sign-in: run `<auto-chef> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message says "run `ask-marcel-office-auth login`", run `<auto-chef> tool ask-marcel-office-auth login` with the owner (a browser opens). One sign-in serves all tools. `collect` renews the sign-in near its end: a browser window opens and closes (type nothing in it). In phase 1, never run `login`.
    - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first**: the plan, the moves and the clean-up need them. List the real mail folders of the mailbox, and ask the owner what each folder is for (`references/memory.md`, "Folder roles" and "First start"). The first start is always with the owner.
    - `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest.
    - `waitingPlugins`: these plugins are off. Show each one, and ask one yes for each (`references/plugins.md`, section 1). In phase 1, write each one in `questions.md` and in "Need to know", and name it in the closing answer.
@@ -107,7 +107,8 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 1. Run `collect` as a background command: `<auto-chef> collect --workspace <workspace> --out <collect-file>`. Never use `>`: it can damage the text.
 2. For each `agent` plugin, do its `## Collect` section now.
-3. `plan` names each failed source of the collect. Write a failed `agent` plugin in "Need to know". If `ok` is false and `storeBusy` is false, the store is not updated: tell the owner (often an expired sign-in: step 1, "Sign-in"), do not move the cursor, and continue with the old store and live reads.
+3. Read `signIn` of `<collect-file>`. `needs-owner`: Microsoft wants the owner. With the owner, run `login --renew`, then `collect` again. In phase 1, "Ask Marcel needs you to sign in" is the first line of the plan and of `questions.md`, with the last good collect.
+4. `plan` names each failed source of the collect. Write a failed `agent` plugin in "Need to know". If `ok` is false and `storeBusy` is false, the store is not updated: tell the owner, do not move the cursor, and continue with the old store and live reads.
 
 ### 3. Change gate
 
