@@ -48,6 +48,8 @@ The new deck uses only the layouts of the template. The package holds no tool th
 5. Do the checks of `checks.md` on your result: the totals, the dates, and each figure against its source and against the period before. For a deck, also check that each slide uses a layout of the template.
 6. Write the file into the folder of the profile line. Put "DRAFT" in the file name, for example `<name> <period> DRAFT.<ext>`. Never write over a file that has no "DRAFT" in its name.
 
+The document is in the language of the version before it, else of its template, else in the primary language of `memory/profile.md`. The result file is in the primary language.
+
 ## Never
 
 - Share the file, post a link, or copy the file to a shared place. Write a local file only.
