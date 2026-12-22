@@ -47,7 +47,7 @@ const release = (name: string, options: Release = {}): string => {
   return source;
 };
 
-const getTools = (folder: string, args: ReadonlyArray<string>): { readonly exitCode: number; readonly output: string } => {
+const getTools = (folder: string, args: ReadonlyArray<string>): { readonly exitCode: number | null; readonly output: string } => {
   const run = Bun.spawnSync(['bash', path.join(folder, 'get-tools.sh'), ...args], { stdout: 'pipe', stderr: 'pipe' });
   return { exitCode: run.exitCode, output: `${run.stdout.toString()}${run.stderr.toString()}` };
 };

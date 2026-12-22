@@ -16,7 +16,7 @@ afterAll(() => {
 const LOCAL_VARIABLES = new Set(Bun.spawnSync(['git', 'rev-parse', '--local-env-vars'], { cwd: root }).stdout.toString().split('\n'));
 const environment = Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !LOCAL_VARIABLES.has(name)));
 
-const git = (folder: string, ...args: ReadonlyArray<string>): { readonly exitCode: number; readonly output: string } => {
+const git = (folder: string, ...args: ReadonlyArray<string>): { readonly exitCode: number | null; readonly output: string } => {
   const identity = ['-c', 'user.name=tester', '-c', 'user.email=tester@users.noreply.github.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.githooks'];
   const run = Bun.spawnSync(['git', ...identity, ...args], { cwd: folder, env: environment, stdout: 'pipe', stderr: 'pipe' });
   return { exitCode: run.exitCode, output: run.stdout.toString() + run.stderr.toString() };
