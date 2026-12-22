@@ -66,7 +66,7 @@ Microsoft 365: read the local store (`<workspace>/.auto-chef/store/`, made by `d
 
 ## Plugins
 
-Plugins are optional: a full run works with zero plugins. A plugin is one `.md` file in `<workspace>/.auto-chef/plugins/` that the owner writes. Each file there is on: to turn it off, move it out of that folder. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
+Plugins are optional: a full run works with zero plugins. A plugin is one `.md` file in `<workspace>/.auto-chef/plugins/` that the owner writes. It is on after the owner's yes: to turn it off, move it out. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
 
 There are four kinds: `script` and `agent` (sources), `tool` (research) and `rule` (a way to do the steps that its `steps:` line names).
 
@@ -90,8 +90,9 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
    - `missingTools`: stop. Tell the owner the tool and how to install it. Never install a tool for the owner.
    - Sign-in: run `<auto-chef> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message says "run `ask-marcel-office-auth login`", run `<auto-chef> tool ask-marcel-office-auth login` with the owner (a browser opens). One sign-in serves `decant`, read and write. The sign-in session ends about 24 hours after the browser sign-in (`session.endsAt` of `status`). When it ends in less than 2 hours, run `login --renew`: it asks for no password. In phase 1, do no other sign-in. When the renew fails (Microsoft asks for a password or MFA), write it in `questions.md`, and continue with the old store.
    - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first**: the plan, the moves and the clean-up need them. List the real mail folders of the mailbox, and ask the owner what each folder is for (`references/memory.md`, "Folder roles" and "First start"). The first start is always with the owner.
-   - `invalidPlugins`: show each file and its reason. Ask the owner: repair the file, or move it out of `plugins/`. Continue with the valid plugins.
-   - `missingResearchTools`: write one line for each tool in "Need to know". The run continues: the researcher does not use that plugin.
+   - `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest.
+   - `waitingPlugins`: ask the owner one yes for each (`references/plugins.md`, section 1).
+   - `missingResearchTools`: write one line for each tool in "Need to know".
    - `overLimit`: a warning, not a stop. In a full run, the clean-up (`references/memory.md`, "Over the limit") is the first question. In phase 1, write the warning in "Need to know" and in `questions.md`, and continue.
    - `staleFollowUps`: ask the owner to close or to keep each row (`references/memory.md`, section 2). In phase 1, write the rows in `questions.md`.
    - `storeSetUp: false`: the store has no source. Do the 3-day first sync with no question (`references/store-setup.md`, section 1), never in phase 1. Tell the owner first that the run waits for it. Then run `check` again.
