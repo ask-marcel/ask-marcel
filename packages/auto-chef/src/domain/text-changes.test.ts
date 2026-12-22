@@ -47,6 +47,41 @@ describe('the changed lines of a document', () => {
     expect(textChanges('a\nb\nc', 'a\nb').text).toBe('@@ (start of the document)\n  a\n  b\n- c');
   });
 
+  it('compares the changed part line by line, so that a line that stays between two changes is the same line', () => {
+    expect(textChanges('a\nx\nb\ny\nc', 'a\np\nb\nq\nc').text).toBe(['@@ (start of the document)', '  a', '+ p', '- x', '  b', '+ q', '- y', '  c'].join('\n'));
+  });
+
+  it('gives a line that moved to the end as removed and new, and keeps the longest run of same lines', () => {
+    expect(textChanges('a\nb\nc\nd', 'b\nc\nd\na').text).toBe(['@@ (start of the document)', '- a', '  b', '  c', '  d', '+ a'].join('\n'));
+  });
+
+  it('gives a repeated line that was added or removed', () => {
+    expect(textChanges('a', 'a\na').text).toBe('@@ (start of the document)\n  a\n+ a');
+    expect(textChanges('a\na', 'a').text).toBe('@@ (start of the document)\n  a\n- a');
+  });
+
+  it('gives the heading of the first line of each group, and not a heading below it', () => {
+    const before = ['# A', 'x1', 'x2', 'x3', 'x4', 'x5', '# B', 'y1', 'y2', 'c', 'z', '# C', ...lines(6, 't')];
+    const after = before.map((line) => (line === 'c' ? 'C' : line));
+
+    expect(textChanges(before.join('\n'), after.join('\n')).text).toBe(['@@ # B', '  # B', '  y1', '  y2', '+ C', '- c', '  z', '  # C', '  t 1'].join('\n'));
+  });
+
+  it('gives the heading of a group that starts between two changes', () => {
+    const before = ['a', 'x', 's1', 's2', 's3', 's4', '# H', 's5', 's6', 'y', 'b', '# Z', ...lines(4, 't')];
+    const after = before.map((line) => (line === 'x' || line === 'y' ? line.toUpperCase() : line));
+
+    expect(textChanges(before.join('\n'), after.join('\n')).text).toBe(
+      ['@@ (start of the document)', '  a', '+ X', '- x', '  s1', '  s2', '  s3', '', '@@ # H', '  # H', '  s5', '  s6', '+ Y', '- y', '  b', '  # Z', '  t 1'].join('\n')
+    );
+  });
+
+  it('still compares line by line a changed part of exactly 4,000,000 line pairs', () => {
+    const text = textChanges(lines(2000, 'old').join('\n'), lines(2000, 'new').join('\n')).text.split('\n');
+
+    expect([text[1], text[2001], text.length]).toEqual(['+ new 1', '- old 1', 4001]);
+  });
+
   it('gives a very large changed part as removed and new lines, with no line comparison', () => {
     const before = lines(2100, 'old').join('\n');
     const after = lines(2100, 'new').join('\n');

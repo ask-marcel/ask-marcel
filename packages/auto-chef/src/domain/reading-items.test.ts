@@ -47,6 +47,16 @@ describe('the parts of a text', () => {
   it('cut a paragraph larger than the limit by its words', () => {
     expect(partsOf(words(250), 100).map((part) => wordsOf(part))).toEqual([100, 100, 50]);
   });
+
+  it('join two paragraphs that fill the limit exactly, and split at a blank line with spaces', () => {
+    expect(partsOf([words(50, 'a'), words(50, 'b')].join('\n\n'), 100).map((part) => wordsOf(part))).toEqual([100]);
+    expect(partsOf('one\n  \ntwo', 10)).toEqual(['one\n\ntwo']);
+  });
+
+  it('keep a paragraph of the limit as it is, with its spaces, and count no word for a space at its start', () => {
+    expect(partsOf('one  two', 2)).toEqual(['one  two']);
+    expect(partsOf(' one two', 2)).toEqual([' one two']);
+  });
 });
 
 describe('the reading packs', () => {
@@ -118,5 +128,40 @@ describe('the text of a pack', () => {
 
   it('leaves out a part whose item it does not know', () => {
     expect(packText('pack-01', { number: 1, parts: [{ id: 'x', part: 1, parts: 1, text: 't' }] }, new Map())).not.toContain('## x');
+    expect(packText('pack-01', { number: 1, parts: [{ id: 'x', part: 1, parts: 1, text: 't' }] }, new Map()).split('\n')).toEqual([
+      '# Reading pack-01',
+      '',
+      'Read each item in full, each part. Write one line for each part in `read-01.jsonl`.',
+      '',
+    ]);
+  });
+
+  it('gives no attachment line and no carried line to an item with none, and each attachment of an item', () => {
+    const plain = item('mail-1', 'Text');
+    const two = item('mail-2', 'Text', { attachments: ['a.pdf (1 KB)', 'b.pdf (2 KB)'] });
+    const text = packText(
+      'pack-01',
+      {
+        number: 1,
+        parts: [
+          { id: 'mail-1', part: 1, parts: 1, text: 'Text' },
+          { id: 'mail-2', part: 1, parts: 1, text: 'Text' },
+        ],
+      },
+      new Map([
+        ['mail-1', plain],
+        ['mail-2', two],
+      ])
+    );
+
+    expect(text.split('\n').filter((line) => line.startsWith('- '))).toEqual([
+      '- Source: Mailbox/threads/a/a.md',
+      '- What: Offer',
+      '- Time: 2026-12-18T08:05:00Z',
+      '- Source: Mailbox/threads/a/a.md',
+      '- What: Offer',
+      '- Time: 2026-12-18T08:05:00Z',
+      '- Attachments (listed, not in this pack): a.pdf (1 KB); b.pdf (2 KB)',
+    ]);
   });
 });

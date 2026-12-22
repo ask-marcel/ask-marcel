@@ -47,6 +47,16 @@ describe('the quote of a receipt line', () => {
     expect(quoteProblem('sign the', ITEM.text)).toBe('the quote has 2 words, not 3 to 15');
     expect(quoteProblem(Array.from({ length: 16 }, () => 'word').join(' '), ITEM.text)).toBe('the quote has 16 words, not 3 to 15');
   });
+
+  it('is found across a line end and two marks of the text', () => {
+    expect(quoteProblem('hello please sign', ITEM.text)).toBeUndefined();
+  });
+
+  it('has no word when it has only marks, and can have 15 words', () => {
+    const text = Array.from({ length: 15 }, (_, index) => `word${index}`).join(' ');
+
+    expect([quoteProblem('!! --', ITEM.text), quoteProblem(text, text)]).toEqual(['the quote has 0 words, not 3 to 15', undefined]);
+  });
 });
 
 describe('the outcome of an item', () => {
@@ -84,6 +94,13 @@ describe('the outcome of an item', () => {
       reason: 'a choice',
       attachmentsNeeded: false,
     });
+  });
+
+  it('asks for the attachments when the line of one part asks for them', () => {
+    const two = { id: 'doc-1', text: 'alpha beta gamma delta\n\nepsilon zeta eta theta' };
+    const lines = [line({ id: 'doc-1', part: 1, quote: 'alpha beta gamma', attachmentsNeeded: true }), line({ id: 'doc-1', part: 2, quote: 'zeta eta theta' })];
+
+    expect(outcomeOf(two, lines, 4)).toEqual({ read: true, verdict: 'action', reason: 'asks to sign', attachmentsNeeded: true });
   });
 
   it('reads an item with an empty text by its one empty part, which no quote can match', () => {

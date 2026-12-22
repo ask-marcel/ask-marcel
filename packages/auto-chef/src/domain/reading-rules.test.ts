@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import type { ReadingKind } from './reading-kinds.ts';
 import type { RuleFacts } from './reading-rules.ts';
 import { parseReadingRules, ruleFor, ruleName } from './reading-rules.ts';
 
@@ -103,6 +104,75 @@ describe('the skip rules of the owner', () => {
     const text = tableOf(Array.from({ length: 51 }, (_, index) => `| mail | from | a${index}@example.com | x |`));
 
     expect(parseReadingRules(text)).toEqual({ ok: false, error: { message: 'reading-rules.md has 51 rules: at most 50' } });
+  });
+
+  it('accepts 50 rules', () => {
+    const parsed = parseReadingRules(tableOf(Array.from({ length: 50 }, (_, index) => `| mail | from | a${index}@example.com | x |`)));
+
+    expect(parsed.ok ? parsed.value.length : parsed.error.message).toBe(50);
+  });
+
+  it('accepts a path rule for each kind that matches by path', () => {
+    const kinds: ReadonlyArray<ReadingKind> = ['group-mail', 'chat', 'channel', 'calendar', 'task', 'document', 'other'];
+    const parsed = parseReadingRules(tableOf(kinds.map((kind) => `| ${kind} | path starts | Folder/Old/ | old |`)));
+
+    expect(parsed.ok ? parsed.value.map((rule) => rule.kind) : parsed.error.message).toEqual([...kinds]);
+  });
+
+  it('reads a row with spaces before it, a row with no pipe at its start, a row with no spaces, and a divider with spaces', () => {
+    const text = [
+      '| Kind | Match | Value | Why |',
+      '| --- | --- | --- | --- |',
+      '   | mail | from | a@example.com | x |',
+      'mail | from | b@example.com | y |',
+      '|mail|from|c@example.com|z|',
+    ].join('\n');
+    const parsed = parseReadingRules(text);
+
+    expect(parsed.ok ? parsed.value.map((rule) => `${rule.value} ${rule.why}`) : parsed.error.message).toEqual(['a@example.com x', 'b@example.com y', 'c@example.com z']);
+  });
+
+  it('finds the table only by its four column names, at any line', () => {
+    expect(parseReadingRules('| Kind | Count |\n|---|---|\n| mail | 3 |')).toEqual({ ok: true, value: [] });
+    expect(parseReadingRules('a | b\nno table')).toEqual({ ok: true, value: [] });
+    const parsed = parseReadingRules('Intro\n| Kind | Match | Value | Why |\n|---|---|---|---|\n| mail | from | a@example.com | x |');
+
+    expect(parsed.ok ? parsed.value.map((rule) => rule.value) : parsed.error.message).toEqual(['a@example.com']);
+  });
+
+  it('refuses a row with missing cells, a root path with spaces, and a file type that is not one dot and letters or digits', () => {
+    const text = tableOf([
+      '| mail |',
+      '| mail | from |',
+      '| mail | from | a@example.com |',
+      '| document | path starts | / / | everything |',
+      '| document | file type | x.csv | no dot first |',
+      '| document | file type | .csv! | a mark |',
+    ]);
+    const parsed = parseReadingRules(text);
+
+    expect(parsed.ok ? [] : parsed.error.message.split('; ')).toEqual([
+      'reading-rules.md: line 5: the match "" is not a match of mail (from, from domain, subject starts, folder)',
+      'line 6: the value is empty',
+      'line 7: the Why is empty: say why the owner does not want these items',
+      'line 8: the value "/ /" skips too much: a rule cannot skip a whole kind',
+      'line 9: the value "x.csv" skips too much: a rule cannot skip a whole kind',
+      'line 10: the value ".csv!" skips too much: a rule cannot skip a whole kind',
+    ]);
+  });
+
+  it('accepts a file type with digits', () => {
+    const parsed = parseReadingRules(tableOf(['| document | file type | .7z | archives |']));
+
+    expect(parsed.ok ? parsed.value.map((rule) => rule.value) : parsed.error.message).toEqual(['.7z']);
+  });
+
+  it('compares the values of an item with no spaces at their ends, and a plugin rule skips only its plugin', () => {
+    const parsed = parseReadingRules(RULES);
+    const rules = parsed.ok ? parsed.value : [];
+
+    expect(ruleFor(rules, { ...FACTS, from: '  noreply@example.com  ' })?.match).toBe('from');
+    expect(ruleFor(rules, { ...FACTS, kind: 'plugin', plugin: 'tickets' })).toBeUndefined();
   });
 
   it('reads a table that ends at the end of the file', () => {

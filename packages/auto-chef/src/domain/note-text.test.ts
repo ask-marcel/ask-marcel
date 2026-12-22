@@ -23,6 +23,16 @@ describe('the body of a note', () => {
     expect(bodyOf('---\nsource: x\nText')).toBe('---\nsource: x\nText');
   });
 
+  it('keeps a line of three dashes in a note with no front matter, and an empty front matter gives the text after it', () => {
+    expect(bodyOf('# Title\n---\nText')).toBe('# Title\n---\nText');
+    expect(bodyOf('---\n---\nText')).toBe('Text');
+  });
+
+  it('gives no field from a note with no front matter, and reads a front matter with Windows line ends', () => {
+    expect(frontField('# Title\ntimezone: Europe/Paris\n---\nText', 'timezone')).toBe('');
+    expect(frontField('---\r\ntimezone: Europe/Paris\r\n---\r\nText', 'timezone')).toBe('Europe/Paris');
+  });
+
   it('gives one field of the front matter, and nothing from the body', () => {
     const note = '---\ntimezone: Europe/Paris\nsource: x\n---\ntimezone: not this\n';
 
@@ -43,11 +53,19 @@ describe('the sections of a note', () => {
 
     expect(sectionsSince(body, '## ', '2026-12-18 08:10').map((section) => section.heading)).toEqual(['## 2026-12-18 08:10 — At', '## 2026-12-18 09:00 — New', '## Undated']);
   });
+
+  it('take the time only at the start of a heading, so a time later in the heading does not date the section', () => {
+    expect(sectionsSince('## Notes ## 2026-12-17 16:00\n\nkept', '## ', '2026-12-18 08:10').map((section) => section.heading)).toEqual(['## Notes ## 2026-12-17 16:00']);
+  });
 });
 
 describe('the new messages of a chat day note', () => {
   it('reads each message with its id', () => {
     expect(chatMessagesOf(chatNote([['08:00', 'm1', 'Hello']]))).toEqual([{ id: 'm1', text: '### 08:00 · Person m1\n\nmessage_id `m1`\n\nHello' }]);
+  });
+
+  it('gives an empty id to a message with no message_id line, also when its text names one inside a line', () => {
+    expect(chatMessagesOf('### 08:00 · Person\n\nHe wrote message_id `abc` here')).toEqual([{ id: '', text: '### 08:00 · Person\n\nHe wrote message_id `abc` here' }]);
   });
 
   it('are the messages whose id the version at the cursor does not have, whatever their time', () => {
