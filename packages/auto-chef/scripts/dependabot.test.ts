@@ -42,3 +42,37 @@ describe('a Dependabot branch', () => {
     expect(check?.env?.['KEEP_BRANCHES']).toBe('^(release|dependabot)/');
   });
 });
+
+describe('what keeps the Dependabot skip true', () => {
+  type Settings = {
+    readonly 'pull-request-branch-name'?: unknown;
+    readonly 'open-pull-requests-limit'?: number;
+    readonly groups?: Readonly<Record<string, { readonly 'update-types'?: ReadonlyArray<string> }>>;
+  };
+  const settings = (): ReadonlyArray<Update & Settings> => dependabot().updates;
+
+  it('leaves the branch name of Dependabot as it is, because another separator gives dependabot-bun-..., which the skip does not see', () => {
+    expect(settings().filter((update) => update['pull-request-branch-name'] !== undefined)).toEqual([]);
+  });
+
+  it('opens pull requests for each ecosystem: a limit of 0 turns the updates off with no message', () => {
+    expect(settings().filter((update) => update['open-pull-requests-limit'] === 0)).toEqual([]);
+  });
+
+  it('groups only minor and patch updates, so that a major update comes alone', () => {
+    const groups = settings().map((update) => Object.values(update.groups ?? {}).map((group) => group['update-types']));
+    expect(groups).toEqual([[['minor', 'patch']], [['minor', 'patch']]]);
+  });
+
+  it('is in each job of land.yml, next to the term that keeps a fork out, so no second job can merge what the first one skips', () => {
+    const { jobs } = read('workflows/land.yml') as Workflow;
+    const required = ["!startsWith(github.event.workflow_run.head_branch, 'dependabot/')", 'github.event.workflow_run.head_repository.full_name == github.repository'];
+    const open = Object.entries(jobs).filter(([, job]) => {
+      const condition = job.if ?? '';
+      const terms = new Set(condition.split('&&').map((term) => term.trim()));
+      return condition.includes('||') || required.some((term) => !terms.has(term));
+    });
+    expect(Object.keys(jobs)).toContain('land');
+    expect(open.map(([name]) => name)).toEqual([]);
+  });
+});
