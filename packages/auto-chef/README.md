@@ -452,6 +452,8 @@ Each job compares the SHA-256 of the files that it gets with the value that the 
 
 A run by hand (Actions, release, "Run workflow") is a rehearsal: the gates, the build, a Windows zip with no signature, and the smoke test of each zip. It skips `sign` and `publish`, so it reaches no environment, no secret and no write access, and makes no release.
 
+The entry of `.claude-plugin/marketplace.json` has no `version` until the first release. An app gives a new copy of the skill only when the version changes, and with no `version` the commit is the version, so each change of `main` arrives. At the first release, add `"version"` with the version of `package.json`, in the pull request that makes that release, and raise it in each later one. `scripts/marketplace.test.ts` compares the two when the field is there.
+
 To move decant, ask-marcel-office-cli, Bun or SimplySign Desktop, change `release-pins.json`.
 
 To raise the pin of a tool:
