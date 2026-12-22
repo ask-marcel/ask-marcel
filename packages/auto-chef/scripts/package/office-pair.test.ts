@@ -50,6 +50,41 @@ describe('the read and write packages inside decant, against the office tools of
     expect(officeCopiesOf(decant, office)[1]).toEqual({ name: '@ask-marcel/office-write', version: '1.0.0', differs: ['version', 'COMMANDS.md', 'USAGE.md'] });
   });
 
+  it.each(DOCS)('name %s when it is the only document that differs', (name) => {
+    const { decant, office } = clones(`only-${name}`, { docs: { ...sameDocs, [name]: 'another text' } });
+
+    expect(officeCopiesOf(decant, office).map((copy) => copy.differs)).toEqual([[], [name]]);
+  });
+
+  it('are named as not installed, with a stop in a release and a warning in another build', () => {
+    const { decant, office } = clones('absent');
+    rmSync(path.join(decant, 'node_modules'), { recursive: true });
+    const copies = officeCopiesOf(decant, office);
+    const message =
+      'the office pin: @ask-marcel/office-read (not installed); @ask-marcel/office-write (not installed). Install the locked packages of decant first (bun install --frozen-lockfile).';
+
+    expect(copies.map((copy) => [copy.version, copy.differs])).toEqual([
+      ['not installed', ['not installed']],
+      ['not installed', ['not installed']],
+    ]);
+    expect(() => checkOfficePair(copies, true)).toThrow(message);
+    expect(checkOfficePair(copies, false)).toContain(message);
+  });
+
+  it('stop the build script itself in a release run, before it builds', () => {
+    const { decant, office } = clones('script', { version: '1.0.0' });
+    // No git hook of this repository, and no git folder of a hook that runs this test.
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_') && name !== 'AUTO_CHEF_SIGN_THUMBPRINT'));
+    for (const folder of [decant, office]) Bun.spawnSync(['git', 'init', '-q', folder], { env });
+    const build = Bun.spawnSync(['bun', 'run', 'scripts/build-package.ts', '--dirty', '--for-signing', '--release-run', 'https://example.com/run/1'], {
+      cwd: path.join(import.meta.dir, '..', '..'),
+      env: { ...env, DECANT_REPO: decant, OFFICE_CLI_REPO: office },
+    });
+
+    expect(build.exitCode).not.toBe(0);
+    expect(build.stderr.toString()).toContain('error: decant holds other office packages than the office pin: @ask-marcel/office-write 1.0.0 (version)');
+  });
+
   it('stop a release when they differ, and give a warning in another build', () => {
     const { decant, office } = clones('stop', { version: '1.0.0' });
     const message =

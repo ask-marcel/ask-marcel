@@ -8,7 +8,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// `differs`: 'version', and each document that is not the same in the office clone. Empty for a true copy.
+const NOT_INSTALLED = 'not installed';
+
+// `differs`: 'version', and each document that is not the same in the office clone, or 'not installed' for a package that
+// is not there. Empty for a true copy.
 export type OfficeCopy = { readonly name: string; readonly version: string; readonly differs: ReadonlyArray<string> };
 
 const DOCS = ['CHANGELOG.md', 'COMMANDS.md', 'README.md', 'USAGE.md'];
@@ -23,17 +26,24 @@ export const officeCopiesOf = (decant: string, office: string): ReadonlyArray<Of
   ['read', 'write'].map((tool) => {
     const name = `@ask-marcel/office-${tool}`;
     const [copy, source] = [path.join(decant, 'node_modules', name), path.join(office, tool)];
+    if (!existsSync(path.join(copy, 'package.json'))) return { name, version: NOT_INSTALLED, differs: [NOT_INSTALLED] };
     const version = versionOf(copy);
     const docs = DOCS.filter((doc) => textOf(path.join(copy, doc)) !== textOf(path.join(source, doc)));
     return { name, version, differs: [...(version === versionOf(source) ? [] : ['version']), ...docs] };
   });
 
+const reasonOf = (copy: OfficeCopy): string => (copy.version === NOT_INSTALLED ? `${copy.name} (${NOT_INSTALLED})` : `${copy.name} ${copy.version} (${copy.differs.join(', ')})`);
+
+const INSTALL = 'Install the locked packages of decant first (bun install --frozen-lockfile).';
+const RAISE = 'Raise the pins together: decant takes the packages of the office tag first.';
+
 // Stops a release run whose copies differ. Another build goes on with the message as a warning, so that a rehearsal
 // works before the pins are raised. No message for a true pair.
 export const checkOfficePair = (copies: ReadonlyArray<OfficeCopy>, isRelease: boolean): string | undefined => {
-  const other = copies.filter((copy) => copy.differs.length > 0).map((copy) => `${copy.name} ${copy.version} (${copy.differs.join(', ')})`);
+  const other = copies.filter((copy) => copy.differs.length > 0);
   if (other.length === 0) return undefined;
-  const message = `decant holds other office packages than the office pin: ${other.join('; ')}. Raise the pins together: decant takes the packages of the office tag first.`;
+  const advice = other.some((copy) => copy.version === NOT_INSTALLED) ? INSTALL : RAISE;
+  const message = `decant holds other office packages than the office pin: ${other.map((copy) => reasonOf(copy)).join('; ')}. ${advice}`;
   if (isRelease) throw new Error(message);
   return message;
 };
