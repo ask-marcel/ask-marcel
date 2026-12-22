@@ -22,7 +22,18 @@ function Copy-Field([int]$ProcessId) {
   return ([string](Get-Clipboard -Raw)).Trim()
 }
 
-$login = Open-LoginWindow
+# What is on the screen when no login window comes: the processes of SimplySign Desktop, and each process with a window.
+# It prints no window title, as the other scripts here.
+function Show-Screen {
+  foreach ($process in Get-Process) {
+    $has = $process.MainWindowHandle -ne [IntPtr]::Zero
+    if ($has -or $process.ProcessName -like 'SimplySign*') {
+      Write-Host "simplysign: process $($process.ProcessName), responding $($process.Responding), window $has"
+    }
+  }
+}
+
+try { $login = Open-LoginWindow } catch { Show-Screen; throw }
 Send-Keys $login.Id '^a'
 Send-Keys $login.Id (ConvertTo-SendKeys $invented)
 $copied = Copy-Field $login.Id

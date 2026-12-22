@@ -73,7 +73,7 @@ describe('the rehearsal of the signing login', () => {
 
   it('types into the two fields, proves that TAB left the first one, and clears both', () => {
     const [first = '', second = '', end = ''] = codeOf('rehearse-login.ps1')
-      .split('$login = Open-LoginWindow\n')
+      .split('try { $login = Open-LoginWindow } catch { Show-Screen; throw }\n')
       .at(-1)
       ?.split(/^if \(\$copied -ne \$invented\) \{ throw .*$/m) as ReadonlyArray<string>;
     const typed = [first, second, end].map((part) =>
@@ -89,6 +89,11 @@ describe('the rehearsal of the signing login', () => {
     expect(codeOf('rehearse-login.ps1')).toContain(
       "  Set-Clipboard -Value 'nothing copied'\n  Send-Keys $ProcessId '^a'\n  Send-Keys $ProcessId '^c'\n  return ([string](Get-Clipboard -Raw)).Trim()\n"
     );
+  });
+
+  it('prints which processes have a window when no login window comes, and no script prints a title', () => {
+    expect(codeOf('rehearse-login.ps1')).toContain('try { $login = Open-LoginWindow } catch { Show-Screen; throw }\n');
+    expect(['login.ps1', 'window.ps1', 'rehearse-login.ps1'].filter((name) => /title/i.test(codeOf(name)))).toEqual([]);
   });
 
   it('copies a field back in the rehearsal only: the login never puts a value on the clipboard', () => {
@@ -115,6 +120,31 @@ describe.skipIf(SHELL === null)('the script of the rehearsal', () => {
       expect(withSecret.output).toContain('the environment has SIMPLYSIGN_OTPAUTH');
       expect(withSecret.output).not.toContain('value-of-the-test');
       expect([outside.exitCode === 0, withSecret.exitCode === 0]).toEqual([false, false]);
+    },
+    TEST_LIMIT
+  );
+
+  it.each([
+    ['the first try', 2, 'open 2'],
+    ['a start that was lost', 3, 'open 3'],
+    ['the last start', 7, 'open 7'],
+    ['no start', 99, 'closed 7: simplysign: no login window after 7 starts'],
+  ])(
+    'waits for the window, and starts the program again while there is none: the window comes with %s',
+    (_name, opensAt, expected) => {
+      // The function of window.ps1 alone, with a program, a clock and a window of the test.
+      const from = textOf(SCRIPTS, 'window.ps1').split('function Open-LoginWindow', 2)[1] ?? '';
+      const script = [
+        "$ErrorActionPreference = 'Stop'; $global:starts = 0; $program = 'none'",
+        'function Start-Process { $global:starts++ }',
+        'function Start-Sleep {}',
+        `function Get-LoginProcess { if ($global:starts -ge ${opensAt}) { return 'a window' } }`,
+        `function Open-LoginWindow${from}`,
+        'try { [void](Open-LoginWindow); "open $global:starts" } catch { "closed ${global:starts}: $_" }',
+      ].join('\n');
+      const ran = Bun.spawnSync([SHELL ?? 'pwsh', '-NoProfile', '-NonInteractive', '-Command', script], { cwd: tmpdir(), stdout: 'pipe', stderr: 'pipe' });
+
+      expect(ran.stdout.toString()).toContain(expected);
     },
     TEST_LIMIT
   );
