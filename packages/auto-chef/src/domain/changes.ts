@@ -50,15 +50,31 @@ const nowChange = (was: IndexedMessage | undefined, message: IndexedMessage): Re
   return changes.length === 0 ? [] : [mailChange(message, 'changed', 'owner', changes)];
 };
 
+// The message of the snapshot that each message of the index was. One key can have more than one copy: a mail to
+// oneself, or to a list that one is on, is in Sent Items and in the Inbox. A copy in the same folder is the same copy;
+// then the copies that are left are paired in their order, so that a move of one copy is one change.
+const earlierOf = (snapshot: ReadonlyArray<IndexedMessage>, index: ReadonlyArray<IndexedMessage>): ReadonlyMap<IndexedMessage, IndexedMessage> => {
+  const left = Map.groupBy(snapshot, (message) => message.key);
+  const earlier = new Map<IndexedMessage, IndexedMessage>();
+  const take = (message: IndexedMessage, isSame: (was: IndexedMessage) => boolean): void => {
+    const copies = left.get(message.key) ?? [];
+    const at = earlier.has(message) ? -1 : copies.findIndex((was) => isSame(was));
+    const [was] = at === -1 ? [] : copies.splice(at, 1);
+    if (was !== undefined) earlier.set(message, was);
+  };
+  for (const message of index) take(message, (was) => was.folder === message.folder);
+  for (const message of index) take(message, () => true);
+  return earlier;
+};
+
 // The messages of the snapshot that are no longer in the index. With a prune limit (`prunedBefore`, a time), a removed
 // message older than the limit was pruned by decant: it is not a change of the owner.
 const removedOf = (
   snapshot: ReadonlyArray<IndexedMessage>,
-  index: ReadonlyArray<IndexedMessage>,
+  found: ReadonlySet<IndexedMessage>,
   prunedBefore: number | undefined
 ): { readonly removed: ReadonlyArray<IndexedMessage>; readonly pruned: number } => {
-  const now = new Set(index.map((message) => message.key));
-  const gone = snapshot.filter((message) => !now.has(message.key));
+  const gone = snapshot.filter((message) => !found.has(message));
   const removed = prunedBefore === undefined ? gone : gone.filter((message) => Date.parse(message.utc) >= prunedBefore);
   return { removed, pruned: gone.length - removed.length };
 };
@@ -68,7 +84,7 @@ export const messageChanges = (
   index: ReadonlyArray<IndexedMessage>,
   prunedBefore?: number
 ): { readonly changes: ReadonlyArray<MailChange>; readonly pruned: number } => {
-  const before = new Map(snapshot.map((message) => [message.key, message]));
-  const { removed, pruned } = removedOf(snapshot, index, prunedBefore);
-  return { changes: [...index.flatMap((message) => nowChange(before.get(message.key), message)), ...removed.map((message) => mailChange(message, 'removed', 'owner'))], pruned };
+  const before = earlierOf(snapshot, index);
+  const { removed, pruned } = removedOf(snapshot, new Set(before.values()), prunedBefore);
+  return { changes: [...index.flatMap((message) => nowChange(before.get(message), message)), ...removed.map((message) => mailChange(message, 'removed', 'owner'))], pruned };
 };
