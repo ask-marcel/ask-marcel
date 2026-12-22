@@ -6,7 +6,7 @@ A file with no access is never a reason to stop an item. The draft, the context 
 
 ## 1. Sources
 
-In each full run, the main run makes the list at step 8 (`INSTRUCTIONS.md`), from two sources:
+In each run with a plan, also a refresh, the main run makes the list at step 8 (`INSTRUCTIONS.md`), from two sources:
 
 1. The file that `changes` gives in `noAccessFile` (`<run>/no-access.json`). `changes` takes the `no-access` rows of the problem files of the store runs after the cursor (`problems.jsonl` of `decant`). Its `files` list has one entry for each file: `sourceKind`, `source`, `place` (the chat, or the thread note), `day`, `file`, `messageId` and `url`. A field that the source does not give is null. Its `whole` list has each new full chat or channel that refuses the owner: `sourceKind`, `source` and `place`. `changes` keeps the known ones, so an item is in `whole` one time only. The `unread` list has the lines of the problem files that `changes` could not read: `path`, `line` (for a bad line only) and `why`. Do not read the problem files or the `_sync-report.md` files by hand.
    Each `decant` command of auto-chef keeps the problem files 30 days (`--keep-runs 30`). When the cursor is older than that, the list can miss files: `gap` is true.
