@@ -194,7 +194,7 @@ A morning run can start with no owner, from a scheduled run. Then it has two pha
 
 - **Full run** (first run of the day or "make the plan"): all steps in one session. Ask each question as soon as it is ready.
 - **Morning run** (a scheduled run, then the owner): the two phases above.
-- **Refresh** ("update the plan", same day): a delta run. `plan` writes the same week file again. For each new action or decision row, read as `references/checks.md`, section 6, says. Check each open draft: still valid / update / overtaken (marked "OLD DRAFT – DELETE").
+- **Refresh** ("update the plan", same day): a run on the new things only. Do the steps of `references/checks.md`, section 6.
 - **One mail** ("answer this mail"): no collect and no plan. Research, decision, one drafter, snapshot. No plugin receipt.
 - **A helper agent stops early**: read the files it wrote in `<run>` and compare the Drafts folder with its task list. Give only the missing items to a new helper agent. Do not start the same brief again on the same drafts.
 - **The owner says a mail is sent**: check Sent Items, then the three actions of `references/plan.md` ("After a send").
@@ -212,7 +212,7 @@ A morning run can start with no owner, from a scheduled run. Then it has two pha
 | `references/writes.md` | Any write other than a mail draft. |
 | `references/permissions.md` | A delete, a remove, a command that is off, or "do it by hand". |
 | `references/store-setup.md` | `check` gives `storeSetUp: false` or `storeSync`, and at the end of the first run. |
-| `references/checks.md` | You read an item in full, or you write a context file or a plan row. |
+| `references/checks.md` | You read an item in full, you write a context file or a plan row, or you do a refresh. |
 | `references/access.md` | Step 8, and each time a read gives "access denied". |
 | `references/plugins.md` | The owner adds or changes a plugin, or `check` lists an invalid plugin. |
 | `references/receipt.md` | Step 11, and each time `done` refuses the plugin receipt. |
