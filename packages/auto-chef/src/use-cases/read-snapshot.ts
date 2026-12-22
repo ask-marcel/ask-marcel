@@ -6,24 +6,27 @@ import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 
-// The snapshot of an earlier run, as `diff` reads it.
-export type LastSnapshot = {
+// A draft file of a snapshot. `closedAt` is the time when `diff` found the draft sent or deleted, or null.
+export type SnapshotDraft = { readonly shot: DraftShot; readonly closedAt: string | null };
+
+// The snapshot of an earlier run, as `diff` reads it. `takenAt` is NaN when `meta.json` gives no time.
+export type Snapshot = {
   readonly stamp: string;
   readonly folder: string;
   readonly signature: string;
   readonly takenAt: number;
-  readonly drafts: ReadonlyArray<DraftShot>;
+  readonly drafts: ReadonlyArray<SnapshotDraft>;
   readonly moves: ReadonlyArray<MoveShot>;
 };
 
 const DRAFT_FILE = /^[\da-f]+\.json$/;
 
-// The newest snapshot folder before the current run. A snapshot of this run is not "last".
-const lastStamp = async (files: Files, root: string, stamp: string): Promise<Result<string | undefined, StepError>> => {
+// The snapshot folders before the current run, the newest first. A snapshot of this run is not one of them.
+const stampsBefore = async (files: Files, root: string, stamp: string): Promise<Result<ReadonlyArray<string>, StepError>> => {
   const entries = await files.listEntries(root);
-  if (!entries.ok) return entries.error.kind === 'not-found' ? ok(undefined) : err({ step: 'readSnapshot', cause: entries.error.kind, message: entries.error.message });
+  if (!entries.ok) return entries.error.kind === 'not-found' ? ok([]) : err({ step: 'readSnapshot', cause: entries.error.kind, message: entries.error.message });
   const earlier = entries.value.map((entry) => entry.name).filter((name) => name < stamp);
-  return ok(earlier.toSorted((left, right) => left.localeCompare(right)).at(-1));
+  return ok(earlier.toSorted((left, right) => right.localeCompare(left)));
 };
 
 // A file that is not there, or that is not JSON, gives no fields.
@@ -33,10 +36,13 @@ const fieldsAt = async (files: Files, path: string): Promise<Readonly<Record<str
 };
 
 // A draft file that cannot be read as a draft is left out: it has no text to compare.
-const draftsIn = async (files: Files, folder: string): Promise<ReadonlyArray<DraftShot>> => {
+const draftsIn = async (files: Files, folder: string): Promise<ReadonlyArray<SnapshotDraft>> => {
   const names = await files.listFileNames(folder);
   const drafts = await Promise.all((names.ok ? names.value : []).filter((name) => DRAFT_FILE.test(name)).map(async (name) => fieldsAt(files, `${folder}/${name}`)));
-  return drafts.flatMap((raw) => draftOf(raw) ?? []);
+  return drafts.flatMap((raw) => {
+    const shot = draftOf(raw);
+    return shot === undefined ? [] : { shot, closedAt: typeof raw.closedAt === 'string' ? raw.closedAt : null };
+  });
 };
 
 const movesIn = async (files: Files, folder: string): Promise<ReadonlyArray<MoveShot>> => {
@@ -44,18 +50,22 @@ const movesIn = async (files: Files, folder: string): Promise<ReadonlyArray<Move
   return text.ok ? movesOf(text.value) : [];
 };
 
-export const readLastSnapshot = async (files: Files, home: string, stamp: string): Promise<Result<LastSnapshot | undefined, StepError>> => {
-  const root = `${home}/learn/snapshots`;
-  const last = await lastStamp(files, root, stamp);
-  if (!last.ok || last.value === undefined) return last.ok ? ok(undefined) : last;
-  const folder = `${root}/${last.value}`;
+const snapshotIn = async (files: Files, root: string, stamp: string): Promise<Snapshot> => {
+  const folder = `${root}/${stamp}`;
   const meta = await fieldsAt(files, `${folder}/meta.json`);
-  return ok({
-    stamp: last.value,
+  return {
+    stamp,
     folder,
     signature: String(meta.signature ?? ''),
     takenAt: Date.parse(String(meta.takenAt)),
     drafts: await draftsIn(files, folder),
     moves: await movesIn(files, folder),
-  });
+  };
+};
+
+// Each snapshot before the run of `stamp` that `tidy` still keeps (60 days), the newest first.
+export const readSnapshots = async (files: Files, home: string, stamp: string): Promise<Result<ReadonlyArray<Snapshot>, StepError>> => {
+  const root = `${home}/learn/snapshots`;
+  const stamps = await stampsBefore(files, root, stamp);
+  return stamps.ok ? ok(await Promise.all(stamps.value.map(async (one) => snapshotIn(files, root, one)))) : stamps;
 };
