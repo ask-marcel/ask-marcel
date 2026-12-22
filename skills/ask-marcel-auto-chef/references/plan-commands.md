@@ -66,7 +66,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `needToKnow` | One bullet for each fact that the owner must know today: deadlines, decisions taken, the state of big topics, risks, people changes. Bold lead words. |
 | `learned` | Each new rule and its cause (`learn-loop.md`). The owner can refuse a rule here. |
 | `rows` | Only your blocks: prep, follow-up, focus. Times in UTC (`Z`) or with an offset. `end` can be null. Never a meeting row: the meetings come from the agenda. |
-| `meetingNotes` | A short note for a meeting, by the `event_id` of `Calendar/_agenda.jsonl`. Never for a private event. |
+| `meetingNotes` | A short note for a meeting, by the `event_id` of `Calendar/_agenda.jsonl`. |
 | `sections` | One section for each free part: the clean-up (`plan.md`, section 4), the operations alerts (`plan.md`, section 6), the folder tables, the calendar drafts. |
 | `cleanUp` | The threads of the mail clean-up (`plan.md`, section 4). `thread` is the `note` of the thread in `inboxFile`, or in the message index of the store. `moves`: one entry for each thread that moves out of the Inbox (`folder`: the name in `folder-rules.md`. `rule`: the move rule that it matches, or null. `summary`: one sentence). `stay`: one entry for each reason, with its `threads`. `otherMoves`: the moves out of the other folders, with `from`. |
 | `noAccessNew` | The new files with no access (`access.md`), or null. |
