@@ -9,6 +9,13 @@ const WITH_ALL: ReadonlySet<string> = new Set(['--sites', '--loop', '--teams', '
 const OWN: ReadonlySet<string> = new Set(['--workspace', '--store', '--since', '--days', '--since-days', '--sync-child']);
 const OWN_ALONE: ReadonlySet<string> = new Set(['--background']);
 
+// Each flag of store-setup, and what it takes. A flag that names one source can come more than one time.
+export const SETUP_FLAGS: Readonly<Record<string, 'value' | 'values' | 'switch'>> = Object.fromEntries([
+  ...[...ALONE, ...OWN_ALONE].map((flag) => [flag, 'switch'] as const),
+  ...[...WITH_ALL, ...OWN].map((flag) => [flag, 'value'] as const),
+  ...[...WITH_NAME].map((flag) => [flag, 'values'] as const),
+]);
+
 type Read = { readonly flags: ReadonlyArray<string>; readonly next: number };
 
 const takeOne = (flags: ReadonlyArray<string>, at: number): Result<Read, string> => {

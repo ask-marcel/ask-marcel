@@ -24,6 +24,7 @@ import '../src/infra/tools-bun.ts';
 
 // --- src/composition/ ---
 import '../src/composition/exit-code.ts';
+import '../src/composition/known-flags.ts';
 import '../src/composition/options.ts';
 import '../src/composition/source-flags.ts';
 
