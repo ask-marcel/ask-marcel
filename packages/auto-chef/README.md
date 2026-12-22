@@ -24,6 +24,7 @@ git config core.hooksPath .githooks
 
 ```bash
 bun run src/main.ts plugins --workspace <folder>
+bun run src/main.ts plugins approve <name> [<name>]... --workspace <folder>
 ```
 
 `plugins` lists the plugin files of `<folder>/.auto-chef/plugins` as one JSON document on stdout: `plugins` (each valid plugin), `invalid` (each invalid file with the reason), `research` (each plugin with a `## Research` section, except a rule plugin: `name`, `kind` and the text of the section) and `rules` (each rule plugin, by name: `name`, `steps`, `rules`, the text of its `## Rules` section, and `map`, the text of its `## Map` section or `null`). Each plugin also has `hash` (the first 12 characters of the SHA-256 of its file: the run gives it back in its receipt), `proof` (the text after `- **Proof:**` in the file, or `null`) and `always` (`true` with the front matter line `always: true`). `noProof` names each rule or agent plugin with no Proof line. The folder decides: each `.md` file in `plugins/` is a plugin, and it is on. To turn a plugin off, move its file out of `plugins/`. The program reads no plugin file out of `plugins/`. The file name is the plugin name (`tickets.md` is `tickets`). A file name that is not lower-case letters, digits and hyphens with a letter first makes the file invalid, `README.md` and `_draft.md` too: the reason tells the owner to rename the file, or to move a file that is not a plugin out of `plugins/`. An old `name` or `enabled` line is ignored. A rule plugin (`kind: rule`) needs `steps` (one or more of `triage`, `research`, `decisions`, `write` and `plan`, with commas) and a `## Rules` section. `run`, `output`, `timeout_minutes` or `command` makes it invalid: a rule starts no program. The researcher agent gets the `research` list in its brief. A workspace with no plugins folder has no plugins. With no `--workspace`, the workspace is the current folder. Logs go to stderr.
@@ -355,7 +356,7 @@ It prints `batch`, `file`, `applied`, `lines` (for each line with a run id: `n`,
 
 ## Plugins
 
-A plugin is one markdown file in `.auto-chef/plugins/`, and its file name is its name. Add the file to add a source. Remove the file to remove the source. The main skill does not change. A source plugin has three parts:
+A plugin is one markdown file in `.auto-chef/plugins/`, and its file name is its name. Add the file to add a source. Remove the file to remove the source. A new file, or a change of the file or of a file that its command names, waits for `plugins approve <name>`: only then a command reads or starts the plugin. `.auto-chef/plugins-approved.json` keeps the yes, with the hash of each file. The files that a script imports are not in it. The main skill does not change. A source plugin has three parts:
 
 | Part | What it does | Who uses it | Where it is in the file |
 |:---|:---|:---|:---|
