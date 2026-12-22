@@ -19,7 +19,7 @@ const otpauth = (algorithm: string, length: number, digits = 8): string =>
   `otpauth://totp/Test%20user?secret=${base32(KEY.slice(0, length))}&issuer=Test&algorithm=${algorithm}&digits=${digits}&period=30`;
 
 const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
-const run = (body: string): { readonly exitCode: number; readonly output: string } => {
+const run = (body: string): { readonly exitCode: number | null; readonly output: string } => {
   const script = `$ErrorActionPreference = 'Stop'; . ${quoted(SCRIPT)}; ${body}`;
   const ran = Bun.spawnSync([SHELL ?? 'pwsh', '-NoProfile', '-NonInteractive', '-Command', script], { stdout: 'pipe', stderr: 'pipe' });
   return { exitCode: ran.exitCode, output: `${ran.stdout.toString()}${ran.stderr.toString()}`.trim() };
@@ -27,7 +27,7 @@ const run = (body: string): { readonly exitCode: number; readonly output: string
 
 // One script of this folder, with no environment of this machine except what PowerShell needs to start. PowerShell 7
 // wraps a long error and puts a bar before each line, so the output comes back with one space for each such gap.
-const runScript = (name: string, env: Readonly<Record<string, string>>): { readonly exitCode: number; readonly output: string } => {
+const runScript = (name: string, env: Readonly<Record<string, string>>): { readonly exitCode: number | null; readonly output: string } => {
   const base = Object.fromEntries(['PATH', 'SystemRoot', 'HOME', 'USERPROFILE'].flatMap((key) => (process.env[key] === undefined ? [] : [[key, process.env[key]]])));
   const command = [SHELL ?? 'pwsh', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dir, name)];
   const ran = Bun.spawnSync(command, { cwd: tmpdir(), env: { ...base, NO_COLOR: '1', ...env }, stdout: 'pipe', stderr: 'pipe' });

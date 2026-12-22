@@ -35,7 +35,7 @@ const repository = (name: string, version: string, changes: string = version): s
   return folder;
 };
 
-const check = (folder: string, tag: string): { readonly exitCode: number; readonly stdout: string; readonly stderr: string } => {
+const check = (folder: string, tag: string): { readonly exitCode: number | null; readonly stdout: string; readonly stderr: string } => {
   const run = Bun.spawnSync(['bash', SCRIPT, tag], { cwd: folder, env: cleanEnvironment(), stdout: 'pipe', stderr: 'pipe' });
   return { exitCode: run.exitCode, stdout: run.stdout.toString(), stderr: run.stderr.toString() };
 };
