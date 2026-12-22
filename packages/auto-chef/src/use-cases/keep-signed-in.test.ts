@@ -12,7 +12,7 @@ import { createSignedInCollect } from './keep-signed-in.ts';
 import type { ProcessError, ProcessRun } from './ports/processes.ts';
 
 const CHECK = 'ask-marcel-office-auth login --keep-alive --output=json';
-const TEN_MINUTES = 600_000;
+const THIRTEEN_MINUTES = 780_000;
 const ENDS_AT = '2026-12-23T08:00:00.000Z';
 const SUMMARY: CollectSummary = { ok: true, startedAt: '2026-12-22T08:00:00.000Z', endedAt: '2026-12-22T08:01:00.000Z', storeBusy: false, sources: [], agentPlugins: [] };
 
@@ -21,7 +21,7 @@ const printed = (exitCode: number, document: unknown): Result<ProcessRun, Proces
 type Ran = { readonly answer: unknown; readonly processes: ProcessesFake; readonly startedAtCollect: ReadonlyArray<number>; readonly logger: ReturnType<typeof createLoggerFake> };
 
 // A collect after the check of the sign-in, where the auth tool gives `outcome`.
-const collectAfter = async (outcome: Result<ProcessRun, ProcessError>, collected: Awaited<ReturnType<Collect>> = ok(SUMMARY)): Promise<Ran> => {
+const collectAfter = async (outcome: Result<ProcessRun, ProcessError>, collected: Awaited<ReturnType<Collect>> = ok(SUMMARY), busy = false): Promise<Ran> => {
   const processes = createProcessesFake({ [CHECK]: outcome });
   const logger = createLoggerFake();
   const startedAtCollect: number[] = [];
@@ -29,7 +29,7 @@ const collectAfter = async (outcome: Result<ProcessRun, ProcessError>, collected
     startedAtCollect.push(processes.started.length);
     return collected;
   };
-  const answer = await createSignedInCollect({ processes, logger, workspace: 'work', collect })([]);
+  const answer = await createSignedInCollect({ processes, logger, workspace: 'work', collect, isStoreBusy: async () => busy })([]);
   return { answer, processes, startedAtCollect, logger };
 };
 
@@ -38,7 +38,7 @@ describe('a collect that looks at the sign-in first', () => {
     const ran = await collectAfter(printed(0, { ok: true, data: { status: 'authenticated', renewed: true, session: { endsAt: ENDS_AT, endsInSeconds: 86_400 } } }));
 
     expect(ran.answer).toEqual(ok({ ...SUMMARY, signIn: { status: 'ok', renewed: true, endsAt: ENDS_AT } }));
-    expect(ran.processes.started).toEqual([{ command: CHECK.split(' '), cwd: 'work', timeoutMs: TEN_MINUTES, wholeStdout: true }]);
+    expect(ran.processes.started).toEqual([{ command: CHECK.split(' '), cwd: 'work', timeoutMs: THIRTEEN_MINUTES, wholeStdout: true }]);
     expect(ran.startedAtCollect).toEqual([1]);
     expect(ran.logger.calls).toEqual([{ level: 'info', event: 'signIn.checked', meta: { status: 'ok' } }]);
   });
@@ -74,10 +74,18 @@ describe('a collect that looks at the sign-in first', () => {
     expect(ran.startedAtCollect).toEqual([1]);
   });
 
+  it('does not touch the sign-in while a store sync runs: that sync uses it', async () => {
+    const ran = await collectAfter(printed(0, {}), ok(SUMMARY), true);
+
+    expect(ran.answer).toEqual(ok({ ...SUMMARY, signIn: { status: 'not-checked', reason: 'a store sync runs and uses the sign-in' } }));
+    expect(ran.processes.started).toEqual([]);
+    expect(ran.startedAtCollect).toEqual([0]);
+  });
+
   it('the collect file that the next steps read holds the check too', async () => {
     const files = createFilesFake();
     const processes = createProcessesFake({ [CHECK]: printed(1, { ok: false, error: 'Microsoft asks.', errorCode: 'sign_in_needs_person' }) });
-    const signedIn = createSignedInCollect({ processes, logger: createLoggerFake(), workspace: 'work', collect: async () => ok(SUMMARY) });
+    const signedIn = createSignedInCollect({ processes, logger: createLoggerFake(), workspace: 'work', collect: async () => ok(SUMMARY), isStoreBusy: async () => false });
 
     await createCollectToFile({ files, outFile: 'work/collect.json', render: renderCollect, collect: signedIn })([]);
 

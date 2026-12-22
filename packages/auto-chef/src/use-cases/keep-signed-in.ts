@@ -8,9 +8,10 @@ import type { Processes, ProcessRun } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
 
 // The auth tool decides if the sign-in is close to its end, renews it with no password, and never waits for a
-// person. The limit holds one sign-in of another program (7 minutes at most), then its own.
+// person. The limit holds one sign-in of another program (7 minutes at most), then its own (4 minutes for the browser
+// and 35 seconds for its close), and some time to save the tokens.
 const CHECK: ReadonlyArray<string> = ['ask-marcel-office-auth', 'login', '--keep-alive', '--output=json'];
-const CHECK_LIMIT_MS = 600_000;
+const CHECK_LIMIT_MS = 780_000;
 const NEEDS_PERSON = 'sign_in_needs_person';
 
 export type SignInCheck =
@@ -22,7 +23,13 @@ export type SignInCheck =
 
 export type SignedInSummary = CollectSummary & { readonly signIn: SignInCheck };
 
-export type SignedInCollectDeps = { readonly processes: Processes; readonly logger: Logger; readonly workspace: string; readonly collect: Collect };
+export type SignedInCollectDeps = {
+  readonly processes: Processes;
+  readonly logger: Logger;
+  readonly workspace: string;
+  readonly collect: Collect;
+  readonly isStoreBusy: () => Promise<boolean>;
+};
 
 type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (value: unknown): Fields => new Object(value) as Fields;
@@ -37,6 +44,7 @@ const readCheck = ({ exitCode, output }: ProcessRun): SignInCheck => {
 };
 
 const checkSignIn = async (deps: SignedInCollectDeps): Promise<SignInCheck> => {
+  if (await deps.isStoreBusy()) return { status: 'not-checked', reason: 'a store sync runs and uses the sign-in' };
   const run = await deps.processes.run(CHECK, { cwd: deps.workspace, timeoutMs: CHECK_LIMIT_MS, wholeStdout: true });
   return run.ok ? readCheck(run.value) : { status: 'not-checked', reason: run.error.message };
 };
