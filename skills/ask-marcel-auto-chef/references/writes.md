@@ -1,27 +1,34 @@
 # Writes other than mail drafts
 
-Mail drafts go through `ask-marcel-office-write` (unsent). The tasks, the calendar drafts and the mail moves go through the write batch of auto-chef: `write plan`, one yes, `write apply`. `write undo` puts them back. Never start these writes with the write tool itself: the batch checks each item again right before its write. Section 6 has the writes that the batch does not take.
+Mail drafts go through `ask-marcel-office-write` (unsent). Each other write is in one of two groups:
+
+- **The write batch** (section 1): the tasks, the calendar drafts and the mail moves. One question for all of them, last in the run.
+- **The separate writes** (section 6): an attachment, a mail mark, a series and an assignment with a notice. They have a question of their own, with a dry run and a line for each. The yes of the batch never covers them.
+
+Phase 1 does no write of these two groups.
 
 ## 1. The write batch
 
-1. **Input.** Each drafter writes `<run>/writes/<group>/ops.json` (section 4). The main run writes the tasks of the clean-up in `<run>/writes/clean-up/ops.json`. `plan` writes the moves in `<run>/moves.json`.
-2. **Plan.** After the last `plan` of the run: `<auto-chef> write plan --collect <collect-file>`. It does a dry run of each line and changes nothing in Microsoft 365. It prints `batch` (the id), `table` (the file for the owner), `planned` and `refused`. With `batch: null`, there is nothing to write: ask nothing. Exit 3 = some lines are refused: give each reason with the question.
-3. **One yes for the batch.** Make sure that each change of the table is correct. Then ask the question of section 8. The owner can take out lines. A delete or a remove is never in the batch (`permissions.md`).
-4. **Apply.** After the yes: `<auto-chef> write apply --batch <id>`, with `--without 3,7` for the lines that the owner took out. Never in phase 1.
-   - Exit 3: tell the owner each line of `notDone` with its reason. `stayed` = the item changed after the plan, or a newer mail came: propose it again in the next run. `unknown` = the write possibly happened: look at the item, and do not write it again.
-   - Exit 1: the message gives the cause (often a sign-in, or a command that is off: section 7). Correct it, then run the same command again: it continues with the open lines.
-5. **Undo.** `<auto-chef> write undo --batch <id>` shows what comes back. `--apply` does it, after the owner's yes. `--lines 3,7` takes only these lines. Tell the owner each line of `noUndo`.
+Never start a write of the batch with the write tool itself: the batch checks each item again right before its write.
+
+1. **Input.** Each drafter writes `<run>/writes/<group>/ops.json` (section 4). The main run writes the tasks of the clean-up in `<run>/writes/clean-up/ops.json`. `plan` writes the moves in `<run>/moves.json`. `write plan` ignores a file in a different place, with no message.
+2. **Plan.** After the last `plan` of the run: `<auto-chef> write plan --collect <collect-file>`. It does a dry run of each line and changes nothing in Microsoft 365. It prints `batch` (the id), `table` (the file for the owner), `planned` and `refused`. Exit 3 = some lines are refused: give each reason with the question. With `planned: 0`, there is nothing to write: ask nothing, and tell the owner each refused line.
+3. **One yes for the batch.** Make sure that each change of the table is correct. Then ask the question of section 8. The owner can take out lines. Only a yes to this question, for this `batch` id, permits step 4. An earlier answer, or a yes for a different batch, never does.
+4. **Apply.** After that yes: `<auto-chef> write apply --batch <id>`, or `<auto-chef> write apply --batch <id> --without 3,7` without the lines that the owner took out. Never in phase 1.
+   - Exit 3 = some lines are not done: tell the owner each line of `notDone`, as `write-help.md`, section 2, says.
+   - Exit 1 = it stopped: the message gives the cause (often a sign-in, or a command that is off). Correct it, then run the same command again: it continues with the open lines.
+5. **Undo.** `<auto-chef> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. With no `--lines`, it takes each written line of the batch. Exit 3 = a line did not come back: `write-help.md`, section 3.
 
 ## 2. What the run can write
 
 | Write | Through | Rules |
 |:---|:---|:---|
 | Mail move | The batch | From `cleanUp` of the plan, in three levels (section 8). `write apply` keeps a thread with a newer mail where it is. A moved message gets a new id. |
-| Mark unread | Section 6 | Only on the owner's ask. |
+| Mark unread | Separate (section 6) | Only on the owner's ask. |
 | To Do task | The batch | Add, new date, close (with evidence), move. A delete: `permissions.md`. A merge in the owner's own lists closes the duplicate. Each task has a date. |
-| Planner task | The batch. An assignment of another person: section 6 | Add, new date, close. **No merge and no close of a duplicate in a shared plan**: other people see it. Give it a new date. Assigning another person can send a notice: get the owner's yes for each assignee. The dry run refuses a person who is not a member of the plan (`planner_assignee_not_in_plan`): tell the owner, and assign nobody. |
-| Calendar draft | The batch. A series: section 6 | The prep block before each meeting and the actions block after it. A draft event with NO attendees and the subject prefix `[DRAFT] `. The planned attendees go into the body as text. The owner sends the invite. Update only the drafts that these commands made. A series (`--repeat`) only on the owner's ask. To delete an old calendar draft, ask the owner (`permissions.md`): its undo does not bring back its files, the format of its body, or the changes of single dates of a series. |
-| Attachment on a draft | Section 6 | Only on an unsent mail draft or a calendar draft of this tool, only files that the owner named or confirmed (for example the deck of a meeting on its prep block). To remove a file: `permissions.md`, section 6. |
+| Planner task | The batch. An assignment of another person: separate (section 6) | Add, new date, close. **No merge and no close of a duplicate in a shared plan**: other people see it. Give it a new date. Assigning another person can send a notice: get the owner's yes for each assignee. The dry run refuses a person who is not a member of the plan (`planner_assignee_not_in_plan`): tell the owner, and assign nobody. |
+| Calendar draft | The batch. A series: separate (section 6) | The prep block before each meeting and the actions block after it. A draft event with NO attendees and the subject prefix `[DRAFT] `. The planned attendees go into the body as text. The owner sends the invite. Update only the drafts that these commands made. A series (`--repeat`) only on the owner's ask. To delete an old calendar draft, ask the owner (`permissions.md`): its undo does not bring back its files, the format of its body, or the changes of single dates of a series. |
+| Attachment on a draft | Separate (section 6) | Only on an unsent mail draft or a calendar draft of this tool, only files that the owner named or confirmed (for example the deck of a meeting on its prep block). To remove a file: `permissions.md`, section 6. |
 
 ## 3. What the run never does
 
@@ -36,7 +43,7 @@ A yes of the owner does not change this list. A delete or a remove needs the own
 
 ## 4. Files
 
-- Write the input files (ops JSON, id files) in `<run>/writes/`, with a file tool (on Windows PowerShell 5.1, `Set-Content` damages non-ASCII text).
+- Write the input files (`ops.json`, body files) in `<run>/writes/<group>/`, with a file tool (on Windows PowerShell 5.1, `Set-Content` damages non-ASCII text).
 - `ops.json` has the lists `todo`, `calendar` and `planner` (the form of `calendar`). The owner reads each `why`. One wrong entry refuses the file.
 
 ```json
@@ -55,9 +62,11 @@ A yes of the owner does not change this list. A delete or a remove needs the own
 
 Line format: one JSON object, for example `{"at":"2026-11-30T09:15:00Z","kind":"mail-moved","key":"<id@example.com>","folder":"Archive"}`. `at` is the time of the write in UTC (a line with no `at` is skipped). `kind` says what the run did (`draft-created`, `mail-moved`). `key` is the `internet_message_id` of a mail or a draft. `path` is the path of a store note (for example a To Do task) from the store folder, with `/`. Only a line with `at` after the cursor counts.
 
-## 6. The writes that the batch does not take
+## 6. The separate writes
 
-Only the main run does them, never a helper agent. Start `ask-marcel-office-write` with its `command` array from `paths` (`INSTRUCTIONS.md`, "Paths and commands"), with an argument array and `--output json`, never as one shell string. For each one: run it with `--dry-run`, ask the owner's yes, run it with no `--dry-run`, and give the owner the `runId`. `undo <runId>` shows its undo, then `undo <runId> --apply` does it.
+Only the main run does them, at step 11 before the batch or when the owner asks for one, and never in phase 1. The reports of the drafters name them ("Attach", a series, a notice): phase 1 keeps them in `<pending-file>`. Ask one question for all that wait, with one line for each write. The owner can take out lines.
+
+Start `ask-marcel-office-write` with its `command` array from `paths` (`INSTRUCTIONS.md`, "Paths and commands"), with an argument array and `--output json`, never as one shell string. For each write: run it with `--dry-run`, get the owner's yes for its line, run it with no `--dry-run`, and give the owner the `runId`. `undo <runId>` shows its undo, then `undo <runId> --apply` does it.
 
 - Mark unread: `mark-mail-message --ids-file <file> --read false`.
 - Attachments: `add-mail-draft-attachment --message-id <draftId> --file <file>`, or `add-calendar-draft-attachment --event-id <eventId> --file <file>`, one call for each file.
@@ -65,25 +74,9 @@ Only the main run does them, never a helper agent. Start `ask-marcel-office-writ
 - A series of calendar drafts: `create-calendar-draft --repeat` (`docs create-calendar-draft`).
 - A command whose name starts with `delete-` or `remove-`: only as `permissions.md` says.
 
-## 7. The configuration of the write tool
+## 7. A command that is off
 
-`config --list` prints each command with its group and its state (`on` or `off`). It changes nothing. `config --enable <names>` turns on the commands that it names, with commas and no spaces between the names. Only the main run changes the configuration, and only after a yes of the owner in this run.
-
-| When | Question to the owner | The command names of the row |
-|:---|:---|:---|
-| Start check: a mail draft command is off | "Can auto-chef create unsent mail drafts in your mailbox? It never sends." | `create-mail-draft`, `create-reply-draft`, `create-forward-draft`, `update-mail-draft`, `add-mail-draft-attachment` |
-| The first write batch with a mail move, or the first mail mark | "Can auto-chef move mails and mark them unread? It deletes nothing." | `move-mail-message`, `mark-mail-message` |
-| The first write batch with a To Do task | "Can auto-chef add, update, close and move your To Do tasks?" | `apply-todo-ops`, `create-todo-task`, `update-todo-task`, `complete-todo-task`, `move-todo-task` |
-| The first write batch with a Planner task | "Can auto-chef add and update Planner tasks?" | `create-planner-task`, `update-planner-task`, `update-planner-task-details` |
-| The first write batch with a calendar draft | "Can auto-chef create calendar drafts with no attendees? They invite nobody." | `create-calendar-draft`, `update-calendar-draft`, `add-calendar-draft-attachment` |
-
-On the owner's yes, turn on the names of the row that are off. The run does this itself: do not ask the owner to type a command. On a no, write the items of that row as text in the plan.
-
-- Never `--enable all`, and never a group name: a group turns on more commands than the question names, and most groups hold a delete or remove command.
-- Turn on a `delete-*` or `remove-*` command only after the yes of `permissions.md`, and only the commands of that question. No row above turns one on.
-- `config --list` gives `move-todo-task` and `apply-todo-ops` the effect `delete`. Use them only through the batch.
-- Never `--disable` or `--reset` without the owner's words.
-- In phase 1, change nothing: write the question in `questions.md`.
+`write-help.md`, section 1. The question of the batch, or of the separate write, also holds this permission: never ask a second question for it.
 
 ## 8. Mail moves: three levels
 
@@ -108,19 +101,21 @@ The owner approves rules, not each mail. Each proposed move gets one level:
 
 A folder with no role is never a target. When the owner has no folder for a role, skip that role. Say so one time in the clean-up section.
 
-**The question.** Ask one question for the full batch, last in the run. With no batch, ask no question: the last line of the answer gives the counts of `cleanUp`.
+**The question.** Ask one question for the full batch, last in the run. With nothing to write, ask no question: the last line of the answer gives the counts of `cleanUp`.
 
 Show counts, not lists: "3 tasks, 2 calendar drafts, 12 mails to 3 folders", then one line for each target folder (the count and two example subjects), then the link to `table`. The owner can take out a folder or single lines.
 
-In phase 1, only write the question, as the last question of `questions.md`. When commands of the batch are off, the same yes holds the permission: "Yes, and allow mail moves" (section 7).
+When commands of the batch are off, the same yes holds the permission: "Yes, and allow mail moves" (section 7).
+
+Phase 1 does not ask it, and does not write it in `questions.md`: phase 2 asks it one time, at step 11, for the batch that it made.
 
 **A new rule and a correction:** `learn-loop.md`, section 5.
 
-**Undo.** After `write apply`, the answer gives the id of the batch and the words that undo it: "undo the moves".
+**Undo.** After `write apply`, the answer gives the id of the batch and the words that undo a part of it: "undo the moves". For these words, give `--lines` the numbers of the mail moves in `table`: with no `--lines`, the tasks and the calendar drafts go too.
 
 **Fixed limits.** No rule can change these:
 
 - Never a move to Deleted Items, Junk or Outbox.
 - A mail with an open action moves only to a folder with a work role.
-- One question for the batch in each run.
+- One question for the batch in a run, phases 1 and 2 together. Only a write that the owner asks for after it (for example "I sent it") gets a new `write plan` and a new question. That plan also lists the finished lines: take them out with `--without`.
 

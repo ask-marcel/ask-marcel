@@ -20,7 +20,7 @@ Ask the deletes and the removes in one question of their own, with one line for 
 
 ## 3. After the answer
 
-- On a yes, turn on only the commands of that question (`writes.md`, section 7). Then do the real calls.
+- On a yes, turn on only the commands of that question (`write-help.md`, section 1). Then do the real calls.
 - Add one line to `<writes-log>` for each call (`writes.md`, section 5).
 - Give the `runId` of each call to the owner, for the undo.
 - A yes holds for that question only. The next time, ask again.
@@ -38,7 +38,7 @@ Ask the deletes and the removes in one question of their own, with one line for 
 - Send or forward a mail, or post a Teams message.
 - Send an invitation, or add attendees to a calendar draft.
 - Type a password.
-- Run `config --enable all`, or turn on a group name (`writes.md`, section 7).
+- Run `config --enable all`, or turn on a group name (`write-help.md`, section 1).
 - Remove or weaken a safety rule of the package.
 
 ## 6. Example: a wrong file on a draft

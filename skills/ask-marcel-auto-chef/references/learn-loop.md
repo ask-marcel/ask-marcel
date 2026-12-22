@@ -44,7 +44,7 @@ A draft fact gives the lines removed and added, up to the signature. When `diff`
 3. **A deleted draft means "no answer wanted".** Mark it "🗑 DELETED by you" in the plan one time. The thread leaves the "needs a reply" lists. No new draft and no chase until a newer message in the thread asks the owner something. If the owner deleted it by mistake, the owner will say it.
 4. **A draft that the owner changed by hand:** keep the owner's version. Never write over it.
 
-**A new move rule.** Count the accepted moves by type: the same sender or the same kind of subject, to the same target folder. A move is accepted when the clean-up question applied it and the next `diff` gives no `move-changed` for it. Keep the count as a candidate.
+**A new move rule.** Count the accepted moves by type: the same sender or the same kind of subject, to the same target folder. A move is accepted when the write batch did it and the next `diff` gives no `move-changed` for it. Keep the count as a candidate.
 
 After 3 accepted moves of one type with no correction, ask the owner one time: "Always move <the type in plain words> to <folder> with no question?". On a yes, add one line to the table "Move rules" of `folder-rules.md`: Type | Target folder | Yes on. At the 50-line limit, propose a merge of two rules.
 

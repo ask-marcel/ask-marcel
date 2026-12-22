@@ -40,7 +40,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
 - The skill text: the tasks, the calendar drafts and the mail moves go through `write plan`, one yes and `write apply`,
   and `write undo` puts them back. The run no longer starts these commands of the write tool itself. The clean-up
-  question and the question of the batch are one question, the last of the run.
+  question and the question of the batch are one question, the last of the run: phase 1 does not ask it or write it.
+  An attachment, a mail mark, a series and an assignment with a notice keep a question of their own. The new
+  `references/write-help.md` tells what to do with a command that is off and with each line that is not done.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
 
