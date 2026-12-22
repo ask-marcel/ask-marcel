@@ -15,7 +15,7 @@ afterAll(() => {
 const LOCAL_VARIABLES = new Set(Bun.spawnSync(['git', 'rev-parse', '--local-env-vars'], { cwd: root }).stdout.toString().split('\n'));
 const environment = Object.fromEntries(Object.entries(Bun.env).filter(([name]) => !LOCAL_VARIABLES.has(name) && !name.startsWith('GITHUB_') && !name.startsWith('MAX_')));
 
-const run = (folder: string, ...command: ReadonlyArray<string>): { readonly exitCode: number; readonly output: string } => {
+const run = (folder: string, ...command: ReadonlyArray<string>): { readonly exitCode: number | null; readonly output: string } => {
   const done = Bun.spawnSync([...command], { cwd: folder, env: environment, stdout: 'pipe', stderr: 'pipe' });
   return { exitCode: done.exitCode, output: done.stdout.toString() + done.stderr.toString() };
 };
@@ -26,7 +26,7 @@ const git = (folder: string, ...args: ReadonlyArray<string>): void => {
 };
 const script = (name: string): string => path.join(import.meta.dir, name).replaceAll('\\', '/');
 
-const verdict = ({ exitCode, output }: { readonly exitCode: number; readonly output: string }): string => {
+const verdict = ({ exitCode, output }: { readonly exitCode: number | null; readonly output: string }): string => {
   if (exitCode === 0) return 'accepted';
   return output.includes('COMMIT TOO BIG') ? 'too big' : `exit ${exitCode}: ${output}`;
 };
