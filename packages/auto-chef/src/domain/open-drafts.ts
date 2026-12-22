@@ -25,10 +25,11 @@ export const openDraftsOf = (snapshots: ReadonlyArray<SnapshotCopies>, runStart:
   const byId = Map.groupBy(copies, ({ shot }) => shot.id)
     .values()
     .toArray();
-  return byId.flatMap(([newest, ...older]) => {
+  return byId.flatMap((copiesOfDraft) => {
+    const newest = copiesOfDraft.at(0);
     if (newest === undefined || (newest.closedAt !== null && Date.parse(newest.closedAt) < runStart)) return [];
     const { from, shot } = newest;
-    const folders = [from.folder, ...older.map((copy) => copy.from.folder)];
+    const folders = copiesOfDraft.map((copy) => copy.from.folder);
     return { shot, signature: from.signature, takenAt: from.takenAt, isOfLastRun: from === snapshots[0], folders };
   });
 };
