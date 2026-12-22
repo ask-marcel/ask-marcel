@@ -29,16 +29,18 @@ The program keeps your data on your computer. Treat that computer and its backup
 |:---|:---|
 | `~/.ask-marcel/token-cache.json` | The keys of your Microsoft 365 sign-in. A person or a program that copies this file can use them until they end, with no password. |
 | `~/.ask-marcel/browser-profile/` | The browser session of the sign-in. It can stay signed in for about 90 days. |
-| `<work folder>/.auto-chef/store/` | A copy of your mail, calendar, tasks and chats as text files, with no encryption of its own. |
-| `<work folder>/.auto-chef/` | The memory, the plans, the research and the log of the writes. |
+| `~/.ask-marcel/runs/` | What each write changed, so that you can undo it: ids, subjects, the text that a draft had before, and files that were removed. A run stays for 30 days, and the next write after that deletes it. |
+| `<work folder>/.auto-chef/store/` | A copy of your mail, calendar, tasks, chats and people as text files, with no encryption of its own. If you choose them: files, Teams channels, group inboxes, notes and plans too. |
+| `<work folder>/.auto-chef/` | The memory, your open items, the research, the drafts of the last runs and the log of the writes. |
+| `<work folder>/` | The plan of each week (`auto-chef-plan-<day>.md`), and the files with the clean-up, the alerts and the texts for Teams. |
 
-**One sign-in reads and writes.** You sign in through the Teams web client of Microsoft, so Microsoft gives the rights of that client, and the program cannot ask for fewer. These rights include changes to your mail, and they can include more than the program uses.
+**One sign-in reads and writes.** You sign in through two web pages of Microsoft: the Teams web client, then the Microsoft 365 web page. Each page gives its own keys, with the rights that Microsoft gave to that page, and the program cannot ask for fewer. These rights include changes to your mail, and they can include more than the program uses.
 
 **What the program does not do.** It has no command that sends a mail, posts in Teams or invites a person, and each write command is off until you turn it on. These are limits of the program, not of the keys: another program with a copy of the keys does not have them.
 
 To see the rights, run `auto-chef.exe tool ask-marcel-office-auth status`: it prints the names of the rights (`scopes`) of each key, and never a key. Do not open the token file, and do not give it to an agent.
 
-To end the sign-in on this computer, run `auto-chef.exe tool ask-marcel-office-auth logout`: it deletes the token file and the browser profile. It does not delete the work folder. If you think that a person copied the keys, also sign out of all sessions in your Microsoft account, or ask your IT team to do it.
+To end the sign-in on this computer, run `auto-chef.exe tool ask-marcel-office-auth logout`: it deletes the token file and the browser profile. It does not delete `~/.ask-marcel/runs/` or the work folder: delete them yourself when you do not need them. With no `runs` folder, no earlier write can be undone. If you think that a person copied the keys, also sign out of all sessions in your Microsoft account, or ask your IT team to do it.
 
 ## Plugins
 
