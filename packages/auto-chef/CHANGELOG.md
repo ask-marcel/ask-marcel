@@ -47,6 +47,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
 - `plan` finds "Your notes" also when the owner changed its heading (case, spaces, level, "Notes", "My notes"), and
   names each section of the old file that the new one does not have (`leftOut`).
+- `changes`: a mail with two copies (the owner wrote to himself, or to a list that he is on) is no longer a move of the
+  owner in each run. `diff` looks at each copy of a mail before it says that a move was changed.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
 

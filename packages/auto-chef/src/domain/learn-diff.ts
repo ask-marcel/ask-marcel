@@ -74,11 +74,13 @@ export const textFact = (draft: DraftShot, match: Extract<DraftMatch, { readonly
   return factOf(same ? 'draft-sent-as-drafted' : 'draft-sent', draft, lines);
 };
 
-// A proposed move whose message is now in a different folder: the owner did not agree. A message that is gone gives no fact.
+// A proposed move whose message is now in a different folder: the owner did not agree. A message that is gone gives no
+// fact, and a mail with a copy in Sent Items is where the run put it when one of its copies is there.
 export const moveFacts = (moves: ReadonlyArray<MoveShot>, index: ReadonlyArray<IndexedMessage>): ReadonlyArray<MoveFact> =>
   moves.flatMap((move) => {
-    const message = index.find((one) => one.key === move.key);
-    return message === undefined || message.folder === move.folder
+    const copies = index.filter((one) => one.key === move.key);
+    const message = copies.find((copy) => copy.direction === 'received') ?? copies[0];
+    return message === undefined || copies.some((copy) => copy.folder === move.folder)
       ? []
       : { kind: 'move-changed', key: move.key, subject: move.subject, proposed: move.folder, now: message.folder };
   });
