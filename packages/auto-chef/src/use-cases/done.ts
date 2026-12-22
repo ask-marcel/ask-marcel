@@ -43,6 +43,8 @@ export type DoneDeps = {
   readonly storeFolder: string;
   readonly plugins: ReadonlyArray<AccountedPlugin>;
   readonly agentPlugins: ReadonlyArray<string>;
+  // The names of the plugins that wait for the yes of the owner.
+  readonly waiting?: ReadonlyArray<string>;
 };
 
 // `pluginsFile`: the receipt input of the run (`--plugins`). `noReceipt`: the reason of a close by hand (`--no-receipt`).
@@ -104,7 +106,7 @@ const receiptFor = async (deps: DoneDeps, collected: Collected, close: CloseOpti
   const entries = await entriesOf(deps, close.pluginsFile);
   if (!entries.ok) return entries;
   const run = `${deps.home}/runs/${runStamp(new Date(collected.record.startedAt))}`;
-  const checked = checkReceipt(entries.value, deps.plugins, await nothingNewIn(deps, run));
+  const checked = checkReceipt(entries.value, deps.plugins, await nothingNewIn(deps, run), deps.waiting);
   if (!checked.ok) return refuse('invalid-receipt', checked.error.message);
   const files = await checkFiles(deps, entries.value, collected.record.startedAt);
   return files.ok ? ok(receiptOf(at, deps.plugins, entries.value, null)) : files;

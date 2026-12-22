@@ -71,6 +71,12 @@ const entryProblem = (entry: ReceiptEntry): string | undefined => {
   return entry.why === null ? `${entry.name}: ${entry.result} needs why` : undefined;
 };
 
+// A plugin that changed after the yes of the owner waits, so it is not in `plugins`: its entry is no wrong name.
+const waitingProblem = (entries: ReadonlyArray<ReceiptEntry>, waiting: ReadonlyArray<string>): string | undefined => {
+  const names = entries.map((entry) => entry.name).filter((name) => waiting.includes(name));
+  return names.length === 0 ? undefined : `the plugin file changed, and it waits for the yes of the owner: ${names.join(', ')} (\`plugins approve\`)`;
+};
+
 const problemOf = (entries: ReadonlyArray<ReceiptEntry>, plugins: ReadonlyArray<AccountedPlugin>, nothingNew: boolean): string | undefined => {
   const named = new Set(entries.map((entry) => entry.name));
   const missing = plugins.filter((plugin) => (!nothingNew || plugin.always) && !named.has(plugin.name)).map((plugin) => plugin.name);
@@ -85,8 +91,14 @@ const problemOf = (entries: ReadonlyArray<ReceiptEntry>, plugins: ReadonlyArray<
 
 // Each rule and agent plugin needs an entry, or only the `always` plugins when nothing is new. With no receipt
 // input, the entries are empty: a folder with a rule or agent plugin then refuses the close.
-export const checkReceipt = (entries: ReadonlyArray<ReceiptEntry>, plugins: ReadonlyArray<AccountedPlugin>, nothingNew: boolean): Result<undefined, ReceiptError> => {
-  const problem = problemOf(entries, plugins, nothingNew);
+// `waiting`: the names of the plugins that wait for the yes of the owner.
+export const checkReceipt = (
+  entries: ReadonlyArray<ReceiptEntry>,
+  plugins: ReadonlyArray<AccountedPlugin>,
+  nothingNew: boolean,
+  waiting: ReadonlyArray<string> = []
+): Result<undefined, ReceiptError> => {
+  const problem = waitingProblem(entries, waiting) ?? problemOf(entries, plugins, nothingNew);
   return problem === undefined ? ok(undefined) : err({ message: problem });
 };
 

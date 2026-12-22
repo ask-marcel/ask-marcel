@@ -11,6 +11,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `plugins approve <name>`: a plugin is on only after the owner's yes. The yes covers the plugin file and each file that
   its command names. A new plugin, or one with a change, waits: `plugins` gives it in `waiting`, `check` in
   `waitingPlugins`, and no command reads or starts it. After this update, each plugin that is there waits one time.
+  A `warning` says that no program file of the command was found. `done` names a plugin that changed after the yes.
 - `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
   owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
   `other` need `why`. The command takes `--store`.

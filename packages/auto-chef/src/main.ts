@@ -142,7 +142,8 @@ const runStep = async (options: StepOptions): Promise<number> => {
     if (!list.ok) return answer(list, renderPlugins, () => EXIT_DONE);
     const agentPlugins = list.value.plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name);
     const places = { home: options.home, workspace: options.workspace, storeFolder: options.store };
-    const done = createDone({ files, logger, ...places, plugins: accountedOf(list.value.plugins), agentPlugins });
+    const waiting = (list.value.waiting ?? []).map((plugin) => plugin.name);
+    const done = createDone({ files, logger, ...places, plugins: accountedOf(list.value.plugins), agentPlugins, waiting });
     return answer(await done(options.collectFile, { pluginsFile: options.pluginsFile, noReceipt: options.noReceipt }), renderDone, () => EXIT_DONE);
   }
   if (options.command === 'snapshot') {
