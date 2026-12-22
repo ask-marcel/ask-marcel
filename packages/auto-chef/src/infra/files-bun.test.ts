@@ -105,3 +105,19 @@ describe('reading the workspace from disk', () => {
     expect(await files.folderBytes(path.join(root, 'no-such-folder'))).toMatchObject({ ok: false, error: { kind: 'not-found' } });
   });
 });
+
+describe('reading a file that a Windows shell wrote', () => {
+  it('a text with a byte order mark (UTF-8, or the UTF-16 of the ">" of Windows PowerShell 5.1) is read with no mark, as JSON reads it', async () => {
+    const text = '{"source":"décomptes"}';
+    const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, 'utf16le')]);
+    const utf8 = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(text, 'utf8')]);
+
+    for (const [name, bytes] of [
+      ['utf16.json', utf16],
+      ['utf8.json', utf8],
+    ] as const) {
+      writeFileSync(path.join(root, name), bytes);
+      expect(await createBunFiles().readText(path.join(root, name))).toEqual({ ok: true, value: text });
+    }
+  });
+});

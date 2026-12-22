@@ -37,7 +37,7 @@ In this text, "ask the owner" means a choice question, and "a helper agent" mean
 - A tool as a command (`decant get <address>`, `ask-marcel-office-read <command>`): start the `command` array of that tool in the output of `paths`, then the arguments. That is `<auto-chef> tool <tool> <arguments>`. Give the array in each brief that uses a tool.
 - `<workspace>`: the folder where the owner starts the run. Its data is in `<workspace>/.auto-chef/`.
 - `<run>`: `<workspace>/.auto-chef/runs/<stamp>/`, the work folder of this run (kept 2 days). `<stamp>` is the start of the collect in UTC, for example `2026-11-17T08-00-00Z`.
-- `<collect-file>`: `<workspace>/.auto-chef/collect-last.json`, the stdout of the last `collect`. `changes` and `done` read it.
+- `<collect-file>`: `<workspace>/.auto-chef/collect-last.json`, the summary of the last `collect`. `changes` and `done` read it.
 - `<writes-log>`: `<workspace>/.auto-chef/writes.jsonl`, one line for each write of this package (`references/writes.md`, section 5).
 - `<pending-file>`: `<workspace>/.auto-chef/pending-run.json`. Phase 1 of a morning run writes it, and phase 2 deletes it ("Two phases").
 
@@ -103,7 +103,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 ### 2. Collect
 
-1. Run `collect` as a background command, and save its stdout in `<collect-file>`: `<auto-chef> collect --workspace <workspace> > <collect-file>`.
+1. Run `collect` as a background command: `<auto-chef> collect --workspace <workspace> --out <collect-file>`. Never use `>`: it can damage the text.
 2. For each `agent` plugin, do its `## Collect` section now.
 3. `plan` names each failed source of the collect. Write a failed `agent` plugin in "Need to know". If `ok` is false and `storeBusy` is false, the store is not updated: tell the owner (often an expired sign-in: step 1, "Sign-in"), do not move the cursor, and continue with the old store and live reads.
 

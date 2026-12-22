@@ -16,6 +16,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `collect`: the time limit is hard. A program that the source started could keep the output open, and `collect` waited
   for its end. At the limit, `collect` now stops these programs too, and continues. After a program that ended by
   itself, it does not wait for a process that the program left.
+- `collect --out <file>` writes its summary to a file, in UTF-8. The skill text uses it in place of the `>` of the shell.
 - `done`: an `agent` plugin that is `applied` names its `files`. `done` refuses a file that is not there, or that is
   older than the collect. The run types no count in a proof.
 - `write plan`: the tasks, the calendar drafts and the mail moves of a run in one batch, with a dry run of each line and

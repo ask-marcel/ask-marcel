@@ -20,7 +20,16 @@ export type Options =
       readonly home: string;
       readonly oldHome: string;
     }
-  | { readonly command: 'collect'; readonly pluginsFolder: string; readonly workspace: string; readonly home: string; readonly store: string; readonly marker: string }
+  // `outFile`: the file that gets the summary too (`--out`).
+  | {
+      readonly command: 'collect';
+      readonly pluginsFolder: string;
+      readonly workspace: string;
+      readonly home: string;
+      readonly store: string;
+      readonly marker: string;
+      readonly outFile?: string;
+    }
   | {
       readonly command: 'changes';
       readonly home: string;
@@ -101,7 +110,7 @@ export const USAGE = [
   '       auto-chef paths',
   '       auto-chef plugins [--workspace <folder>]',
   '       auto-chef check [--workspace <folder>] [--store <folder>]',
-  '       auto-chef collect [--workspace <folder>] [--store <folder>]',
+  '       auto-chef collect [--workspace <folder>] [--store <folder>] [--out <file>]',
   '       auto-chef changes --collect <file> [--workspace <folder>] [--store <folder>]',
   '       auto-chef done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>]',
   '       auto-chef tidy [--workspace <folder>] [--delete-archives]',
@@ -321,8 +330,11 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   items: (context) => ok({ command: 'items', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
   plan: planOptions,
   write: writeOptions,
-  collect: (context) =>
-    ok({ command: 'collect', pluginsFolder: context.pluginsFolder, workspace: context.workspace, home: context.home, store: context.store, marker: context.marker }),
+  collect: (context) => {
+    const place = { pluginsFolder: context.pluginsFolder, workspace: context.workspace, home: context.home, store: context.store, marker: context.marker };
+    const outFile = flagOf(context.flags, '--out', '');
+    return ok({ command: 'collect', ...place, ...(outFile !== '' && { outFile }) });
+  },
   changes: (context) =>
     withCollect('changes', context, {
       command: 'changes',
