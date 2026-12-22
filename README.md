@@ -21,6 +21,25 @@ A third way is in test: `.claude-plugin/marketplace.json` offers the skill as a 
 
 To update, replace the folder `ask-marcel-auto-chef` with the one of the new version.
 
+## What stays on your computer
+
+The program keeps your data on your computer. Treat that computer and its backups as you treat your mailbox.
+
+| Where | What it holds |
+|:---|:---|
+| `~/.ask-marcel/token-cache.json` | The keys of your Microsoft 365 sign-in. A person or a program that copies this file can use them until they end, with no password. |
+| `~/.ask-marcel/browser-profile/` | The browser session of the sign-in. It can stay signed in for about 90 days. |
+| `<work folder>/.auto-chef/store/` | A copy of your mail, calendar, tasks and chats as text files, with no encryption of its own. |
+| `<work folder>/.auto-chef/` | The memory, the plans, the research and the log of the writes. |
+
+**One sign-in reads and writes.** You sign in through the Teams web client of Microsoft, so Microsoft gives the rights of that client, and the program cannot ask for fewer. These rights include changes to your mail, and they can include more than the program uses.
+
+**What the program does not do.** It has no command that sends a mail, posts in Teams or invites a person, and each write command is off until you turn it on. These are limits of the program, not of the keys: another program with a copy of the keys does not have them.
+
+To see the rights, run `auto-chef.exe tool ask-marcel-office-auth status`: it prints the names of the rights (`scopes`) of each key, and never a key. Do not open the token file, and do not give it to an agent.
+
+To end the sign-in on this computer, run `auto-chef.exe tool ask-marcel-office-auth logout`: it deletes the token file and the browser profile. It does not delete the work folder. If you think that a person copied the keys, also sign out of all sessions in your Microsoft account, or ask your IT team to do it.
+
 ## Plugins
 
 A plugin is one markdown file that adds a source, a research tool or a rule to the daily run, with no change to the skill. A full run works with no plugin. A source plugin has three parts:
