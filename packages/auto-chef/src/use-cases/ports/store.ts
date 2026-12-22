@@ -12,6 +12,6 @@ export type StoreFile = { readonly path: string; readonly modifiedAt: string };
 export type Store = {
   readonly readMessageIndex: (path: string) => Promise<Result<MessageIndex, FilesError>>;
   readonly listFiles: (folder: string) => Promise<Result<ReadonlyArray<StoreFile>, FilesError>>;
-  // The own text of one message of a thread note: the section at `position` (1 for the first `## ` heading), with no heading and no data line.
+  // The own text of one message of a thread note: the section at `position` (1 for the first `## ` heading), with no heading, no data line, no line of ids and no quoted part.
   readonly readMessageText: (note: string, position: number) => Promise<Result<string, FilesError>>;
 };
