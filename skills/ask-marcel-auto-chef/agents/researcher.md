@@ -42,7 +42,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 **Find, then read.** The live search only finds: it gives the hits with their id, `conversationId`, `webLink` or `webUrl`. Read the previews to choose. Do not read a mail body or a file through the read tool when `decant get` can get it.
 
-To read a hit, run `decant get <id or address> --out <workspace>/.auto-chef/store`, then read the markdown file whose path it prints. For a mail, that file holds the full thread, and its attachments and linked files are beside it as markdown. Read in full the 1 or 2 best hits of each kind: the related mail and the related document.
+To read a hit, run `decant get <id or address> --out <workspace>/.auto-chef/store`, then read the markdown file whose path it prints. For a mail, that file holds the full thread, and its attachments and linked files are beside it as markdown. Below a line `<!-- ...:quoted-part -->`, a message gives the earlier mail that it quotes: cite the writer and the date of that mail, not of the message. Read in full the 1 or 2 best hits of each kind: the related mail and the related document.
 
 If `decant get` fails (exit 1), write down its cause. Then use the read tool for that one item (`download-drive-item-as-markdown` for a file). For a size limit, give the `--max-size-mb` value that applied. Cite the picked file path as the source, with the `webLink` or the address of the item.
 

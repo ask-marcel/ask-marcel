@@ -13,6 +13,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   `other` need `why`. The command takes `--store`.
 - `items`: the keys `chat`, `chatMessage` and `recording`. One same `chatMessage` is the same item. One same `chat` or
   `recording` is not. An older `items.json` stays readable.
+- `diff`: the text of a message ends where its quoted part starts, for a store that keeps the quoted part. The line of
+  ids of a message is no longer an added line of the owner, so `draft-sent-as-drafted` can occur again.
+- `changes`: a group thread note that the store update only wrote again is not news. `extensionBaseline` counts it.
 - `collect`: the time limit is hard. A program that the source started could keep the output open, and `collect` waited
   for its end. At the limit, `collect` now stops these programs too, and continues. After a program that ended by
   itself, it does not wait for a process that the program left.
