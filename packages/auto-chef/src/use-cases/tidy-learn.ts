@@ -1,7 +1,7 @@
 import { isOlderThan } from '../domain/calendar-day.ts';
 import { isExpiredRun } from '../domain/expiry.ts';
 import type { MemoryRule } from '../domain/memory-tidy.ts';
-import { planMemory } from '../domain/memory-tidy.ts';
+import { planMemory, tableOf } from '../domain/memory-tidy.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
@@ -14,10 +14,13 @@ export type LearnTidied = { readonly snapshots: ReadonlyArray<string>; readonly 
 
 const SNAPSHOTS = 'learn/snapshots';
 const CANDIDATES = 'learn/candidates.md';
-// A draft snapshot stays 14 days after `diff` closed it (sent or deleted). A candidate stays 30 days, with no archive.
+// A draft snapshot stays 14 days after `diff` closed it (sent or deleted). A candidate stays 30 days after it was last
+// seen, with no archive: a pattern that comes back each 3 weeks must reach its third time. A table of an older version
+// has one column `Date`.
 const SNAPSHOT_DAYS = 14;
 const FOLDER_DAYS = 60;
-const CANDIDATE_RULE: MemoryRule = { column: 'Date', closed: false, days: 30 };
+const LAST_SEEN = 'Last seen';
+const candidateRuleOf = (text: string): MemoryRule => ({ column: tableOf(text)?.columns.includes(LAST_SEEN) === true ? LAST_SEEN : 'Date', closed: false, days: 30 });
 const DRAFT_FILE = /^[\da-f]+\.json$/;
 
 const fail = (error: { readonly kind: string; readonly message: string }): Result<never, StepError> => err({ step: 'tidyLearn', cause: error.kind, message: error.message });
@@ -47,7 +50,7 @@ const closedSnapshots = async (files: Files, home: string, now: Date): Promise<R
 const expireCandidates = async (files: Files, home: string, now: Date): Promise<Result<Omit<LearnTidied, 'snapshots'>, StepError>> => {
   const text = await files.readText(`${home}/${CANDIDATES}`);
   if (!text.ok) return text.error.kind === 'not-found' ? ok({ expiredRows: [], unreadRows: [] }) : fail(text.error);
-  const plan = planMemory(CANDIDATE_RULE, text.value, now);
+  const plan = planMemory(candidateRuleOf(text.value), text.value, now);
   const unreadRows = plan.unread.map((row) => ({ file: CANDIDATES, row }));
   if (plan.moves.length === 0) return ok({ expiredRows: [], unreadRows });
   const written = await files.writeText(`${home}/${CANDIDATES}`, plan.kept);

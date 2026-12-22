@@ -138,7 +138,7 @@ bun run src/main.ts tidy --workspace <folder> [--delete-archives]
 | `data/<plugin>/` | Deletes the entries older than the `keep_days` of the plugin. A plugin with no `keep_days` keeps its data. |
 | `memory/archive/<YYYY-MM>/` | Lists the months older than 12 months in `expiredArchives`. Deletes them only with `--delete-archives` (the owner's yes). |
 | `learn/snapshots/<stamp>/<hex>.json` | Deletes a draft snapshot 14 days after `diff` closed it (`closedAt`: the draft was sent or deleted) |
-| `learn/candidates.md` | Deletes each row with a `Date` older than 30 days (no archive). `expiredRows` counts them. |
+| `learn/candidates.md` | Deletes each row whose `Last seen` day is older than 30 days (no archive). A table with no `Last seen` column uses `Date`. `expiredRows` counts them. |
 | `learn/snapshots/<stamp>/` | Deletes a snapshot folder older than 60 days, also when its drafts are not closed |
 | `writes.jsonl` | Keeps only the lines with a time after the cursor (with no cursor, all lines). `expiredRows` counts the others. |
 

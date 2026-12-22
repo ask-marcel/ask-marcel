@@ -28,7 +28,7 @@ Other data in `.auto-chef/`:
 | `research-cache/` | 14 days for each entry |
 | `context/` (`drafts.md`, section 2) | 90 days after the last change of each file |
 | `learn/snapshots/` | 14 days after `diff` found the draft sent or deleted. A snapshot folder older than 60 days, also with open drafts |
-| `learn/candidates.md` | 30 days for each candidate |
+| `learn/candidates.md` | 30 days after `Last seen` |
 | `writes.jsonl` | the lines after the cursor. `tidy` deletes the older lines |
 | plan files, clean-up files, ops alerts files and Teams text files in the workspace root | 4 weeks, then `.auto-chef/archive/plans/` (planned) |
 | `.auto-chef/archive/plans/` | 12 months, then deleted with the owner's yes (planned) |
