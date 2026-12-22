@@ -32,7 +32,8 @@ merge settings alone; the opt-out itself fails on a repository that is not priva
 --apply is the owner's one-time setup, idempotent, with an admin token: it points the default
 branch at main (renaming the current default when there is no main), allows rebase merges only,
 deletes head branches on merge, creates or updates the ruleset, then checks. It changes the host's
-configuration, so an agent runs it only on the owner's yes, like a push (rule 25).
+configuration, so an agent runs it only on the owner's yes in the same session (the root CLAUDE.md,
+Approvals).
 
   python3 scripts/check-host.py             check (the shipped branches.yml runs it daily)
   python3 scripts/check-host.py --apply     set the host, then check (the owner, once)
@@ -440,10 +441,10 @@ def selftest() -> int:
         if seen != {"default": "main", "private": False, **{rest: rest != "delete_branch_on_merge" for rest in MERGE}}:
             failures.append(f"the probe's GraphQL answer read as {seen}")
         findings, _ = check(host, ruleset, False)
-        # Every item of the shipped file but deletion (5 rule types, 8 parameters, the gates check by name and
+        # Every item of the shipped file but deletion (5 rule types, 11 parameters, the gates check by name and
         # by integration, less 1) and three merge settings: a literal, so a miscount in required() shows.
-        if len(findings) != 17:
-            failures.append(f"the probe's answer gave {len(findings)} findings, wanted 17: {findings}")
+        if len(findings) != 20:
+            failures.append(f"the probe's answer gave {len(findings)} findings, wanted 20: {findings}")
         if host.branch_exists("main"):
             failures.append("a 404 read as a branch that exists")
         try:
@@ -507,9 +508,11 @@ def selftest() -> int:
                 rule["parameters"].update(change)
         return FakeGitHub(rules=required(rules))
 
-    expect("GitHub adding parameters the file does not name", outcome(on_github("pull_request", {
-           "require_extra_approval_for_unattributed_changes": True, "required_reviewers": [],
-           "dismissal_restriction": {"enabled": False, "allowed_actors": []}})), 0, "protected by the ruleset")
+    expect("GitHub adding a parameter the file does not name", outcome(on_github("pull_request", {
+           "automatic_copilot_code_review_enabled": False})), 0, "protected by the ruleset")
+    for name, other in (("require_extra_approval_for_unattributed_changes", False), ("required_reviewers", [{"minimum_approvals": 1}]),
+                        ("dismissal_restriction", {"enabled": True, "allowed_actors": []})):
+        expect(f"another {name}", outcome(on_github("pull_request", {name: other})), 1, "1 finding(s)", f"pull_request with {name} ")
     expect("a wrong approval count", outcome(on_github("pull_request", {"required_approving_review_count": 1})), 1,
            "1 finding(s)", "no active pull_request with required_approving_review_count 0 rule")
     expect("a merge method that is not allowed", outcome(on_github("pull_request", {
