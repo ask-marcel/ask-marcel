@@ -54,11 +54,10 @@ A draft has two parts, in this order:
 - **Promise only what exists.** No document, date, figure or attachment that you did not confirm.
 - **Do not contradict a decision** that the owner took (`memory/decisions.md`, the owner's sent mails).
 - **No internal tracking talk in the text**: no task list, plan, local file, memory file or side mail. The context file carries that.
-- **No secret in writing.** Never copy a password, a token or a connection string into a draft, a context file, a Teams text or another file. This includes a password that a person posted in a chat. Write "the password in the mail of <date>". A secret point goes in the context file as a proposal for a word in person.
+- **No secret in writing.** Never copy a password, a token or a connection string into a draft, a context file, a Teams text or another file. This includes a password that a person posted in a chat. Write "the password in the mail of <date>".
 - **No public correction of one person in a group mail.** A correction to one person is a short direct mail, a word in person, or nothing.
 - **No meeting slot in a draft when the owner is not the organizer.** The owner of the topic sets the meeting ("@Name can you set up a meeting?"). When the owner is the organizer, give one concrete slot checked with `get-schedule` for each attendee, in their working hours and time zones.
 - **Dates:** only the dates that the thread has or that the owner gave. Write the date, never "today" or "yesterday" for a past day. A date that you propose goes in the plan row.
-- **No people prices** (salary, rate, fee) unless the thread has them.
 - **Attachments:** attach a file to an unsent draft with `add-mail-draft-attachment`, in a write plan (`writes.md`), or write "ATTACH IN OUTLOOK: <path>" in the plan row and in the context file. To remove a wrong file: `permissions.md`.
 
 ## 4. Mechanics
