@@ -3,7 +3,7 @@ import type { DraftShot, MoveShot } from './snapshot-input.ts';
 
 // Plain facts for the learn loop, with no model: what the owner did with what the run proposed.
 export type DraftFact = {
-  readonly kind: 'draft-changed' | 'draft-sent' | 'draft-sent-as-drafted' | 'draft-deleted' | 'no-sure-match';
+  readonly kind: 'draft-changed' | 'draft-sent' | 'draft-sent-as-drafted' | 'draft-deleted' | 'draft-missing' | 'no-sure-match';
   readonly id: string;
   readonly subject: string;
   readonly removed: ReadonlyArray<string>;
@@ -16,29 +16,39 @@ export type DraftMatch =
   | { readonly kind: 'sent'; readonly message: IndexedMessage }
   | { readonly kind: 'unsent'; readonly message: IndexedMessage }
   | { readonly kind: 'deleted' }
+  | { readonly kind: 'missing' }
   | { readonly kind: 'no-sure-match' };
 
 const DELETED: DraftMatch = { kind: 'deleted' };
+// Not in the index at all: the owner can have deleted it for good, or the store has a gap. Nobody can say which.
+const MISSING: DraftMatch = { kind: 'missing' };
 const DELETED_FOLDER = 'Deleted Items';
+
+// When the snapshot with the draft was taken, and if it is the last one.
+type Taken = { readonly takenAt: number; readonly isOfLastRun: boolean };
+const SUBJECT_MS = 7 * 86_400_000;
 
 const sameAddresses = (left: ReadonlyArray<string>, right: ReadonlyArray<string>): boolean => left.length === right.length && left.every((one) => right.includes(one));
 
 // With no key in the index, a sent mail with the same subject after the snapshot. When two drafts have
-// that subject, the recipients must match too, and two drafts with the same recipients give no sure match.
-const bySubject = (draft: DraftShot, drafts: ReadonlyArray<DraftShot>, index: ReadonlyArray<IndexedMessage>, takenAt: number): DraftMatch => {
+// that subject, the recipients must match too, and two drafts with the same recipients give no sure match. Over many
+// days, a subject such as "Re: offer" comes back. So for a draft of an older run the recipients must always match, and
+// the mail must be of the first 7 days.
+const bySubject = (draft: DraftShot, drafts: ReadonlyArray<DraftShot>, index: ReadonlyArray<IndexedMessage>, { takenAt, isOfLastRun }: Taken): DraftMatch => {
   const twins = drafts.filter((other) => other.id !== draft.id && other.subject === draft.subject);
   if (twins.some((twin) => sameAddresses(twin.to, draft.to))) return { kind: 'no-sure-match' };
-  const sent = index.filter((message) => message.direction === 'sent' && message.subject === draft.subject && Date.parse(message.utc) >= takenAt);
-  const found = sent.find((message) => twins.length === 0 || sameAddresses(message.to, draft.to));
-  return found === undefined ? DELETED : { kind: 'sent', message: found };
+  const isInTime = (at: number): boolean => at >= takenAt && (isOfLastRun || at <= takenAt + SUBJECT_MS);
+  const sent = index.filter((message) => message.direction === 'sent' && message.subject === draft.subject && isInTime(Date.parse(message.utc)));
+  const found = sent.find((message) => (isOfLastRun && twins.length === 0) || sameAddresses(message.to, draft.to));
+  return found === undefined ? MISSING : { kind: 'sent', message: found };
 };
 
-export const matchDraft = (draft: DraftShot, drafts: ReadonlyArray<DraftShot>, index: ReadonlyArray<IndexedMessage>, takenAt: number): DraftMatch => {
+export const matchDraft = (draft: DraftShot, drafts: ReadonlyArray<DraftShot>, index: ReadonlyArray<IndexedMessage>, taken: Taken): DraftMatch => {
   const same = index.filter((message) => message.key === draft.internetMessageId);
   const sent = same.find((message) => message.direction === 'sent');
   if (sent !== undefined) return { kind: 'sent', message: sent };
   const kept = same.find((message) => message.direction === 'draft');
-  if (kept === undefined) return bySubject(draft, drafts, index, takenAt);
+  if (kept === undefined) return bySubject(draft, drafts, index, taken);
   return kept.folder === DELETED_FOLDER ? DELETED : { kind: 'unsent', message: kept };
 };
 
@@ -62,9 +72,11 @@ const NO_LINES: Lines = { removed: [], added: [] };
 
 const factOf = (kind: DraftFact['kind'], draft: DraftShot, lines: Lines): DraftFact => ({ kind, id: draft.id, subject: draft.subject, ...lines });
 
-// A draft with no message to compare: deleted, or no sure match.
-export const missingFact = (draft: DraftShot, match: Extract<DraftMatch, { readonly kind: 'deleted' | 'no-sure-match' }>): DraftFact =>
-  factOf(match.kind === 'deleted' ? 'draft-deleted' : 'no-sure-match', draft, NO_LINES);
+const KIND_WITH_NO_MESSAGE = { deleted: 'draft-deleted', missing: 'draft-missing', 'no-sure-match': 'no-sure-match' } as const;
+export type NoMessage = Extract<DraftMatch, { readonly kind: keyof typeof KIND_WITH_NO_MESSAGE }>;
+
+// A draft with no message to compare: deleted, missing, or no sure match.
+export const missingFact = (draft: DraftShot, match: NoMessage): DraftFact => factOf(KIND_WITH_NO_MESSAGE[match.kind], draft, NO_LINES);
 
 // `text` is the text of the matched message now. An unsent draft that the owner did not change gives no fact.
 export const textFact = (draft: DraftShot, match: Extract<DraftMatch, { readonly kind: 'sent' | 'unsent' }>, text: string, signature: string): DraftFact | undefined => {
