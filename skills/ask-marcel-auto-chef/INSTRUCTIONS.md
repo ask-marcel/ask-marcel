@@ -25,7 +25,7 @@ Before step 1, find the tool of your harness for each capability. Use only the t
 | Sub-conversation | A conversation that the owner can open, talk to and stop. Its report comes back to the run. Only the document builder uses it (`references/drafts.md`, section 7). | A helper agent with the same brief, or its fallback. |
 | Model classes | "Strong model": the best model of the harness. "Fast model": a faster model with a lower cost. | Use the model of the main run for each brief. |
 | Background commands | Run a long command in the background. | Start it and wait for its end. |
-| Scheduled runs | A scheduled task can start phase 1 ("Two phases"). | Do one interactive run with the owner. There is no phase 1 alone. |
+| Scheduled runs | A local scheduled task can start phase 1 (`references/harnesses.md`). | Do one run with the owner, with no phase 1. |
 | File tool | Write each file with the file tool. | Write it with a command that keeps UTF-8 text. |
 
 In this text, "ask the owner" means a choice question, and "a helper agent" means the capability above or its fallback. An option never names a writing standard. It never names a client or a person that the owner did not give in this run. Never send the owner to a terminal for a step that the run can do after a yes. A command for the owner goes in a code block, correct for the owner's shell (PowerShell: `& "<path>\auto-chef.exe" tool ...`).
