@@ -281,6 +281,8 @@ The store keeps each time in UTC, and the plan shows each time one time, in one 
 
 Before it changes a file, `plan` keeps a copy of it in `runs/<stamp>/plan-before.md`. The first run of a new week takes `Your notes` from the file of the week before, and adds one `Next week:` line to that file. It prints `file`, `zone`, `zoneSource`, `before`, `previous`, `open`, `agendaRows`, `agendaBadLines`, `cleanUp` (`ok`, `missing` or `not checked: <why>`) and `inboxThreads` (the count of `inbox.json`, or null).
 
+The header of the plan has a `Sign-in` line from the field `signIn` of the collect summary: `Sign-in: ends <day> <time> at the latest; a run in its last 2 hours renews it`, `Sign-in: good, end not known`, or `Sign-in: not checked in this run`. When Microsoft asks for the password or the second factor, the first line under the title is `Ask Marcel needs you to sign in.` A collect with no such field gives no line.
+
 The header of the plan also has a `Plugins` line from the receipt of the last close (`.auto-chef/plugins-applied.json`; `plan` runs before `done`): `Plugins (last close <day> <time>): 3 applied · 2 not due · 1 failed`, `closed with no receipt (<reason>)`, or `Plugins: no receipt yet`. Each plugin that failed at the last close, and a close with no receipt, gets one bullet at the top of "Need to know".
 
 ### The write batch of a run: `write plan`

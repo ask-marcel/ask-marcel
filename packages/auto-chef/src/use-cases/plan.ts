@@ -5,6 +5,7 @@ import type { IndexedMessage } from '../domain/message-index.ts';
 import { moveListOf, moveListText } from '../domain/move-list.ts';
 import type { PlanParts } from '../domain/plan-file.ts';
 import { leftOutOf, nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
+import { signInOf } from '../domain/plan-sign-in.ts';
 import type { PlanText } from '../domain/plan-text.ts';
 import { parsePlanText } from '../domain/plan-text.ts';
 import { renderPlan } from '../domain/plan-view.ts';
@@ -169,6 +170,7 @@ export const createPlan =
       made: parts.made,
       version: deps.version,
       sources: sourcesOf(collected.value.text),
+      signIn: signInOf(collected.value.text),
       noAccess,
       cleanUp: cleanUp.value.state,
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),

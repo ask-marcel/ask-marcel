@@ -52,6 +52,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   can give the facts of many old drafts. A draft that the store does not have is `draft-missing`, no more
   `draft-deleted`: a gap of the store looks the same. `notCompared` names a draft from before the size limit of the
   store, or with a note that cannot be read.
+- `plan`: the header gives the end of the Microsoft sign-in, from the field `signIn` of `collect`. When Microsoft asks for
+  the owner, the first line under the title says it. A collect with no such field gives no line.
 - `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
 - `plan` finds "Your notes" also when the owner changed its heading (case, spaces, level, "Notes", "My notes"), and
   names each section of the old file that the new one does not have (`leftOut`).

@@ -4,6 +4,8 @@ import type { CleanUpCounts, CleanUpState } from './clean-up.ts';
 import { cleanUpCounts } from './clean-up.ts';
 import type { Item } from './items.ts';
 import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waitingSection } from './plan-tables.ts';
+import type { PlanSignIn } from './plan-sign-in.ts';
+import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanText } from './plan-text.ts';
 import type { Receipt } from './plugin-receipt.ts';
 import { receiptBullets, receiptLine } from './receipt-view.ts';
@@ -21,6 +23,8 @@ export type PlanView = {
   readonly made: string | null;
   readonly version: string;
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: string; readonly reason?: string }>;
+  // The check of the sign-in by `collect`; an older collect made none.
+  readonly signIn?: PlanSignIn | null;
   readonly noAccess: { readonly files: number; readonly whole: number; readonly unread: number; readonly gap: boolean } | null;
   // What `plan` knows about the clean-up counts of the text (`checkCleanUp`).
   readonly cleanUp: CleanUpState;
@@ -95,9 +99,11 @@ const headerOf = (view: PlanView): string => {
   return [
     `# Plan, week of ${view.weekStart}`,
     '',
+    ...signInRequest(view.signIn),
     `- Made: ${view.made ?? stampOf(now, view.zone.zone)} · Updated: **${stampOf(now, view.zone.zone)}**`,
     `- Time zone: ${zoneLine(view.zone)}`,
     `- Sources: ${sourcesLine(view)}`,
+    ...signInLine(view.signIn, view.zone.zone),
     `- Planned command missing: ${PLANNED_LINE}`,
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,
