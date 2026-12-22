@@ -7,8 +7,8 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RunState } from '../domain/run-state.ts';
 import { fileChanges } from '../domain/store-files.ts';
-import type { OwnWrite } from '../domain/write-log.ts';
-import { isOwnChange, noteIdsOf, parseWriteLog } from '../domain/write-log.ts';
+import type { ChangedItem, OwnWrite } from '../domain/write-log.ts';
+import { changedItemOf, makerOf, NO_ITEM, parseWriteLog } from '../domain/write-log.ts';
 import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { MessageIndex, Store } from './ports/store.ts';
@@ -34,21 +34,24 @@ const readWrites = async (access: StoreAccess): Promise<ReadonlyArray<OwnWrite>>
   return parseWriteLog(text.ok ? text.value : '');
 };
 
-// The Graph ids of the item of a change: of each copy of a mail, or in the front matter of a store note. A note that
-// cannot be read has no id. An output file of a plugin has none.
-const idsOf = async (access: StoreAccess, index: MessageIndex, change: Change): Promise<ReadonlyArray<string>> => {
-  if (change.source === 'mail') return index.messages.flatMap((message) => (message.key === change.key ? (message.messageId ?? []) : []));
-  if (change.source === 'plugin') return [];
+// The item of a change: the Graph id of each copy of a mail, or the front matter of a store note. A note that cannot be
+// read has no id. An output file of a plugin has none.
+const itemOf = async (access: StoreAccess, index: MessageIndex, change: Change): Promise<ChangedItem> => {
+  if (change.source === 'mail') return { ids: index.messages.flatMap((message) => (message.key === change.key ? (message.messageId ?? []) : [])) };
+  if (change.source === 'plugin') return NO_ITEM;
   const note = await access.files.readText(`${access.storeFolder}/${change.path}`);
-  return note.ok ? noteIdsOf(note.value) : [];
+  return note.ok ? changedItemOf(note.value) : NO_ITEM;
 };
 
-// The changes that the skill did not make itself. With no id in the log, no note is read.
+// The changes that the skill did not make itself, with a mark on each one that it can have made. With no id in the log, no note is read.
 const withoutOwn = async (access: StoreAccess, index: MessageIndex, all: ReadonlyArray<Change>, cursor: number): Promise<ReadonlyArray<Change>> => {
   const writes = await readWrites(access);
   const hasIds = writes.some((write) => write.at > cursor && typeof write.id === 'string');
-  const judged = await Promise.all(all.map(async (change) => ({ change, isOwn: isOwnChange(change, hasIds ? await idsOf(access, index, change) : [], writes, cursor) })));
-  return judged.flatMap(({ change, isOwn }) => (isOwn ? [] : change));
+  const judged = await Promise.all(all.map(async (change) => ({ change, maker: makerOf(change, hasIds ? await itemOf(access, index, change) : NO_ITEM, writes, cursor) })));
+  return judged.flatMap(({ change, maker }) => {
+    if (maker === 'own') return [];
+    return maker === 'maybe' && change.source === 'file' ? { ...change, maybeOwn: true as const } : change;
+  });
 };
 
 // Every change after the cursor, with no cap: after a holiday the digest is longer, and nothing is left out.

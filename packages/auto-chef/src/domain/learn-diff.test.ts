@@ -25,4 +25,12 @@ describe('a proposed move of a mail that also has a copy in Sent Items', () => {
     expect(moveFacts([MOVE], [sent, copy('Finance', 'received')])).toEqual([{ kind: 'move-changed', key: MOVE.key, subject: 'Note', proposed: 'Archive', now: 'Finance' }]);
     expect(moveFacts([MOVE], [sent]).map((fact) => fact.now)).toEqual(['Sent Items']);
   });
+
+  it('is accepted also when both copies are sent (a mail to himself) and one of them is in the proposed folder', () => {
+    for (const copies of [
+      [sent, copy('Archive', 'sent')],
+      [copy('Archive', 'sent'), sent],
+    ])
+      expect(moveFacts([MOVE], copies)).toEqual([]);
+  });
 });
