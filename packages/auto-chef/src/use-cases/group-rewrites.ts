@@ -5,11 +5,12 @@ import type { Store } from './ports/store.ts';
 
 export type RewriteDeps = { readonly files: Files; readonly store: Store; readonly storeFolder: string };
 
-// The notes that the change files of decant after the cursor name, or nothing when one of these files cannot be read.
-// decant writes no change file for a run that changed no item, so a store with no such file names no note.
+// The notes that the change files of decant after the cursor name, or nothing when the folder of runs or one of these
+// files cannot be read. A run that changed no item has no change file, so a store with no such file names no note.
 const namedNotes = async (deps: RewriteDeps, cursor: number): Promise<ReadonlySet<unknown> | undefined> => {
   const runs = `${deps.storeFolder}/_runs`;
   const listed = await deps.store.listFiles(runs);
+  if (!listed.ok && listed.error.kind !== 'not-found') return undefined;
   const recent = (listed.ok ? listed.value : []).filter((file) => isChangeFile(file.path) && Date.parse(file.modifiedAt) > cursor);
   const texts = await Promise.all(recent.map(async (file) => deps.files.readText(`${runs}/${file.path}`)));
   return texts.every((text) => text.ok) ? new Set(texts.flatMap((text) => notesNamedIn(text.value))) : undefined;

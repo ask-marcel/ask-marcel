@@ -11,6 +11,7 @@ export type StoreFile = { readonly path: string; readonly modifiedAt: string };
 // The decant store, read only. The snapshot of a run is a copy of a message index, so the same reader reads it.
 export type Store = {
   readonly readMessageIndex: (path: string) => Promise<Result<MessageIndex, FilesError>>;
+  // `not-found` only when the folder is not there. Each other cause is `read-failed`: the folder can hold files.
   readonly listFiles: (folder: string) => Promise<Result<ReadonlyArray<StoreFile>, FilesError>>;
   // The own text of one message of a thread note: the section at `position` (1 for the first `## ` heading), with no heading, no data line, no line of ids and no quoted part.
   readonly readMessageText: (note: string, position: number) => Promise<Result<string, FilesError>>;
