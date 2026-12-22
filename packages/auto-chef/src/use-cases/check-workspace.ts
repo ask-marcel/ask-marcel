@@ -2,6 +2,7 @@ import type { OverLimit } from '../domain/memory-limits.ts';
 import type { StaleFollowUp } from '../domain/stale-follow-ups.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
+import type { WaitingPlugin } from '../domain/plugin-approval.ts';
 import type { InvalidPlugin, PluginList } from './list-plugins.ts';
 import { overLimitIn, staleIn } from './memory-sizes.ts';
 import type { Clock } from './ports/clock.ts';
@@ -43,6 +44,8 @@ export type Readiness = {
   readonly tools: ReadonlyArray<FoundTool>;
   readonly missingMemory: ReadonlyArray<string>;
   readonly invalidPlugins: ReadonlyArray<InvalidPlugin>;
+  // Only when a plugin is new or changed since the owner's yes: the run goes on without it, so it does not change `ready`.
+  readonly waitingPlugins?: ReadonlyArray<WaitingPlugin>;
   // A file over its size limit. It does not change `ready`: phase 1 runs, and the clean-up is the first question of phase 2.
   readonly overLimit: ReadonlyArray<OverLimit>;
   // A rule or agent plugin with no Proof line: a warning, as `overLimit`. It does not change `ready`.
@@ -165,6 +168,7 @@ export const createCheckWorkspace =
       tools,
       missingMemory,
       invalidPlugins: plugins.invalid,
+      ...(plugins.waiting !== undefined && plugins.waiting.length > 0 && { waitingPlugins: plugins.waiting }),
       overLimit,
       noProof: plugins.noProof,
       staleFollowUps: await staleIn(deps.files, deps.memoryFolder, deps.clock.now()),

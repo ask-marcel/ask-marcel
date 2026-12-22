@@ -18,6 +18,7 @@ const COMMANDS: ReadonlyArray<ReadonlyArray<string>> = [
   ['--version'],
   ['paths'],
   ['plugins'],
+  ['plugins', 'approve', 'tickets'],
   ['check'],
   ['collect'],
   ['changes', '--collect', 'c.json'],
@@ -35,21 +36,25 @@ const COMMANDS: ReadonlyArray<ReadonlyArray<string>> = [
   ['store-setup', '--since', 'all', '--mailbox'],
 ];
 
+// The command as the usage text names it: some have a second word.
+const nameOf = ([command, word]: ReadonlyArray<string>): string | undefined => (command === 'write' || word === 'approve' ? `${command} ${word}` : command);
+
 describe('a command line that is not clear is refused, never guessed', () => {
   it('each command of the usage text is in this list', () => {
-    const named = Array.from(USAGE.matchAll(/auto-chef (write \w+|[\w-]+)/g), (match) => match[1]);
+    const named = Array.from(USAGE.matchAll(/auto-chef (write \w+|plugins approve|[\w-]+)/g), (match) => match[1]);
 
-    expect(COMMANDS.map(([command, word]) => (command === 'write' ? `write ${word}` : command))).toEqual(named);
+    expect(COMMANDS.map((command) => nameOf(command))).toEqual(named);
   });
 
   it('each command refuses a flag that it does not know, and a word that no flag takes', () => {
     for (const command of COMMANDS) {
-      const name = command[0] === 'write' ? `write ${command[1]}` : command[0];
+      const name = nameOf(command);
       const setup = 'store-setup does not pass "--worspace" to decant: give source flags such as --mailbox, --team <name> or --sites all';
 
       expect(refused(...command)).toBe('');
       expect(refused(...command, '--worspace', 'C:/work')).toBe(name === 'store-setup' ? setup : `${name} does not know "--worspace"`);
-      if (name !== 'store-setup') expect(refused(...command, 'now')).toBe(`${name} does not know "now"`);
+      // A word after `plugins approve` is one more name.
+      if (name !== 'store-setup' && name !== 'plugins approve') expect(refused(...command, 'now')).toBe(`${name} does not know "now"`);
     }
   });
 
@@ -78,6 +83,18 @@ describe('a command line that is not clear is refused, never guessed', () => {
     expect(read('collect')).not.toHaveProperty('outFile');
     expect(refused('collect', '--out')).toBe('collect: --out needs a value');
     expect(USAGE).toContain('auto-chef collect [--workspace <folder>] [--store <folder>] [--out <file>]');
+  });
+
+  it('plugins approve takes the names of one or more plugins, before its flags', () => {
+    expect(read('plugins', 'approve', 'tickets', 'delegate', '--workspace', 'C:/work')).toEqual({
+      command: 'plugins-approve',
+      pluginsFolder: 'C:/work/.auto-chef/plugins',
+      names: ['tickets', 'delegate'],
+    });
+    expect(read('plugins', 'approve', 'tickets')).toMatchObject({ pluginsFolder: 'C:/here/.auto-chef/plugins', names: ['tickets'] });
+    expect(refused('plugins', 'approve')).toBe('plugins approve needs the name of a plugin');
+    expect(refused('plugins', 'approve', '--workspace', 'C:/work')).toBe('plugins approve needs the name of a plugin');
+    expect(refused('plugins', 'tickets')).toBe('plugins does not know "tickets"');
   });
 
   it('write undo --apply needs the lines, or --all for the whole batch; a dry run needs neither', () => {

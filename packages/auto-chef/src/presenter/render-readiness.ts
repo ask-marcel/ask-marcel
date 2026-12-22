@@ -1,4 +1,5 @@
 import { toJsonDocument } from './json-document.ts';
+import type { WaitingPluginView } from './render-plugins.ts';
 
 // What the `check` command prints. The presenter does not see the use-cases, so it names the
 // shape it renders; the readiness of the use-case fits it.
@@ -22,6 +23,7 @@ export type ReadinessView = {
   readonly tools: ReadonlyArray<{ readonly tool: string; readonly path: string; readonly place: string; readonly version: string; readonly command: ReadonlyArray<string> }>;
   readonly missingMemory: ReadonlyArray<string>;
   readonly invalidPlugins: ReadonlyArray<{ readonly file: string; readonly reason: string }>;
+  readonly waitingPlugins?: ReadonlyArray<WaitingPluginView>;
   readonly overLimit: ReadonlyArray<{ readonly file: string; readonly size: number; readonly limit: number; readonly unit: string }>;
   readonly noProof: ReadonlyArray<string>;
   readonly staleFollowUps: ReadonlyArray<{ readonly since: string; readonly row: string }>;
