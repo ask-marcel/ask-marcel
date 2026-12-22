@@ -23,6 +23,8 @@
  * The build refuses:
  *   - a tree of this repository with changes that no commit holds (unless --dirty),
  *   - a tool repository with changes to tracked files,
+ *   - in a release run, a decant whose copies of the office packages are not those of the office repository (another build
+ *     prints a warning: scripts/package/office-pair.ts),
  *   - a personal name (the identity check of the whole repository; IDENTITY_DENYLIST from the environment),
  *   - a SKILL.md whose name is not its folder name, whose description is not 1 to 1,024 characters, or whose
  *     metadata.version is not the version of package.json,
@@ -49,6 +51,7 @@ import type { InsideTool } from './package/one-exe.ts';
 import { oneExeEntryText, patchesOf } from './package/one-exe.ts';
 import { CHILD, LOCATOR, LOCATOR_BUNDLE, PLAYWRIGHT_SOURCE } from './package/patches.ts';
 import type { SignedBy } from './package/sign.ts';
+import { checkOfficePair, officeCopiesOf } from './package/office-pair.ts';
 import { signerFromEnv, signExe } from './package/sign.ts';
 import { checkSkillText } from './package/skill-text.ts';
 import { testedOf } from './package/tested.ts';
@@ -102,6 +105,9 @@ if (signer === undefined && !forSigning && !process.argv.includes('--unsigned'))
 if (!dirty) checkTree(ROOT, 'this repository', 'all');
 checkTree(DECANT, 'decant', 'tracked');
 checkTree(OFFICE, 'ask-marcel-office-cli', 'tracked');
+const officeCopies = officeCopiesOf(DECANT, OFFICE);
+const otherPair = checkOfficePair(officeCopies, releaseRun !== undefined);
+if (otherPair !== undefined) console.warn(`warning: ${otherPair}`);
 checkSkillText(TEXT, version);
 const identity = Bun.spawnSync(['bash', path.join(ROOT, 'scripts', 'check-identity.sh'), '--all'], { cwd: REPOSITORY, stdout: 'inherit', stderr: 'inherit' });
 if (identity.exitCode !== 0) throw new Error('the identity check found a personal name: nothing is built');
@@ -128,6 +134,10 @@ const tools = {
   'ask-marcel-office-auth': await officeVersion('auth'),
   'ask-marcel-office-read': await officeVersion('read'),
   'ask-marcel-office-write': await officeVersion('write'),
+  // The copies of the office packages that decant holds. `commit` says if they are those of the office tools above.
+  ...Object.fromEntries(
+    officeCopies.map((copy) => [`${copy.name} in decant`, { version: copy.version, commit: copy.differs.length === 0 ? commitOf(OFFICE) : 'not the office pin' }])
+  ),
   playwright: { version: await versionOf(path.join(OFFICE, 'node_modules', 'playwright', 'package.json')), commit: 'npm' },
 };
 const megabytes = (file: string): string => `${(statSync(file).size / 1024 / 1024).toFixed(1)} MB`;
