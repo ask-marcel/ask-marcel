@@ -43,7 +43,7 @@ A yes of the owner does not change this list. A delete or a remove needs the own
 
 `changes` drops each change that `<workspace>/.auto-chef/writes.jsonl` names, so that the learn loop does not learn from the writes of this package. Add one line to this file for each write of the run: a mail draft created or updated, a mail moved, a task added or changed, a calendar draft. The main run adds the lines right after each write: from the reports of the drafters (the draft ids) and from the answer of each apply step (the ids and the run id). If the digest still shows a write of this package (a draft of the last snapshot, or a line of this file), drop it by hand.
 
-Line format: one JSON object, for example `{"at":"2026-11-30T09:15:00Z","kind":"mail-moved","key":"<id@example.com>","folder":"Archive"}`. `at` is the time of the write in UTC (a line with no `at` is skipped). `kind` says what the run did (`draft-created`, `mail-moved`, `task-added`). `key` is the `internet_message_id` of a mail or a draft. `id` is the id of a task, an event or a draft, from the answer of the write. A task or event that changed again more than 5 minutes later is news. A Planner card says no time: the digest marks its line, so compare the card with what the run wrote. Only a line with `at` after the cursor counts.
+Line format: one JSON object, for example `{"at":"2026-11-30T09:15:00Z","kind":"mail-moved","key":"<id@example.com>","folder":"Archive"}`. `at` is the time of the write in UTC. `kind` says what the run did (`draft-created`, `mail-moved`, `task-added`). `key` is the `internet_message_id` of a mail or a draft. `id` is the id of a task, an event or a draft, from the answer of the write. A task or event that changed again more than 5 minutes later is news. A Planner card says no time: the digest marks its line, so compare the card with what the run wrote. Only a line with `at` after the cursor counts.
 
 ## 6. The commands of `ask-marcel-office-write`
 
@@ -88,16 +88,13 @@ The owner approves rules, not each mail. Each proposed move gets one level:
 | 2, one yes | The run is sure (High certainty), and no rule matches. | One line in the clean-up question for each target folder. |
 | 3, stays | The run is not sure. | The mail stays where it is. The plan shows the proposed folder beside it. No question. |
 
-**Moves with no rule.** Each sure move with no rule is level 2. A move rule only saves a line in the clean-up question.
-
-**A sure move.** The run picks the target folder by its role in `folder-rules.md`, never by its name. A move is sure when the thread matches one of the first three rows with High certainty:
+**A sure move.** The run picks the target folder by its role in `folder-rules.md`, never by its name. A move is sure when the thread matches a row with High certainty. If not, it is level 3:
 
 | The thread | Target folder |
 |:---|:---|
 | The owner answered it, and it waits for a person. | The waiting-for-others role. Add its row in `memory/follow-ups.md`. |
 | It is closed, or it is for information only (a newsletter, a notification, a thread that ended). | The archive role, with the one-sentence summary (`plan.md`, section 4). |
 | The owner must act on it. | The own-action role. |
-| The run is not sure. | No move (level 3). The plan shows the proposed folder. |
 
 A folder with no role is never a target. When the owner has no folder for a role, skip that role. Say so one time in the clean-up section.
 
