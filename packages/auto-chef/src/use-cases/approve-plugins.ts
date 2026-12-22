@@ -1,5 +1,5 @@
 import type { ApprovedFile, Approval, WaitingPlugin } from '../domain/plugin-approval.ts';
-import { approvalsText, candidatesOf, commandOfPlugin, parseApprovals, waitingOf } from '../domain/plugin-approval.ts';
+import { approvalsText, candidatesOf, commandOfPlugin, parseApprovals, waitingOf, warningOf } from '../domain/plugin-approval.ts';
 import { fromWorkspace } from '../domain/plugin-outputs.ts';
 import type { Plugin } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
@@ -24,7 +24,13 @@ export type ApprovalDeps = {
   readonly listAll: ListPlugins;
 };
 
-export type ApprovedPlugin = { readonly name: string; readonly kind: Plugin['kind']; readonly command: string | null; readonly files: ReadonlyArray<string> };
+export type ApprovedPlugin = {
+  readonly name: string;
+  readonly kind: Plugin['kind'];
+  readonly command: string | null;
+  readonly files: ReadonlyArray<string>;
+  readonly warning?: string;
+};
 export type ApprovalSummary = { readonly approved: ReadonlyArray<ApprovedPlugin>; readonly waiting: ReadonlyArray<WaitingPlugin> };
 export type ApprovePlugins = (names: ReadonlyArray<string>) => Promise<Result<ApprovalSummary, StepError>>;
 
@@ -85,11 +91,10 @@ export const createApprovePlugins =
     const written = await writeFiles(deps.files, 'approvePlugins', [[deps.approvalsFile, approvalsText(approvals)]]);
     if (!written.ok) return written;
     deps.logger.info('plugins.approve', { approved: given.length });
-    const approved = given.map(({ plugin, approval }) => ({
-      name: plugin.name,
-      kind: plugin.kind,
-      command: commandOfPlugin(plugin),
-      files: approval.files.map((file) => file.path),
-    }));
+    const approved = given.map(({ plugin, approval }) => {
+      const [command, paths] = [commandOfPlugin(plugin), approval.files.map((file) => file.path)];
+      const warning = warningOf(command, paths);
+      return { name: plugin.name, kind: plugin.kind, command, files: paths, ...(warning !== undefined && { warning }) };
+    });
     return ok({ approved, waiting: await waitingIn(deps, all.value, approvals) });
   };

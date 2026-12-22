@@ -18,6 +18,8 @@ export type WaitingPlugin = {
   readonly command: string | null;
   // The files that are new, changed or gone since the yes. For a new plugin, each file that the yes will cover.
   readonly files: ReadonlyArray<string>;
+  // The command names no program file that the yes can cover.
+  readonly warning?: string;
 };
 
 export const commandOfPlugin = (plugin: Plugin): string | null => {
@@ -30,13 +32,39 @@ const wordsOf = (command: string): ReadonlyArray<string> => {
   return (split.ok ? split.value : []).flatMap((word) => (word.startsWith('-') && word.includes('=') ? word.slice(word.indexOf('=') + 1) : word)).filter((word) => word !== '');
 };
 
-// Each path that a word of the command can name, from the workspace (where the command starts) or a full path: the word
-// itself, or the word in a folder that another word names (`bun --cwd C:/collectors sync.ts`). Most of them are not
-// there: the caller looks. A path never holds the workspace folder, so that a yes holds when the folder has a new place.
-export const candidatesOf = (command: string): ReadonlyArray<string> => {
-  const words = wordsOf(command);
-  return [...new Set([...words, ...words.flatMap((base) => words.map((word) => fromWorkspace(word, base)))])];
+// `bun tools/sync` starts tools/sync.ts, and Windows starts tools/ledger.exe for `tools/ledger`.
+const EXTENSIONS = ['.ts', '.js', '.mjs', '.cjs', '.py', '.sh', '.ps1', '.exe', '.cmd', '.bat'] as const;
+const EXTENSION = /\.(\w+)$/;
+const lastPartOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
+const isProgram = (path: string): boolean => {
+  const name = lastPartOf(path).toLowerCase();
+  const extension = EXTENSION.exec(name)?.[0];
+  return extension === undefined || name === 'package.json' || (EXTENSIONS as ReadonlyArray<string>).includes(extension);
 };
+const withExtensions = (path: string): ReadonlyArray<string> => (EXTENSION.test(lastPartOf(path)) ? [path] : [path, ...EXTENSIONS.map((extension) => path + extension)]);
+
+// `python3 -m tools.sync` starts tools/sync.py, or tools/sync/__main__.py.
+const moduleFilesOf = (words: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const module = words.at(words.indexOf('-m') + 1)?.replaceAll('.', '/');
+  return module === undefined || !words.includes('-m') ? [] : [`${module}.py`, `${module}/__main__.py`];
+};
+
+// Each path that a word of the command can name, from the workspace (where the command starts) or a full path: the word
+// itself, the word in a folder that another word names (`bun --cwd C:/collectors sync.ts`), and the words of a quoted
+// command (`sh -c "sh x.sh"`). Most of them are not there: the caller looks. A path never holds the workspace folder, so
+// that a yes holds when the folder has a new place. A program that is found in another way gives a warning.
+export const candidatesOf = (command: string): ReadonlyArray<string> => {
+  const outer = wordsOf(command);
+  const words = [...new Set([...outer, ...outer.flatMap((word) => wordsOf(word))])];
+  const named = [...words, ...moduleFilesOf(words), 'package.json'];
+  return [...new Set([...named, ...words.flatMap((base) => named.map((word) => fromWorkspace(word, base)))].flatMap((path) => withExtensions(path)))];
+};
+
+const NO_PROGRAM = 'no program file of this command was found: a later change of the program asks for no new yes';
+
+// `files`: the files that the yes covers, the plugin file with them.
+export const warningOf = (command: string | null, files: ReadonlyArray<string>): string | undefined =>
+  command === null || files.some((file) => isProgram(file)) ? undefined : NO_PROGRAM;
 
 // The files that are new, changed or gone since the yes.
 const changedSince = (approval: Approval, files: ReadonlyArray<ApprovedFile>): ReadonlyArray<string> => {
@@ -47,8 +75,11 @@ const changedSince = (approval: Approval, files: ReadonlyArray<ApprovedFile>): R
 // Why a plugin waits for the owner's yes, or undefined when the yes still holds for each file.
 export const waitingOf = (plugin: Plugin, files: ReadonlyArray<ApprovedFile>, approvals: ReadonlyArray<Approval>): WaitingPlugin | undefined => {
   const approval = approvals.find((one) => one.name === plugin.name);
-  const base = { name: plugin.name, kind: plugin.kind, command: commandOfPlugin(plugin) };
-  if (approval === undefined) return { ...base, why: 'new', files: files.map((file) => file.path) };
+  const command = commandOfPlugin(plugin);
+  const paths = files.map((file) => file.path);
+  const warning = warningOf(command, paths);
+  const base = { name: plugin.name, kind: plugin.kind, command, ...(warning !== undefined && { warning }) };
+  if (approval === undefined) return { ...base, why: 'new', files: paths };
   const changed = changedSince(approval, files);
   return changed.length === 0 ? undefined : { ...base, why: 'changed', files: changed };
 };

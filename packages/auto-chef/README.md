@@ -356,7 +356,7 @@ It prints `batch`, `file`, `applied`, `lines` (for each line with a run id: `n`,
 
 ## Plugins
 
-A plugin is one markdown file in `.auto-chef/plugins/`, and its file name is its name. Add the file to add a source. Remove the file to remove the source. A new file, or a change of the file or of a file that its command names, waits for `plugins approve <name>`: only then a command reads or starts the plugin. `.auto-chef/plugins-approved.json` keeps the yes, with the hash of each file. The files that a script imports are not in it. The main skill does not change. A source plugin has three parts:
+A plugin is one markdown file in `.auto-chef/plugins/`, and its file name is its name. Add the file to add a source. Remove the file to remove the source. A new file, or a change of the file or of a file that its command names, waits for `plugins approve <name>`: only then a command reads or starts the plugin. `.auto-chef/plugins-approved.json` keeps the yes, with the hash of each file. The program is found by its path, with the usual extensions (`tools/sync` for `tools/sync.ts`), as a module of `python -m`, inside a quoted command, or as the `package.json` of a named folder. The files that a script imports, and a program that is only on the PATH, are not in it: with no program file found, the answer has a `warning`. The main skill does not change. A source plugin has three parts:
 
 | Part | What it does | Who uses it | Where it is in the file |
 |:---|:---|:---|:---|
