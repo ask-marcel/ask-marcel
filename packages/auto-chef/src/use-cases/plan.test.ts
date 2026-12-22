@@ -365,3 +365,23 @@ describe('the plan command: the reading account of the run', () => {
     expect([(none.files.written[PLAN] ?? '').includes('- Reading:'), (broken.files.written[PLAN] ?? '').includes('- Reading:')]).toEqual([false, false]);
   });
 });
+
+describe('the plan command, in more cases', () => {
+  it('a run of a new week whose file of the week before has the pointer line keeps no copy, writes only the move list and the plan, and logs a new week', async () => {
+    const previousName = 'auto-chef-plan-2026-11-30.md';
+    const previousText = `${OLD_PLAN.replace('2026-12-07', '2026-11-30')}\nNext week: [auto-chef-plan-2026-12-07.md](auto-chef-plan-2026-12-07.md)\n`;
+    const { result, files, logger } = await run({ [`${WORK}/${previousName}`]: previousText }, { folders: { [WORK]: [previousName] } });
+
+    expect(result).toMatchObject({ ok: true, value: { before: null, previous: previousName } });
+    expect(Object.keys(files.written).toSorted((left, right) => left.localeCompare(right))).toEqual([MOVES, PLAN].toSorted((left, right) => left.localeCompare(right)));
+    expect(logger.calls.at(-1)?.meta).toMatchObject({ newWeek: true });
+  });
+
+  it('counts only the open items', async () => {
+    const book = JSON.parse(BOOK) as { readonly items: ReadonlyArray<Readonly<Record<string, unknown>>> };
+    const items = [...book.items, { ...book.items[0], id: 2, state: 'done', closed: NOW }];
+    const { result } = await run({ [`${HOME}/items.json`]: JSON.stringify({ nextId: 3, items }) });
+
+    expect(result).toMatchObject({ ok: true, value: { open: 1 } });
+  });
+});

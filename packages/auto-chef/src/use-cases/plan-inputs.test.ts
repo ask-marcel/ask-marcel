@@ -38,3 +38,9 @@ describe('the inputs of the plan that never stop a run', () => {
     expect(sourcesOf('{"sources": {}}')).toEqual([]);
   });
 });
+
+describe('the sources of the collect, in more cases', () => {
+  it('give no reason field to a source with no reason', () => {
+    expect(sourcesOf(JSON.stringify({ sources: [{ source: 'decant', status: 'done', seconds: 1 }] }))).toStrictEqual([{ source: 'decant', status: 'done' }]);
+  });
+});

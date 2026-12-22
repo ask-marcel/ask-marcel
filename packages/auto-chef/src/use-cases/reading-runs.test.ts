@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { NOT_KEPT, bodyHash } from '../domain/reading-cut.ts';
 import { itemId } from '../domain/reading-items.ts';
 import { jsonLines } from '../domain/reading-sources.ts';
-import { NOTES_HASH } from './reading.ts';
+import { NOTES_HASH, UNREAD } from './reading.ts';
 import { HOME, STORE, COLLECT, RUN, READING, CURSOR, mailRow, fileRow, indexLine, setUp, carried, chatNote, docNote } from '../test-helpers/reading-setup.ts';
 
 describe('reading: runs of different types (4.4)', () => {
@@ -144,5 +144,87 @@ describe('reading: the stops', () => {
 
     const written = await reading(COLLECT);
     expect(written.ok).toBe(false);
+  });
+});
+
+describe('reading: the account, the hashes and the log of a run', () => {
+  it('writes a run with a cursor as no baseline, with no rule when the rule file is not there, and no hash for a mail', async () => {
+    const { reading, files, logger } = setUp({ rows: [mailRow('<a@x>')], index: [indexLine('<a@x>')] });
+    const summary = await reading(COLLECT);
+    const account = JSON.parse(files.written[`${READING}/account.json`] ?? '{}') as { readonly baseline: boolean; readonly rules: unknown };
+
+    expect([summary.ok && summary.value.baseline, account.baseline, account.rules, files.written[`${READING}/hashes.jsonl`]]).toEqual([false, false, [], '']);
+    expect(logger.calls).toEqual([{ level: 'info', event: 'reading.written', meta: { items: 1, toRead: 1, skipped: 0, packs: 1, overCap: 0 } }]);
+  });
+
+  it('is the baseline when the state has no cursor yet', async () => {
+    const summary = await setUp({ state: false }).reading(COLLECT);
+
+    expect(summary.ok && summary.value.baseline).toBe(true);
+  });
+
+  it('counts as carried only the carried items whose note is still there', async () => {
+    const NOW = 'Chats/Now/2026-12-17.md';
+    const { reading } = setUp({
+      listing: [{ path: NOW, modifiedAt: CURSOR }],
+      texts: { [`${HOME}/${UNREAD}`]: jsonLines([carried('c1', 'Chats/Old/2026-11-01.md', 'chat'), carried('c2', NOW, 'chat')]) },
+    });
+    const summary = await reading(COLLECT);
+
+    expect(summary.ok && [summary.value.carried, summary.value.lostPruned]).toEqual([1, 1]);
+  });
+
+  it('keeps in the baseline only the hash of each Markdown note of a hashed kind, and of no archived copy', async () => {
+    const DOC = 'OneDrive/Documents/Offer.docx.md';
+    const paths = [DOC, 'OneDrive/Documents/image.png', `_archive/2026-12-17/${DOC}`, 'Chats/A/2026-12-18.md', 'Notes/Idea.md'];
+    const { reading, files } = setUp({
+      baseline: true,
+      state: false,
+      listing: paths.map((path) => ({ path, modifiedAt: CURSOR })),
+      texts: Object.fromEntries(paths.map((path) => [`${STORE}/${path}`, docNote(path)])),
+    });
+    await reading(COLLECT);
+    const [docHash, ideaHash] = [docNote(DOC), docNote('Notes/Idea.md')].map((note) => bodyHash(note));
+
+    expect(files.written[`${READING}/hashes.jsonl`]).toBe(
+      jsonLines([
+        { path: DOC, hash: docHash },
+        { path: 'Notes/Idea.md', hash: ideaHash },
+      ])
+    );
+  });
+
+  it('reads in phase 2 each mail row, and only the notes changed after the end of the collect of phase 1', async () => {
+    const PHASE1 = `${HOME}/runs/2026-12-18T03-00-00Z`;
+    const notes = ['Calendar/old.md', 'Calendar/edge.md', 'Calendar/new.md'];
+    const { reading, itemsOf } = setUp({
+      rows: [
+        mailRow('<d@x>', { at: '2026-12-18T03:05:00Z' }),
+        fileRow('Calendar/old.md', '2026-12-18T03:00:00.000Z'),
+        fileRow('Calendar/edge.md', '2026-12-18T03:10:00.000Z'),
+        fileRow('Calendar/new.md', '2026-12-18T06:00:00.000Z'),
+      ],
+      index: [indexLine('<d@x>')],
+      texts: {
+        [`${PHASE1}/reading/items.jsonl`]: '',
+        [`${PHASE1}/reading/account.json`]: JSON.stringify({ run: '2026-12-18T03-00-00Z', baseline: false, packs: 0, rules: [], until: '2026-12-18T03:10:00.000Z' }),
+        ...Object.fromEntries(notes.map((path) => [`${STORE}/${path}`, 'Meeting at ten'])),
+      },
+    });
+    await reading(COLLECT, PHASE1);
+
+    expect(itemsOf().map((item) => item.title)).toEqual(['Subject <d@x>', 'new.md']);
+  });
+
+  it('stops with the step and the cause when a file cannot be written, or when phase 1 cannot be read', async () => {
+    const ITEMS = `${HOME}/runs/p1/reading/items.jsonl`;
+    const noWrite = setUp({ files: { failWriteAt: [`${READING}/items.jsonl`] } });
+    const badPhase = setUp({ files: { failReadAt: [ITEMS] } });
+
+    expect(await noWrite.reading(COLLECT)).toEqual({ ok: false, error: { step: 'writeReading', cause: 'write-failed', message: `cannot write ${READING}/items.jsonl` } });
+    expect(await badPhase.reading(COLLECT, `${HOME}/runs/p1`)).toEqual({
+      ok: false,
+      error: { step: 'readReading', cause: 'read-failed', message: `cannot read ${ITEMS}: cannot read ${ITEMS}` },
+    });
   });
 });

@@ -149,3 +149,28 @@ describe('reading-check (4.3)', () => {
     expect(summary.ok && [summary.value.notRead, summary.value.retryPacks.length]).toEqual([1, 1]);
   });
 });
+
+describe('reading-check, in more cases', () => {
+  it('makes no retry pack for an item over the cap, counts only the items to read, and logs the counts', async () => {
+    const logger = createLoggerFake();
+    const { files } = setUp([item(1), item(2, { state: 'over-cap' }), item(3, { state: 'skipped', rule: 'mail | from | a@example.com' })], {});
+    const summary = await createReadingCheck({ files, logger, home: HOME })(COLLECT);
+
+    expect(summary.ok && [summary.value.toRead, summary.value.read, summary.value.notRead, summary.value.retryPacks]).toEqual([1, 0, 2, [`${READING}/pack-r01.md`]]);
+    expect([files.written[`${READING}/pack-r01.md`]?.includes('## mail-1 '), files.written[`${READING}/pack-r01.md`]?.includes('## mail-2 ')]).toEqual([true, false]);
+    expect(logger.calls).toEqual([{ level: 'info', event: 'reading.checked', meta: { toRead: 1, read: 0, notRead: 2, retryPacks: 1 } }]);
+  });
+
+  it('stops with the step and the cause when the items cannot be read or the verdicts cannot be written', async () => {
+    const ITEMS = `${READING}/items.jsonl`;
+
+    expect(await setUp([], {}, { failReadAt: [ITEMS] }).check(COLLECT)).toEqual({
+      ok: false,
+      error: { step: 'readReading', cause: 'read-failed', message: `cannot read ${ITEMS}: cannot read ${ITEMS}` },
+    });
+    expect(await setUp([], {}, { failWriteAt: [`${READING}/verdicts.md`] }).check(COLLECT)).toEqual({
+      ok: false,
+      error: { step: 'writeReadingCheck', cause: 'write-failed', message: `cannot write ${READING}/verdicts.md` },
+    });
+  });
+});

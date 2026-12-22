@@ -409,3 +409,13 @@ describe('closing a run: the reading account', () => {
     expect(broken.written[STATE]).toBeUndefined();
   });
 });
+
+describe('done, in more cases', () => {
+  it('a second close by hand of a closed run writes the receipt and logs that it has no receipt of the plugins', async () => {
+    const closed = { ...GOOD_TEXTS, [STATE]: stateOf(ENDED) };
+    const { result, logger } = await run({ texts: closed }, PLUGINS, { pluginsFile: null, noReceipt: 'the owner closed by hand' });
+
+    expect(result).toMatchObject({ ok: true, value: { moved: false } });
+    expect(logger.calls).toEqual([{ level: 'info', event: 'run.receipt', meta: { entries: 0, noReceipt: true } }]);
+  });
+});
