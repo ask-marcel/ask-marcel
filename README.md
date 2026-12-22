@@ -17,6 +17,8 @@ There are two ways. Both put the folder `ask-marcel-auto-chef` into the user ski
 | The zip | Download `ask-marcel-auto-chef-<version>-win-x64.zip` from the release, drop it into your agent, and ask it to install this skill locally. The agent follows `INSTALL.md` of the zip: it copies the folder, and starts no program. The zip has one exe, `bin/auto-chef.exe`, which also holds decant and the three office tools, so the machine needs nothing else: no Bun, no Node, no npm. |
 | `npx skills` | `npx skills add ask-marcel/ask-marcel` copies the text of the skill, with no exes. At the first run, the agent asks you, then runs `get-tools.ps1` of the skill: it gets the zip of the same version from the release, checks its SHA-256 and the signature, and puts the exe in `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>`. |
 
+A third way is in test: `.claude-plugin/marketplace.json` offers the text of the skill as a plugin, so an app that reads marketplaces installs and updates it. The program comes as with `npx skills`. Do not use it before the first release: `get-tools.ps1` downloads nothing before then.
+
 To update, replace the folder `ask-marcel-auto-chef` with the one of the new version.
 
 ## Plugins

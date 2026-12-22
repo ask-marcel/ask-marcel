@@ -3,7 +3,7 @@
 For the agent that installs or updates this skill. Its program comes in one zip for each platform: `ask-marcel-auto-chef-<version>-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. The program is `bin/auto-chef.exe` on Windows and `bin/auto-chef` on Linux and Mac.
 
 - Case A: the user gave the zip, or its path. The skill has `bin/`.
-- Case B: `npx skills add` copied the skill text from git, with no `bin/`.
+- Case B: `npx skills add` or a marketplace copied the skill text, with no `bin/`.
 
 ## Case A: copy the zip
 
