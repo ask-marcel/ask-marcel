@@ -37,8 +37,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-# An old Windows offers TLS 1.0 first, and GitHub refuses it. This adds TLS 1.2 for this process only.
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+# An old Windows offers no TLS 1.2, and GitHub refuses it. This adds TLS 1.2 for this process only. The value 0 is "as
+# Windows chooses": it stays, because a value here would take TLS 1.3 away.
+if ([int][Net.ServicePointManager]::SecurityProtocol -ne 0) {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+}
 
 $skillText = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'SKILL.md')
 if ($skillText -notmatch '(?m)^\s+version:\s*"?(\d+\.\d+\.\d+)"?\s*$') { throw 'get-tools: SKILL.md has no metadata version.' }
