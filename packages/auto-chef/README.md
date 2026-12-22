@@ -276,7 +276,7 @@ The store keeps each time in UTC, and the plan shows each time one time, in one 
 
 `plan` refuses the text file (no file changes) when an Inbox thread of `inbox.json` is in no group, when a thread is in two groups or is not in `inbox.json`, when a move has no message in its source folder or a message with no id, when a group that stays has no reason or the reason "no move rule", or when a target is not a folder of `folder-rules.md` with a role other than `inbox`. With no `cleanUp`, or with no Inbox list to check it, `plan` writes the plan and says so. The plan file has a `Mail clean-up:` header line and, with a clean-up, a `Mail clean-up (proposed hh:mm)` table.
 
-`plan` finds `Your notes` also when the owner changed the heading: another case, level 1 or 2, spaces, a colon, `Notes` or `My notes`. When the old week file has a section that the new one does not have, `plan` prints its title in `leftOut`.
+`plan` finds `Your notes` also when the owner changed the heading: another case or level, spaces or a colon. `Notes` and `My notes` count at level 1 or 2 when the full name is not there. When the old week file has a section that the new one does not have, `plan` prints its title in `leftOut`.
 
 Before it changes a file, `plan` keeps a copy of it in `runs/<stamp>/plan-before.md`. The first run of a new week takes `Your notes` from the file of the week before, and adds one `Next week:` line to that file. It prints `file`, `zone`, `zoneSource`, `before`, `previous`, `open`, `agendaRows`, `agendaBadLines`, `cleanUp` (`ok`, `missing` or `not checked: <why>`) and `inboxThreads` (the count of `inbox.json`, or null).
 
