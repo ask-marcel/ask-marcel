@@ -4,7 +4,7 @@ import { inboxFoldersOf } from '../domain/folder-rules.ts';
 import type { IndexedMessage } from '../domain/message-index.ts';
 import { moveListOf, moveListText } from '../domain/move-list.ts';
 import type { PlanParts } from '../domain/plan-file.ts';
-import { nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
+import { leftOutOf, nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
 import type { PlanText } from '../domain/plan-text.ts';
 import { parsePlanText } from '../domain/plan-text.ts';
 import { renderPlan } from '../domain/plan-view.ts';
@@ -56,6 +56,8 @@ export type PlanSummary = {
   readonly cleanUp: string;
   // The Inbox threads of the Inbox list of `changes`, or null when the run has no list with an Inbox folder.
   readonly inboxThreads: number | null;
+  // The sections of the old week file that the new one does not have, when there is one. `before` has their text.
+  readonly leftOut?: ReadonlyArray<string>;
 };
 
 export type MakePlan = (collectFile: string, textFile: string) => Promise<Result<PlanSummary, StepError>>;
@@ -63,7 +65,14 @@ export type MakePlan = (collectFile: string, textFile: string) => Promise<Result
 const STEP = 'plan';
 const NO_PARTS: PlanParts = { made: null, pastDays: [], notes: null };
 
-type Carried = { readonly parts: PlanParts; readonly before: string | null; readonly previous: string | null; readonly writes: ReadonlyArray<readonly [string, string]> };
+// `old`: the text of the week file that the run writes again, or '' at the first plan of a week.
+type Carried = {
+  readonly old: string;
+  readonly parts: PlanParts;
+  readonly before: string | null;
+  readonly previous: string | null;
+  readonly writes: ReadonlyArray<readonly [string, string]>;
+};
 // The run folder, the week file, the copy of the file that the run changes, the Monday and today, in the zone.
 type Place = { readonly run: string; readonly file: string; readonly before: string; readonly weekStart: string; readonly today: string };
 
@@ -78,7 +87,7 @@ const readPlanText = async (files: Files, path: string): Promise<Result<PlanText
 const fromPrevious = async (deps: PlanDeps, place: Place): Promise<Result<Carried, StepError>> => {
   const names = await deps.files.listFileNames(deps.workspace);
   const previous = previousPlanName(names.ok ? names.value : [], place.weekStart);
-  if (previous === undefined) return ok({ parts: NO_PARTS, before: null, previous: null, writes: [] });
+  if (previous === undefined) return ok({ old: '', parts: NO_PARTS, before: null, previous: null, writes: [] });
   const path = `${deps.workspace}/${previous}`;
   const text = await deps.files.readText(path);
   if (!text.ok) return err({ step: STEP, cause: text.error.kind, message: text.error.message });
@@ -90,13 +99,16 @@ const fromPrevious = async (deps: PlanDeps, place: Place): Promise<Result<Carrie
         [path, `${text.value.trimEnd()}\n\n${line}\n`],
       ];
   const parts = { ...NO_PARTS, notes: planPartsOf(text.value, place.today).notes };
-  return ok({ parts, before: writes.length === 0 ? null : place.before, previous, writes });
+  return ok({ old: '', parts, before: writes.length === 0 ? null : place.before, previous, writes });
 };
 
 // The week file of this week, when a run of this week wrote it: its parts come back, and a copy of it stays.
 const carriedOf = async (deps: PlanDeps, place: Place): Promise<Result<Carried, StepError>> => {
   const current = await deps.files.readText(place.file);
-  if (current.ok) return ok({ parts: planPartsOf(current.value, place.today), before: place.before, previous: null, writes: [[place.before, current.value]] });
+  if (current.ok) {
+    const parts = planPartsOf(current.value, place.today);
+    return ok({ old: current.value, parts, before: place.before, previous: null, writes: [[place.before, current.value]] });
+  }
   return current.error.kind === 'not-found' ? fromPrevious(deps, place) : err({ step: STEP, cause: current.error.kind, message: current.error.message });
 };
 
@@ -161,10 +173,12 @@ export const createPlan =
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),
     };
     const plan = renderPlan({ ...view, items: book.value.items, meetings: agenda.rows, text: text.value, pastDays: parts.pastDays, notes: parts.notes });
+    const titles = leftOutOf(carried.value.old, plan);
+    const leftOut = titles.length === 0 ? {} : { leftOut: titles };
     const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan]]);
     if (!written.ok) return written;
     const counts = { open: book.value.items.filter((item) => item.state === 'open').length, agendaRows: agenda.rows.length, agendaBadLines: agenda.badLines };
     const checked = { cleanUp: cleanUpStatus(cleanUp.value.state), inboxThreads: cleanUp.value.inboxThreads };
     deps.logger.info('plan.written', { zoneSource: zone.source, ...counts, ...checked, pastDays: parts.pastDays.length, newWeek: carried.value.previous !== null });
-    return ok({ file: place.file, zone: zone.zone, zoneSource: zone.source, before: carried.value.before, previous: carried.value.previous, ...counts, ...checked });
+    return ok({ file: place.file, zone: zone.zone, zoneSource: zone.source, before: carried.value.before, previous: carried.value.previous, ...counts, ...checked, ...leftOut });
   };
