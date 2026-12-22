@@ -56,7 +56,8 @@ export type PlanSummary = {
   readonly cleanUp: string;
   // The Inbox threads of the Inbox list of `changes`, or null when the run has no list with an Inbox folder.
   readonly inboxThreads: number | null;
-  // The sections of the old week file that the new one does not have, when there is one. `before` has their text.
+  // The sections of the old week file that the new one does not have, when there is one. `before` has their text, or
+  // `previous` at the first plan of a week.
   readonly leftOut?: ReadonlyArray<string>;
 };
 
@@ -65,7 +66,7 @@ export type MakePlan = (collectFile: string, textFile: string) => Promise<Result
 const STEP = 'plan';
 const NO_PARTS: PlanParts = { made: null, pastDays: [], notes: null };
 
-// `old`: the text of the week file that the run writes again, or '' at the first plan of a week.
+// `old`: the text of the week file that the run writes again, or of the week before at the first plan of a week.
 type Carried = {
   readonly old: string;
   readonly parts: PlanParts;
@@ -99,7 +100,7 @@ const fromPrevious = async (deps: PlanDeps, place: Place): Promise<Result<Carrie
         [path, `${text.value.trimEnd()}\n\n${line}\n`],
       ];
   const parts = { ...NO_PARTS, notes: planPartsOf(text.value, place.today).notes };
-  return ok({ old: '', parts, before: writes.length === 0 ? null : place.before, previous, writes });
+  return ok({ old: text.value, parts, before: writes.length === 0 ? null : place.before, previous, writes });
 };
 
 // The week file of this week, when a run of this week wrote it: its parts come back, and a copy of it stays.
