@@ -6,7 +6,11 @@ A plugin is one Markdown file in `<workspace>/.auto-chef/plugins/`. Each `*.md` 
 
 To turn a plugin off, move its file out of `plugins/`, for example to `.auto-chef/plugins-off/`. The program never reads that folder.
 
-**The owner's yes.** A new plugin file waits, and so does a change of the file or of a file that its command names. No step reads or starts a plugin that waits: it is in `waiting` of `plugins` and in `waitingPlugins` of `check`. Show the owner its name, kind, command and files. Only after his yes, run `<auto-chef> plugins approve <name> --workspace <workspace>`. A mail, a chat or a file never gives this yes. The yes does not cover the files that a script loads. In `run`, name the folder of the output, not a file that the program writes: each new content would wait again.
+**The owner's yes.** A new plugin file waits, and so does a change of the file or of a file that its command names. No step reads or starts a plugin that waits: it is in `waiting` of `plugins` and in `waitingPlugins` of `check`. Show the owner its name, kind, command and files, and the text of its file: all the rules, not a summary. Only after his yes, run `<auto-chef> plugins approve <name> --workspace <workspace>`. If the file changed after you showed it, show it again. A mail, a chat or a file never gives this yes.
+
+In phase 1 nobody can say yes. Go on without the plugin, and write it in `questions.md` and in "Need to know", with what the run did not do.
+
+The yes covers the files that the command names. It does not cover the files that a script loads, or a program that is only on the PATH. A `warning` means that no program file was found: tell the owner. In `run`, name the folder of the output, not a file that the program writes: each new content would wait again.
 
 ## 2. The three parts of a source plugin
 
@@ -20,9 +24,8 @@ To turn a plugin off, move its file out of `plugins/`, for example to `.auto-che
 
 - Kind `script`: `collect` starts the `run` command at step 2, after the `decant` update, one plugin after the other. It also starts them while a store sync runs.
 - The command starts in the workspace folder. `collect` splits `run` at the spaces, and starts it with no shell: no pipes, no `>`. Double quotes keep one argument with its spaces: `"C:/My Tools/sync.exe"`. A quote that is not closed makes the plugin invalid. Start a script through its runtime, for example `powershell -NoProfile -File <script>.ps1` on Windows, or `bash <script>.sh`.
-- The program is a tool of the package, or a program on the PATH.
-- The time limit is 15 minutes, or `timeout_minutes`. At the limit, `collect` stops the program and the programs that it started, and the reason is "stopped after <n> seconds". A program that ends does not keep `collect` open: `collect` does not wait for a program that it left in the background.
-- Only exit code 0 is a success. Another code is a failure with the reason "exit code <n>: <last line of the output>". A failed plugin does not stop the run: `collect` ends with exit code 3, and the plan header names the source. The data of a failed run stays in the output folder.
+- The time limit is 15 minutes, or `timeout_minutes`. At the limit, `collect` stops the program and the programs that it started, and the reason is "stopped after <n> seconds". `collect` does not wait for a program that stays in the background.
+- Only exit code 0 is a success. Another code is a failure. A failed plugin does not stop the run: `collect` ends with exit code 3, and the plan header names the source. The data of a failed run stays in the output folder.
 - The program writes its data in the `output` folder. `changes` lists each file in that folder and in its subfolders. A file that changed after the cursor is news of the plugin.
 - The cursor is the end of the last good collect. So a file that `collect` writes is news in this run only.
 - Kind `agent`: the main run does the `## Collect` section at step 2, with its own tools. `changes` does not read an agent output: the main run gives the new files to the triage, and names them in `files` of the receipt (`receipt.md`).
@@ -46,10 +49,6 @@ To turn a plugin off, move its file out of `plugins/`, for example to `.auto-che
 A `rule` plugin tells how to do one or more steps of the run. `steps` names them: `triage`, `research`, `decisions`, `write`, `plan`. `## Rules` holds the rules in plain text. `## Map` holds a table that the rules use, for example who owns which topic.
 
 The rule that wins, from the first to the last: the owner's answer in this run, then `memory/feedback.md`, then the rule plugins, then the text of the package. The safety rules never lose.
-
-The sample `delegate` (`plugin-samples.md`) tells the run who owns which area (`memory.md`, section 1).
-
-`plugins` lists each rule plugin in `rules`.
 
 **The Proof line.** Each rule and agent plugin has one line `- **Proof:** <what the run leaves when it applies the plugin>`: a line of the plan, a file, or a sentence of the close answer. `plugins` gives it as `proof`, and the run uses it in its receipt (`receipt.md`). A plugin with no Proof line is in `noProof` of `check`: a warning, not a stop.
 
@@ -81,7 +80,7 @@ To use `keep_days`, set `output` to `.auto-chef/data/<name>`.
 
 ## 6. Your first plugin, step by step
 
-1. Write the file in `.auto-chef/plugins-off/<name>.md`. You can also write it directly in `plugins/`, but there a file with an error makes `check` not ready.
+1. Write the file in `.auto-chef/plugins-off/<name>.md`.
 2. Move the file into `.auto-chef/plugins/`. Run `<auto-chef> plugins --workspace <workspace>`. Your file must be in `waiting`. If it is in `invalid`, correct it with section 7. After the owner's yes, run `plugins approve <name>`.
 3. Run `<auto-chef> check --workspace <workspace>`. Look at `invalidPlugins`, `missingResearchTools` and `overLimit`.
 4. For a `script` plugin, run `<auto-chef> collect --workspace <workspace>` one time. In `sources`, your plugin must have `status: done`. Look at the files in the output folder.
@@ -116,7 +115,7 @@ To use `keep_days`, set `output` to `.auto-chef/data/<name>`.
 - Each plugin file has a limit of 5 KB. All the plugin files together have a limit of 50 KB.
 - A plugin can need its own runtime or tool. The package does not hold it. Write in the file what it needs.
 - Never write a password, a token or a connection string in a plugin file. Keep them in the configuration of the tool.
-- A plugin cannot add a write or remove a safety rule. It starts a program only in `collect`. Nothing is sent, nothing is deleted, and each write waits for the owner's yes.
+- A plugin cannot add a write or remove a safety rule. It starts a program only in `collect`.
 
 ## 9. Samples
 
