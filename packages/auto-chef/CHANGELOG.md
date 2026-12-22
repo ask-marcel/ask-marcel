@@ -32,6 +32,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   item that did not come back, and the next start tries it again. A line with no run id (`unknown`, or `no undo`) has
   no undo: the answer names it. The batch file says `undoing` during each undo, so a stop keeps each undone line, and
   the same command goes on. The write log gets the items that came back. Exit code 3 when a line is not back.
+- The command line is strict: a flag that the command does not know, a word that no flag takes, a flag with no value and
+  a flag that is there two times are refused (exit code 2). `--name=value` is the same as `--name value`. Before, such
+  a flag was ignored: `write apply --without=3,7` wrote the lines that the owner took out.
+- `write undo --apply` needs `--lines`, or `--all` for the whole batch.
 - `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.

@@ -3,6 +3,7 @@ import { dayBefore } from '../domain/calendar-day.ts';
 import { isTime } from '../domain/run-state.ts';
 import { err, ok } from '../domain/result.ts';
 import type { StoreWindow } from '../use-cases/store-setup.ts';
+import { checkFlags, splitValues } from './known-flags.ts';
 import { sourceFlagsOf } from './source-flags.ts';
 
 export type Options =
@@ -59,7 +60,8 @@ export type Options =
       readonly batch: string;
       readonly without: ReadonlyArray<number>;
     }
-  // `write undo`: the undo of the lines of a batch (all of them with no `lines`). With no `apply`, a dry run.
+  // `write undo`: the undo of the lines of a batch (all of them with no `lines`). With no `apply`, a dry run. With
+  // `apply`, the command line needs the lines, or `--all`: a lost `--lines` must not undo the whole batch.
   | {
       readonly command: 'write-undo';
       readonly workspace: string;
@@ -111,6 +113,7 @@ export const USAGE = [
   '       auto-chef write plan --collect <file> [--workspace <folder>]',
   '       auto-chef write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]',
   '       auto-chef write undo --batch <id> [--apply] [--lines <numbers>] [--workspace <folder>]',
+  '         (with --apply: --lines <numbers> for some lines, or --all for the whole batch)',
   '       auto-chef store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]',
   '       auto-chef store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <decant source flags> [--background] [--workspace <folder>] [--store <folder>]',
 ].join('\n');
@@ -253,7 +256,10 @@ const undoOptions = (context: Context): Result<Options, OptionsError> => {
   if (batch === undefined) return noBatch('undo');
   const lines = numbersOf(context.flags, '--lines');
   if (lines === undefined) return noNumbers('undo --lines');
-  return ok({ command: 'write-undo', workspace: context.workspace, home: context.home, batch, lines, apply: context.flags.includes('--apply') });
+  const [apply, all] = [context.flags.includes('--apply'), context.flags.includes('--all')];
+  if (all && lines.length > 0) return refuse('write undo takes --lines or --all, not both');
+  if (apply && !all && lines.length === 0) return refuse('write undo --apply needs --lines <numbers>, or --all for the whole batch');
+  return ok({ command: 'write-undo', workspace: context.workspace, home: context.home, batch, lines, apply });
 };
 
 // The writes of a run, one word for each step. `plan` writes nothing in Microsoft 365; `apply` writes a batch, and
@@ -336,7 +342,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
 
 export const parseOptions = (argv: ReadonlyArray<string>, cwd: string, now: Date = new Date()): Result<Options, OptionsError> => {
   if (argv.length === 0) return refuse('no command');
-  const [command = '', ...flags] = argv;
+  const [command = '', ...flags] = splitValues(argv);
   if (!Object.hasOwn(BUILDERS, command)) return refuse(`unknown command: ${command}`);
   // The workspace is the folder that holds `.auto-chef/`. With no flag it is the folder the command runs in.
   const workspace = flagOf(flags, '--workspace', cwd);
@@ -351,5 +357,9 @@ export const parseOptions = (argv: ReadonlyArray<string>, cwd: string, now: Date
     collectFile: flagOf(flags, '--collect', ''),
     marker: `${home}/store-sync.json`,
   };
-  return BUILDERS[command]?.(context) ?? refuse(`unknown command: ${command}`);
+  // The reasons of the command first: they say more than "needs a value".
+  const options = BUILDERS[command]?.(context) ?? refuse(`unknown command: ${command}`);
+  if (!options.ok) return options;
+  const checked = command === 'write' ? checkFlags(`write ${flags[0]}`, flags.slice(1)) : checkFlags(command, flags);
+  return checked.ok ? options : refuse(checked.error);
 };

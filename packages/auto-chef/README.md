@@ -333,10 +333,11 @@ It prints `batch`, `file`, `counts` (the number of lines in each state), `runs` 
 ### The undo of a batch: `write undo`
 
 ```bash
-bun run src/main.ts write undo --batch <id> [--apply] [--lines <numbers>] --workspace <folder>
+bun run src/main.ts write undo --batch <id> [--lines <numbers>] --workspace <folder>
+bun run src/main.ts write undo --batch <id> --apply --lines <numbers> | --all --workspace <folder>
 ```
 
-`write undo` puts back the lines of a batch: for each line with a run id (`done`, `partial`, `undo-partial` or `undoing`), the last line first, it starts `ask-marcel-office-write undo <runId>`. With no `--apply` it shows what the undo of each line puts back, and changes no file. With `--apply` it does the undo. `--lines 3,7` takes only these lines: a number that the batch does not have refuses the command (exit code 1). It refuses the batches that `write apply` refuses (not there, not of this form, older than 30 days, or changed by another process now), and a wrong id or a wrong list gives exit code 2. A switch of `config` never refuses an undo.
+`write undo` puts back the lines of a batch: for each line with a run id (`done`, `partial`, `undo-partial` or `undoing`), the last line first, it starts `ask-marcel-office-write undo <runId>`. With no `--apply` it shows what the undo of each line puts back, and changes no file. With `--apply` it does the undo, and it needs `--lines`, or `--all` for the whole batch: a `--lines` that was lost must not undo everything. `--lines 3,7` takes only these lines: a number that the batch does not have refuses the command (exit code 1). It refuses the batches that `write apply` refuses (not there, not of this form, older than 30 days, or changed by another process now), and a wrong id or a wrong list gives exit code 2. A switch of `config` never refuses an undo.
 
 The write tool checks each change before it puts it back, and passes over an item that changed after the write (`changed`) or that is gone (`missing`). Thus the undo of a line can start again. With `--apply`, for each line:
 
