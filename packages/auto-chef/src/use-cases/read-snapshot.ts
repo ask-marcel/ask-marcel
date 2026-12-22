@@ -6,8 +6,9 @@ import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 
-// A draft file of a snapshot. `closedAt` is the time when `diff` found the draft sent or deleted, or null.
-export type SnapshotDraft = { readonly shot: DraftShot; readonly closedAt: string | null };
+// A draft file of a snapshot. `closedAt` is the time when `diff` found the draft sent or deleted, and `missingAt` the
+// time when the store did not have it, or null.
+export type SnapshotDraft = { readonly shot: DraftShot; readonly closedAt: string | null; readonly missingAt: string | null };
 
 // The snapshot of an earlier run, as `diff` reads it. `takenAt` is NaN when `meta.json` gives no time.
 export type Snapshot = {
@@ -35,13 +36,15 @@ const fieldsAt = async (files: Files, path: string): Promise<Readonly<Record<str
   return text.ok ? jsonFieldsOf(text.value) : {};
 };
 
+const timeIn = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
 // A draft file that cannot be read as a draft is left out: it has no text to compare.
 const draftsIn = async (files: Files, folder: string): Promise<ReadonlyArray<SnapshotDraft>> => {
   const names = await files.listFileNames(folder);
   const drafts = await Promise.all((names.ok ? names.value : []).filter((name) => DRAFT_FILE.test(name)).map(async (name) => fieldsAt(files, `${folder}/${name}`)));
   return drafts.flatMap((raw) => {
     const shot = draftOf(raw);
-    return shot === undefined ? [] : { shot, closedAt: typeof raw.closedAt === 'string' ? raw.closedAt : null };
+    return shot === undefined ? [] : { shot, closedAt: timeIn(raw.closedAt), missingAt: timeIn(raw.missingAt) };
   });
 };
 

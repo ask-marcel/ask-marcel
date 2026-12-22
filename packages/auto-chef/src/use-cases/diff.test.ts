@@ -164,7 +164,7 @@ describe('comparing what the run proposed with what the owner did', () => {
     expect(written[`${LAST}/${fileOf('AAMk-draft-0002')}`]).toBe(closed(asDrafted));
   });
 
-  it('diff reports a draft that is in Deleted Items, or no longer in the index, as deleted: no answer wanted', async () => {
+  it('diff reports a draft that is in Deleted Items as deleted, and a draft that is no longer in the index as missing', async () => {
     const binned = shot('AAMk-draft-0001');
     const gone = shot('AAMk-draft-0002');
 
@@ -173,10 +173,10 @@ describe('comparing what the run proposed with what the owner did', () => {
     expect(result).toEqual(summary(2));
     expect(facts).toEqual([
       { kind: 'draft-deleted', id: 'AAMk-draft-0001', subject: 'Re: Subject AAMk-draft-0001', removed: [], added: [] },
-      { kind: 'draft-deleted', id: 'AAMk-draft-0002', subject: 'Re: Subject AAMk-draft-0002', removed: [], added: [] },
+      { kind: 'draft-missing', id: 'AAMk-draft-0002', subject: 'Re: Subject AAMk-draft-0002', removed: [], added: [] },
     ]);
     expect(Object.keys(written).toSorted((left, right) => left.localeCompare(right))).toEqual(
-      [FACTS, `${LAST}/${fileOf('AAMk-draft-0001')}`, `${LAST}/${fileOf('AAMk-draft-0002')}`].toSorted((left, right) => left.localeCompare(right))
+      [FACTS, `${LAST}/${fileOf('AAMk-draft-0001')}`].toSorted((left, right) => left.localeCompare(right))
     );
   });
 
@@ -201,7 +201,7 @@ describe('comparing what the run proposed with what the owner did', () => {
     const { facts } = await run({ shots: [toSam, toRobin, twinA, twinB, alone], index, texts });
 
     expect(facts).toEqual([
-      { kind: 'draft-deleted', id: 'AAMk-draft-0003', subject: 'Re: Rates', removed: [], added: [] },
+      { kind: 'draft-missing', id: 'AAMk-draft-0003', subject: 'Re: Rates', removed: [], added: [] },
       { kind: 'draft-sent-as-drafted', id: 'AAMk-draft-0004', subject: 'Re: Rates', removed: [], added: [] },
       { kind: 'no-sure-match', id: 'AAMk-draft-0005', subject: 'Re: Roadmap', removed: [], added: [] },
       { kind: 'no-sure-match', id: 'AAMk-draft-0006', subject: 'Re: Roadmap', removed: [], added: [] },
