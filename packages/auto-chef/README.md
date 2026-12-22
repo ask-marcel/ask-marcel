@@ -267,7 +267,7 @@ One bad operation refuses the whole file, and the item file does not change (exi
 - the tables of the items: the tasks of the next days, the decisions and the items that wait on others,
 - the text of the agent (need to know, learned, FYI, and its sections), the meetings of the rest of the week, and `Your notes`.
 
-A calendar draft of the run (the subject starts with `[DRAFT] `) shows with the type `Draft`, not `Meeting`: no invitation went out. Its subject stays as it is. Two rows of the agenda with the same start, end and subject (after a trim) show as one row: two copies of one invitation. An event with the `sensitivity` `private`, `personal` or `confidential` shows its time and the word `Private` only: no subject and no note of the agent, today and later this week. An agenda of an older decant has no `sensitivity`: its events show as before, until the next calendar run.
+A calendar draft of the run (the subject starts with `[DRAFT] `) shows with the type `Draft`, not `Meeting`: no invitation went out. Its subject stays as it is. Two rows of the agenda with the same start, end and subject (after a trim) show as one row: two copies of one invitation. An event with the `sensitivity` `private`, `personal` or `confidential` shows as any other: its subject, and the note of the agent.
 
 The store keeps each time in UTC, and the plan shows each time one time, in one zone. The zone comes from the `Time zone:` line of `.auto-chef/memory/profile.md` when it holds an IANA name (for example `Europe/Paris`), else from the `timezone` of the store (`.decant.json`), else from this computer. A profile line that is not an IANA name never gives the zone: the header quotes it.
 

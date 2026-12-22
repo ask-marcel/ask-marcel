@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { agendaRowsOf, isPrivate, isShown, meetingType } from './agenda.ts';
+import { agendaRowsOf, isShown, meetingType } from './agenda.ts';
 
 const LINE =
   '{"event_id":"E1","series_id":null,"start":"2026-12-08T08:00:00Z","end":"2026-12-08T08:30:00Z","subject":"Weekly review","my_response":"accepted","cancelled":false,"note":null}';
@@ -37,19 +37,5 @@ describe('the agenda of the store', () => {
     expect(meetingType({ ...row, subject: '[DRAFT]Prep review' })).toBe('Meeting');
     expect(meetingType({ ...row, subject: 'Review of the [DRAFT] ' })).toBe('Meeting');
     expect(meetingType(row)).toBe('Meeting');
-  });
-
-  it('a private, personal or confidential event is private; a normal one, or one with no sensitivity (an older agenda), is not', () => {
-    const row = agendaRowsOf(LINE).rows.at(0);
-    if (row === undefined) throw new Error('no row');
-
-    expect(['private', 'personal', 'confidential', 'normal', '', 'Private'].map((sensitivity) => isPrivate({ ...row, sensitivity }))).toEqual([
-      true,
-      true,
-      true,
-      false,
-      false,
-      false,
-    ]);
   });
 });

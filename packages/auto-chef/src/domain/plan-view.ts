@@ -1,5 +1,5 @@
 import type { AgendaRow } from './agenda.ts';
-import { isPrivate, isShown, meetingType } from './agenda.ts';
+import { isShown, meetingType } from './agenda.ts';
 import type { CleanUpCounts, CleanUpState } from './clean-up.ts';
 import { cleanUpCounts } from './clean-up.ts';
 import type { Item } from './items.ts';
@@ -108,10 +108,7 @@ const headerOf = (view: PlanView): string => {
 
 const bulletsOf = (lines: ReadonlyArray<string>): string => lines.map((line) => `- ${line}`).join('\n');
 
-const PRIVATE_TEXT = 'Private';
-
 const meetingText = (row: AgendaRow, view: PlanView): string => {
-  if (isPrivate(row)) return PRIVATE_TEXT;
   const note = view.text.meetingNotes[row.eventId];
   const subject = row.subject.trim();
   return note === undefined ? subject : `${subject} (${note})`;
