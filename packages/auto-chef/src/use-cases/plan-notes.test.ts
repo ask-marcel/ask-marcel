@@ -40,7 +40,7 @@ describe('the text that the owner wrote in the week file', () => {
     expect(short.plan.endsWith(`## Your notes\n\n${NOTE}\n`)).toBe(true);
   });
 
-  it('the exact heading wins over each other form, and a sub-heading or a line in a code block is never the section of the notes', async () => {
+  it('the exact heading wins over each other form, and a short name in a sub-heading or in a code block is never the section of the notes', async () => {
     const decoys = ['### Your notes', '## your notes', '# Your notes'];
     for (const decoy of decoys) {
       const { plan, summary } = await planOver(['## Trip to Lyon', '', decoy, '', 'Of the trip.', '', '## Books', '', '## Your notes', '', NOTE, '']);
@@ -48,9 +48,9 @@ describe('the text that the owner wrote in the week file', () => {
       expect([decoy, plan.endsWith(`## Your notes\n\n${NOTE}\n`), plan.includes('Of the trip.')]).toEqual([decoy, true, false]);
       expect(summary).toMatchObject({ leftOut: expect.arrayContaining(['Trip to Lyon', 'Books']) as unknown });
     }
-    const short = await planOver(['## Notes', '', NOTE, '', '### Notes', '', 'Below.', '', '```bash', '# notes', '```', '~~~', '# Your notes', '~~~', '']);
+    const short = await planOver(['## Notes', '', NOTE, '', '### Notes', '', 'Below.', '', '```bash', '# notes', '```', '~~~', '# My notes', '~~~', '']);
     expect(short.plan).toContain(`## Your notes\n\n${NOTE}\n\n### Notes\n`);
-    const none = await planOver(['## Books', '', '### My notes', '', '```', '## Your notes:', '```', '']);
+    const none = await planOver(['## Books', '', '### My notes', '', '```', '## My notes:', '```', '']);
     expect(none.plan.endsWith('Each run keeps this section as it is.\n')).toBe(true);
   });
 

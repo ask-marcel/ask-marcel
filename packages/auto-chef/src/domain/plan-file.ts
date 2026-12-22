@@ -4,11 +4,12 @@
 export type PlanParts = { readonly made: string | null; readonly pastDays: ReadonlyArray<string>; readonly notes: string | null };
 
 // The owner types in this file, so the heading of his notes can lose its form: another case, a space, a colon, another
-// level, or a shorter name. The exact heading wins, then the full name in another form. A shorter name counts only when
-// the full one is not there, and then the last one: the notes are the last section of the file. A heading below level 2
-// is a part of another section, and a line in a code block is no heading.
+// level, or a shorter name. The exact heading wins, then the full name in another form, at any level and also in a code block:
+// a block that the owner did not close would hide his notes, and they would be lost. A shorter name counts only when the
+// full one is not there, at level 1 or 2 and outside a code block. The last one counts: the notes are the last section.
 const NOTES_HEADING = '## Your notes';
-const HEADING = /^#{1,2}\s(.*)$/;
+const HEADING = /^#{1,6}\s(.*)$/;
+const TOP_HEADING = /^#{1,2}\s/;
 const FENCE = /^(?:```|~~~)/;
 const NOTES_NAME = 'your notes';
 const SHORT_NAMES: ReadonlySet<string> = new Set(['notes', 'my notes']);
@@ -32,9 +33,8 @@ const outsideCode = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
 const notesAtOf = (lines: ReadonlyArray<string>): number => {
   const exact = lines.indexOf(NOTES_HEADING);
   if (exact !== -1) return exact;
-  const names = outsideCode(lines).map((line) => nameOf(line));
-  const at = names.indexOf(NOTES_NAME);
-  return at === -1 ? names.findLastIndex((name) => SHORT_NAMES.has(name)) : at;
+  const full = lines.findLastIndex((line) => nameOf(line) === NOTES_NAME);
+  return full === -1 ? outsideCode(lines).findLastIndex((line) => TOP_HEADING.test(line) && SHORT_NAMES.has(nameOf(line))) : full;
 };
 
 const DAY_HEADING = /^## (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{4}-\d{2}-\d{2})\b/;
