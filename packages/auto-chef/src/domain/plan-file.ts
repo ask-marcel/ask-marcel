@@ -3,7 +3,25 @@
 
 export type PlanParts = { readonly made: string | null; readonly pastDays: ReadonlyArray<string>; readonly notes: string | null };
 
-const NOTES_HEADING = '## Your notes';
+// The owner types in this file, so the heading of his notes can lose its form: another case, a space, a colon, another
+// level, or a shorter name. The full name wins. A shorter name counts only when the full one is not there, and then the
+// last one: the notes are the last section of the file.
+const HEADING = /^#{1,6}\s(.*)$/;
+const NOTES_NAME = 'your notes';
+const SHORT_NAMES: ReadonlySet<string> = new Set(['notes', 'my notes']);
+
+const nameOf = (line: string): string => {
+  const title = (HEADING.exec(line)?.[1] ?? '').trim();
+  const name = title.endsWith(':') ? title.slice(0, -1).trimEnd() : title;
+  return name.replaceAll(/\s+/g, ' ').toLowerCase();
+};
+
+const notesAtOf = (lines: ReadonlyArray<string>): number => {
+  const names = lines.map((line) => nameOf(line));
+  const at = names.indexOf(NOTES_NAME);
+  return at === -1 ? names.findLastIndex((name) => SHORT_NAMES.has(name)) : at;
+};
+
 const DAY_HEADING = /^## (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{4}-\d{2}-\d{2})\b/;
 const MADE_LINE = /^- Made: (.+?) · Updated:/;
 const PLAN_NAME = /^auto-chef-plan-\d{4}-\d{2}-\d{2}\.md$/;
@@ -23,7 +41,7 @@ const madeOf = (lines: ReadonlyArray<string>): string | null => {
 
 export const planPartsOf = (text: string, today: string): PlanParts => {
   const lines = text.split(/\r?\n/);
-  const notesAt = lines.indexOf(NOTES_HEADING);
+  const notesAt = notesAtOf(lines);
   const notes =
     notesAt === -1
       ? ''
@@ -36,6 +54,27 @@ export const planPartsOf = (text: string, today: string): PlanParts => {
     .filter((section) => (DAY_HEADING.exec(section[0] ?? '')?.[1] ?? today) < today)
     .map((section) => section.join('\n').trimEnd());
   return { made: madeOf(before), pastDays, notes: notes === '' ? null : notes };
+};
+
+// A section that only some plans have, written by the code. A title that ends with a time or a day in brackets is the
+// same section in the next plan.
+const SOMETIMES: ReadonlySet<string> = new Set(['mail clean-up']);
+const titleOf = (section: ReadonlyArray<string>): string =>
+  (section[0] ?? '')
+    .slice('## '.length)
+    .replace(/ \([^()]*\)$/, '')
+    .trim();
+
+// The titles of the sections of the old file, before its notes, that the new file does not have: a section that the
+// owner added, or a free section that the run did not write again.
+export const leftOutOf = (old: string, plan: string): ReadonlyArray<string> => {
+  const lines = old.split(/\r?\n/);
+  const notesAt = notesAtOf(lines);
+  const kept = new Set(sectionsOf(plan.split('\n')).map((section) => titleOf(section).toLowerCase()));
+  return sectionsOf(notesAt === -1 ? lines : lines.slice(0, notesAt))
+    .filter((section) => !DAY_HEADING.test(section[0] ?? ''))
+    .map((section) => titleOf(section))
+    .filter((title) => !kept.has(title.toLowerCase()) && !SOMETIMES.has(title.toLowerCase()));
 };
 
 export const planFileName = (weekStart: string): string => `auto-chef-plan-${weekStart}.md`;
