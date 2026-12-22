@@ -245,6 +245,33 @@ describe('the text on writes', () => {
   });
 });
 
+describe('the rules on writes that stand in more than one text', () => {
+  it('undoes a whole batch only with --all, and "undo the moves" never does', () => {
+    expect(sectionOf(1)).toContain('For the whole batch, `--all` in place of `--lines`.');
+    expect(sectionOf(8)).toContain('never `--all`');
+    const undo = ['write', 'undo', '--batch', '2026-12-17T09-15-00Z', '--apply'];
+    const taken = [[], ['--all'], ['--lines', '3,7']].map((flags) => parseOptions([...undo, ...flags], '/work').ok);
+    expect(taken).toEqual([false, true, true]);
+  });
+
+  it('asks for a write that the harness refused in the question of a later run, never in a question of its own', () => {
+    expect(sectionOf(1)).toContain('Put its entry in the `ops.json` of the next run');
+    expect(sectionOf(1)).toContain('Ask no other question for it.');
+    expect(allTexts).not.toContain('Waits for your yes: a card in');
+  });
+
+  it('turns a delete or a remove on only for its call, as permissions.md says', () => {
+    const exception = 'except as `permissions.md`, section 3, says: for the call only, and off after it.';
+
+    expect(help).toContain(`- Never \`--enable\` a \`delete-*\` or \`remove-*\` command, ${exception}`);
+    expect(textOf(path.join('references', 'permissions.md'))).toContain('then `config --disable <names>` at once');
+  });
+
+  it('asks in a refresh as in a full run: the separate writes, then the one question of the batch', () => {
+    expect(textOf(path.join('references', 'checks.md'))).toContain('Then items 6 and 7 of step 11: the separate writes, and the one question of the batch');
+  });
+});
+
 // The commands that a row of the table in section 1 of write-help.md turns on.
 const rowOf = (start: string): ReadonlyArray<string> => {
   const row = help.split('\n').find((line) => line.startsWith(`| ${start}`)) ?? '';
