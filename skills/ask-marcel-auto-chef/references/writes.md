@@ -90,7 +90,7 @@ The owner approves rules, not each mail. Each proposed move gets one level:
 | 2, one yes | The run is sure (High certainty), and no rule matches. | One line in the question for each target folder. |
 | 3, stays | The run is not sure. | The mail stays where it is. The plan shows the proposed folder beside it. No question. |
 
-**Moves with no rule.** A move rule only saves a line in the question.
+**Moves with no rule.** A sure move needs no rule: a rule only saves a line in the question.
 
 **A sure move.** The run picks the target folder by its role in `folder-rules.md`, never by its name. A move is sure when the thread matches a row with High certainty. If not, it is level 3:
 
