@@ -64,6 +64,20 @@ describe('the rehearsal of the signing login', () => {
     expect(`${codeOf('rehearse-login.ps1')}${codeOf('window.ps1')}`).not.toMatch(/enter|~/i);
   });
 
+  it('presses Enter one time in the login, after the code: a second one could send a login again and lock the account', () => {
+    expect(keysOf('login.ps1')).toEqual([
+      "'^a'",
+      '(ConvertTo-SendKeys $user)',
+      "'{TAB}'",
+      "'^a'",
+      '(Get-OtpCode $otp ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds()))',
+      "'{ENTER}'",
+    ]);
+    expect(codeOf('login.ps1').match(/enter|~/gi)).toEqual(['ENTER']);
+    expect(codeOf('login.ps1').match(/Send-Keys/g)).toHaveLength(6);
+    expect(codeOf('login.ps1').match(/Open-LoginWindow/g)).toHaveLength(1);
+  });
+
   it('types only while the login window is in front, and exactly the keys that it gets', () => {
     expect(codeOf('window.ps1')).toContain(
       "  if (-not (Test-InFront $ProcessId)) { throw 'simplysign: the login window is not in front, so nothing more is typed.' }\n  $shell.SendKeys($Keys)\n"
