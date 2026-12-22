@@ -37,6 +37,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# An old Windows offers TLS 1.0 first, and GitHub refuses it. This adds TLS 1.2 for this process only.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $skillText = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'SKILL.md')
 if ($skillText -notmatch '(?m)^\s+version:\s*"?(\d+\.\d+\.\d+)"?\s*$') { throw 'get-tools: SKILL.md has no metadata version.' }
@@ -64,9 +66,10 @@ if ($DryRun) {
   exit 0
 }
 
-# A file of the source: a download for a web address, a copy for a folder.
+# A file of the source: a download for a web address, a copy for a folder. A server that does not answer stops the
+# script after 15 minutes: with no limit, Windows PowerShell waits for ever.
 function Get-SourceFile([string]$Name, [string]$Target) {
-  if ($Source -match '^https://') { Invoke-WebRequest -UseBasicParsing -Uri "$Source/$Name" -OutFile $Target }
+  if ($Source -match '^https://') { Invoke-WebRequest -UseBasicParsing -TimeoutSec 900 -Uri "$Source/$Name" -OutFile $Target }
   else { Copy-Item -LiteralPath (Join-Path $Source $Name) -Destination $Target }
 }
 
