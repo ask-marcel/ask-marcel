@@ -14,3 +14,5 @@ if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^(packages/auto
 fi
 # Every staged file of the repository, the root files included: the identity check (rule 26).
 (cd "${root}" && bash packages/auto-chef/scripts/check-identity.sh)
+# A skill that this clone holds as a text file in place of a link: a warning only, it never stops a commit.
+bash "${root}/packages/auto-chef/scripts/check-skill-links.sh" "${root}" || true
