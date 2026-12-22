@@ -16,6 +16,7 @@ import { parseOptions, windowOf } from './composition/options.ts';
 import type { Result } from './domain/result.ts';
 import { formatError } from './domain/utilities/format-error.ts';
 import { createSystemClock } from './infra/clock-system.ts';
+import { createBunFileHashes } from './infra/file-hashes-bun.ts';
 import { createBunFiles } from './infra/files-bun.ts';
 import { createWinstonLogger } from './infra/logger.ts';
 import { createBunProcesses } from './infra/processes-bun.ts';
@@ -30,7 +31,7 @@ import { renderDiff } from './presenter/render-diff.ts';
 import { renderDone } from './presenter/render-done.ts';
 import { renderPaths } from './presenter/render-paths.ts';
 import { renderPlan } from './presenter/render-plan.ts';
-import { renderPlugins } from './presenter/render-plugins.ts';
+import { renderApproval, renderPlugins } from './presenter/render-plugins.ts';
 import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
@@ -38,6 +39,8 @@ import { renderTidy } from './presenter/render-tidy.ts';
 import { renderWriteApply } from './presenter/render-write-apply.ts';
 import { renderWritePlan } from './presenter/render-write-plan.ts';
 import { renderWriteUndo } from './presenter/render-write-undo.ts';
+import type { ApprovalDeps } from './use-cases/approve-plugins.ts';
+import { createApprovedPlugins, createApprovePlugins } from './use-cases/approve-plugins.ts';
 import { createChanges } from './use-cases/changes.ts';
 import { createCheckWorkspace } from './use-cases/check-workspace.ts';
 import { createCollectToFile } from './use-cases/collect-file.ts';
@@ -47,7 +50,7 @@ import { createItems } from './use-cases/items.ts';
 import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
-import type { PluginList } from './use-cases/list-plugins.ts';
+import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
 import { createPaths } from './use-cases/paths.ts';
 import { createPlan } from './use-cases/plan.ts';
@@ -73,6 +76,14 @@ const processes = createBunProcesses((program) => commandOf({ ownProgram, inside
 // The command that starts auto-chef again (store-setup --background): the exe, or bun with the main module.
 const self = ownProgram === undefined ? [process.execPath, Bun.main] : [process.execPath];
 
+// Each command gets only the plugins that the owner said yes to. The plugins folder is `<workspace>/.auto-chef/plugins`.
+const approvalOf = (pluginsFolder: string): ApprovalDeps => {
+  const home = path.dirname(pluginsFolder);
+  const listAll = createListPlugins({ files, logger, pluginsFolder });
+  return { files, hashes: createBunFileHashes(), clock: createSystemClock(), logger, workspace: path.dirname(home), approvalsFile: `${home}/plugins-approved.json`, listAll };
+};
+const listPluginsOf = (pluginsFolder: string): ListPlugins => createApprovedPlugins(approvalOf(pluginsFolder));
+
 // stdout carries the answer of the command and nothing else: the logs go to stderr.
 const print = (text: string): void => {
   process.stdout.write(`${text}\n`);
@@ -94,7 +105,7 @@ type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'sn
 type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'plan' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
-type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' }>;
+type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'plugins-approve' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
@@ -103,20 +114,22 @@ const isStep = (options: Options): options is StepOptions => STEPS.has(options.c
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
 const isWrite = (options: Options): options is WriteOptions => WRITE_COMMANDS.has(options.command);
-const isOwn = (options: Options): options is OwnOptions => options.command === 'version' || options.command === 'paths';
+const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'plugins-approve']);
+const isOwn = (options: Options): options is OwnOptions => OWN_COMMANDS.has(options.command);
 
 const runOwn = async (options: OwnOptions): Promise<number> => {
   if (options.command === 'version') {
     print(packageJson.version);
     return EXIT_DONE;
   }
+  if (options.command === 'plugins-approve') return answer(await createApprovePlugins(approvalOf(options.pluginsFolder))(options.names), renderApproval, () => EXIT_DONE);
   return answer(await createPaths({ tools, version: packageJson.version })(), renderPaths, () => EXIT_DONE);
 };
 
 const runStep = async (options: StepOptions): Promise<number> => {
   if (options.command === 'changes') {
     // The output folders of the script plugins are part of the change gate.
-    const list = await createListPlugins({ files, logger, pluginsFolder: options.pluginsFolder })();
+    const list = await listPluginsOf(options.pluginsFolder)();
     if (!list.ok) return answer(list, renderPlugins, () => EXIT_DONE);
     const deps = { files, store: createDecantStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store };
     const plugins = { plugins: list.value.plugins, accounted: accountedOf(list.value.plugins) };
@@ -125,7 +138,7 @@ const runStep = async (options: StepOptions): Promise<number> => {
   }
   if (options.command === 'done') {
     // The receipt checks each rule and agent plugin of the folder now, with the hash of its file.
-    const list = await createListPlugins({ files, logger, pluginsFolder: options.pluginsFolder })();
+    const list = await listPluginsOf(options.pluginsFolder)();
     if (!list.ok) return answer(list, renderPlugins, () => EXIT_DONE);
     const agentPlugins = list.value.plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name);
     const places = { home: options.home, workspace: options.workspace, storeFolder: options.store };
@@ -232,7 +245,7 @@ const run = async (): Promise<number> => {
   if (isStep(chosen)) return runStep(chosen);
   if (isWorkspace(chosen)) return runWorkspace(chosen);
   if (isWrite(chosen)) return runWrite(chosen);
-  const list = await createListPlugins({ files, logger, pluginsFolder: chosen.pluginsFolder })();
+  const list = await listPluginsOf(chosen.pluginsFolder)();
   return list.ok ? runWithPlugins(chosen, list.value) : answer(list, renderPlugins, () => EXIT_DONE);
 };
 

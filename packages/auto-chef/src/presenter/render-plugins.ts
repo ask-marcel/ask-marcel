@@ -19,7 +19,20 @@ export type PluginListView = {
   readonly rules: ReadonlyArray<{ readonly name: string; readonly steps: ReadonlyArray<string>; readonly rules: string; readonly map: string | null }>;
   // The rule and agent plugins with no Proof line.
   readonly noProof: ReadonlyArray<string>;
+  // The plugins that wait for the owner's yes: they are in no other list.
+  readonly waiting?: ReadonlyArray<WaitingPluginView>;
 };
+
+// `files`: what the yes covers (a new plugin), or what changed since the yes.
+export type WaitingPluginView = { readonly name: string; readonly kind: string; readonly why: string; readonly command: string | null; readonly files: ReadonlyArray<string> };
+
+// What `plugins approve` prints: the plugins that got the yes, with the files that it covers, and the ones that still wait.
+export type ApprovalView = {
+  readonly approved: ReadonlyArray<{ readonly name: string; readonly kind: string; readonly command: string | null; readonly files: ReadonlyArray<string> }>;
+  readonly waiting: ReadonlyArray<WaitingPluginView>;
+};
+
+export const renderApproval = (approval: ApprovalView): string => toJsonDocument(approval);
 
 // One JSON document, so the agent that started the command reads it with no parsing rule of its own.
 export const renderPlugins = (list: PluginListView): string => toJsonDocument(list);

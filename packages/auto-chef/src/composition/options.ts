@@ -10,6 +10,8 @@ export type Options =
   | { readonly command: 'version' }
   | { readonly command: 'paths' }
   | { readonly command: 'plugins'; readonly pluginsFolder: string }
+  // `plugins approve`: the owner's yes for these plugins.
+  | { readonly command: 'plugins-approve'; readonly pluginsFolder: string; readonly names: ReadonlyArray<string> }
   | {
       readonly command: 'check';
       readonly pluginsFolder: string;
@@ -109,6 +111,7 @@ export const USAGE = [
   'Usage: auto-chef --version',
   '       auto-chef paths',
   '       auto-chef plugins [--workspace <folder>]',
+  '       auto-chef plugins approve <name> [<name>]... [--workspace <folder>]',
   '       auto-chef check [--workspace <folder>] [--store <folder>]',
   '       auto-chef collect [--workspace <folder>] [--store <folder>] [--out <file>]',
   '       auto-chef changes --collect <file> [--workspace <folder>] [--store <folder>]',
@@ -309,11 +312,31 @@ const storePruneOptions = (context: Context): Result<Options, OptionsError> => {
   return ok({ ...place, mode: apply ? 'apply' : 'dry-run', days, keepFolders });
 };
 
+// `plugins approve <name> ...`: the names are the words before the first flag.
+const APPROVE = 'approve';
+const namesAfterApprove = (flags: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const end = flags.findIndex((flag) => flag.startsWith('--'));
+  return flags.slice(1, end === -1 ? flags.length : end);
+};
+
+const pluginsOptions = (context: Context): Result<Options, OptionsError> => {
+  if (context.flags[0] !== APPROVE) return ok({ command: 'plugins', pluginsFolder: context.pluginsFolder });
+  const names = namesAfterApprove(context.flags);
+  return names.length === 0 ? refuse('plugins approve needs the name of a plugin') : ok({ command: 'plugins-approve', pluginsFolder: context.pluginsFolder, names });
+};
+
+// The name of the command with its second word, and the words that must be its flags.
+const flagsToCheck = (command: string, flags: ReadonlyArray<string>): readonly [string, ReadonlyArray<string>] => {
+  if (command === 'write') return [`write ${flags[0]}`, flags.slice(1)];
+  if (command === 'plugins' && flags[0] === APPROVE) return ['plugins approve', flags.slice(1 + namesAfterApprove(flags).length)];
+  return [command, flags];
+};
+
 const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, OptionsError>>> = {
   '--version': () => ok({ command: 'version' }),
   // The absolute path of each tool of the package, for the agents that start them.
   paths: () => ok({ command: 'paths' }),
-  plugins: (context) => ok({ command: 'plugins', pluginsFolder: context.pluginsFolder }),
+  plugins: pluginsOptions,
   check: (context) =>
     ok({
       command: 'check',
@@ -372,6 +395,6 @@ export const parseOptions = (argv: ReadonlyArray<string>, cwd: string, now: Date
   // The reasons of the command first: they say more than "needs a value".
   const options = BUILDERS[command]?.(context) ?? refuse(`unknown command: ${command}`);
   if (!options.ok) return options;
-  const checked = command === 'write' ? checkFlags(`write ${flags[0]}`, flags.slice(1)) : checkFlags(command, flags);
+  const checked = checkFlags(...flagsToCheck(command, flags));
   return checked.ok ? options : refuse(checked.error);
 };

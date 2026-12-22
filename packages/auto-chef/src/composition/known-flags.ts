@@ -16,6 +16,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   '--version': {},
   paths: PLACE,
   plugins: PLACE,
+  'plugins approve': PLACE,
   check: STORED,
   collect: { ...STORED, '--out': 'value' },
   changes: OF_RUN,
