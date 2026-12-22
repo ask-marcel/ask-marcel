@@ -17,7 +17,7 @@ Write in the primary language of `memory/profile.md`.
 - `pluginsChanged` of the change gate, when the prompt gives it.
 - The output of each plugin for this run (the files in the `output` folder of the plugin that are newer than the cursor), and each plugin's `## Read` and `## Rules` sections.
 - The open items, waiting items and open decisions of the last plan, with their ids (only these sections).
-- The plan file, and `<workspace>/.auto-chef/notes-seen.md`. Read only the section "Your notes" of the plan: a line that `notes-seen.md` does not have is a note-to-self. With no `notes-seen.md`, take each line that no open item has. Copy the section as you read it to `<run>/notes.md`, also when it is empty.
+- The plan file, and `<workspace>/.auto-chef/notes-seen.md`. Read only the section "Your notes" of the plan: a line that `notes-seen.md` does not have is a note-to-self. With no `notes-seen.md`, take each line that no open item has. Copy the section as you read it to `<run>/notes.md`, also when it is empty. The line "Write your own notes here. Each run keeps this section as it is." is from the program, not a note: always add it to `<run>/notes.md`, also when the plan does not have it. A line that changes an earlier note updates or closes its item: never make a second item.
 - `memory/profile.md` and `memory/feedback.md` in full: the owner, the people, the clients, the bans. The owner of each area is in the rule plugin `delegate`, when the prompt gives it.
 - The rule plugins of the step `triage`, when the prompt gives them. They win over this brief. `memory/feedback.md` wins over them.
 - `memory/folder-rules.md`, `memory/follow-ups.md`, `memory/key-dates.md` (next 14 days), and the "Deleted, no answer wanted" facts of the learn loop.
