@@ -15,6 +15,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   its command names. A new plugin, or one with a change, waits: `plugins` gives it in `waiting`, `check` in
   `waitingPlugins`, and no command reads or starts it. After this update, each plugin that is there waits one time.
   A `warning` says that no program file of the command was found. `done` names a plugin that changed after the yes.
+- `collect`: looks at the Microsoft sign-in before the sources, also in a scheduled run, and renews it with no password
+  when it is close to its end (`ask-marcel-office-auth login --keep-alive`). The summary has the new field `signIn`.
+  With an older auth tool, the check says `not-checked` and nothing else changes.
 - `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
   owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
   `other` need `why`. The command takes `--store`.

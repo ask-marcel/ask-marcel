@@ -50,6 +50,7 @@ import { createItems } from './use-cases/items.ts';
 import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
+import { createSignedInCollect } from './use-cases/keep-signed-in.ts';
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
 import { createPaths } from './use-cases/paths.ts';
@@ -225,7 +226,9 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList): Promise
       marker: options.marker,
       home: options.home,
     });
-    const collected = options.outFile === undefined ? collect : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect });
+    // Inside the file writer: the file that the next steps read holds the check of the sign-in too.
+    const signedIn = createSignedInCollect({ processes, logger, workspace: options.workspace, collect });
+    const collected = options.outFile === undefined ? signedIn : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect: signedIn });
     return answer(await collected(list.plugins), renderCollect, exitCodeOfCollect);
   }
   if (options.command === 'tidy') {
