@@ -29,6 +29,17 @@ export type Options =
       readonly workspace: string;
       readonly marker: string;
     }
+  // `after`: the run folder of phase 1 (`--after`), or null. Phase 2 reads only what changed after it.
+  | {
+      readonly command: 'reading';
+      readonly workspace: string;
+      readonly home: string;
+      readonly store: string;
+      readonly collectFile: string;
+      readonly pluginsFolder: string;
+      readonly after: string | null;
+    }
+  | { readonly command: 'reading-check'; readonly home: string; readonly collectFile: string }
   // `pluginsFile`: the receipt input of the run (`--plugins`), or null. `noReceipt`: the reason of a close by hand, or null.
   | {
       readonly command: 'done';
@@ -101,6 +112,8 @@ export const USAGE = [
   '       auto-chef check [--workspace <folder>] [--store <folder>]',
   '       auto-chef collect [--workspace <folder>] [--store <folder>]',
   '       auto-chef changes --collect <file> [--workspace <folder>] [--store <folder>]',
+  '       auto-chef reading --collect <file> [--after <phase 1 run folder>] [--workspace <folder>] [--store <folder>]',
+  '       auto-chef reading-check --collect <file> [--workspace <folder>]',
   '       auto-chef done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>]',
   '       auto-chef tidy [--workspace <folder>] [--delete-archives]',
   '       auto-chef snapshot --collect <file> --input <file> [--workspace <folder>]',
@@ -328,6 +341,12 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
       marker: context.marker,
     }),
   done: doneOptions,
+  reading: (context) => {
+    const after = flagOf(context.flags, '--after', '');
+    const place = { workspace: context.workspace, home: context.home, store: context.store, collectFile: context.collectFile, pluginsFolder: context.pluginsFolder };
+    return withCollect('reading', context, { command: 'reading', ...place, after: after === '' ? null : after });
+  },
+  'reading-check': (context) => withCollect('reading-check', context, { command: 'reading-check', home: context.home, collectFile: context.collectFile }),
   diff: (context) => withCollect('diff', context, { command: 'diff', home: context.home, store: context.store, collectFile: context.collectFile }),
   snapshot: snapshotOptions,
   'store-setup': storeSetupOptions,

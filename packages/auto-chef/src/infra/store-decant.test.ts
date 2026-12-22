@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createDecantStore } from './store-decant.ts';
@@ -115,10 +115,27 @@ describe('reading the decant store from disk', () => {
     expect(!missing.ok && missing.error.kind).toBe('not-found');
   });
 
+  // decant moves the old version of a note to `_archive/<day>/<same path>` with a rename (decant
+  // `src/use-cases/put-aside.ts`). The reading account finds the version at the cursor by the time of that copy.
+  it('a note moved into the archive keeps the time of its version', async () => {
+    const store = mkdtempSync(path.join(tmpdir(), 'auto-chef-archive-'));
+    const note = path.join(store, 'Chats', 'Team', '2026-12-17.md');
+    const archived = path.join(store, '_archive', '2026-12-18', 'Chats', 'Team', '2026-12-17.md');
+    mkdirSync(path.dirname(note), { recursive: true });
+    mkdirSync(path.dirname(archived), { recursive: true });
+    writeFileSync(note, '### 08:00 · A');
+    utimesSync(note, new Date('2026-12-17T08:00:00Z'), new Date('2026-12-17T08:00:00Z'));
+    renameSync(note, archived);
+    const files = await createDecantStore().listFiles(store);
+    rmSync(store, { recursive: true, force: true });
+
+    expect(files.ok ? files.value : []).toEqual([{ path: '_archive/2026-12-18/Chats/Team/2026-12-17.md', modifiedAt: '2026-12-17T08:00:00.000Z', bytes: 14 }]);
+  });
+
   it('the files of the store are listed with their path from the store folder and their last change in UTC', async () => {
     const files = await createDecantStore().listFiles(root);
 
-    expect(files.ok && files.value.find((file) => file.path === 'Teams/Ops/post.md')).toEqual({ path: 'Teams/Ops/post.md', modifiedAt: '2026-11-17T07:00:00.000Z' });
+    expect(files.ok && files.value.find((file) => file.path === 'Teams/Ops/post.md')).toEqual({ path: 'Teams/Ops/post.md', modifiedAt: '2026-11-17T07:00:00.000Z', bytes: 6 });
     expect(files.ok && files.value.map((file) => file.path).toSorted((a, b) => a.localeCompare(b))).toEqual(['Mailbox/_meta/messages.jsonl', 'Teams/Ops/post.md']);
 
     const missing = await createDecantStore().listFiles(path.join(root, 'absent'));

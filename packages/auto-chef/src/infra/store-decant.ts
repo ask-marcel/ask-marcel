@@ -55,7 +55,7 @@ const readMessageIndexAt = async (file: string): Promise<Result<MessageIndex, Fi
 
 const datedFile = async (folder: string, file: string): Promise<StoreFile> => {
   const info = await stat(file);
-  return { path: path.relative(folder, file).replaceAll('\\', '/'), modifiedAt: info.mtime.toISOString() };
+  return { path: path.relative(folder, file).replaceAll('\\', '/'), modifiedAt: info.mtime.toISOString(), bytes: info.size };
 };
 
 const listFilesAt = async (folder: string): Promise<Result<ReadonlyArray<StoreFile>, FilesError>> => {

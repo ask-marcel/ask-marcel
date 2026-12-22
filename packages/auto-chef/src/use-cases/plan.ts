@@ -13,7 +13,7 @@ import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { readItemBook } from './items.ts';
-import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
+import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, readingViewOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
@@ -159,6 +159,7 @@ export const createPlan =
       noAccess,
       cleanUp: cleanUp.value.state,
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),
+      reading: await readingViewOf(deps.files, { run: place.run, home: deps.home }, now),
     };
     const plan = renderPlan({ ...view, items: book.value.items, meetings: agenda.rows, text: text.value, pastDays: parts.pastDays, notes: parts.notes });
     const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan]]);

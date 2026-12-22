@@ -233,6 +233,37 @@ describe('reading the command line', () => {
     expect(USAGE).toContain('changes --collect <file> [--workspace <folder>] [--store <folder>]');
   });
 
+  it('reading reads the collect file, the store and the plugins of the workspace, and --after names the run folder of phase 1', () => {
+    expect(parseOptions(['reading', '--collect', 'C:/work/collect.json', '--workspace', 'C:/work'], 'C:/here')).toEqual({
+      ok: true,
+      value: {
+        command: 'reading',
+        workspace: 'C:/work',
+        home: 'C:/work/.auto-chef',
+        store: 'C:/work/.auto-chef/store',
+        collectFile: 'C:/work/collect.json',
+        pluginsFolder: 'C:/work/.auto-chef/plugins',
+        after: null,
+      },
+    });
+    const phase2 = parseOptions(['reading', '--collect', 'c.json', '--after', 'C:/work/.auto-chef/runs/2026-12-18T03-00-00Z'], 'C:/work');
+    expect(phase2.ok && phase2.value.command === 'reading' && phase2.value.after).toBe('C:/work/.auto-chef/runs/2026-12-18T03-00-00Z');
+    expect(parseOptions(['reading'], 'C:/here')).toEqual({ ok: false, error: { message: `reading needs --collect <file>, the JSON that collect printed\n\n${USAGE}` } });
+    expect(USAGE).toContain('auto-chef reading --collect <file> [--after <phase 1 run folder>] [--workspace <folder>] [--store <folder>]');
+  });
+
+  it('reading-check reads the collect file of the run, and with no collect file it is refused', () => {
+    expect(parseOptions(['reading-check', '--collect', 'c.json'], 'C:/work')).toEqual({
+      ok: true,
+      value: { command: 'reading-check', home: 'C:/work/.auto-chef', collectFile: 'c.json' },
+    });
+    expect(parseOptions(['reading-check'], 'C:/here')).toEqual({
+      ok: false,
+      error: { message: `reading-check needs --collect <file>, the JSON that collect printed\n\n${USAGE}` },
+    });
+    expect(USAGE).toContain('auto-chef reading-check --collect <file> [--workspace <folder>]');
+  });
+
   it('done reads the collect file that the command line names, and with no collect file it is refused with the usage text', () => {
     expect(parseOptions(['done', '--collect', 'C:/work/collect.json', '--workspace', 'C:/work'], 'C:/here')).toEqual({
       ok: true,

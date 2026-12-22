@@ -49,7 +49,7 @@ Write no finding with no evidence. When you find no mistake, write what you chec
 
 ## 6. A refresh: what to read for a new row
 
-The triage of a refresh stays light: it sorts from the change rows and the previews, and it opens no attachment. For each new action or decision row of a refresh, do these steps:
+The triage of a refresh stays light: it sorts from the reader verdicts (`reading.md`), and it opens no attachment. For each new action or decision row of a refresh, do these steps:
 
 1. Read the full thread file in the store. It is local: no network call.
 2. Read an attachment when the mail asks the owner to review, approve or sign. Also read it when the body refers to it for the facts.

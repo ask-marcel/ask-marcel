@@ -8,7 +8,7 @@ Write the plan, the answers to the owner and the memory files in the primary lan
 
 - **The owner decides, the run prepares.** Ask each decision before the draft that depends on it (`references/decisions.md`).
 - **Nothing goes out.** Mail drafts stay unsent. Teams texts go into a file. Calendar events are drafts with no attendees. A delete, a remove or an off command waits for the owner's yes (`references/permissions.md`).
-- **Only new things.** The change gate stops the run when nothing is new. Each step works on the changes, not on the full mailbox.
+- **Only new things, each one read.** The change gate stops the run when nothing is new. Each new item gets a reader.
 - **Learn from two paths.** The owner's corrections during the run, and the owner's edits of the drafts against the sent mail. The next run uses them (`references/learn-loop.md`).
 - **Look for mistakes in all that you read** (`references/checks.md`).
 - **Facts need a source.** A fact in a mail has High certainty (`agents/researcher.md`). A fact that is not certain goes into the context file, never into the mail text.
@@ -47,12 +47,13 @@ Run each command as `<auto-chef> <command> --workspace <workspace>`. Each comman
 |:---|:---|
 | `paths` | Prints `version`, `tools` (for each tool: `tool`, `path`, `place`, `version`, `command`) and `missing`. |
 | `plugins` | Lists the plugin files of `plugins/`: `plugins`, `invalid`, `research` (each plugin with a `## Research` section) and `rules` (each rule plugin: `steps`, `rules`, `map`). |
-| `check [--store <folder>]` | Tells if the workspace is ready: tools, memory files, plugin files, research tools, and the store (`storeSetUp: false` when the store has no source, `storeSync` for a background sync, `store` with `megabytes`, `pruneDays` and `keptSkip`). Exit 3 = not ready. Also prints `overLimit` (each file over its size limit, in bytes), `staleFollowUps` (each open follow-up older than 60 days) and `noProof` (`references/receipt.md`). These do not change `ready`. |
+| `check [--store <folder>]` | Tells if the workspace is ready: tools, memory files, plugin files, research tools, and the store (`storeSetUp: false` when the store has no source, `storeSync` for a background sync, `store` with `megabytes`, `pruneDays` and `keptSkip`). Exit 3 = not ready. Also prints `overLimit` (each file over its size limit, in bytes), `staleFollowUps` (each open follow-up older than 60 days), `noProof` (`references/receipt.md`) and `invalidReadingRules` (`references/reading.md`). These do not change `ready`. |
 | `store-setup --days <n> \| --since <YYYY-MM-DD\|all> <decant source flags>` | Starts a `decant` sync, with a time limit of 4 hours. `--background` returns at once (`references/store-setup.md`). Prints `ok`, `since`, `sources`, `lastLine`. Exit 1 = failed. |
 | `store-prune --days <n> --keep-folder <folder> [--apply] \| --off` | A size limit for the store. With no `--apply`, a dry run. With `--apply`, it prunes the items older than `<n>` days, keeps the setting, and each later `collect` prunes. Nothing changes in Microsoft 365 (`references/store-setup.md`, section 5). |
 | `collect` | `decant update`, then each `script` plugin, one after the other, each with a time limit (15 min, or `timeout_minutes` of the plugin). Exit 3 = a plugin failed, or a store sync runs (`storeBusy: true`, `ok: false`). A store with no source is a failed collect ("the store is not set up"). |
-| `changes --collect <collect-file>` | The change gate. It reads the store and the `output` folder of each script plugin. It gives each change after the cursor, with no cap. Writes `<run>/changes.jsonl` and `<run>/digest.md`, and prints `baseline`, `nothingNew`, `since`, `news`, `owner`, `ownWrites`, `extensionBaseline`, `noAccess`, `noAccessWhole`, `noAccessUnread`, `noAccessGap`, `noAccessFile`, `pruned`, `inboxFile`, `inboxThreads`, `pluginsChanged`, `alwaysDue`. |
-| `tidy [--delete-archives]` | Moves the old rows of `decisions.md`, `follow-ups.md` and `key-dates.md` to `memory/archive/<YYYY-MM>/`, and deletes expired data (old runs, research cache, old snapshots, old candidates, old context files, old lines of `<writes-log>`, plugin data after its `keep_days`). Prints `deleted`, `moved`, `unreadRows`, `expiredArchives`, `expiredRows`. |
+| `changes --collect <collect-file>` | The change gate. It reads the store and the `output` folder of each script plugin. Writes `<run>/changes.jsonl` and `<run>/digest.md`, and prints `baseline`, `nothingNew`, `since`, `news`, `owner`, `ownWrites`, `extensionBaseline`, `noAccess`, `noAccessWhole`, `noAccessUnread`, `noAccessGap`, `noAccessFile`, `pruned`, `inboxFile`, `inboxThreads`, `pluginsChanged`, `alwaysDue`. |
+| `reading --collect <collect-file> [--after <run>]`, `reading-check --collect <collect-file>` | The reading account: each new item gets a reader (`references/reading.md`). |
+| `tidy [--delete-archives]` | Moves the old rows of `decisions.md`, `follow-ups.md` and `key-dates.md` to `memory/archive/<YYYY-MM>/`, and deletes the expired data (`references/memory.md`, section 1). Prints `deleted`, `moved`, `unreadRows`, `expiredArchives`, `expiredRows`. |
 | `context-file --thread <conversationId>` | Prints `path` and `exists` of the context file of a mail thread (`references/drafts.md`). |
 | `items [--input <file>]` | The open work of the owner in `.auto-chef/items.json`, with numbers that never change. `--input` applies an operations file: one bad operation refuses the file (exit 1). Prints `changes` and `open`, or with no `--input`, the open `items` (`references/plan-commands.md`). |
 | `plan --collect <collect-file> --text <file>` | Writes the week file again from the items, the agenda of the store, the collect and the text file. Keeps the old file in `<run>/plan-before.md`. Prints `file`, `zone`, `zoneSource`, `open`, `agendaRows`, `agendaBadLines`. |
@@ -86,7 +87,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 ### 1. Start check
 
 1. Run `paths`, then `check`. Then act on each list of the result:
-   - `oldWorkspace`: the data is in an old folder. Stop, and give the owner one command: `Rename-Item -LiteralPath "<oldWorkspace>" -NewName ".auto-chef"`. Copy nothing, move nothing, ask nothing more.
+   - `oldWorkspace`: the data is in an old folder. Stop, and give the owner one command: `Rename-Item -LiteralPath "<oldWorkspace>" -NewName ".auto-chef"`. Do nothing more.
    - `missingTools`: stop. Tell the owner the tool and how to install it. Never install a tool for the owner.
    - Sign-in: run `<auto-chef> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message says "run `ask-marcel-office-auth login`", run `<auto-chef> tool ask-marcel-office-auth login` with the owner (a browser opens). One sign-in serves `decant`, read and write. The sign-in session ends about 24 hours after the browser sign-in (`session.endsAt` of `status`). When it ends in less than 2 hours, run `login --renew`: it asks for no password. In phase 1, do no other sign-in. When the renew fails (Microsoft asks for a password or MFA), write it in `questions.md`, and continue with the old store.
    - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first**: the plan, the moves and the clean-up need them. List the real mail folders of the mailbox, and ask the owner what each folder is for (`references/memory.md`, "Folder roles" and "First start"). The first start is always with the owner.
@@ -110,11 +111,12 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 ### 3. Change gate
 
 1. Run `changes --collect <collect-file>`. Read `<run>/digest.md`, not the full `changes.jsonl`. Read again each plugin that `pluginsChanged` names. It gives two groups: **news** (changes from other people: to triage) and **owner's changes** (to the learn loop, and to close plan rows).
-2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news. Do not read the chats live. A note holds the messages of the owner and of other persons: the triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
+2. Chats: with a `Chats/` folder in the store, each changed chat day note is news. Do not read the chats live. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
 3. Stop only when `nothingNew` is true, item 2 gives no live chat message, and `alwaysDue` is empty. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
 4. `extensionBaseline` counts the items that a store sync added, and `pruned` the mails that a prune removed: they are not news. `baseline` is true (the first run): `changes` gives no news, and `since` is 2 days before the run. Give the triage the messages, notes and chat day notes of the last 2 days in the store. Add the live chats of item 2. Also give it the open threads of 14 days in the Inbox and the work-role folders (`references/store-setup.md`, section 4).
 5. The first run after a package update: `references/store-setup.md`, section 6.
 6. `changes` drops each change that `<writes-log>` names: a write of this package is not an owner's change. (`references/writes.md`, section 5).
+7. Run `reading`, one reader for each pack, and `reading-check` (`references/reading.md`, section 1).
 
 ### 4. Learn loop
 
@@ -126,7 +128,7 @@ Record each difference of a draft against the sent mail as a candidate. Apply th
 
 ### 5. Triage
 
-Start one triage helper agent (`agents/triage.md`, strong model). It sorts the changes, `<run>/chats.json` when it exists, and the plugin outputs, and writes `<run>/triage.md` and the research batches. Give it the open items: the output of `items`, in `<run>/items-open.json`. Read only `triage.md`.
+Start one triage helper agent (`agents/triage.md`, strong model). It sorts the reader verdicts (`<run>/reading/verdicts.md`), `<run>/chats.json` when it exists, and the plugin outputs, and writes `<run>/triage.md` and the research batches. Give it the open items: the output of `items`, in `<run>/items-open.json`. Read only `triage.md`.
 
 Write the first version of the plan at once with the urgent items (`references/plan-commands.md`).
 
@@ -183,7 +185,7 @@ A morning run can start with no owner, from a scheduled run. Then it has two pha
 **Phase 2** ("continue auto-chef", or the owner opens the session of phase 1):
 
 1. Read `<pending-file>` to find the run folder of phase 1. If the file does not exist, no phase 1 is open: do a full run.
-2. If phase 1 ended more than 4 hours ago, do step 2 (collect) and step 3 (change gate) again before the questions. Also do the Inbox sort of step 8 again. Give the triage only the new changes, and add them to the same plan. Remove each question that a new message answered.
+2. If phase 1 ended more than 4 hours ago, do step 2 (collect) and step 3 (change gate, with `reading --after <phase 1 run>`) again before the questions. Also do the Inbox sort of step 8 again. Give the triage only the new changes, and add them to the same plan. Remove each question that a new message answered.
 3. Ask the clean-up of the files over their limit first. Then ask the owner the questions of `questions.md`, the most urgent first. Record each answer (step 7).
 4. Do step 9 for the items that waited: the last drafts, then the write batch with one yes.
 5. Do steps 10 and 11. End with `done` and the receipt (`references/receipt.md`). Delete `<pending-file>` at the end.
@@ -211,6 +213,7 @@ A morning run can start with no owner, from a scheduled run. Then it has two pha
 | `references/permissions.md` | A delete, a remove, a command that is off, or "do it by hand". |
 | `references/store-setup.md` | `check` gives `storeSetUp: false` or `storeSync`, and at the end of the first run. |
 | `references/checks.md` | You read an item in full, or you write a context file or a plan row. |
+| `references/reading.md` | Step 3: the readers and the skip rules. |
 | `references/access.md` | Step 8, and each time a read gives "access denied". |
 | `references/plugins.md` | The owner adds or changes a plugin, or `check` lists an invalid plugin. |
 | `references/receipt.md` | Step 11, and each time `done` refuses the plugin receipt. |

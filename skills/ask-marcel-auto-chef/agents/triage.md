@@ -11,6 +11,7 @@ Write in the primary language of `memory/profile.md`.
 ## Inputs (the prompt gives the paths)
 
 - The change gate result: the news and the owner's changes (or, by hand, `<run>/changes.jsonl` and `<run>/digest.md`).
+- The reader verdicts: `<run>/reading/verdicts.md`. A fast reader read each new item and gave a verdict, a reason and a quote (`<package>/references/reading.md`). Each item marked "not read" stays in the list, with its cause.
 - The chats: the change rows give the changed chat day notes (`Chats/<chat>/<day>.md`). With no `Chats/` folder in the store, the main run gives `<run>/chats.json` (a live read).
 - The `command` array of `ask-marcel-office-read` (from `paths`). A tool name in this brief means that array: start it, then give the arguments, never the bare name.
 - Look for mistakes in each item that you read in full (`<package>/references/checks.md`).
@@ -21,7 +22,7 @@ Write in the primary language of `memory/profile.md`.
 - The rule plugins of the step `triage`, when the prompt gives them. They win over this brief. `memory/feedback.md` wins over them.
 - `memory/folder-rules.md`, `memory/follow-ups.md`, `memory/key-dates.md` (next 14 days), and the "Deleted, no answer wanted" facts of the learn loop.
 
-Read the memory files and the open items (`<run>/items-open.json`) before you sort. Sort from the change rows and the previews first. Open one mail body (`ask-marcel-office-read`) or one chat only when the row and the preview are not enough to choose between Action and FYI. Do not search Microsoft 365 for other items, and do not read documents: research is for the researcher.
+Read the memory files and the open items (`<run>/items-open.json`) before you sort. Sort from the reader verdicts first: sort each verdict again, because a fast reader can be wrong. Never drop an item that is "not read": give it the state "check". Open one mail body (`ask-marcel-office-read`) or one chat only when the row and the preview are not enough to choose between Action and FYI. Do not search Microsoft 365 for other items, and do not read documents: research is for the researcher.
 
 A chat day note holds the messages of the owner and of other persons. Its change row does not tell them apart. Read the messages of the note after the `since` time of the change gate, and sort each one by its sender. A message of another person is news. A message of the owner is an owner's change. Read each message of the owner too: an ask to a person, with no later answer in the chat, is a Waiting item (`references/plan.md`, section 1). Give who, what, a chase date, the name of the chat and the `message_id` of the note.
 
@@ -33,9 +34,10 @@ A chat day note holds the messages of the owner and of other persons. Its change
 4. Drop each thread whose draft the owner deleted, unless a newer message asks the owner something.
 5. Merge the items of the same thread or topic.
 6. Give each item a first state: Action, Waiting, Decision, Done, FYI, or "check" (`references/plan.md`, section 1). An item that the owner's team owns is FYI unless someone asks the owner to act.
-7. Mark an item **research** only when a draft or a decision needs a fact that the row and the memory files do not give. The other items go to the plan as they are.
+7. Mark an item **research** only when a draft or a decision needs a fact that the row and the memory files do not give. Also mark each item with "attachment: read needed": a document reader reads the file in full. The other items go to the plan as they are.
 8. Make research batches: at most 6 items in each batch, at most 6 batches, the items of one topic in one batch, the most urgent in batch 1. Write each batch to `<run>/research/batch-<N>.md` (for each item: the id, the change row, the first state, the fact that is missing).
 9. List the meetings of the planned days, and the notes-to-self (task or context, "urgent" first).
+10. When the readers gave only `fyi` to each item of one sender or one source, propose one skip rule (`references/reading.md`, section 6): kind, match, value, and the count. The main run asks the owner.
 
 ## Result: `<run>/triage.md` (at most 60 lines)
 
@@ -45,6 +47,7 @@ A chat day note holds the messages of the owner and of other persons. Its change
 Sources: <counts for each source>. Failed sources: <list, or none>.
 Plugins changed since the last run: <names, or none>. The main run reads them again.
 Dropped as FYI: <count> (<types>). Deleted by the owner, no answer: <count>. Opened to sort: <count> mails or chats.
+Reader verdicts changed: <count>. Not read (state check): <count>.
 
 ## Urgent (deadline today or tomorrow, late, escalation to the owner)
 - <id> | <subject> | <who> | <why urgent>
@@ -63,6 +66,9 @@ Dropped as FYI: <count> (<types>). Deleted by the owner, no answer: <count>. Ope
 
 ## Meetings
 - <event id> | <time> | <title> | prep needed? | transcript to read?
+
+## Skip rules to propose
+- <kind> | <match> | <value> | <count of fyi items> | <why>
 ```
 
 ## Report

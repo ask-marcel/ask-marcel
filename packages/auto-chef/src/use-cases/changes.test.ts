@@ -285,7 +285,7 @@ describe('finding what changed since the last good run', () => {
     ]);
     const headings = (written[DIGEST_FILE] ?? '').split('\n').filter((line) => line.startsWith('#'));
     expect(headings).toEqual([
-      `# Changes since ${longAgo}`,
+      '# Changes of this run',
       '## News',
       '### 2026-11-11',
       '### 2026-11-12',
@@ -302,7 +302,9 @@ describe('finding what changed since the last good run', () => {
 
     expect(result).toEqual({ ok: true, value: summary({ nothingNew: true }) });
     expect(written[CHANGES_FILE]).toBe('');
-    expect(written[DIGEST_FILE]).toBe(`# Changes since ${CURSOR}\n\nNews: 0. Owner's changes: 0.\n\nNothing new.\n`);
+    expect(written[DIGEST_FILE]).toBe(
+      `# Changes of this run\n\nEach row is new in this run, whatever its time. The last run closed at ${CURSOR}.\n\nNews: 0. Owner's changes: 0.\n\nNothing new.\n`
+    );
     expect(logger.calls).toEqual([
       {
         level: 'info',
@@ -326,7 +328,9 @@ describe('finding what changed since the last good run', () => {
     expect(written[CHANGES_FILE]?.endsWith('}\n')).toBe(true);
     expect(written[DIGEST_FILE]).toBe(
       [
-        `# Changes since ${CURSOR}`,
+        '# Changes of this run',
+        '',
+        `Each row is new in this run, whatever its time. The last run closed at ${CURSOR}.`,
         '',
         "News: 2. Owner's changes: 2.",
         '',
@@ -335,7 +339,7 @@ describe('finding what changed since the last good run', () => {
         '### 2026-11-17',
         '',
         '- 2026-11-17T07:30:00Z new mail from Sam Lee: "Booking of order 4711 failed" in Inbox. Thread: Mailbox/threads/<a2@mail>/<a2@mail>.md',
-        '- 2026-11-17T07:00:00Z changed file: SharePoint sites/ACME/Roadmap.pptx.md',
+        '- 2026-11-17T07:00:00Z changed document note: SharePoint sites/ACME/Roadmap.pptx.md',
         '',
         "## Owner's changes",
         '',
@@ -696,7 +700,7 @@ describe('finding what changed since the last good run', () => {
     ];
     expect(result).toEqual({ ok: true, value: summary({ nothingNew: true, pluginsChanged, alwaysDue: ['plan-copy'] }) });
     expect(written[DIGEST_FILE]).toBe(
-      `# Changes since ${CURSOR}\n\n## Plugins changed since the last run: read them again\n\n- old-rule: removed\n- plan-copy: changed\n- team-goals: new\n\nNews: 0. Owner's changes: 0.\n\nNothing new.\n`
+      `# Changes of this run\n\n## Plugins changed since the last run: read them again\n\n- old-rule: removed\n- plan-copy: changed\n- team-goals: new\n\nEach row is new in this run, whatever its time. The last run closed at ${CURSOR}.\n\nNews: 0. Owner's changes: 0.\n\nNothing new.\n`
     );
     expect(JSON.parse(written[`${RUN}/changes-summary.json`] ?? '')).toEqual(summary({ nothingNew: true, pluginsChanged, alwaysDue: ['plan-copy'] }));
 

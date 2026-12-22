@@ -6,6 +6,8 @@ import type { Item } from './items.ts';
 import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waitingSection } from './plan-tables.ts';
 import type { PlanText } from './plan-text.ts';
 import type { Receipt } from './plugin-receipt.ts';
+import type { ReadingView } from './reading-view.ts';
+import { readingLine, readingNeedToKnow, readingSection } from './reading-view.ts';
 import { receiptBullets, receiptLine } from './receipt-view.ts';
 import type { ZoneChoice } from './zone-time.ts';
 import { localOf, spanOf, zoneLine } from './zone-time.ts';
@@ -33,6 +35,8 @@ export type PlanView = {
   readonly pastDays: ReadonlyArray<string>;
   // The body of "Your notes", or null when the file has none yet.
   readonly notes: string | null;
+  // The reading account of the run, or null (or absent) when the run has no reading.
+  readonly reading?: ReadingView | null;
 };
 
 // The commands that the plan names and this version does not have yet.
@@ -90,6 +94,9 @@ const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
   return [sectionOf(`Mail clean-up (proposed ${time})`, tableOf(['Where', 'Threads', 'Why'], rows))];
 };
 
+// The reading account of the run, as a list of one or none.
+const readingOf = (view: PlanView): ReadonlyArray<ReadingView> => (view.reading === undefined || view.reading === null ? [] : [view.reading]);
+
 const headerOf = (view: PlanView): string => {
   const now = view.now.toISOString();
   return [
@@ -101,6 +108,7 @@ const headerOf = (view: PlanView): string => {
     `- Planned command missing: ${PLANNED_LINE}`,
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,
+    ...readingOf(view).map((reading) => `- ${readingLine(reading)}`),
     `- ${receiptLine(view.receipt, view.zone.zone)}`,
     `- Version: ${view.version}`,
   ].join('\n');
@@ -159,7 +167,8 @@ const todayOf = (view: PlanView): string => {
 
 const needToKnowOf = (view: PlanView, today: string): string => {
   const { fyi } = view.text;
-  const needToKnow = [...receiptBullets(view.receipt), ...view.text.needToKnow];
+  const reading = readingOf(view).flatMap((one) => readingNeedToKnow(one));
+  const needToKnow = [...receiptBullets(view.receipt), ...reading, ...view.text.needToKnow];
   const known = needToKnow.length === 0 ? 'Nothing new.' : bulletsOf(needToKnow);
   return sectionOf(`Need to know (${today})`, fyi.length === 0 ? known : `${known}\n\nFYI (team handles, no action):\n${bulletsOf(fyi)}`);
 };
@@ -185,6 +194,7 @@ export const renderPlan = (view: PlanView): string => {
     decisionsSection(view.items),
     waitingSection(view.items),
     needToKnowOf(view, today),
+    ...readingOf(view).flatMap((reading) => readingSection(reading) ?? []),
     sectionOf('Learned since last run', learned),
     ...cleanUpSection(view),
     ...view.text.sections.map((section) => sectionOf(section.title.trim(), section.body.trimEnd())),

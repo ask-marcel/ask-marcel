@@ -5,6 +5,7 @@ import type { Item } from './items.ts';
 import type { PlanText } from './plan-text.ts';
 import type { PlanView } from './plan-view.ts';
 import { renderPlan } from './plan-view.ts';
+import type { ReadingAccount } from './reading-account.ts';
 
 // Tuesday 2026-12-08, 10:00 in Asia/Singapore (UTC+8).
 const NOW = new Date('2026-12-08T02:00:00.000Z');
@@ -447,5 +448,34 @@ describe('the private events of the agenda', () => {
       )
     );
     for (const hidden of ['Doctor visit', 'Lawyer call', 'School meeting', 'Bank visit', 'Dentist', 'bring the papers', 'other copy']) expect(plan).not.toContain(hidden);
+  });
+});
+
+describe('the reading account in the plan', () => {
+  const account: ReadingAccount = {
+    run: '2026-12-08T09-00-00Z',
+    baseline: false,
+    packs: 1,
+    kinds: [{ kind: 'mail', new: 3, carriedIn: 1, read: 2, skipped: 1, resaves: 0, notRead: 1 }],
+    rules: [{ rule: 'mail | from | noreply@example.com', count: 1 }],
+    attachments: { listedNotRead: 0, sentToReader: 0 },
+    notRead: [{ id: 'm1', kind: 'mail', title: 'Offer', source: 'Mailbox/threads/a/a.md', cause: 'no receipt line for the item', runs: 3 }],
+    lostPruned: [],
+  };
+
+  it('shows the header line, the item not read in 3 runs in Need to know, and the section after it', () => {
+    const lines = linesOf(renderPlan(view({ reading: { account, quiet: [] } })));
+    const at = (text: string): number => lines.findIndex((line) => line.startsWith(text));
+
+    expect(lines).toContain('- Reading: 4 items. Read 2 · Skipped by your rules 1 · Re-saves 0 · Not read 1 (carried to the next run)');
+    expect(lines).toContain('- Not read in 3 runs: mail "Offer" (Mailbox/threads/a/a.md). Cause: no receipt line for the item.');
+    expect([at('## Need to know') < at('## Reading account (1 packs)'), at('## Reading account (1 packs)') < at('## Learned since last run')]).toEqual([true, true]);
+  });
+
+  it('shows no reading line and no section for a run with no reading, or for the baseline section', () => {
+    const none = renderPlan(view({ reading: null }));
+    const baseline = renderPlan(view({ reading: { account: { ...account, baseline: true }, quiet: [] } }));
+
+    expect([none.includes('Reading'), baseline.includes('- Reading: first run'), baseline.includes('## Reading account')]).toEqual([false, true, false]);
   });
 });
