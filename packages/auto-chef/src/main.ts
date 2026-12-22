@@ -40,6 +40,7 @@ import { renderWritePlan } from './presenter/render-write-plan.ts';
 import { renderWriteUndo } from './presenter/render-write-undo.ts';
 import { createChanges } from './use-cases/changes.ts';
 import { createCheckWorkspace } from './use-cases/check-workspace.ts';
+import { createCollectToFile } from './use-cases/collect-file.ts';
 import { createCollect } from './use-cases/collect.ts';
 import { createContextFile } from './use-cases/context-file.ts';
 import { createItems } from './use-cases/items.ts';
@@ -210,7 +211,8 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList): Promise
       marker: options.marker,
       home: options.home,
     });
-    return answer(await collect(list.plugins), renderCollect, exitCodeOfCollect);
+    const collected = options.outFile === undefined ? collect : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect });
+    return answer(await collected(list.plugins), renderCollect, exitCodeOfCollect);
   }
   if (options.command === 'tidy') {
     const tidy = createTidy({ files, clock: createSystemClock(), logger, home: options.home });

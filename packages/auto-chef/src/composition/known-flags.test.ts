@@ -73,6 +73,13 @@ describe('a command line that is not clear is refused, never guessed', () => {
     expect(refused('store-prune', '--days', '30', '--keep-folder', 'To do', '--keep-folder', 'Waiting')).toBe('');
   });
 
+  it('collect --out names the file that gets the summary, and with no --out there is no file', () => {
+    expect(read('collect', '--out', 'C:/work/last.json', '--workspace', 'C:/work')).toMatchObject({ command: 'collect', workspace: 'C:/work', outFile: 'C:/work/last.json' });
+    expect(read('collect')).not.toHaveProperty('outFile');
+    expect(refused('collect', '--out')).toBe('collect: --out needs a value');
+    expect(USAGE).toContain('auto-chef collect [--workspace <folder>] [--store <folder>] [--out <file>]');
+  });
+
   it('write undo --apply needs the lines, or --all for the whole batch; a dry run needs neither', () => {
     const needs = 'write undo --apply needs --lines <numbers>, or --all for the whole batch';
 

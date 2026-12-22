@@ -17,7 +17,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   paths: PLACE,
   plugins: PLACE,
   check: STORED,
-  collect: STORED,
+  collect: { ...STORED, '--out': 'value' },
   changes: OF_RUN,
   done: { ...OF_RUN, '--plugins': 'value', '--no-receipt': 'value' },
   tidy: { ...PLACE, '--delete-archives': 'switch' },
