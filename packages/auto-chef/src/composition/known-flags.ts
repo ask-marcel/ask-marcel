@@ -37,7 +37,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
 export const splitValues = (words: ReadonlyArray<string>): ReadonlyArray<string> =>
   words.flatMap((word) => {
     const at = word.indexOf('=');
-    return at !== -1 && word.startsWith('--') ? [word.slice(0, at), word.slice(at + 1)] : [word];
+    return at !== -1 && word.startsWith('--') ? [word.slice(0, at), word.slice(at + 1)] : word;
   });
 
 const needsValue = (kind: FlagKind, value: string): boolean => kind !== 'switch' && (value === '' || value.startsWith('--'));
