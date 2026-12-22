@@ -19,7 +19,7 @@ Do not start a program of the zip, download a file or change a setting.
    | Gemini CLI | `~/.gemini/skills/` or `~/.agents/skills/` |
 
 2. In a git repository, propose to add `bin/` to `.gitignore`. Change it only after a yes.
-3. A copy in a different skills folder: tell the user, and delete it only after a yes.
+3. A copy in another skills folder: tell the user, and delete it only after a yes.
 4. Compare a SHA-256 that the user gives: `certutil -hashfile "<zip>" SHA256` (Windows), `sha256sum` (Linux), `shasum -a 256` (Mac). Stop if it differs.
 5. If `<skills folder>/ask-marcel-auto-chef/` exists, tell the user both versions (`VERSION.json`). Remove it after a yes: it holds no user data.
 6. Extract: `tar -xf "<zip>" -C "<skills folder>"` (Windows), `unzip "<zip>" -d "<skills folder>"` (Linux, Mac).
@@ -27,12 +27,12 @@ Do not start a program of the zip, download a file or change a setting.
 
 ## Case B: get the program
 
-After a yes of the user, run the script of the skill folder with the dry run, then without it:
+After the user's yes, run the script with the dry run, then without it:
 
 - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\get-tools.ps1" -DryRun`.
 - Linux, Mac: `bash "<skill folder>/get-tools.sh" --source <folder> --dry-run`. It downloads nothing: ask the user for the folder of the zip.
 
-The program goes to `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>\` (Windows) or `~/.local/share/ask-marcel/auto-chef/<version>/` (Linux, Mac). If the script stops, tell the user its last line.
+The program goes to `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>\` (Windows) or `~/.local/share/ask-marcel/auto-chef/<version>/` (Linux, Mac). If the script stops, tell the user its last line. If company policy blocks scripts, obey it: use case A.
 
 ## Both cases
 
@@ -43,4 +43,4 @@ The program goes to `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>\` (Windows) o
 | Mac | Not tested on a real machine. Gatekeeper blocks a program from a downloaded zip: after a yes, run `xattr -dr com.apple.quarantine "<bin>"`, or the user allows it in System Settings, Privacy & Security. |
 | Linux | The sign-in needs Edge, Chrome or Chromium, and a screen. With no screen: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen (Playwright version: `bin/node_modules/playwright/package.json`), with `<bin>/auto-chef tool` before `ask-marcel-office-auth`. |
 
-Then tell the user the version and the folder. Tell the user to say "first auto-chef run" in a new session, in the work folder.
+Then tell the user the version and the folder, and to say "first auto-chef run" in a new session, in the work folder.
