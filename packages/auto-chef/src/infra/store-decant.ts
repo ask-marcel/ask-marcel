@@ -58,13 +58,20 @@ const datedFile = async (folder: string, file: string): Promise<StoreFile> => {
   return { path: path.relative(folder, file).replaceAll('\\', '/'), modifiedAt: info.mtime.toISOString() };
 };
 
+// Only a folder that is not there is not found. A file that goes away between the listing and its date is a failed read:
+// the listing is not complete.
+const isAbsent = (folder: string, error: unknown): boolean => {
+  const { code, path: at } = error as { readonly code?: unknown; readonly path?: unknown };
+  return code === 'ENOENT' && at === folder;
+};
+
 const listFilesAt = async (folder: string): Promise<Result<ReadonlyArray<StoreFile>, FilesError>> => {
   try {
     const entries = await readdir(folder, { recursive: true, withFileTypes: true });
     const files = entries.filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name));
     return ok(await Promise.all(files.map(async (file) => datedFile(folder, file))));
   } catch (error) {
-    return err({ kind: 'not-found', path: folder, message: formatError(error) });
+    return err({ kind: isAbsent(folder, error) ? 'not-found' : 'read-failed', path: folder, message: formatError(error) });
   }
 };
 
