@@ -28,8 +28,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   older than the collect. The run types no count in a proof.
 - `write plan`: the tasks, the calendar drafts and the mail moves of a run in one batch, with a dry run of each line and
   a table for the owner. It changes nothing in Microsoft 365. A delete, a remove, a notice to other persons and a
-  series are refused. The skill text does not use the batch before a live test with test items. `tidy` deletes a
-  batch after 30 days. The batch has the start of the collect, and the time `last` of each move.
+  series are refused. `tidy` deletes a batch after 30 days. The batch has the start of the collect, and the time `last`
+  of each move.
 - `write apply`: writes a batch of `write plan`, line by line: a dry run, the state `started` in the batch file, the
   write, the write log, and the state of the line with its run id. A line whose dry run changed, or a thread with a
   newer mail, stays as it is. `--without` takes lines out. A command that is off stops the run before the first write.
@@ -62,6 +62,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   owner in each run. `diff` looks at each copy of a mail before it says that a move was changed.
 - `tidy` deletes a learn candidate 30 days after its `Last seen` day, not after its first day. A table with a `Date`
   column only works as before.
+- The skill text: the tasks, the calendar drafts and the mail moves go through `write plan`, one yes and `write apply`,
+  and `write undo` puts them back. The run no longer starts these commands of the write tool itself. The clean-up
+  question and the question of the batch are one question, the last of the run.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
 

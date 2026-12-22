@@ -58,7 +58,7 @@ A draft has two parts, in this order:
 - **No public correction of one person in a group mail.** A correction to one person is a short direct mail, a word in person, or nothing.
 - **No meeting slot in a draft when the owner is not the organizer.** The owner of the topic sets the meeting ("@Name can you set up a meeting?"). When the owner is the organizer, give one concrete slot checked with `get-schedule` for each attendee, in their working hours and time zones.
 - **Dates:** only the dates that the thread has or that the owner gave. Write the date, never "today" or "yesterday" for a past day. A date that you propose goes in the plan row.
-- **Attachments:** attach a file to an unsent draft with `add-mail-draft-attachment`, in a write plan (`writes.md`), or write "ATTACH IN OUTLOOK: <path>" in the plan row and in the context file. To remove a wrong file: `permissions.md`.
+- **Attachments:** attach a file to an unsent draft with `add-mail-draft-attachment` (`writes.md`, section 6), or write "ATTACH IN OUTLOOK: <path>" in the plan row and in the context file. To remove a wrong file: `permissions.md`.
 
 ## 4. Mechanics
 
@@ -94,7 +94,7 @@ When the owner asks for a document (a deck, a job description, a report, minutes
 
 - Start from the template or the build script that `memory/profile.md` names for that kind of document. For a deck (`.pptx`), start the document builder as in item 3 below, with the owner's ask: it always finds or makes a template.
 - Name each fact source in the context file of the cover mail. Mark what the owner must check (for example a reporting line).
-- The cover mail is a draft. The file goes in a write plan (`add-mail-draft-attachment`, `writes.md`), or "ATTACH IN OUTLOOK: <path>".
+- The cover mail is a draft. Attach the file (`add-mail-draft-attachment`, `writes.md`, section 6), or "ATTACH IN OUTLOOK: <path>".
 - For a document of another person (review, comments), the document reader (`agents/document-reader.md`) reads it first. Compare versions with `diff-drive-item-versions` when the owner changed the document.
 
 ### A regular document of the plan
