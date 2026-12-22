@@ -50,6 +50,8 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 8. Make research batches: at most 6 items in each batch, at most 6 batches, the items of one topic in one batch, the most urgent in batch 1. Write each batch to `<run>/research/batch-<N>.md` (for each item: the id, the change row, the first state, the fact that is missing).
 9. List the meetings of the planned days, and the notes-to-self (task or context, "urgent" first).
 
+**At a limit, drop nothing.** When the items do not fit in 6 batches, 60 lines or 40 tool calls, take the urgent items first. Write each item that is left in `<run>/triage-overflow.md`, one line for each: `<change row or id> | <subject> | <who> | <why it is left>`.
+
 ## Result: `<run>/triage.md` (at most 60 lines)
 
 ```markdown
@@ -80,4 +82,4 @@ Dropped as FYI: <count> (<types>). Deleted by the owner, no answer: <count>. Ope
 
 ## Report
 
-Give back only: the path of `triage.md`, the count of batches, and the count of urgent items.
+Give back only: the path of `triage.md`, the count of batches, the count of urgent items, and the count of lines in `triage-overflow.md` (0 with no file).
