@@ -4,7 +4,7 @@ Gets the exes of ask-marcel-auto-chef when the skill folder has no bin folder (a
 
 .DESCRIPTION
 The version comes from `metadata.version` in SKILL.md, next to this script. The script gets
-ask-marcel-auto-chef-<version>-win-x64.zip and its .sha256 file from the release auto-chef-v<version> of
+ask-marcel-auto-chef-<version>-win-x64.zip and its .sha256 file from the release v<version> of
 github.com/ask-marcel/ask-marcel, compares the SHA-256 of the zip with the .sha256 file, and checks the
 Authenticode signature of the exe against the signer that this script pins ($SignerSubjectSha256 and
 $SignerIssuer): the check reads no value of the zip. Then it copies bin and VERSION.json to
@@ -55,7 +55,7 @@ $tools = @('auto-chef')
 # release.
 $SignerSubjectSha256 = ''
 $SignerIssuer = ''
-if ($Source -eq '') { $Source = "https://github.com/ask-marcel/ask-marcel/releases/download/auto-chef-v$version" }
+if ($Source -eq '') { $Source = "https://github.com/ask-marcel/ask-marcel/releases/download/v$version" }
 if ($Destination -eq '') { $Destination = Join-Path $env:LOCALAPPDATA "ask-marcel\auto-chef\$version" }
 
 Write-Output "get-tools: version $version"

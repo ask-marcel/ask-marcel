@@ -82,14 +82,14 @@ describe('the repositories of the tests', () => {
 
 describe('the tag of a release', () => {
   it(
-    'a tag "auto-chef-v" + the version of package.json on a commit of main passes, a light tag and an annotated tag',
+    'a tag "v" + the version of package.json on a commit of main passes, a light tag and an annotated tag',
     () => {
       const light = repository('light', '1.2.3');
-      git(light, 'tag', 'auto-chef-v1.2.3');
+      git(light, 'tag', 'v1.2.3');
       const annotated = repository('annotated', '1.2.3');
-      git(annotated, 'tag', '-a', 'auto-chef-v1.2.3', '-m', 'release');
+      git(annotated, 'tag', '-a', 'v1.2.3', '-m', 'release');
 
-      for (const folder of [light, annotated]) expect(check(folder, 'auto-chef-v1.2.3')).toMatchObject({ exitCode: 0, stdout: 'version=1.2.3\n' });
+      for (const folder of [light, annotated]) expect(check(folder, 'v1.2.3')).toMatchObject({ exitCode: 0, stdout: 'version=1.2.3\n' });
     },
     TEST_LIMIT
   );
@@ -98,20 +98,20 @@ describe('the tag of a release', () => {
     'another version, another name, a version that is not three numbers, and a missing tag are refused',
     () => {
       const other = repository('other', '1.2.3');
-      git(other, 'tag', 'auto-chef-v1.2.4');
+      git(other, 'tag', 'v1.2.4');
       const odd = repository('odd', '1.2.3-beta');
-      git(odd, 'tag', 'auto-chef-v1.2.3-beta');
+      git(odd, 'tag', 'v1.2.3-beta');
 
-      const ran = [check(other, 'auto-chef-v1.2.4'), check(odd, 'auto-chef-v1.2.3-beta'), check(other, 'auto-chef-v1.2.3'), check(other, '')];
+      const ran = [check(other, 'v1.2.4'), check(odd, 'v1.2.3-beta'), check(other, 'v1.2.3'), check(other, '')];
 
       expect(ran.map(({ exitCode, stdout }) => [exitCode, stdout])).toEqual([1, 1, 1, 1].map((code) => [code, '']));
-      expect(ran[0]?.stderr).toContain('the tag must be auto-chef-v1.2.3');
+      expect(ran[0]?.stderr).toContain('the tag must be v1.2.3');
       expect(ran[1]?.stderr).toContain('has no version of three numbers');
-      expect(ran[2]?.stderr).toContain('there is no tag auto-chef-v1.2.3 here');
+      expect(ran[2]?.stderr).toContain('there is no tag v1.2.3 here');
       expect(ran[3]?.stderr).toContain('give the tag');
 
-      git(other, 'tag', 'v1.2.3');
-      expect(check(other, 'v1.2.3')).toMatchObject({ exitCode: 1, stdout: '' });
+      git(other, 'tag', 'auto-chef-v1.2.3');
+      expect(check(other, 'auto-chef-v1.2.3')).toMatchObject({ exitCode: 1, stdout: '' });
     },
     TEST_LIMIT
   );
@@ -120,10 +120,10 @@ describe('the tag of a release', () => {
     'a version with no section in CHANGELOG.md is refused at the start, not after the signature',
     () => {
       const folder = repository('no-notes', '1.2.3', '1.2.30');
-      git(folder, 'tag', 'auto-chef-v1.2.3');
+      git(folder, 'tag', 'v1.2.3');
 
-      expect(check(folder, 'auto-chef-v1.2.3')).toMatchObject({ exitCode: 1, stdout: '' });
-      expect(check(folder, 'auto-chef-v1.2.3').stderr).toContain('CHANGELOG.md has no section "## 1.2.3"');
+      expect(check(folder, 'v1.2.3')).toMatchObject({ exitCode: 1, stdout: '' });
+      expect(check(folder, 'v1.2.3').stderr).toContain('CHANGELOG.md has no section "## 1.2.3"');
     },
     TEST_LIMIT
   );
@@ -150,16 +150,16 @@ describe('the tag of a release', () => {
       writeFileSync(path.join(branch, 'more.txt'), 'more\n');
       git(branch, 'add', '-A');
       git(branch, 'commit', '-q', '-m', 'feat: not on main');
-      git(branch, 'tag', 'auto-chef-v1.2.3');
+      git(branch, 'tag', 'v1.2.3');
       const moved = repository('moved', '1.2.3');
-      git(moved, 'tag', 'auto-chef-v1.2.3');
+      git(moved, 'tag', 'v1.2.3');
       writeFileSync(path.join(moved, 'more.txt'), 'more\n');
       git(moved, 'add', '-A');
       git(moved, 'commit', '-q', '-m', 'feat: after the tag');
 
-      expect(check(branch, 'auto-chef-v1.2.3')).toMatchObject({ exitCode: 1, stdout: '' });
-      expect(check(branch, 'auto-chef-v1.2.3').stderr).toContain('is not on main');
-      expect(check(moved, 'auto-chef-v1.2.3').stderr).toContain('the checkout is not the commit of auto-chef-v1.2.3');
+      expect(check(branch, 'v1.2.3')).toMatchObject({ exitCode: 1, stdout: '' });
+      expect(check(branch, 'v1.2.3').stderr).toContain('is not on main');
+      expect(check(moved, 'v1.2.3').stderr).toContain('the checkout is not the commit of v1.2.3');
     },
     TEST_LIMIT
   );

@@ -433,15 +433,15 @@ It does not test the sign-in (no browser in WSL) or a sync with Microsoft 365. N
 
 `get-tools.sh` (in the skill text) is the script for Linux and Mac. It reads the zip of the platform (`--platform`, by default this machine) from a local folder (`--source`), compares the SHA-256, checks the version, copies `bin/` and `VERSION.json` to `~/.local/share/ask-marcel/auto-chef/<version>`, marks `bin/auto-chef` as a program, and on a Mac removes the quarantine mark of that folder. These zips have no signature that a shell can check, so it downloads nothing from a release, also in a dry run (`--dry-run`). It unzips with `unzip`, or with `python3` when `unzip` is not there.
 
-`get-tools.ps1` (in the skill text) gets the exe for a skill folder with no `bin/`. It reads the version from `metadata.version` of `SKILL.md`, gets the zip and its `.sha256` file from the release `auto-chef-v<version>` of `ask-marcel/ask-marcel`, compares the SHA-256, checks the signature of the exe against the signer that the script itself pins (the SHA-256 of the subject of the certificate, and the issuer; it reads no signer from the zip, and no message names the signer), and copies `bin/` and `VERSION.json` to `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>`. It asks nothing; `-DryRun` prints what it will do; `-Source` takes a local folder. While no signer is pinned (before the certificate), it refuses every download from a release, also in a dry run, and a local folder still works with no signature check.
+`get-tools.ps1` (in the skill text) gets the exe for a skill folder with no `bin/`. It reads the version from `metadata.version` of `SKILL.md`, gets the zip and its `.sha256` file from the release `v<version>` of `ask-marcel/ask-marcel`, compares the SHA-256, checks the signature of the exe against the signer that the script itself pins (the SHA-256 of the subject of the certificate, and the issuer; it reads no signer from the zip, and no message names the signer), and copies `bin/` and `VERSION.json` to `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>`. It asks nothing; `-DryRun` prints what it will do; `-Source` takes a local folder. While no signer is pinned (before the certificate), it refuses every download from a release, also in a dry run, and a local folder still works with no signature check.
 
 ### The release workflow
 
-A pushed tag `auto-chef-v<version>` starts `.github/workflows/release.yml`. Its jobs, in order:
+A pushed tag `v<version>` starts `.github/workflows/release.yml`. Its jobs, in order:
 
 | Job | What it does |
 |:---|:---|
-| `tag` | `scripts/check-release-tag.sh`: the tag is `auto-chef-v` + the version of `package.json`, `CHANGELOG.md` has a section for that version, and the commit is on `main`. It reads the pins. |
+| `tag` | `scripts/check-release-tag.sh`: the tag is `v` + the version of `package.json`, `CHANGELOG.md` has a section for that version, and the commit is on `main`. It reads the pins. |
 | `gates` | `ci.yml` itself, called as a shared workflow: the same list as for each push. |
 | `build` | Checks out decant and ask-marcel-office-cli at the commits of `release-pins.json`, installs the locked packages with no install script, and runs `build-package.ts --for-signing`: the Linux and Mac zips, and the Windows package with a program that has no signature. |
 | `sign` | Waits for the approval of the environment `release`. It installs SimplySign Desktop (version and SHA-256 in `release-pins.json`), signs in (`scripts/simplysign/login.ps1`), signs the one program (`scripts/sign-exe.ts`, with `scripts/package/sign.ts`) and always signs out. It installs no package, builds nothing, and starts no program of the build. |

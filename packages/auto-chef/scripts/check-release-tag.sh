@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The first gate of the release workflow: a release comes only from a tag that names the version of package.json
-# ("auto-chef-v" + version), on a commit that is on main, and the checkout is that commit. CHANGELOG.md must have a section for
+# ("v" + version), on a commit that is on main, and the checkout is that commit. CHANGELOG.md must have a section for
 # the version: the release notes come from it, and without it the run would stop only after the signature.
 #
 # Usage (from packages/auto-chef, with the full history): bash scripts/check-release-tag.sh <tag> | --rehearsal
@@ -17,8 +17,8 @@ tag="${1:-}"
 [ "$tag" != '' ] || fail 'give the tag.'
 version="$(tr -d '\r' < package.json | sed -n 's/^  "version": "\([^"]*\)",\{0,1\}$/\1/p' | head -n 1)"
 printf '%s\n' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || fail "package.json has no version of three numbers: \"$version\"."
-if [ "$tag" != --rehearsal ] && [ "$tag" != "auto-chef-v$version" ]; then
-  fail "the tag is $tag, but package.json is version $version: the tag must be auto-chef-v$version."
+if [ "$tag" != --rehearsal ] && [ "$tag" != "v$version" ]; then
+  fail "the tag is $tag, but package.json is version $version: the tag must be v$version."
 fi
 tr -d '\r' < CHANGELOG.md | awk -v version="$version" '$1 == "##" && $2 == version { found = 1 } END { exit !found }' \
   || fail "CHANGELOG.md has no section \"## $version\"."
