@@ -21,6 +21,7 @@ import type { MessageIndex, Store } from './ports/store.ts';
 import type { Found } from './find-changes.ts';
 import { findNoAccess, knownWholePath } from './find-no-access.ts';
 import { findChanges, readIndex } from './find-changes.ts';
+import { rewrittenNotes } from './group-rewrites.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { prunedBefore } from '../domain/store-prune.ts';
 import { readCollect } from './read-collect.ts';
@@ -43,7 +44,8 @@ export type ChangesSummary = {
   readonly badLines: number;
   // The changes that the skill made itself (named in `writes.jsonl`), left out of news and owner changes.
   readonly ownWrites: number;
-  // What a store sync added to a store that it extended (older days, new sources): a baseline one time, left out of news.
+  // What a store sync added to a store that it extended (older days, new sources), and each group thread note that decant
+  // wrote again with no change: a baseline one time, left out of news.
   readonly extensionBaseline: number;
   readonly changesFile: string;
   readonly digestFile: string;
@@ -102,6 +104,13 @@ const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
   if (earlier === undefined) return { ...found, extensionBaseline: 0 };
   const changes = found.changes.filter((change) => !isAdded(earlier, change));
   return { ...found, changes, extensionBaseline: found.changes.length - changes.length };
+};
+
+// Without the group thread notes that decant wrote again with no change of the thread.
+const withoutRewrites = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => {
+  const rewritten = await rewrittenNotes(deps, kept.changes, Date.parse(kept.since));
+  const changes = kept.changes.filter((change) => change.source !== 'file' || !rewritten.has(change.path));
+  return { ...kept, changes, extensionBaseline: kept.extensionBaseline + kept.changes.length - changes.length };
 };
 
 // The Inbox threads of the index, for the folders with the role inbox in `folder-rules.md`.
@@ -192,5 +201,5 @@ export const createChanges =
     const found = await findChanges(deps, state.value, index.value, outputFolders(deps.plugins, deps.workspace), limit);
     if (!found.ok) return found;
     const extension = extensionFor(await readSyncRecord(deps), state.value.cursor);
-    return report(deps, when, index.value, withoutExtension(found.value, extension), false);
+    return report(deps, when, index.value, await withoutRewrites(deps, withoutExtension(found.value, extension)), false);
   };
