@@ -43,6 +43,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   question and the question of the batch are one question, the last of the run: phase 1 does not ask it or write it.
   An attachment, a mail mark, a series and an assignment with a notice keep a question of their own. The new
   `references/write-help.md` tells what to do with a command that is off and with each line that is not done.
+- `plan`: the header no longer names `write` as a missing command.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
 

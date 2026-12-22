@@ -35,9 +35,6 @@ export type PlanView = {
   readonly notes: string | null;
 };
 
-// The commands that the plan names and this version does not have yet.
-const PLANNED_MISSING = ['write'];
-const PLANNED_LINE = PLANNED_MISSING.map((name) => `\`${name}\``).join(', ');
 export const NOTES_TITLE = 'Your notes';
 const NOTES_DEFAULT = 'Write your own notes here. Each run keeps this section as it is.';
 const MS_IN_DAY = 86_400_000;
@@ -98,7 +95,6 @@ const headerOf = (view: PlanView): string => {
     `- Made: ${view.made ?? stampOf(now, view.zone.zone)} · Updated: **${stampOf(now, view.zone.zone)}**`,
     `- Time zone: ${zoneLine(view.zone)}`,
     `- Sources: ${sourcesLine(view)}`,
-    `- Planned command missing: ${PLANNED_LINE}`,
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,
     `- ${receiptLine(view.receipt, view.zone.zone)}`,
