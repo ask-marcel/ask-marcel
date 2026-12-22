@@ -194,6 +194,11 @@ describe('the text on writes', () => {
     expect(phase2).toContain(`copy each ${group} of phase 1 to the same place in the new \`<run>\`.`);
   });
 
+  it('lets a sure move with no rule wait for the one yes only', () => {
+    expect(guide).toContain('| 2, one yes | The run is sure (High certainty), and no rule matches. | One line in the question for each target folder. |');
+    expect(guide).toContain('**Moves with no rule.** A sure move needs no rule: a rule only saves a line in the question.');
+  });
+
   it('asks nothing when no line can be written', () => {
     expect(sectionOf(1)).toContain('With `planned: 0`, there is nothing to write: ask nothing, and tell the owner each refused line.');
   });
