@@ -96,6 +96,15 @@ describe('a group thread note that decant wrote again with no change', () => {
     expect([unread, noNote, noField]).toEqual([NEWS, NEWS, NEWS]);
   });
 
+  it.each(['subject: last_message: "2026-11-10T09:00:00Z"', 'last_message: "2026-11-10T09:00:00Z" or later'])(
+    'is news when the front matter gives the time of the last post in no line of its own: %s',
+    async (line) => {
+      const texts = { [`${STORE}/${NOTE}`]: `---\n${line}\n---\n` };
+
+      expect(await run({ texts }, { missingFolders: [RUNS] })).toEqual(NEWS);
+    }
+  );
+
   it('changes nothing for a note of another source', async () => {
     const post = 'Teams/Operations/General/kick-off.md';
     const found = await run({ texts: { [`${STORE}/${post}`]: noteOf('2026-11-10T09:00:00Z') } }, { files: [{ path: post, modifiedAt: AFTER }], missingFolders: [RUNS] });
