@@ -86,7 +86,7 @@ export const createDiff =
     const stamp = runStamp(new Date(collected.value.record.startedAt));
     const snapshots = await readSnapshots(deps.files, deps.home, stamp);
     if (!snapshots.ok) return snapshots;
-    const [last] = snapshots.value;
+    const last = snapshots.value.at(0);
     if (last === undefined) return report(deps, stamp, null, [], []);
     if (Number.isNaN(last.takenAt))
       return err({ step: 'readSnapshot', cause: 'invalid-snapshot', message: `no time in ${last.folder}/meta.json: a draft with no match would count as deleted` });
