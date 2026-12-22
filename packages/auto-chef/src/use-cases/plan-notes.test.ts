@@ -62,4 +62,12 @@ describe('the text that the owner wrote in the week file', () => {
     expect(summary).toMatchObject({ leftOut: ['Trip to Lyon'] });
     expect(plan.endsWith('Each run keeps this section as it is.\n')).toBe(true);
   });
+
+  it('a file with no notes keeps its last line, whether it is the text of a past day or the title of a section', async () => {
+    const day = await planOver(['The last line.']);
+    const titles = await planOver(['## Trip (Lyon) in May', '', 'Say ## Your notes', '', '## Wednesday 2026-12-09 (plan made 08:00)', '', '## Books']);
+
+    expect(day.plan).toContain('A quiet day.\n\nThe last line.\n');
+    expect(titles.summary).toMatchObject({ leftOut: ['Trip (Lyon) in May', 'Books'] });
+  });
 });
