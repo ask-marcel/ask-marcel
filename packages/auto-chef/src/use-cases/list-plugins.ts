@@ -1,3 +1,4 @@
+import type { WaitingPlugin } from '../domain/plugin-approval.ts';
 import type { Plugin, RuleStep } from '../domain/plugin.ts';
 import { parsePlugin, proofOf } from '../domain/plugin.ts';
 import type { AccountedPlugin } from '../domain/plugin-receipt.ts';
@@ -17,7 +18,7 @@ export type ResearchTool = { readonly name: string; readonly kind: Plugin['kind'
 // A plugin with the hash of its file and its Proof line: the run gives the hash back in its receipt (`done`).
 export type ListedPlugin = Plugin & { readonly hash: string; readonly proof: string | null };
 
-// Each plugin file of the plugins folder is on: the folder decides, not a line of the file.
+// Each plugin file of the plugins folder: the folder and the owner's yes make a plugin on, not a line of the file.
 export type PluginList = {
   readonly plugins: ReadonlyArray<ListedPlugin>;
   readonly invalid: ReadonlyArray<InvalidPlugin>;
@@ -26,6 +27,8 @@ export type PluginList = {
   readonly rules: ReadonlyArray<RuleEntry>;
   // The rule and agent plugins with no `- **Proof:**` line: a warning, as a file over its limit.
   readonly noProof: ReadonlyArray<string>;
+  // The plugins that wait for the owner's yes: they are in no other list (`approve-plugins.ts`).
+  readonly waiting?: ReadonlyArray<WaitingPlugin>;
 };
 
 const isAccounted = (plugin: Plugin): boolean => plugin.kind === 'rule' || plugin.kind === 'agent';
