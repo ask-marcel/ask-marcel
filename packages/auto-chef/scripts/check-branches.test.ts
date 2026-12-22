@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { afterAll, describe, expect, it } from 'bun:test';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -20,30 +20,30 @@ const git = (cwd: string, env: Readonly<Record<string, string>>, ...args: Readon
 
 describe('the daily branch check', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'check-branches-'));
-  const work = path.join(root, 'work');
-  const bin = path.join(root, 'bin');
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-  const branch = (name: string): void => {
-    git(work, {}, 'checkout', '-q', '-b', name, 'main');
-    writeFileSync(path.join(work, `${name}.txt`), name);
-    git(work, {}, 'add', '-A');
-    git(work, { GIT_AUTHOR_DATE: new Date(Date.now() - DAY_AND_MORE_MS).toISOString() }, 'commit', '-q', '-m', name);
-    git(work, {}, 'push', '-q', 'origin', name);
-  };
-
-  beforeAll(() => {
-    mkdirSync(bin);
-    git(root, {}, 'init', '-q', '--bare', '-b', 'main', 'origin.git');
-    git(root, {}, 'clone', '-q', 'origin.git', 'work');
+  // Each test has a remote of its own, with these branches, each older than a day: no test sees a branch of another one.
+  const remoteWith = (...names: ReadonlyArray<string>): string => {
+    const folder = mkdtempSync(path.join(root, 'remote-'));
+    const work = path.join(folder, 'work');
+    git(folder, {}, 'init', '-q', '--bare', '-b', 'main', 'origin.git');
+    git(folder, {}, 'clone', '-q', 'origin.git', 'work');
     git(work, {}, 'checkout', '-q', '-b', 'main');
     git(work, {}, 'commit', '-q', '--allow-empty', '-m', 'base');
     git(work, {}, 'push', '-q', 'origin', 'main');
-    branch(KEPT);
-  });
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
+    for (const name of names) {
+      git(work, {}, 'checkout', '-q', '-b', name, 'main');
+      writeFileSync(path.join(work, `${name}.txt`), name);
+      git(work, {}, 'add', '-A');
+      git(work, { GIT_AUTHOR_DATE: new Date(Date.now() - DAY_AND_MORE_MS).toISOString() }, 'commit', '-q', '-m', name);
+      git(work, {}, 'push', '-q', 'origin', name);
+    }
+    return work;
+  };
 
   // `answer`: what gh prints for the pull request, or null for a gh that fails.
-  const check = (answer: string | null): { readonly exitCode: number | null; readonly output: string } => {
+  const check = (work: string, answer: string | null): { readonly exitCode: number | null; readonly output: string } => {
+    const bin = mkdtempSync(path.join(root, 'bin-'));
     writeFileSync(path.join(bin, 'gh'), answer === null ? '#!/bin/sh\nexit 1\n' : `#!/bin/sh\n[ "$3" = 7 ] && echo '${answer}'\n`);
     chmodSync(path.join(bin, 'gh'), 0o755);
     const env = { ...base, PATH: `${bin}:${process.env['PATH'] ?? ''}`, DEFAULT_BRANCH: 'main', KEEP_WHILE_OPEN: `${KEPT} 7` };
@@ -54,9 +54,11 @@ describe('the daily branch check', () => {
   it(
     'leaves the one branch alone while its pull request is open, and reports it after the end of the pull request',
     () => {
-      expect(check(`OPEN ${KEPT}`).exitCode).toBe(0);
+      const work = remoteWith(KEPT);
+
+      expect(check(work, `OPEN ${KEPT}`).exitCode).toBe(0);
       for (const answer of [`MERGED ${KEPT}`, `CLOSED ${KEPT}`, 'OPEN another-branch', null]) {
-        const { exitCode, output } = check(answer);
+        const { exitCode, output } = check(work, answer);
         expect([answer, exitCode, output.includes(`STALE  ${KEPT} `)]).toEqual([answer, 1, true]);
       }
     },
@@ -67,9 +69,8 @@ describe('the daily branch check', () => {
     'still reports each other old branch, also one whose name starts or ends with the name of the kept one',
     () => {
       const others = ['other', `${KEPT}-2`, `my-${KEPT}`];
-      for (const name of others) branch(name);
 
-      const { exitCode, output } = check(`OPEN ${KEPT}`);
+      const { exitCode, output } = check(remoteWith(KEPT, ...others), `OPEN ${KEPT}`);
 
       expect(exitCode).toBe(1);
       const reported = Array.from(output.matchAll(/STALE {2}(\S+)/g), ([, name = '']) => name);
