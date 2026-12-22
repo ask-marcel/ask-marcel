@@ -71,9 +71,9 @@ Only the main run uses these commands, at steps 8 and 9 of the run. A helper age
 On the owner's yes, turn on the names of the row that are off. The run does this itself: do not ask the owner to type a command. On a no, write the items of that row as text in the plan.
 
 - Never `--enable all`, and never a group name: a group turns on more commands than the question names, and most groups hold a delete or remove command.
-- Turn on a `delete-*` or `remove-*` command only after the yes of `permissions.md`, and only the commands of that question. No row above turns one on.
+- Never `--enable` a `delete-*` or `remove-*` command: `permissions.md`, section 3, gives a yes to its own calls only.
 - `config --list` gives `move-todo-task` and `apply-todo-ops` the effect `delete`. Use them only as section 6 says.
-- Never `--disable` or `--reset` without the owner's words.
+- Never `--disable` or `--reset` without the owner's words, except as that section says.
 - In phase 1, change nothing: write the question in `questions.md`.
 
 ## 8. Mail moves: three levels
