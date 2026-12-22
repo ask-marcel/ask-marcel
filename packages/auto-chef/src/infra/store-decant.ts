@@ -68,18 +68,32 @@ const listFilesAt = async (folder: string): Promise<Result<ReadonlyArray<StoreFi
   }
 };
 
-// A thread note of decant: front matter, a `# ` title, then one `## ` section for each message, oldest first.
-// The first line of a section after its heading is the data line (`from ... · to ... · folder ...`).
+// The line that stands alone between the own text of a message and its quoted part (decant README, "The quoted part of a
+// message"). A message with no quoted part, and a note of an older version, has none. The name in the line is the name
+// of the program that wrote the note: a store can hold notes from before and after a change of that name.
+const QUOTED_PART_MARKER = /^<!-- [a-z-]+:quoted-part -->$/;
+
+// The lines with no blank line at their start, and with no first line that `isHead` names.
+const withoutHead = (lines: ReadonlyArray<string>, isHead: (line: string) => boolean): ReadonlyArray<string> => {
+  const start = lines.findIndex((line) => line.trim() !== '');
+  return isHead(lines[start] ?? '') ? lines.slice(start + 1) : lines;
+};
+
+// A thread note of decant: front matter, a `# ` title, then one `## ` section for each message, oldest first. Below its
+// heading, a section has the data line (`from ... · to ... · folder ...`), the line of ids, the own text of the
+// message, and then the marker with the quoted part.
 const ownText = (note: string, position: number): string | undefined => {
   const sections: ReadonlyArray<string | undefined> = note.split(/^## /m).slice(1);
   const section = sections[position - 1];
   if (section === undefined) return undefined;
   const lines = section.split('\n').slice(1);
-  const data = lines.findIndex((line) => line.trim() !== '');
-  return lines
-    .filter((line, index) => index !== data || !line.startsWith('from '))
-    .join('\n')
-    .trim();
+  const quoted = lines.findIndex((line) => QUOTED_PART_MARKER.test(line.trim()));
+  const own = quoted === -1 ? lines : lines.slice(0, quoted);
+  const body = withoutHead(
+    withoutHead(own, (line) => line.startsWith('from ')),
+    (line) => line.startsWith('message_id `')
+  );
+  return body.join('\n').trim();
 };
 
 const readMessageTextAt = async (file: string, position: number): Promise<Result<string, FilesError>> => {
