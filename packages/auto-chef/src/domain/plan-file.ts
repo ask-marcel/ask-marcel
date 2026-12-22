@@ -4,9 +4,10 @@
 export type PlanParts = { readonly made: string | null; readonly pastDays: ReadonlyArray<string>; readonly notes: string | null };
 
 // The owner types in this file, so the heading of his notes can lose its form: another case, a space, a colon, another
-// level, or a shorter name. The exact heading wins, then the full name in another form, at any level and also in a code block:
-// a block that the owner did not close would hide his notes, and they would be lost. A shorter name counts only when the
-// full one is not there, at level 1 or 2 and outside a code block. The last one counts: the notes are the last section.
+// level, or a shorter name. The exact heading wins, then the first full name at level 1 or 2 outside a code block: all
+// below it stays. With none, the last full name counts, at any level and also in a code block: a block that the owner
+// did not close would hide his notes, and they would be lost. A shorter name counts only when the full one is not there,
+// at level 1 or 2 and outside a code block, and then the last one: the notes are the last section of the file.
 const NOTES_HEADING = '## Your notes';
 const HEADING = /^#{1,6}\s(.*)$/;
 const TOP_HEADING = /^#{1,2}\s/;
@@ -33,8 +34,11 @@ const outsideCode = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
 const notesAtOf = (lines: ReadonlyArray<string>): number => {
   const exact = lines.indexOf(NOTES_HEADING);
   if (exact !== -1) return exact;
-  const full = lines.findLastIndex((line) => nameOf(line) === NOTES_NAME);
-  return full === -1 ? outsideCode(lines).findLastIndex((line) => TOP_HEADING.test(line) && SHORT_NAMES.has(nameOf(line))) : full;
+  const top = outsideCode(lines).map((line) => (TOP_HEADING.test(line) ? nameOf(line) : ''));
+  const first = top.indexOf(NOTES_NAME);
+  if (first !== -1) return first;
+  const last = lines.findLastIndex((line) => nameOf(line) === NOTES_NAME);
+  return last === -1 ? top.findLastIndex((name) => SHORT_NAMES.has(name)) : last;
 };
 
 const DAY_HEADING = /^## (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{4}-\d{2}-\d{2})\b/;
