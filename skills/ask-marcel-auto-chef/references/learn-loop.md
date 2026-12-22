@@ -31,9 +31,14 @@ At the start of each run (step 4), before any draft is touched, `diff --collect 
 
 - `draft-changed`: the draft of the last snapshot is unsent, and the owner changed its text. An older draft that is still unsent gives no fact.
 - `draft-sent`: the owner sent it with changes. `draft-sent-as-drafted`: the owner sent it with no change, so the form was right.
-- `draft-deleted`: the draft is in Deleted Items, or the store does not have it. The second can be a gap of the store. So check each one with a live read before you close an item: `ask-marcel-office-read get-mail-message --message-id <id> --select id,isDraft`. A message that is still a draft is not deleted: drop the fact, and keep the item open. Only "not found", or a draft in Deleted Items, means "no answer wanted".
+- `draft-deleted`: the draft is in Deleted Items: "no answer wanted".
+- `draft-missing`: the store does not have the draft. It can be a gap of the store, so it does not mean "no answer wanted". Look for it: `ask-marcel-office-read get-mail-message --message-id <id> --select id,isDraft`, then Sent Items and Deleted Items by subject. Still a draft: keep the item open. Sent: close the item. In Deleted Items: "no answer wanted". Nowhere: keep the item open, and ask the owner.
 - `no-sure-match`: two drafts have the same subject and recipients. Check them by hand before you trust a match.
 - `move-changed`: the owner put a proposed move in a different folder.
+
+`diff` prints `notCompared` for a draft that it can say nothing about: `pruned` (the size limit of the store can have deleted the sent mail) or `unread` (its note cannot be read). It is not a deleted draft: when its item is still open, look for the mail as for `draft-missing`.
+
+The first `diff` after an update of the package can give many facts of old drafts at once. Use them for the learn loop, and tell the owner only what changes an open item.
 
 A draft fact gives the lines removed and added, up to the signature. When `diff` prints `snapshot: null`, no earlier run kept a snapshot: skip path 2. Noise to drop: the changes that the run made after the snapshot.
 
