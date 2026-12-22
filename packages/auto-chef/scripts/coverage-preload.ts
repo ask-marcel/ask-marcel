@@ -16,6 +16,7 @@
 
 // --- src/infra/ ---
 import '../src/infra/clock-system.ts';
+import '../src/infra/file-hashes-bun.ts';
 import '../src/infra/files-bun.ts';
 import '../src/infra/logger.ts';
 import '../src/infra/processes-bun.ts';

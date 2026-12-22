@@ -1,0 +1,72 @@
+import { fromWorkspace } from './plugin-outputs.ts';
+import type { Plugin } from './plugin.ts';
+import { splitRun } from './run-command.ts';
+import { jsonFieldsOf } from './utilities/json-fields.ts';
+
+// The owner's yes for a plugin: its file, and each file that its command line names, with the hash of that moment. A
+// plugin file can steer the agent and start a program with the rights of the owner, so a new file, or a change of one
+// of these files, waits for a new yes.
+// `path`: from the workspace, or a full path.
+export type ApprovedFile = { readonly path: string; readonly hash: string };
+export type Approval = { readonly name: string; readonly at: string; readonly files: ReadonlyArray<ApprovedFile> };
+
+// `command`: the command line that `collect` starts, or the program of a research tool.
+export type WaitingPlugin = {
+  readonly name: string;
+  readonly kind: Plugin['kind'];
+  readonly why: 'new' | 'changed';
+  readonly command: string | null;
+  // The files that are new, changed or gone since the yes. For a new plugin, each file that the yes will cover.
+  readonly files: ReadonlyArray<string>;
+};
+
+export const commandOfPlugin = (plugin: Plugin): string | null => {
+  if (plugin.kind === 'script') return plugin.run;
+  return plugin.kind === 'tool' ? (plugin.command ?? null) : null;
+};
+
+const wordsOf = (command: string): ReadonlyArray<string> => {
+  const split = splitRun(command);
+  return (split.ok ? split.value : []).flatMap((word) => (word.startsWith('-') && word.includes('=') ? word.slice(word.indexOf('=') + 1) : word)).filter((word) => word !== '');
+};
+
+// Each path that a word of the command can name, from the workspace (where the command starts) or a full path: the word
+// itself, or the word in a folder that another word names (`bun --cwd C:/collectors sync.ts`). Most of them are not
+// there: the caller looks. A path never holds the workspace folder, so that a yes holds when the folder has a new place.
+export const candidatesOf = (command: string): ReadonlyArray<string> => {
+  const words = wordsOf(command);
+  return [...new Set([...words, ...words.flatMap((base) => words.map((word) => fromWorkspace(word, base)))])];
+};
+
+// The files that are new, changed or gone since the yes.
+const changedSince = (approval: Approval, files: ReadonlyArray<ApprovedFile>): ReadonlyArray<string> => {
+  const [then, now] = [approval.files, files].map((list) => new Map(list.map(({ path, hash }) => [path, hash])));
+  return [...new Set([...now.keys(), ...then.keys()])].filter((path) => now.get(path) !== then.get(path));
+};
+
+// Why a plugin waits for the owner's yes, or undefined when the yes still holds for each file.
+export const waitingOf = (plugin: Plugin, files: ReadonlyArray<ApprovedFile>, approvals: ReadonlyArray<Approval>): WaitingPlugin | undefined => {
+  const approval = approvals.find((one) => one.name === plugin.name);
+  const base = { name: plugin.name, kind: plugin.kind, command: commandOfPlugin(plugin) };
+  if (approval === undefined) return { ...base, why: 'new', files: files.map((file) => file.path) };
+  const changed = changedSince(approval, files);
+  return changed.length === 0 ? undefined : { ...base, why: 'changed', files: changed };
+};
+
+const isFile = (value: unknown): value is ApprovedFile => {
+  const { path, hash } = new Object(value) as Readonly<Record<string, unknown>>;
+  return typeof path === 'string' && typeof hash === 'string';
+};
+const isApproval = (value: unknown): value is Approval => {
+  const { name, at, files } = new Object(value) as Readonly<Record<string, unknown>>;
+  return typeof name === 'string' && typeof at === 'string' && Array.isArray(files) && files.length > 0 && files.every((file) => isFile(file));
+};
+
+// An approval that cannot be read is no approval: the plugin waits.
+export const parseApprovals = (text: string): ReadonlyArray<Approval> => {
+  const { plugins } = jsonFieldsOf(text);
+  return Array.isArray(plugins) ? plugins.filter((one) => isApproval(one)) : [];
+};
+
+export const approvalsText = (approvals: ReadonlyArray<Approval>): string =>
+  `${JSON.stringify({ version: 1, plugins: approvals.toSorted((one, other) => one.name.localeCompare(other.name)) }, undefined, 2)}\n`;
