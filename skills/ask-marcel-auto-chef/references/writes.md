@@ -20,7 +20,7 @@ If a change is wrong: `undo <runId>` (a dry run), then `undo <runId> --apply`.
 | Mark unread | `mark-mail-message` | Only on the owner's ask. |
 | To Do task | `apply-todo-ops` or the single To Do commands | Add, new date, close (with evidence), move. A delete: `permissions.md`. A merge in the owner's own lists closes the duplicate. Each task has a date. |
 | Planner task | the Planner commands | Add, new date, close. **No merge and no close of a duplicate in a shared plan**: other people see it. Give it a new date. Assigning another person can send a notice: get the owner's yes for each assignee. The dry run refuses a person who is not a member of the plan (`planner_assignee_not_in_plan`): tell the owner, and assign nobody. |
-| Calendar draft | the calendar draft commands | The prep block before each meeting and the actions block after it, in the batch. A draft event with NO attendees and the subject prefix `[DRAFT] `. The planned attendees go into the body as text. The owner sends the invite. Update only the drafts that these commands made. A series (`--repeat`) only on the owner's ask. To delete an old calendar draft, ask the owner (`permissions.md`): its undo does not bring back its files, the format of its body, or the changes of single dates of a series. |
+| Calendar draft | the calendar draft commands | The prep block before each meeting and the actions block after it, in the batch. A draft event with NO attendees and the subject prefix `[DRAFT] `. No names of attendees in the body: they go in the plan row. The owner sends the invite. Update only the drafts that these commands made. A series (`--repeat`) only on the owner's ask. To delete an old calendar draft, ask the owner (`permissions.md`): its undo does not bring back its files, the format of its body, or the changes of single dates of a series. |
 | Attachment on a draft | `add-mail-draft-attachment`, `add-calendar-draft-attachment` | Only on an unsent mail draft or a calendar draft of this tool, only files that the owner named or confirmed (for example the deck of a meeting on its prep block). To remove a file: `permissions.md`, section 6. |
 
 ## 3. What the run never does
@@ -53,7 +53,7 @@ Only the main run uses these commands, at steps 8 and 9 of the run. A helper age
 - Mark unread: `mark-mail-message --ids-file <file> --read false`.
 - To Do: `apply-todo-ops --file <ops.json>` for a batch (ops `add`, `update` and `move`, and `delete` only as `permissions.md` says), or `create-todo-task`, `update-todo-task`, `complete-todo-task` and `move-todo-task`. The ops format: `ask-marcel-office-write docs apply-todo-ops`.
 - Planner: `create-planner-task`, `update-planner-task` (a new date with `--due`, a close with `--status completed`) and `update-planner-task-details`. An assignment to another person needs `--notify-others true`.
-- Calendar drafts (no attendees): `create-calendar-draft` and `update-calendar-draft`. The planned attendees go in `--planned-attendees`. A series: `--repeat` (`docs create-calendar-draft`).
+- Calendar drafts (no attendees): `create-calendar-draft` and `update-calendar-draft`. Never use `--planned-attendees`. A series: `--repeat` (`docs create-calendar-draft`).
 - Attachments: `add-mail-draft-attachment --message-id <draftId> --file <file>`, or `add-calendar-draft-attachment --event-id <eventId> --file <file>`, one call for each file.
 - Undo: `undo <runId>` shows the undo, then `undo <runId> --apply` does it.
 - A command whose name starts with `delete-` or `remove-`: only as `permissions.md` says.

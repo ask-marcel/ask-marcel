@@ -45,7 +45,7 @@ Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). N
 ## Write plan inputs
 
 - **Tasks:** one op for each promise of the owner and each dated task (list or plan, title, date, reason). No merge in a shared plan.
-- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, the planned attendees as text in the body.
+- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, and no names of attendees in the body. For a meeting that the owner must set up: the same, and the people to invite go in your report, for the plan row.
 - **Attachments:** the draft id and the file path that the owner confirmed.
 
 Write these files in `<run>/writes/<group>/`. Do not run the plan or the apply step: the main run does it after the owner's yes.
@@ -71,5 +71,5 @@ Then:
 - **Questions that a colleague can answer:** who, question, the draft that asks it.
 - **Drafts file:** its path, and the count of drafts in it.
 - **Attach:** draft and file path.
-- **Write plan inputs:** the files you wrote and the count of ops.
+- **Write plan inputs:** the files you wrote and the count of ops. For each proposed meeting, the people to invite.
 - **Blocked:** what you could not do and why.
