@@ -10,7 +10,7 @@ Mail drafts go through `ask-marcel-office-write` (unsent). The other writes will
 
 If a change is wrong: `undo <runId>` (a dry run), then `undo <runId> --apply`.
 
-**When the app refuses a write**, do not try it another way. Put it in each plan as one question (a `decision` item: "Waits for your yes: a card in <plan>") until the owner answers.
+**When your harness refuses a write**, do not try it another way. Put it in each plan as one question (a `decision` item: "Waits for your yes: a card in <plan>") until the owner answers. This yes counts for the write: no second question.
 
 ## 2. What the run can write
 

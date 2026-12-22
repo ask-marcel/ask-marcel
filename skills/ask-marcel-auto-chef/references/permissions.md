@@ -27,7 +27,7 @@ Ask the deletes and the removes in one question of their own, with one line for 
 - Add one line to `<writes-log>` for each call (`writes.md`, section 5).
 - Give the `runId` of each call to the owner, for the undo.
 - A yes holds for that question only. The next time, ask again.
-- When `config --list` shows a `delete-*` or `remove-*` command that is on, an old yes left it on. Tell the owner, and propose `config --disable <name>`.
+- When `config --list` shows a `delete-*` or `remove-*` command that is on, an old yes left it on. Tell the owner one time, and propose `config --disable <name>`. Record the answer in `decisions.md`, and do not ask again after a no: the owner can want it on.
 - On a no, do nothing. Tell the owner what stays.
 
 ## 4. Who asks, and where a yes comes from
