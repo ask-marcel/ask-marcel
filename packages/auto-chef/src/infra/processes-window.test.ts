@@ -9,11 +9,13 @@ import { createBunProcesses } from './processes-bun.ts';
 const SOURCE = path.join(import.meta.dir, '..');
 const TEST_LIMIT = 120_000;
 
+const sources = readdirSync(SOURCE, { recursive: true, encoding: 'utf8' })
+  .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+  .map((name) => ({ name, text: readFileSync(path.join(SOURCE, name), 'utf8') }));
+
 // The text of each call of Bun.spawn or Bun.spawnSync in the code of the program, from its name to the end of its options.
 const startsOf = (): ReadonlyArray<string> =>
-  readdirSync(SOURCE, { recursive: true, encoding: 'utf8' })
-    .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-    .flatMap((name) => Array.from(readFileSync(path.join(SOURCE, name), 'utf8').matchAll(/Bun\.spawn(?:Sync)?\([\s\S]*?\}\);/g), (match) => `${name}: ${match[0]}`));
+  sources.flatMap(({ name, text }) => Array.from(text.matchAll(/Bun\.spawn(?:Sync)?\([\s\S]*?\}\);/g), (match) => `${name}: ${match[0]}`));
 
 describe('a program that a run starts opens no console window', () => {
   it('each start of a program asks for no window', () => {
@@ -21,6 +23,13 @@ describe('a program that a run starts opens no console window', () => {
 
     expect(starts.length).toBeGreaterThanOrEqual(3);
     expect(starts.filter((start) => !start.includes('windowsHide: true'))).toEqual([]);
+  });
+
+  it('starts programs with Bun.spawn only, the one way that the test above reads', () => {
+    const lines = sources.flatMap(({ name, text }) => text.split('\n').map((line) => `${name}: ${line.trim()}`));
+    const code = lines.filter((line) => !line.includes(': //')).map((line) => line.replace(/Bun\.spawn(?:Sync)?\(/, ''));
+
+    expect(code.filter((line) => /spawn|child_process|Bun\.\$|from 'bun'/.test(line))).toEqual([]);
   });
 
   // Prints "none" for a program with no console window, else if that window is visible.
