@@ -66,7 +66,7 @@ Line format: one JSON object, for example `{"at":"2026-11-30T09:15:00Z","kind":"
 
 ## 6. The separate writes
 
-Only the main run does them, at step 11 before the batch or when the owner asks for one, and never in phase 1. The reports of the drafters name them ("Attach", a series, a notice): phase 1 keeps them in `<pending-file>`. Ask one question for all that wait, with one line for each write. The owner can take out lines.
+Only the main run does them, at step 11 before the batch or when the owner asks for one, and never in phase 1. The reports of the drafters name them ("Attach", a series, a notice): phase 1 keeps them in `<pending-file>`. Ask one question for all that wait, with one line for each write. The owner can take out lines. A separate write cannot use an item that the batch of this run makes (a file on a new prep block): propose it in the next run.
 
 Start `ask-marcel-office-write` with its `command` array from `paths` (`INSTRUCTIONS.md`, "Paths and commands"), with an argument array and `--output json`, never as one shell string. For each write: run it with `--dry-run`, get the owner's yes for its line, run it with no `--dry-run`, and give the owner the `runId`. `undo <runId>` shows its undo, then `undo <runId> --apply` does it.
 
@@ -78,7 +78,7 @@ Start `ask-marcel-office-write` with its `command` array from `paths` (`INSTRUCT
 
 ## 7. A command that is off
 
-`write-help.md`, section 1. The question of the batch, or of the separate write, also holds this permission: never ask a second question for it.
+`write-help.md`, section 1. The question of the batch, or of the separate write, also holds this permission ("Yes, and allow mail moves"): never ask a second question for it.
 
 ## 8. Mail moves: three levels
 
@@ -90,7 +90,7 @@ The owner approves rules, not each mail. Each proposed move gets one level:
 | 2, one yes | The run is sure (High certainty), and no rule matches. | One line in the question for each target folder. |
 | 3, stays | The run is not sure. | The mail stays where it is. The plan shows the proposed folder beside it. No question. |
 
-**Moves with no rule.** Each sure move with no rule is level 2. A move rule only saves a line in the question.
+**Moves with no rule.** A move rule only saves a line in the question.
 
 **A sure move.** The run picks the target folder by its role in `folder-rules.md`, never by its name. A move is sure when the thread matches a row with High certainty. If not, it is level 3:
 
@@ -105,8 +105,6 @@ A folder with no role is never a target. When the owner has no folder for a role
 **The question.** Ask one question for the full batch, last in the run. With nothing to write, ask no question: the last line of the answer gives the counts of `cleanUp`.
 
 Show counts, not lists: "3 tasks, 2 calendar drafts, 12 mails to 3 folders", then one line for each target folder (the count and two example subjects), then the link to `table`. The owner can take out a folder or single lines.
-
-When commands of the batch are off, the same yes holds the permission: "Yes, and allow mail moves" (section 7).
 
 Phase 1 does not ask it, and does not write it in `questions.md`: phase 2 asks it one time, at step 11, for the batch that it made.
 

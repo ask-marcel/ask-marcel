@@ -65,6 +65,19 @@ describe('the text on writes', () => {
     ]);
   });
 
+  it('has only real dates in the sample, each end after its start', () => {
+    const days = Array.from(sectionOf(4).matchAll(/"(start|end|due)": "([^"]*)"/g), ([, name = '', value = '']) => ({ name, value }));
+    const isReal = (value: string): boolean => {
+      const time = Date.parse(value.includes('T') ? `${value}Z` : value);
+      return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+    };
+    const valueOf = (name: string): string => days.find((day) => day.name === name)?.value ?? '';
+
+    expect(days.map(({ name }) => name)).toEqual(['due', 'start', 'end']);
+    expect(days.filter(({ value }) => !isReal(value))).toEqual([]);
+    expect(Date.parse(valueOf('end'))).toBeGreaterThan(Date.parse(valueOf('start')));
+  });
+
   it('names in section 4 only commands that the batch takes', () => {
     const named = commandsOf(sectionOf(4));
 
@@ -165,6 +178,28 @@ describe('the text on writes', () => {
 
     expect(new Set(places)).toEqual(new Set(['<run>/writes/<group>/ops.json', '<run>/writes/clean-up/ops.json']));
     expect(await Promise.all(files.map(async (file) => plannedFor(file)))).toEqual([1, 1]);
+  });
+
+  it('names ops.json, and no other input file, in each text that a writer of it reads', () => {
+    const [group, cleanUp] = ['`<run>/writes/<group>/ops.json`', '`<run>/writes/clean-up/ops.json`'];
+
+    expect(allTexts).not.toContain('tasks.json');
+    expect(sectionOf(1)).toContain(`Each drafter writes ${group} (section 4). The main run writes the tasks of the clean-up in ${cleanUp}.`);
+    expect(sectionOf(4)).toContain('- Write the input files (`ops.json`, body files) in `<run>/writes/<group>/`');
+    expect(textOf(path.join('agents', 'drafter.md'))).toContain(`Write them in one file, ${group},`);
+    const plan = textOf(path.join('references', 'plan.md'));
+    expect(plan).toContain(`\`<run>/moves.json\` and ${cleanUp} are the input of the write batch.`);
+    expect(plan.match(/`ops\.json` \(`writes\.md`, section 4\)/g)).toHaveLength(2);
+    // write plan reads folders only: a copy next to them is ignored with no message.
+    expect(phase2).toContain(`copy each ${group} of phase 1 to the same place in the new \`<run>\`.`);
+  });
+
+  it('asks nothing when no line can be written', () => {
+    expect(sectionOf(1)).toContain('With `planned: 0`, there is nothing to write: ask nothing, and tell the owner each refused line.');
+  });
+
+  it('keeps a separate write for the next run when it needs an item of the batch', () => {
+    expect(sectionOf(6)).toContain('A separate write cannot use an item that the batch of this run makes (a file on a new prep block): propose it in the next run.');
   });
 
   it('gives each batch command in the form that the program reads', () => {
