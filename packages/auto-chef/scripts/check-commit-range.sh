@@ -106,12 +106,12 @@ fi
 MAX_FILES="${MAX_FILES:-10}"
 MAX_LINES="${MAX_LINES:-300}"
 
-# Vendored and generated files are not counted: bun.lock, which the package
-# manager writes, and .agents/skills/**, which `bunx skills` copies in wholesale.
+# Vendored and generated files are not counted: packages/auto-chef/bun.lock, which the
+# package manager writes, and .agents/skills/**, which `bunx skills` copies in wholesale.
 # A refresh of either is one upstream change that no slicing can make smaller.
 # Same rule as ask-marcel-studio. Keep check-commit-size.sh and
 # check-commit-range.sh in lockstep.
-VENDORED='^(bun[.]lock|[.]agents/skills/)'
+VENDORED='^(packages/auto-chef/bun[.]lock$|[.]agents/skills/)'
 
 base="${1:-}"
 head="${2:-HEAD}"
