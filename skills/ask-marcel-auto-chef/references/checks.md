@@ -47,7 +47,20 @@ Write no finding with no evidence. When you find no mistake, write what you chec
 | Document reader | Each document of a full read: the totals and the key figures against each other, against the mail and against the other attachments. |
 | Drafter | The context file has the findings section, or the line that says what was checked. If not, the item goes back to research. |
 
-## 6. A refresh: what to read for a new row
+## 6. A refresh
+
+A refresh ("update the plan") comes after a full run of the same day. Do these steps of `INSTRUCTIONS.md`, in this order:
+
+1. Steps 1 to 3. When nothing is new, stop there, as step 3 says. Do not do step 4: the next full run does the learn loop.
+2. Step 5, on the new changes only.
+3. Step 6, only for a new action or decision row that needs it ("What to read for a new row", below). Step 7 for each new decision.
+4. Step 8 for the Inbox only.
+5. Each open draft of the plan: read its thread and the draft again. It is still valid, it needs an update, or it is overtaken (mark it "OLD DRAFT – DELETE"). Keep the words that the owner changed in it.
+6. Step 9, only for the new items and the drafts to update.
+7. Step 10. `items` gets the new facts only: the open items stay. The text file must be complete, because `plan` leaves out each field that is missing: start from `plan-text.json` of the last run, remove what is over, and add the new facts. Write `cleanUp` again from the new `inboxFile`. `plan` writes the same week file again.
+8. Step 11: `snapshot` when the refresh wrote or changed a draft, `done` with the receipt, `tidy`, and a short answer with only what changed. Ask the clean-up question only when there are new moves.
+
+### What to read for a new row
 
 The triage of a refresh stays light: it sorts from the change rows and the previews, and it opens no attachment. For each new action or decision row of a refresh, do these steps:
 
