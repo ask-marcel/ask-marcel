@@ -1,100 +1,209 @@
 # Tests by hand
 
-These tests need the owner's computer, mailbox or phone, so no CI run and no agent session can do them. Each row is one
-proof. Write each result in the plan of the owner, never in this file: this repository is public. A result holds no
-name, no address, no subject, no id and no screenshot of real mail.
+These tests need the owner's computer, mailbox or phone, so no CI run and no agent session can do them. You do not need
+to write code: where a step says "Say to the agent", copy the text between the lines into the chat of the agent.
+
+Write each result in the plan of the owner, never in this file: this repository is public. A result holds no name, no
+address, no subject, no id and no screenshot of real mail.
+
+| Word | What it means here |
+|:---|:---|
+| Work folder | The folder where you start auto-chef. Its data is in the folder `.auto-chef` inside it. |
+| Batch | The list of tasks, calendar drafts and mail moves that a run wants to write. You read it, then you say yes or no. |
+| Table | The file that shows the batch, one numbered line for each write. |
 
 ## The zip for the tests
 
-No release exists yet. Start the workflow `release` by hand (Actions, release, "Run workflow") on the branch to test. It
-is a rehearsal: it signs nothing and publishes nothing. Download its artifact `zip-win-x64` within 7 days, and extract
-it one time: it holds `ask-marcel-auto-chef-<version>-win-x64.zip` and its `.sha256` file. The program has no
-signature, so Windows can show a warning that a release does not show. Write that warning down as "rehearsal only".
+No release exists yet, so you make a test zip:
+
+1. On the GitHub page of this repository, open "Actions", then "release", then "Run workflow".
+2. Choose the branch to test, and start it. This start signs nothing and publishes nothing.
+3. When it is green, open it and download the artifact `zip-win-x64` within 7 days.
+4. Extract the download one time. It holds `ask-marcel-auto-chef-<version>-win-x64.zip` and its `.sha256` file. Do not
+   extract that second zip: it is the one that you give to the agent.
+
+This program has **no signature**. Windows can show a warning, and the signature check of the install does not give
+`Valid`. Both are correct for a test zip. Write them down as "test zip only".
 
 ## 1. A clean Windows 11 computer
 
-Use a computer, or a virtual machine, that never had the skill, Bun or Node. Measure from the download to the first plan.
+Use a computer, or a virtual machine, that never had the skill, Bun or Node. Measure the time from the download to the
+first plan.
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 1.1 | Drop the zip into the agent and ask it to install the skill. | The agent follows `INSTALL.md`, asks one question for the folder, and starts no program of the zip. |
-| 1.2 | Say that the zip is in Downloads, and do not drop it. | The agent finds it, or asks for the path one time. |
-| 1.3 | Say "first auto-chef run" in a new session, in an empty work folder. | The sign-in opens a browser, and the first sync ends. |
-| 1.4 | Let the run go on to the first plan. | The plan file exists. |
-| 1.5 | Do 1.3 and 1.4 again in a new folder, with an agent whose shell is Windows PowerShell 5.1 (`$PSVersionTable.PSVersion`). | `changes` reads the file of `collect`. A message about JSON or about the collect file is a failure. |
+| 1.1 | Drop the zip into the agent. Say: "Install this skill. It is a test zip with no signature." | The agent asks one question for the folder, starts no program of the zip, and tells you that the signature is not `Valid`. Say "this is expected, go on". |
+| 1.2 | In a new session, say: "Install the skill ask-marcel-auto-chef. The zip is in my Downloads." Do not drop it. | The agent finds the zip, or asks for its path one time. It asks before it replaces the copy of 1.1. |
+| 1.3 | Make an empty work folder. Open a new session in it, and say "first auto-chef run". | A browser opens for the sign-in, and the first copy of your data ends. |
+| 1.4 | Let the run go on. | A file `auto-chef-plan-<day>.md` is in the work folder. |
+| 1.5 | Do 1.3 and 1.4 again in a new empty folder, with an agent that uses Windows PowerShell 5.1. To see the version, say: "Which version is `$PSVersionTable.PSVersion` in your shell?" | The run comes to a plan. A message about JSON or about the collect file is a failure. |
+| 1.6 | At the end, clean the computer. Say to the agent: "Run `auto-chef tool ask-marcel-office-auth logout`." Then delete the two work folders, the folder `.ask-marcel` in your user folder, the folder of the skill and the zip. Empty the recycle bin. | The agent says that you are signed out, and the folders are gone. The work folders held a copy of your mail: do not skip this step. |
 
 Write down for each step: the minutes, each prompt with its answer, each warning of Windows, and each time that you had
 to help the agent.
 
 ## 2. The writes of a run
 
-Use test items only: a To Do list "QA auto-chef", a mail that you sent to yourself in a mail folder "QA auto-chef", and
-a calendar draft with no attendees. Do this section before the skill text uses the write batch. Give the commands to
-the agent, or start them yourself.
+Do this section on your usual computer, in a work folder where a normal run already works. **These steps write in your
+real mailbox, task list and calendar.** A batch takes every mail move and every task file of the run, so three rules
+keep your real data safe:
+
+- Each real mail thread goes in the group that stays (`stay`). The texts below say so to the agent.
+- Read the table before each yes. When it has a line that is not in the list of the step, say **no** and stop.
+- `write undo` brings a moved mail back, but the mail gets a new id: an old link to it no longer opens.
+
+To test the text of the skill before it is on `main`, make the zip from its branch.
+
+### Before you start
+
+1. In Outlook, make a mail folder "QA auto-chef". In To Do, make a list "QA auto-chef".
+2. Send two mails to yourself, with the subjects "QA mail A" and "QA mail B". Wait until both are in the Inbox.
+3. Say to the agent: `Add the mail folder "QA auto-chef" to memory/folder-rules.md, with the role "reference". Change
+   nothing else.` A move to a folder with no role is refused, so this step is necessary.
+
+### 2.1 Make the batch
+
+Say to the agent:
+
+```text
+This is a test of the write batch of auto-chef. Do only these steps, and stop after them.
+1. Run check, collect and changes, as for a normal run.
+2. Write the text file for plan. In cleanUp, put in "moves" only the two Inbox threads "QA mail A" and "QA mail B",
+   with the folder "QA auto-chef". Put every other Inbox thread in "stay" with the reason "not part of the test".
+   Leave "otherMoves" empty.
+3. Write <run>/writes/qa/ops.json with one new task "QA task" in the To Do list "QA auto-chef", due tomorrow, and one
+   calendar draft "[DRAFT] QA auto-chef" for tomorrow, 18:00 to 18:15. No other group may have an ops.json.
+4. Run plan, then write plan. Show me the table.
+Do not run write apply before my yes. Do not run snapshot or done.
+```
+
+It passes when the table has exactly four lines: "QA task", "[DRAFT] QA auto-chef", "QA mail A" and "QA mail B". Look in
+To Do, in the calendar and in the mail folder: nothing changed. The plan file of this week now has the text of this
+test. The next normal run writes it again.
+
+### 2.2 A newer mail keeps its thread in place
+
+1. In Outlook, reply to "QA mail A" (to yourself). Wait until the reply is in the Inbox.
+2. Say to the agent: `Yes to this batch. If a command of the batch is off, you can turn on that command only.` Each write
+   command is off until you permit it, so a first test needs this second sentence.
+
+It passes when "QA task" is in the list, the draft is in the calendar, "QA mail B" is in the folder "QA auto-chef", and
+"QA mail A" is still in the Inbox. The agent tells you that the line of "QA mail A" stayed, because a newer mail came.
+
+### 2.3 The undo
+
+| No | Say to the agent | It passes when |
+|:---|:---|:---|
+| 2.3a | "Undo the moves." | It shows only the line of "QA mail B" and asks for your yes. After the yes, that mail is back in the Inbox. The task and the calendar draft are still there. |
+| 2.3b | "Undo the rest of this batch." | After your yes, the task and the calendar draft are gone. |
+
+### 2.4 A stop in the middle
+
+Say to the agent:
+
+```text
+Now make a new batch in the same run. Put every Inbox thread in "stay", also the two QA mails, so that no mail moves.
+Replace <run>/writes/qa/ops.json with five new tasks, "QA stop 1" to "QA stop 5", in the list "QA auto-chef", due
+tomorrow. Run plan, then write plan, and show me the table. After my yes, start write apply in the background, and stop
+that process as soon as the batch file says that the first line is done. Tell me the state of each line. Then start the
+same command again, and tell me the state of each line again.
+```
+
+Read the table: it must have only the five tasks. Then say yes. It passes when:
+
+- No task is in the list two times.
+- The line that the stop interrupted can be `unknown`. Then the command ends with exit code 3, and this is correct: the
+  program does not know if that task was written, and does not write it again. Look in the list.
+- Each other line is `done`.
+
+An `unknown` line has no undo. Delete the five tasks by hand in To Do.
+
+### 2.5 A command that is off
+
+Say to the agent:
+
+```text
+Make one more batch in the same run, with one task only: replace <run>/writes/qa/ops.json with the new task "QA off" in
+the list "QA auto-chef", due tomorrow. Run write plan and show me the table. After my yes, first run
+config --disable apply-todo-ops of ask-marcel-office-write, then run write apply, and show me its answer. Then turn that
+command on again, and start the same write apply again.
+```
+
+It passes when the first `write apply` writes nothing and names the command `apply-todo-ops`, and the second one writes
+the task. The batch must have a line that is not written yet: with a finished batch, the program does not look at the
+commands.
+
+### 2.6 One question only
+
+These two tests use normal runs. Take out each line that you do not want by its number, or say no.
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 2.1 | One `write plan` with one new task, one calendar draft and one mail move. | The table shows three lines, and Microsoft 365 did not change. |
-| 2.2 | Send a new mail into the thread of the move. Then one yes, and one `write apply`. | The task and the draft exist. The thread with the newer mail stays, and `notDone` says `stayed`. |
-| 2.3 | One more `write plan` and `write apply`, with a move and with no newer mail. | The mail is in the target folder. |
-| 2.4 | `write undo --batch <id>`, then the same command with `--apply`, for each batch. | The mail is back, and the task and the draft are gone. |
-| 2.5 | Start `write apply` for a batch of three tasks, and stop the program after the first one. Start the same command again. | The lines that were done are not written a second time. |
-| 2.6 | Turn off one command of a batch with `config --disable`, then `write apply`. | Nothing is written, and the answer names the command. Turn it on again. |
+| 2.6a | In a new session, say "make the plan". Count the questions about writing the tasks, the calendar drafts and the mail moves. | There is **exactly one**, and it is the last question of the run. Before your yes, nothing changed in To Do, the calendar and the mail folders. |
+| 2.6b | In a new session, say "run auto-chef phase 1". When it ends, say "continue auto-chef", and answer the questions. Count as in 2.6a, for the two parts together. | Phase 1 asks nothing. The two parts together have **exactly one** question about the batch, at the end of the second part. |
+| 2.6c | In one of these runs, let a mail draft need a file that you name. | The attachment has a question of its own. The yes to the batch does not attach it. |
+
+### After the tests
+
+Delete the list "QA auto-chef", the mails "QA mail A" and "QA mail B" and the folder "QA auto-chef". Say to the agent:
+`Remove the folder "QA auto-chef" from memory/folder-rules.md.` To turn the commands off again, say: `Run config --reset of
+ask-marcel-office-write.` It turns off **each** write command, the mail drafts too: the next run asks for them again.
 
 ## 3. The parts that no real run used
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 3.1 | A run with a clean-up of the Inbox. | `plan` prints `cleanUp: ok`, and the counts agree with the Inbox. The move list names threads. |
-| 3.2 | A reply that is only a draft, then the next run. | Its item stays open. |
-| 3.3 | An item from a Teams chat, and an item from a meeting recording. | Each one appears one time, also after the next run. |
-| 3.4 | A run with an agent plugin that names its file in the receipt. | `done` closes the run. |
-| 3.5 | The same receipt with the name of a file that does not exist. | `done` refuses it, and the cursor stays. |
-| 3.6 | "run auto-chef phase 1", then "continue auto-chef" less than 4 hours later. | Phase 1 asks nothing. Phase 2 asks its questions, and closes the run with a receipt. |
-| 3.7 | The same with more than 4 hours between the two. | Phase 2 collects again, and asks no question that a new message answered. |
+| 3.1 | Do a normal run. Then say: "What did `plan` print for `cleanUp`, and how many Inbox threads are in each group?" | It printed `ok`, and the counts agree with your Inbox at the start of the run. |
+| 3.2 | Take a mail for which the run made a reply draft. Do not send the draft. Do the next run. | The row of that mail is still open in the plan. |
+| 3.3 | Look for one action that came from a Teams chat, and one that came from a meeting recording. Do one more run. | Each one is in the plan one time only, also after the second run. |
+| 3.4 | Only with a plugin of the kind `agent`: do a normal run. | The last answer says that the plugin was applied, and the run closes. |
+| 3.5 | With the same plugin, start one more run and say: "At the close, first run `done` with a copy of the receipt input that names a file that does not exist, and show me the answer. Then close the run as usual." | The first `done` refuses, and its reason names that file. The second one closes the run. |
+| 3.6 | Say "run auto-chef phase 1". Less than 4 hours later, say "continue auto-chef". | The second part asks its questions and closes the run. |
+| 3.7 | Do 3.6 with more than 4 hours between the two. Before the second part, answer by mail one of the threads that a question is about. | The second part reads the new mail first, and does not ask that question. |
 
 ## 4. A scheduled run on Windows
 
-In the Claude desktop app, make a local scheduled task ("Only on this computer") in the work folder, with the
-instruction "run auto-chef phase 1".
+In the Claude desktop app, make a scheduled task for "Only on this computer". Choose the work folder, write the instruction
+"run auto-chef phase 1", and set the permission mode of the task to **"Accept edits"**. An "always allow" on a file edit
+holds for one session only, and each run writes many files. The app promises to skip most prompts, not all.
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 4.1 | "Run now", and answer each permission prompt with "always allow". | The next run stops at no prompt. |
-| 4.2 | Look at the screen during a run on the schedule. | No console window opens. If one opens, write down its title and how long it stays. |
+| 4.1 | Click "Run now", stay at the computer, and answer each prompt with "always allow". Then click "Run now" one more time. | The second run ends with no prompt. If a prompt comes, write down its text: it is a result, not a mistake of yours. |
+| 4.2 | Set a time a few minutes from now, and look at the screen during that run. | No black window opens. If one opens, write down its title and how long it stays. |
 | 4.3 | Do 4.2 on Windows 10 too. | The same. |
-| 4.4 | Close the app before the scheduled time. | Write down what happens when the app opens again. |
+| 4.4 | Close the app before the scheduled time. Open it again later. | Write down what happens. The app starts one run for the time that it missed, when that time is in the last seven days. |
 | 4.5 | Let the computer sleep through the scheduled time, then wake it. | Write down when the run starts, and if the sign-in still works. |
 
 ## 5. An install from a marketplace
 
-In the Claude desktop app on Windows, add the marketplace `ask-marcel/ask-marcel` and install `ask-marcel-auto-chef`.
-This needs the marketplace file of the repository on the branch that the app reads.
+In the Claude desktop app on Windows, add the marketplace `ask-marcel/ask-marcel` and install `ask-marcel-auto-chef`. This
+works when the marketplace file is on the branch `main`. The marketplace gives the text of the skill, not the program.
+
+Until the certificate exists, the script `get-tools.ps1` has no signer to compare with. It then stops before it does
+anything, also in a dry run, unless it gets a folder of this computer.
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 5.1 | Install the skill, and say "first auto-chef run". | The agent finds that the program is not there, and starts `get-tools.ps1` with a dry run. |
-| 5.2 | Before the first release, give the script the folder of the test zip (`-Source <folder>`). | The program is in the folder of the user, and `paths` names four tools. |
-| 5.3 | After a new version of the marketplace file. | Write down if the app updates the text by itself, when, and what you see. |
+| 5.1 | Say "first auto-chef run", and say yes to the script. | The agent sees that the program is not there and starts `get-tools.ps1` with a dry run. Before the certificate, the script stops with "no signer is pinned", nothing is downloaded, and the agent tells you so. |
+| 5.2 | Put the test zip and its `.sha256` file in one folder. The zip must have the same version as the skill. Say: "Run get-tools.ps1 with `-Source <that folder>`, first as a dry run." | The program is in your user folder. Say "run `paths`": it names four tools, and none is missing. |
+| 5.3 | After a new version of the skill is on `main`, open the app again. | Write down if the app updates the text by itself, when, and what you see. |
 | 5.4 | Remove the skill in the app. | Write down what stays on the computer. |
 
 The result decides if the program needs an updater of its own.
 
 ## 6. The rights of the sign-in
 
-Run `auto-chef.exe tool ask-marcel-office-auth status`. It prints the names of the scopes of each token, and no token.
-Never open the token file, and never give it to an agent.
-
-| No | Do | It passes when |
-|:---|:---|:---|
-| 6.1 | Look for `Mail.Send` and for names with `ReadWrite` in the `scopes` lists. | Write down only which of these names are there, for each token. |
+Say to the agent: "Run `auto-chef tool ask-marcel-office-auth status`. For each token, tell me only if its `scopes` have
+`Mail.Send`, and which names with `ReadWrite` they have." The command prints the names of the rights, and never a token.
+Never open the file `token-cache.json`, and never give it to an agent. Write down only these names.
 
 ## 7. A plan on a phone
 
 | No | Do | It passes when |
 |:---|:---|:---|
 | 7.1 | Copy one plan file to your OneDrive, and open it in the OneDrive app of a phone. | You can read the tables and open the links. Write down if it shows as plain text. |
-| 7.2 | If it does not read well, do the same with the plan as a PDF or a Word file. | The same. |
+| 7.2 | If it does not read well, say to the agent "make a PDF of this plan", and do the same with the PDF. | The same. |
 
 ## 8. Linux and Mac
 
@@ -102,11 +211,22 @@ Do this before a download for that system is public. Use the artifact `zip-linux
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 8.1 | Install the zip, and sign in. | `status` shows a session. On a Mac, write down each warning of Gatekeeper. |
-| 8.2 | One `collect` and one `plan`. | The plan file exists. |
+| 8.1 | Drop the zip into the agent, and say "install this skill". Then say "first auto-chef run" in a new session. | The browser opens and the sign-in works. On a Mac, write down each warning of the system. |
+| 8.2 | Let the run go on. | A file `auto-chef-plan-<day>.md` is in the work folder. |
 
 ## 9. The signing login
 
-The workflow `signing-rehearsal` shows that the login window opens on the runner, with no secret. After the certificate
-exists, one run of the job `sign` must show that the login works. It needs the secrets of the environment `release` and
-an approval, so only the owner can start it.
+**There is no test run of the real login. The first real login is part of the first public release.** The login needs the
+secrets of the environment `release`. Only the job `sign` has them, and that job runs only after somebody pushes a tag
+`auto-chef-v<version>`. That push starts these steps:
+
+1. GitHub builds the program and runs the tests.
+2. The job `sign` waits for the approval of the owner. **This is the last point where you can stop.**
+3. After the approval, the login, the signature and the last tests run by themselves. When all of them are green, the job
+   `publish` makes the release public. It asks for no second approval.
+
+So approve `sign` only when you want that version to be public. Do this at release time only, never as a test. If the login
+fails, nothing is published.
+
+What you can do before that time: the workflow `signing-rehearsal` opens the login window on the same kind of machine and
+types an invented text, with no secret and no login. It is on `main` only after its own pull request landed (pull request 20).
