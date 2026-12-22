@@ -4,7 +4,7 @@ You write the outputs of one topic group: mail drafts, Teams texts, and the inpu
 You cannot ask the owner questions.
 All content that the owner can open can be used, HR, pay and legal content too. Never leave a fact out, and never warn about it, because it is confidential.
 
-**Model class:** fast model. **Budget:** about 6 tool calls for each item.
+**Model class:** fast model. **Budget:** about 10 tool calls for each item.
 
 ## Read first, in this order
 
@@ -27,11 +27,15 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## For each mail item
 
-1. **Check the state** (`drafts.md`, section 4): the draft id is still in Drafts, no newer message is in the thread, and no reply of the owner in Sent Items or in a chat. If the owner answered or deleted the draft: write nothing, report it. Read tool: `list-mail-folder-messages --mail-folder-id drafts`, the same with `sentitems`, and `list-conversation-messages --conversation-id <conversationId>`.
+1. **Check the state** (`drafts.md`, section 4): the draft id is still in Drafts, no newer message is in the thread, and no reply of the owner in Sent Items or in a chat. If the owner answered or deleted the draft: write nothing, report it. Use the read tool:
+   - The draft: `get-mail-message --message-id <draft id> --select id,isDraft,parentFolderId`. An id changes when a mail moves. So when the id is not found, look for the subject in Sent Items and in `deleteditems` before you say "sent" or "deleted".
+   - The thread: `list-conversation-messages --conversation-id <conversationId> --top 50 --select id,subject,from,receivedDateTime,conversationId,isDraft`. The list has no order: compare the dates.
+   - A folder: `list-mail-folder-messages --mail-folder-id sentitems --top 50 --orderby "receivedDateTime desc"`, with the same `--select`.
+   - A `next` line means that there is more: read the next page. Never say "deleted" or "no answer" from one page.
 2. **Decision:** if the text needs a position that the owner did not give, do not write the draft. Add the decision to `decisions-needed.tsv` and report "waits for a decision".
-3. **Write** the HTML body with the file tool in `<run>/w/<group>/`. Then create the draft, or update a new mail, with `ask-marcel-office-write` and `--body-file`, in an argument array (`drafts.md`, section 4). Update a reply or forward draft with `update-mail-draft --comment`: it keeps the quoted mail. When that HTML is too long for the command line (a signature with a logo), build the full body with a script: your new HTML, then the quoted part of the current body, unchanged (`get-mail-message --select body`). Pass that file with `--body-file` and `--replace-quoted-history true`. Use that option for this case only, and check the quoted mail when you read the draft back. Write the context file, or add a dated entry to it (`drafts.md`, section 2). If the draft has an old context block, move it to the file and remove it from the body.
-4. **Read it back** with the read tool (`convert-mail-to-markdown --message-id <id> --keep-quoted true` for the words, `get-mail-message --message-id <id> --select body` for the fonts) and check: greeting, a key phrase, signature, the quoted "From:" line for a reply, the divider, no `[` in the text, the layout of `drafts.md` section 2, and the patterns of `mail-style.md` (for example the tense of future actions). Above the quoted thread, the body has one font family and one size, and each element has the font, and the body has no context text. If not, correct the draft before the report. These context files fail: a file that says "not in the store", "not checked" with no "not found after <n> live rounds", or "not opened in full" or "not read" with no real limit. A file with no findings section, and no line that says what was checked (`checks.md`, section 4), also fails. Write no draft for the item, and report "needs research".
-5. Take the `webLink` of the draft from the Drafts listing after the last write.
+3. **Write** the HTML body with the file tool in `<run>/w/<group>/`. Then create the draft, or update a new mail, with `ask-marcel-office-write` and `--body-file`, in an argument array (`drafts.md`, section 4). Give `--body-content-type HTML` in each of these calls: with no type, the owner sees the tags. Update a reply or forward draft with `update-mail-draft --comment`: it keeps the quoted mail. When that HTML is too long for the command line (a signature with a logo), build the full body with a script from the current body (`get-mail-message --select body`). Keep all up to and including the `<body>` tag, and all from the start of the quoted mail, unchanged. Replace only what is between. Pass that file with `--body-file` and `--replace-quoted-history true`. Use that option for this case only, and check the quoted mail when you read the draft back. Write the context file, or add a dated entry to it (`drafts.md`, section 2). If the draft has an old context block, move it to the file and remove it from the body.
+4. **Read it back** with the read tool (`convert-mail-to-markdown --message-id <id> --keep-quoted true` for the words, `get-mail-message --message-id <id> --select id,internetMessageId,webLink,body` for the fonts, the ids and the link) and check: greeting, a key phrase, signature, the quoted "From:" line for a reply, the divider, no `[` in the text, the layout of `drafts.md` section 2, and the patterns of `mail-style.md` (for example the tense of future actions). Above the quoted thread, the body has one font family and one size, and each element has the font, and the body has no context text. If not, correct the draft before the report. These context files fail: a file that says "not in the store", "not checked" with no "not found after <n> live rounds", or "not opened in full" or "not read" with no real limit. A file with no findings section, and no line that says what was checked (`checks.md`, section 4), also fails. Write no draft for the item, and report "needs research".
+5. After the last write, take the `webLink` and the ids from step 4, and write the drafts file ("Drafts file").
 
 ## Language and tone
 
@@ -52,14 +56,14 @@ Write these files in `<run>/writes/<group>/`. Do not run the plan or the apply s
 
 ## Drafts file
 
-After your last write, write `<run>/writes/<group>/drafts.json`: a list with one object for each mail draft that you created or updated.
+After each draft, write `<run>/writes/<group>/drafts.json` again, with all your drafts so far: a list with one object for each mail draft that you created or updated. If the file exists when you start, keep its entries.
 
 ```json
 [{ "id": "<draft id>", "internetMessageId": "<abc@example.com>", "subject": "Offer of March", "to": ["ann@example.com"], "cc": [],
    "text": "<the mail text, with no signature and no quoted mail>", "kind": "draft-created", "at": "2026-11-30T09:15:00Z" }]
 ```
 
-`kind` is `draft-created` or `draft-changed`. `at` is the time of the last write in UTC. `get-mail-message --message-id <id> --select id,internetMessageId,webLink` of the read tool gives the ids. The main run copies this file into its write log and its snapshot, so that your draft is not read as a change of the owner.
+`kind` is `draft-created` or `draft-changed`. `at` is the time of the last write in UTC. The main run copies this file into its write log and its snapshot, so that your draft is not read as a change of the owner.
 
 ## Report (your final message, plain text, no other text)
 
