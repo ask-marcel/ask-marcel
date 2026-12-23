@@ -2,7 +2,7 @@
 // takes the listing and the dates: the directory carve-out of rule 20. The index is read with Bun.file.
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { IndexedMessage } from '../domain/message-index.ts';
+import type { IndexedMessage, Recipient } from '../domain/message-index.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { formatError } from '../domain/utilities/format-error.ts';
@@ -18,11 +18,24 @@ const textOf = (raw: Raw, field: string): string => (typeof raw[field] === 'stri
 
 const keyOf = (raw: Raw): string => textOf(raw, 'internet_message_id') || textOf(raw, 'message_id');
 
+// The people of one field: the names and the addresses are two lists in the same order.
+const peopleIn = (raw: Raw, field: Recipient['field']): ReadonlyArray<Recipient> | undefined => {
+  const [names, addresses] = [raw[field], raw[`${field}_emails`]];
+  if (!Array.isArray(names) || !Array.isArray(addresses) || names.length !== addresses.length) return undefined;
+  return addresses.map((address, at) => ({ field, address: String(address), name: String(names[at]) }));
+};
+
+const recipientsOf = (raw: Raw): ReadonlyArray<Recipient> | undefined => {
+  const [to, cc] = [peopleIn(raw, 'to'), peopleIn(raw, 'cc')];
+  return to === undefined || cc === undefined ? undefined : [...to, ...cc];
+};
+
 // A line of decant's `messages.jsonl` (see `MessageRow` in decant `src/domain/mail-meta.ts`).
 const toMessage = (raw: Raw): IndexedMessage | undefined => {
   if (keyOf(raw) === '' || textOf(raw, 'utc') === '' || !DIRECTIONS.has(raw.direction)) return undefined;
   const [categories, to] = [raw.categories, raw.to_emails].map((list) => (Array.isArray(list) ? list.map(String) : []));
   const [from, subject, folder, flag, importance, note, position] = ['from', 'subject', 'folder', 'flag', 'importance', 'note', 'position'].map((field) => textOf(raw, field));
+  const recipients = recipientsOf(raw);
   return {
     key: keyOf(raw),
     messageId: textOf(raw, 'message_id'),
@@ -36,6 +49,7 @@ const toMessage = (raw: Raw): IndexedMessage | undefined => {
     importance,
     note,
     to,
+    ...(recipients !== undefined && { recipients }),
     position,
   };
 };

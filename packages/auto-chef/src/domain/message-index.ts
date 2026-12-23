@@ -1,3 +1,5 @@
+export type Recipient = { readonly field: 'to' | 'cc'; readonly address: string; readonly name: string };
+
 // One message of the decant message index (`Mailbox/_meta/messages.jsonl`), with the fields that
 // the change gate reads. The key does not change when the message moves to a different folder:
 // it is the `internet_message_id`, or the Graph `message_id` for a message that has none.
@@ -16,6 +18,8 @@ export type IndexedMessage = {
   readonly note: string;
   // The addresses in To, to tell two drafts with one subject apart.
   readonly to: ReadonlyArray<string>;
+  // Each person in To and Cc. Absent when the index does not give both lists, with a name for each address.
+  readonly recipients?: ReadonlyArray<Recipient>;
   // The place of the message in its thread note, for example `2/5`: the second `## ` section holds its text.
   readonly position: string;
 };
