@@ -17,7 +17,7 @@ export const checkTree = (folder: string, label: string, mode: 'all' | 'tracked'
 export const commitOf = (folder: string): string => textOf(['git', 'rev-parse', '--short', 'HEAD'], folder);
 
 // The names that only a workspace has: the data of a run is personal and never goes into a package.
-const WORKSPACE_NAMES = [/^\.auto-chef$/, /^memory$/, /^writes\.jsonl$/, /^state\.json$/, /^collect-latest\.json$/, /^(auto-chef|action)-plan-.*\.md$/];
+const WORKSPACE_NAMES = [/^\.marcel$/, /^memory$/, /^writes\.jsonl$/, /^state\.json$/, /^collect-latest\.json$/, /^(ask-marcel|action)-plan-.*\.md$/];
 
 // Every file or folder under `folder` with a workspace name. Playwright (bin/node_modules) is outside code.
 export const workspaceFilesIn = (folder: string): ReadonlyArray<string> =>

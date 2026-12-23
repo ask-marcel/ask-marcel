@@ -14,7 +14,7 @@ export type ZipFolder = {
   readonly parent: string;
   readonly top: string;
   readonly zip: string;
-  // The programs of the package, as paths from `top` with `/` (for example `bin/auto-chef`).
+  // The programs of the package, as paths from `top` with `/` (for example `bin/ask-marcel`).
   readonly executables: ReadonlyArray<string>;
   // The time of each entry (the build time), in UTC.
   readonly at: Date;

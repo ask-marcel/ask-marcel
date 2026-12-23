@@ -60,7 +60,7 @@ describe('a plugin', () => {
   it('is on only after the yes of the owner, one for each plugin', () => {
     expect(plugins).toContain("It is on after the owner's yes.");
     expect(lineOf(plugins, "**The owner's yes.**")).toContain('No step reads or starts a plugin that waits');
-    expect(lineOf(plugins, "**The owner's yes.**")).toContain('Only after his yes, run `<auto-chef> plugins approve <name>');
+    expect(lineOf(plugins, "**The owner's yes.**")).toContain('Only after his yes, run `<ask-marcel> plugins approve <name>');
     expect(lineOf(main, '- `waitingPlugins`:')).toContain('ask one yes for each');
   });
 });

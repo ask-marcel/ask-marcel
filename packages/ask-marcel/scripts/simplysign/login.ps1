@@ -4,7 +4,7 @@
 #
 #   SIMPLYSIGN_USER             the user name of the SimplySign account (a secret of the environment "release")
 #   SIMPLYSIGN_OTPAUTH          the full otpauth text (a secret of the environment "release")
-#   AUTO_CHEF_SIGN_THUMBPRINT   the thumbprint of the certificate that must come into the store
+#   ASK_MARCEL_SIGN_THUMBPRINT   the thumbprint of the certificate that must come into the store
 #
 # Where the secret goes: into this process only. The two secrets leave the environment before SimplySign Desktop
 # starts, so no child process gets them. The code is made in this process and is in no command line. The script writes
@@ -16,12 +16,12 @@ if ($env:GITHUB_ACTIONS -ne 'true') { throw 'simplysign: this script is for the 
 
 $user = $env:SIMPLYSIGN_USER
 $text = $env:SIMPLYSIGN_OTPAUTH
-$thumbprint = ([string]$env:AUTO_CHEF_SIGN_THUMBPRINT -replace '\s', '').ToUpperInvariant()
+$thumbprint = ([string]$env:ASK_MARCEL_SIGN_THUMBPRINT -replace '\s', '').ToUpperInvariant()
 foreach ($name in 'SIMPLYSIGN_USER', 'SIMPLYSIGN_OTPAUTH') {
   if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) { throw "simplysign: the environment has no $name." }
   [Environment]::SetEnvironmentVariable($name, $null)
 }
-if ($thumbprint -notmatch '^[0-9A-F]{40}$') { throw 'simplysign: AUTO_CHEF_SIGN_THUMBPRINT is not a SHA-1 thumbprint (40 hexadecimal characters).' }
+if ($thumbprint -notmatch '^[0-9A-F]{40}$') { throw 'simplysign: ASK_MARCEL_SIGN_THUMBPRINT is not a SHA-1 thumbprint (40 hexadecimal characters).' }
 $otp = Read-OtpAuth $text
 $text = $null
 

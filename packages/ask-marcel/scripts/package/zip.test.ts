@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { zipFolder } from './zip.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-zip-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-zip-'));
 const AT = new Date('2026-12-07T10:20:30Z');
 // Python starts for the check: on a busy machine that can take more than the 5 seconds of a test.
 const TEST_LIMIT = 60_000;
@@ -37,19 +37,19 @@ describe('the zip of a package', () => {
       mkdirSync(path.join(top, 'bin', 'node_modules', 'pkg'), { recursive: true });
       mkdirSync(path.join(top, 'empty'));
       writeFileSync(path.join(top, 'SKILL.md'), '# Skill\n');
-      writeFileSync(path.join(top, 'bin', 'auto-chef'), 'program');
+      writeFileSync(path.join(top, 'bin', 'ask-marcel'), 'program');
       writeFileSync(path.join(top, 'bin', 'node_modules', 'pkg', 'index.mjs'), 'export {};\n'.repeat(500));
       writeFileSync(path.join(top, 'café.md'), 'é');
       writeFileSync(path.join(top, 'zero.txt'), '');
       const zip = path.join(root, 'skill.zip');
 
-      expect(zipFolder({ parent, top: 'skill', zip, executables: ['bin/auto-chef'], at: AT })).toBe(zip);
+      expect(zipFolder({ parent, top: 'skill', zip, executables: ['bin/ask-marcel'], at: AT })).toBe(zip);
 
       const listed = listOf(zip);
       expect(listed.bad).toBeNull();
       expect(listed.entries.map(({ name, mode, text }) => ({ name, mode, length: text.length }))).toEqual([
         { name: 'skill/SKILL.md', mode: '0o100644', length: 8 },
-        { name: 'skill/bin/auto-chef', mode: '0o100755', length: 7 },
+        { name: 'skill/bin/ask-marcel', mode: '0o100755', length: 7 },
         { name: 'skill/bin/node_modules/pkg/index.mjs', mode: '0o100644', length: 5500 },
         { name: 'skill/café.md', mode: '0o100644', length: 1 },
         { name: 'skill/zero.txt', mode: '0o100644', length: 0 },
@@ -65,10 +65,10 @@ describe('the zip of a package', () => {
   it('refuses an executable name that is not a file of the folder, so that a renamed program cannot lose its mode', () => {
     const parent = path.join(root, 'stage-missing');
     mkdirSync(path.join(parent, 'skill', 'bin'), { recursive: true });
-    writeFileSync(path.join(parent, 'skill', 'bin', 'auto-chef.exe'), 'program');
+    writeFileSync(path.join(parent, 'skill', 'bin', 'ask-marcel.exe'), 'program');
 
-    expect(() => zipFolder({ parent, top: 'skill', zip: path.join(root, 'missing.zip'), executables: ['bin/auto-chef'], at: AT })).toThrow(
-      'the zip has no file bin/auto-chef to mark as a program'
+    expect(() => zipFolder({ parent, top: 'skill', zip: path.join(root, 'missing.zip'), executables: ['bin/ask-marcel'], at: AT })).toThrow(
+      'the zip has no file bin/ask-marcel to mark as a program'
     );
   });
 });
