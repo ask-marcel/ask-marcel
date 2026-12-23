@@ -4,7 +4,7 @@
  * release-pins.json names. The test office-commands.test.ts compares the skill text with this list, so the text cannot
  * name a command that the package does not have. Run it again each time the office pin changes.
  *
- * Usage (from packages/auto-chef), with a clone of the office repository that has the commit of the pin:
+ * Usage (from packages/ask-marcel), with a clone of the office repository that has the commit of the pin:
  *   bun run scripts/office-commands.ts <folder of the office repository>
  */
 import path from 'node:path';

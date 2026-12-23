@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 // The owner was told that no draft gets a recipient by itself. Only the skill text holds these rules.
-const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef');
+const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel');
 const textOf = (...file: ReadonlyArray<string>): string => readFileSync(path.join(SKILL, ...file), 'utf8').replaceAll('\r\n', '\n');
 const lineOf = (text: string, start: string): string => text.split('\n').find((line) => line.trimStart().startsWith(start)) ?? '';
 const loop = textOf('references', 'learn-loop.md');

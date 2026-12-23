@@ -5,7 +5,7 @@ import { parsePlugin, proofOf } from '../src/domain/plugin.ts';
 
 // The plugin guide of the skill text must not drift from the parser: each sample of the guide goes through the real
 // parser, and each parser reason that the guide prints must be the text that the parser gives.
-const REFERENCES = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef', 'references');
+const REFERENCES = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'references');
 const guide = readFileSync(path.join(REFERENCES, 'plugins.md'), 'utf8').replaceAll('\r\n', '\n');
 // The samples are in their own file, so that the guide stays under its word limit.
 const sampleGuide = readFileSync(path.join(REFERENCES, 'plugin-samples.md'), 'utf8').replaceAll('\r\n', '\n');

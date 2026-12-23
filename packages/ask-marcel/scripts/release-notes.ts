@@ -3,7 +3,7 @@
  * Writes the notes of a release: the section of the version in CHANGELOG.md, then the files with their SHA-256 and
  * which program has a signature (scripts/package/notes.ts). The notes name no signer.
  *
- * Usage (from packages/auto-chef): bun --no-install scripts/release-notes.ts <version> <folder of the zips> > notes.md
+ * Usage (from packages/ask-marcel): bun --no-install scripts/release-notes.ts <version> <folder of the zips> > notes.md
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 // The skill text names commands of the office tools. A command that the pinned version does not have stops an answer in
 // the middle, so each command and option of the question mode must be in the list of that version.
-const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef', 'references');
+const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'references');
 const textOf = (...file: ReadonlyArray<string>): string => readFileSync(path.join(...file), 'utf8').replaceAll('\r\n', '\n');
 const [commit = '', ...lines] = textOf(import.meta.dir, 'office-commands.txt')
   .trim()

@@ -6,7 +6,7 @@ import path from 'node:path';
 // Which pull requests need the rehearsal of the signing login: a change of the SimplySign pin does, a change of another
 // pin in the same file does not. Each case has a repository of its own.
 const SCRIPT = path.join(import.meta.dir, 'rehearsal-needed.sh');
-const PINS = 'packages/auto-chef/release-pins.json';
+const PINS = 'packages/ask-marcel/release-pins.json';
 const TEST_LIMIT = 60_000;
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
@@ -44,9 +44,9 @@ describe('the need for a rehearsal of the signing login', () => {
     ['the SimplySign pin changed', { [PINS]: pinsWith('1.0.0', '9.0.1') }, 'true'],
     ['another pin changed', { [PINS]: pinsWith('1.0.1', '9.0.0') }, 'false'],
     ['only the form of the pins changed', { [PINS]: '{ "simplySign": { "sha256": "a", "version": "9.0.0" },\n "bun": "1.0.0" }\n' }, 'false'],
-    ['a signing script changed', { 'packages/auto-chef/scripts/simplysign/login.ps1': 'x' }, 'true'],
+    ['a signing script changed', { 'packages/ask-marcel/scripts/simplysign/login.ps1': 'x' }, 'true'],
     ['the workflow changed', { '.github/workflows/signing-rehearsal.yml': 'x' }, 'true'],
-    ['a script and another pin changed', { 'packages/auto-chef/scripts/simplysign/window.ps1': 'x', [PINS]: pinsWith('1.0.1', '9.0.0') }, 'true'],
+    ['a script and another pin changed', { 'packages/ask-marcel/scripts/simplysign/window.ps1': 'x', [PINS]: pinsWith('1.0.1', '9.0.0') }, 'true'],
   ])(
     'when %s',
     (_name, files, expected) => {
