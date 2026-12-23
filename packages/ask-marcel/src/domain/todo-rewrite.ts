@@ -19,3 +19,20 @@ export const changedTasksIn = (changeFile: string): ReadonlyArray<unknown> =>
     .split('\n')
     .map((line) => jsonFieldsOf(line))
     .flatMap((row) => (row.source_kind === 'todo' && !isOnlyMoved(row) ? [row.key] : []));
+
+// The ids of the tasks that a change file gives as new: a task made since, or each task of a list that is copied for the
+// first time.
+export const addedTasksIn = (changeFile: string): ReadonlyArray<unknown> =>
+  changeFile
+    .split('\n')
+    .map((line) => jsonFieldsOf(line))
+    .flatMap((row) => (row.source_kind === 'todo' && row.kind === 'added' ? [row.key] : []));
+
+// `To Do/Garden/undated/Buy seeds.md` is a note of the list `Garden`.
+export const taskListOf = (path: string): string => path.split('/', 2)[1] ?? '';
+
+// The front matter ends at its second `---`. A status that is not `completed` (`inProgress`, `deferred`) is open.
+export const isOpenTask = (note: string): boolean => !/^status: "?completed"?$/m.test(note.split(/^---$/m, 2)[1] ?? '');
+
+// A To Do list that is copied for the first time, and the number of its open tasks.
+export type NewTaskList = { readonly name: string; readonly open: number };

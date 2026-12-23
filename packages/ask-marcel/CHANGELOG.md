@@ -15,6 +15,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   names the old folder waits for a new yes. The way back is in `.marcel/archive/rename-<time>/GO-BACK.md`.
 - `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update
   corrects the due days that were one day early, and `changes` does not count these notes as news.
+- `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
+  its open tasks. Its older tasks are not news one by one.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.
