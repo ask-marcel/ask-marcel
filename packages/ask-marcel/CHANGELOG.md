@@ -35,7 +35,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   the thread was compared with the text of another one, so the learn loop could give you an edit that you did not make.
 - A mail that the store gets while a session is open, because another run updated it, is news of the next run. `changes`
   keeps a copy of the message index as it read it, and `done` makes that copy the snapshot. Before, `done` took the index as
-  it was at the close, so no run gave that mail as news.
+  it was at the close, so no run gave that mail as news. One case stays: when a scheduled run closes, or stops after its
+  `collect`, while the session is open, a mail that only this run saw can still be missed.
 - When the owner adds the chats to the store, the messages after the last closed run are news. Before, each note of that first
   copy was in the baseline, also the messages of the same morning.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
