@@ -10,7 +10,8 @@ const NOW = '2026-12-08T02:00:00.000Z';
 const PLAN = 'work/auto-chef-plan-2026-12-07.md';
 const COLLECT = 'work/.auto-chef/runs/2026-12-08T01-55-00Z/collect.json';
 const TEXT = 'work/.auto-chef/runs/2026-12-08T01-55-00Z/plan-text.json';
-const NEEDS_OWNER = '**Ask Marcel needs you to sign in.** Microsoft asks for your password or your second factor. Start a run with Ask Marcel, and sign in when the window opens.';
+const NEEDS_OWNER =
+  '**Ask Marcel needs you to sign in.** Microsoft can ask for your password or your second factor. Start a run with Ask Marcel, and sign in when the window opens.';
 
 // The lines of the plan above the first day, for a collect summary with this check of the sign-in.
 const headerWith = async (signIn: unknown): Promise<ReadonlyArray<string>> => {

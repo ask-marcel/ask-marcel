@@ -7,7 +7,8 @@ import { localOf } from './zone-time.ts';
 
 export type PlanSignIn = { readonly status: 'ok'; readonly endsAt: string | null } | { readonly status: 'needs-owner' } | { readonly status: 'not-checked' };
 
-const NEEDS_OWNER = '**Ask Marcel needs you to sign in.** Microsoft asks for your password or your second factor. Start a run with Ask Marcel, and sign in when the window opens.';
+const NEEDS_OWNER =
+  '**Ask Marcel needs you to sign in.** Microsoft can ask for your password or your second factor. Start a run with Ask Marcel, and sign in when the window opens.';
 
 // The `signIn` field of the collect summary, or null when an older collect wrote none.
 export const signInOf = (collectText: string): PlanSignIn | null => {
