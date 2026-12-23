@@ -1,5 +1,5 @@
 import type { Change } from '../domain/changes.ts';
-import { isChangeFile, isGroupNote, lastPostOf, notesNamedIn } from '../domain/group-rewrite.ts';
+import { hasEachRow, isChangeFile, isGroupNote, lastPostOf, notesNamedIn } from '../domain/group-rewrite.ts';
 import type { Files } from './ports/files.ts';
 import type { Store } from './ports/store.ts';
 
@@ -16,10 +16,10 @@ export const changeTextsAfter = async (deps: RewriteDeps, cursor: number): Promi
   return texts.every((text) => text.ok) ? texts.map((text) => text.value) : undefined;
 };
 
-// The same texts when they can prove that an item did not change. A file with no row lost its text, so it proves nothing.
+// The same texts when they can prove that an item did not change, so when none of them can miss a row.
 export const changeFilesAfter = async (deps: RewriteDeps, cursor: number): Promise<ReadonlyArray<string> | undefined> => {
   const texts = await changeTextsAfter(deps, cursor);
-  return texts?.some((text) => text.trim() === '') === true ? undefined : texts;
+  return texts?.every((text) => hasEachRow(text)) === true ? texts : undefined;
 };
 
 // The changed group thread notes that ask-marcel-office-sync only wrote again: no row names the note, and its last post came before the
