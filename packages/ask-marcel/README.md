@@ -8,7 +8,7 @@ The skill goes to the user as one zip for each platform (Windows x64, Linux x64,
 
 ## Install
 
-Bun 1.4 or newer.
+Bun 1.4.5 or newer.
 
 ```bash
 bun install
@@ -290,7 +290,7 @@ A calendar draft of the run (the subject starts with `[DRAFT] `) shows with the 
 
 The store keeps each time in UTC, and the plan shows each time one time, in one zone. The zone comes from the `Time zone:` line of `.marcel/memory/profile.md` when it holds an IANA name (for example `Europe/Paris`), else from the `timezone` of the store (`.sync-settings.json`), else from this computer. A profile line that is not an IANA name never gives the zone: the header quotes it.
 
-`store-setup` and `collect` give the zone of the profile to `ask-marcel-office-sync` (`--timezone`), which files each item under a day of it and keeps it for the store. An old name (`Asia/Calcutta`) goes as the present one (`Asia/Kolkata`). With no zone name in the line, they give no zone. A store that keeps a zone more to the east, for a part of the year or all year, keeps it, and `zoneKept` in the output says so: in 0.3.0 of the sync tool, a move to the west can lose chat messages from the notes. This guard can go when the pinned version holds the repair, and only for a store that names its zone (`timezone` in its settings, or `zone` in `Chats/.sync-state.json`). A store that names none gets no other zone, to the east or to the west, before one update in its old zone. When a store gets another zone, `zoneChanged` says one time that some evening chat messages can stand in the notes of two days.
+`store-setup` and `collect` give the zone of the profile to `ask-marcel-office-sync` (`--timezone`), which files each item under a day of it and keeps it for the store. An old name (`Asia/Calcutta`) goes as the present one (`Asia/Kolkata`). With no zone name in the line, they give no zone. A store that keeps a zone more to the east, for a part of the year or all year, keeps it, and `zoneKept` in the output says so one time (`.marcel/zone-kept.json` holds what was said): in 0.3.0 of the sync tool, a move to the west can lose chat messages from the notes. This guard can go when the pinned version holds the repair, and only for a store that names its zone (`timezone` in its settings, or `zone` in `Chats/.sync-state.json`). A store that names none gets no other zone, to the east or to the west, before one update in its old zone. When a store gets another zone, `zoneChanged` says one time that some evening chat messages can stand in the notes of two days.
 
 `--text <file>` is the JSON of the agent: `summary`, `needToKnow`, `doneSinceLastPlan`, `learned`, `fyi` (lists of texts), `rows` (`start`, `end`, `type`, `text`, with times in UTC or with an offset), `meetingNotes` (a text for each event id), `sections` (`title`, `body`), `noAccessNew` and `cleanUp`. A missing field is empty. One field of the wrong form refuses the file, and no file changes.
 

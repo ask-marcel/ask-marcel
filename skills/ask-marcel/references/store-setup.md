@@ -9,7 +9,7 @@ Give one of `--days` and `--since` only: `store-setup` refuses two in one comman
 Do it when `check` gives `storeSetUp: false`: the store has no source, so `collect` cannot update it. It is always with the owner, at the first start, never in phase 1.
 
 1. Check the sign-in (`INSTRUCTIONS.md`, step 1, "Sign-in"). `ask-marcel-office-sync` never opens a browser: with no sign-in, `store-setup` stops (`not_authenticated`).
-2. If `check` names `profile.md` in `missingMemory`, make the whole file now, before the sync (`memory.md`, section 4, "`profile.md`"). The store files each item under a day of its "Time zone:" line.
+2. If `check` names `profile.md` in `missingMemory`, make the whole file now, before the sync (`memory.md`, section 4, "`profile.md`"). The store files each item under a day of its "Time zone:" line. Ask the folder roles and the other missing files while the first sync runs, not before it.
 3. Ask no question about the sync. Run this command as a background command: `<ask-marcel> store-setup --workspace <workspace> --days 3 --mailbox --calendar --todo-lists all --people --chats all`
 4. When the sync starts, the first line of the answer to the owner says three things in plain words. The run now waits for the first sync (the first copy of the last 3 days of your mail, calendar, tasks and chats to this computer). The owner has nothing to do, and can do other work. The run continues by itself when the sync ends: `check`, then the first plan. The summary of the set-up comes after this line. Do not give "ask-marcel-office-sync" or "background" alone as the status: say that the run waits. The time limit is 4 hours.
 5. While the sync runs, start each answer with one status line: the run still waits for the first sync, since <time>. When the owner asks for the progress, give three facts only. Give the time since the start and the last line of the sync output. Give the count of files in each source folder of the store. Never guess the time that stays.
@@ -31,7 +31,7 @@ Do it when `check` gives `storeSetUp: false`: the store has no source, so `colle
 3. On one or more choices, run `<ask-marcel> store-setup --workspace <workspace> --since <the first day of the store> <the flags of the chosen options> --background`. The store has one first day for all its sources. The command returns at once with `background`, `pid`, `startedAt`, `sources` and `marker`. Tell the owner in one line: the copy of these sources runs by itself, and the owner can close the session.
 4. With no choice, start nothing.
 
-**The time zone.** `store-setup` and each `collect` give the zone of the profile to the store. The zone is an IANA name, never "India Standard Time": with such a name, the store keeps the zone that it has. When the output has `zoneKept`, the store did not take the zone: tell the owner one time. On a trip, change nothing. Change the line only when the owner says that the zone changed.
+**The time zone.** `store-setup` and each `collect` give the zone of the profile to the store. The zone is an IANA name, never "India Standard Time": with such a name, the store keeps the zone that it has. When the output has `zoneKept`, the store did not take the zone: write it in "Need to know". On a trip, change nothing. Change the line only when the owner says that the zone changed.
 
 The run does not offer more history. If the owner asks for it ("go back 30 days"), run `store-setup --workspace <workspace> --days <n>` with the flags of each source of the store, and `--background`. With a size limit, change the limit first (section 5).
 
