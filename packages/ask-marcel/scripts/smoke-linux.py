@@ -167,7 +167,7 @@ for name, command, stdin, check in STEPS:
 # A store sync in the background: the process outlives store-setup and writes its end into the record.
 marker = os.path.join(workspace, '.marcel', 'store-sync.json')
 # The clock for time zones must be in the packed program: with an old zone name in the profile and a store that keeps UTC,
-# the output names the present name of the zone. The store sync refuses the old one.
+# the output names the zone by the name that this system knows: the present one, or the old one on a Mac.
 os.makedirs(os.path.join(workspace, '.marcel', 'memory'), exist_ok=True)
 with open(os.path.join(workspace, '.marcel', 'memory', 'profile.md'), 'w', encoding='utf-8') as out:
     out.write('- Time zone: Asia/Calcutta\n')

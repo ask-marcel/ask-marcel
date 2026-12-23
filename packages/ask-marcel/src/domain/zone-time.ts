@@ -60,6 +60,10 @@ export const zoneForStore = (profile: string): string | undefined => {
   return Intl.supportedValuesOf('timeZone').find((name) => zonedAt(0, name).equals(same));
 };
 
+// True for two names of one zone. A name that this system does not know is the same as itself only.
+export const isSameZone = (zone: string, other: string): boolean =>
+  zone === other || (canCompareZones() && isZoneName(zone) && isZoneName(other) && zonedAt(0, zone).equals(zonedAt(0, other)));
+
 const DAYS_IN_YEAR = 366;
 
 // True when `zone` is west of `other` on one day or more of the year after `now`: with daylight saving, the zone in the west
