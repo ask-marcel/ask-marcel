@@ -20,6 +20,12 @@ import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import { syncedSources } from './synced-sources.ts';
 
+// A file that is not there, or that cannot be read, has no text.
+const textAt = async (files: Files, path: string): Promise<string> => {
+  const text = await files.readText(path);
+  return text.ok ? text.value : '';
+};
+
 const statePath = (home: string): string => `${home}/failed-sources.json`;
 
 // The state that the last `changes` kept, or nothing when no full update ran yet.
@@ -31,8 +37,7 @@ export const failedStateAt = async (files: Files, home: string): Promise<FailedS
 // The start of the last full update that got to its end (`at`, ask-marcel-office-sync `docs/change-file.md`). An update that
 // stopped does not change it, and neither does a copy of some sources.
 const lastUpdate = async (files: Files, store: string): Promise<string | undefined> => {
-  const text = await files.readText(`${store}/.last-update.json`);
-  const { at } = jsonFieldsOf(text.ok ? text.value : '');
+  const { at } = jsonFieldsOf(await textAt(files, `${store}/.last-update.json`));
   return isTime(at) ? new Date(at).toISOString() : undefined;
 };
 
@@ -40,10 +45,7 @@ const lastUpdate = async (files: Files, store: string): Promise<string | undefin
 // can have hundreds of them.
 const givenUpBefore = async (files: Files, store: string): Promise<ReadonlyArray<string>> => {
   const listed = await files.listEntries(`${store}/_runs`);
-  const keys = await Array.fromAsync(listed.ok ? listed.value : [], async ({ name }) => {
-    const text = await files.readText(`${store}/_runs/${name}/problems.jsonl`);
-    return givenUpKeysIn(text.ok ? text.value : '');
-  });
+  const keys = await Array.fromAsync(listed.ok ? listed.value : [], async ({ name }) => givenUpKeysIn(await textAt(files, `${store}/_runs/${name}/problems.jsonl`)));
   return keys.flat();
 };
 
@@ -78,8 +80,7 @@ const writeState = async (files: Files, home: string, state: FailedState, before
 // written costs only times.
 export const failedSources = async (files: Files, home: string, store: string, run: Omit<AskingRun, 'pending'>): Promise<FailedState | undefined> => {
   const before = await failedStateAt(files, home);
-  const pending = await files.readText(`${home}/pending-run.json`);
-  const asking = { ...run, pending: pending.ok ? pending.value : '' };
+  const asking = { ...run, pending: await textAt(files, `${home}/pending-run.json`) };
   const open = before === undefined ? undefined : withoutReadGap(before, asking);
   const current = await currentState(files, store, open, run.cursor);
   if (current === undefined) return undefined;
