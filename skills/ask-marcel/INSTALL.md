@@ -5,11 +5,13 @@ For the agent that installs this skill. Each platform has one zip: `ask-marcel-<
 - Case A: the user gave the zip, or its path.
 - Case B: `npx skills add` or a marketplace copied the skill text, with no `bin/`.
 
+Always, in each skills folder: `ask-marcel-auto-chef/` is the old name of this skill: the user pauses its scheduled tasks, and you remove it after a yes. Each task must then say "run Ask Marcel phase 1".
+
 ## Case A: copy the zip
 
 Do not start a program of the zip, download a file or change a setting.
 
-1. First ask the user one choice question: "Where do you want to install this skill?". Options, with full paths: "For all my projects (Recommended)" (see the table), "Only for this project" (the same in the project), or another folder.
+1. Ask the user one choice question: "Where do you want to install this skill?". Options, with full paths: "For all my projects (Recommended)" (see the table), "Only for this project" (the same in the project), or another folder.
 
    | Agent | User skills folder |
    |:---|:---|
@@ -20,7 +22,6 @@ Do not start a program of the zip, download a file or change a setting.
 3. Do step 5 in each other skills folder too, also `~/.copilot/skills/` and `~/.gemini/skills/`.
 4. Compare a given SHA-256: `certutil -hashfile "<zip>" SHA256` (Windows), `sha256sum` (Linux), `shasum -a 256` (Mac). Stop if it differs.
 5. If `<skills folder>/ask-marcel/` exists, look for `INSTRUCTIONS.md` in it. With it, it is this skill: tell the user both versions (`VERSION.json`). Without it, it is another skill, probably the small one of ask-marcel-office-cli: say so. Remove the folder after a yes, before step 6: it holds no user data. On a no in `<skills folder>`, stop.
-   `ask-marcel-auto-chef/` is the old name of this skill: the user pauses its scheduled tasks, and you remove it after a yes. Each task must then say "run Ask Marcel phase 1".
 6. Extract: `tar -xf "<zip>" -C "<skills folder>"` (Windows), `unzip "<zip>" -d "<skills folder>"` (Linux, Mac).
 7. Check that `SKILL.md`, `VERSION.json`, the program and `bin/node_modules/` exist. If not, stop.
 
@@ -31,7 +32,7 @@ After a yes, run the script with the dry run, then without it:
 - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\get-tools.ps1" -DryRun`.
 - Linux, Mac: `bash "<skill folder>/get-tools.sh" --source <folder> --dry-run`. It downloads nothing: ask the user for the folder of the zip.
 
-The program goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.local/share/ask-marcel/<version>/` (Linux, Mac). If it stops, tell the user its last line. If company policy blocks scripts, use case A.
+The program goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.local/share/ask-marcel/<version>/` (Linux, Mac). If it stops, show its last line. If company policy blocks scripts, use case A.
 
 ## Both cases
 

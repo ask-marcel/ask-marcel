@@ -49,7 +49,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 **Files for the work.** Put a download or a long output in a new folder in the temporary folder of the system. Delete that folder after the answer.
 
-**A long document** (a deck, a large workbook, a contract): when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with `decant`, and it writes in the temporary folder. Ask it for the place of each figure.
+**A long document** (a deck, a large workbook, a contract): when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and it writes in the temporary folder. Ask it for the place of each figure.
 
 ## 5. The answer
 

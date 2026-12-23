@@ -22,7 +22,7 @@ The yes covers the files that the command names. It does not cover the files tha
 
 ### Collect
 
-- Kind `script`: `collect` starts the `run` command at step 2, after the `decant` update, one plugin after the other. It also starts them while a store sync runs.
+- Kind `script`: `collect` starts the `run` command at step 2, after the `ask-marcel-office-sync` update, one plugin after the other. It also starts them while a store sync runs.
 - The command starts in the workspace folder. `collect` splits `run` at the spaces, and starts it with no shell: no pipes, no `>`. Double quotes keep one argument with its spaces: `"C:/My Tools/sync.exe"`. A quote that is not closed makes the plugin invalid. Start a script through its runtime, for example `powershell -NoProfile -File <script>.ps1` on Windows, or `bash <script>.sh`.
 - The time limit is 15 minutes, or `timeout_minutes`. At the limit, `collect` stops the program and the programs that it started, and the reason is "stopped after <n> seconds". `collect` does not wait for a program that stays in the background.
 - Only exit code 0 is a success. Another code is a failure. A failed plugin does not stop the run: `collect` ends with exit code 3, and the plan header names the source. The data of a failed run stays in the output folder.

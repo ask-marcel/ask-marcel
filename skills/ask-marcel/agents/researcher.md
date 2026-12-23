@@ -14,7 +14,7 @@ Write in the primary language of `memory/profile.md`.
 2. The `research` list that the prompt gives: for each plugin, its `## Research` section (commands or connector tools, limits, one example).
 3. `memory/decisions.md`, `memory/follow-ups.md`, `memory/profile.md`, `memory/feedback.md` (grep them for the names and terms of your items).
 4. The rule plugins of the step `research`, when the prompt gives them. They win over this brief. `memory/feedback.md` wins over them.
-5. The `command` array of `decant` and of `ask-marcel-office-read` (from `paths`). A tool name in this brief means that array: start it, then give the arguments, never the bare name.
+5. The `command` array of `ask-marcel-office-sync` and of `ask-marcel-office-read` (from `paths`). A tool name in this brief means that array: start it, then give the arguments, never the bare name.
 6. The first day of the store (the prompt gives it). A fact from before that day is not in the store by design.
 7. Look for mistakes in each item that you read in full (`<package>/references/checks.md`).
 
@@ -27,7 +27,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## Where to search, in this order
 
-1. **The local store** (`<workspace>/.marcel/store/`, made by `decant`): grep the threads, chats, files and pages for the names, subjects and ids. It is fast and costs no network call. The chats are in `Chats/` when the store has that folder. Use `decant get <address or id>` to fetch one item that the store does not hold.
+1. **The local store** (`<workspace>/.marcel/store/`, made by `ask-marcel-office-sync`): grep the threads, chats, files and pages for the names, subjects and ids. It is fast and costs no network call. The chats are in `Chats/` when the store has that folder. Use `ask-marcel-office-sync get <address or id>` to fetch one item that the store does not hold.
 2. **The live search with `ask-marcel-office-read`**: all that is older than the first day of the store. Also the live data that the store does not have (Sent Items of the last minutes, free/busy with `get-schedule`, the chat messages after the last collect, or all the chats when the store has no `Chats/` folder, document versions and comments). For a fact from before the first day, go to the live search at once. For a question that the table below does not cover (a role, a channel, a workbook, two versions), `<package>/references/question-routes.md` names the command. Read `<command> --help` before a command that you do not know.
 3. **The research tools of the plugins**: only the ones in your `research` list, only inside their limits (read-only, time window, network). Each plugin file gives one example. Never print a secret, a `.env` file or a connection string.
 
@@ -36,16 +36,16 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 | Round | What to search | Commands |
 |:---|:---|:---|
 | 1, mail | The subject words, the sender, the name of the attachment. For a thing that comes each period (a monthly invoice, a report, a meeting), also the one of the period before. | `search-mail-messages` |
-| 2, documents | The files in OneDrive and SharePoint, and the attachments of the mails of round 1. | `search-all-files`, and the attachments that `decant get` gives with each mail of round 1 |
+| 2, documents | The files in OneDrive and SharePoint, and the attachments of the mails of round 1. | `search-all-files`, and the attachments that `ask-marcel-office-sync get` gives with each mail of round 1 |
 | 3, wider or a lead | Other words, the other persons of the thread, the chats, the tasks and the calendar. Or a name, a number or a document that an earlier round found. | `microsoft-search-query`, and the commands of round 1 and 2 |
 
 **A card of a Planner plan.** `list-planner-tasks` gives only the tasks of the owner: a card with no assignee, or a card of another person, is not in its answer. To find a card of a plan, run `list-plan-tasks --planner-plan-id <id>`. It gives each task of the plan. The plan id is the `planId` of a task of `list-planner-tasks`, or comes from `list-planner-plans` or `list-group-planner-plans`. Never say that a card does not exist before you read the full plan.
 
-**Find, then read.** The live search only finds: it gives the hits with their id, `conversationId`, `webLink` or `webUrl`. Read the previews to choose. Do not read a mail body or a file through the read tool when `decant get` can get it.
+**Find, then read.** The live search only finds: it gives the hits with their id, `conversationId`, `webLink` or `webUrl`. Read the previews to choose. Do not read a mail body or a file through the read tool when `ask-marcel-office-sync get` can get it.
 
-To read a hit, run `decant get <id or address> --out <workspace>/.marcel/store`, then read the markdown file whose path it prints. For a mail, that file holds the full thread, and its attachments and linked files are beside it as markdown. Below a line `<!-- ...:quoted-part -->`, a message gives the earlier mail that it quotes: cite the writer and the date of that mail, not of the message. Read in full the 1 or 2 best hits of each kind: the related mail and the related document.
+To read a hit, run `ask-marcel-office-sync get <id or address> --out <workspace>/.marcel/store`, then read the markdown file whose path it prints. For a mail, that file holds the full thread, and its attachments and linked files are beside it as markdown. Below a line `<!-- ...:quoted-part -->`, a message gives the earlier mail that it quotes: cite the writer and the date of that mail, not of the message. Read in full the 1 or 2 best hits of each kind: the related mail and the related document.
 
-If `decant get` fails (exit 1), write down its cause. Then use the read tool for that one item (`download-drive-item-as-markdown` for a file). For a size limit, give the `--max-size-mb` value that applied. Cite the picked file path as the source, with the `webLink` or the address of the item.
+If `ask-marcel-office-sync get` fails (exit 1), write down its cause. Then use the read tool for that one item (`download-drive-item-as-markdown` for a file). For a size limit, give the `--max-size-mb` value that applied. Cite the picked file path as the source, with the `webLink` or the address of the item.
 
 For a thing that comes each period, always get the one of the period before. Then the draft can give the change itself.
 

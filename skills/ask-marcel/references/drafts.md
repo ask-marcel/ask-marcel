@@ -29,7 +29,7 @@ A draft has two parts, in this order:
   - **Mistakes and doubts found** (a short title in the primary language): each finding, or what was checked (`checks.md`).
   - **What they ask from you / open points**: the exact ask, and what the owner must check before the send. The plan row gives them as "Check before the send: ...". A position in the text comes from the owner: "Your decision (<date>): ...".
   - **Draft status**: "New draft, <date>" or "Draft updated <date>: <what changed>" or "Draft kept: only context added".
-  - **Sources**: files, chats, plugin outputs, and each mail with its subject, date and key (`internet_message_id`, for `decant get "<key>"` after a prune).
+  - **Sources**: files, chats, plugin outputs, and each mail with its subject, date and key (`internet_message_id`, for `ask-marcel-office-sync get "<key>"` after a prune).
 - Write it in the primary language of `memory/profile.md`.
 - **Read it first.** Before any research or draft on a thread, read its file. Research only what is missing or stale. Add a dated entry: do not write the history again.
 - `tidy` deletes a file 90 days after its last change.

@@ -34,7 +34,7 @@ In this text, "ask the owner" means a choice question, and "a helper agent" mean
 
 - `<package>`: the folder of this file. Give absolute paths in each brief.
 - `<ask-marcel>`: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac). Find it in this order: in `<package>`, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, read `INSTALL.md`.
-- A tool as a command (`decant get <address>`, `ask-marcel-office-read <command>`): start the `command` array of that tool in the output of `paths`, then the arguments. That is `<ask-marcel> tool <tool> <arguments>`. Give the array in each brief that uses a tool.
+- A tool as a command (`ask-marcel-office-sync get <address>`, `ask-marcel-office-read <command>`): start the `command` array of that tool in the output of `paths`, then the arguments. That is `<ask-marcel> tool <tool> <arguments>`. Give the array in each brief that uses a tool.
 - `<workspace>`: the folder where the owner starts the run. Its data is in `<workspace>/.marcel/`.
 - `<run>`: `<workspace>/.marcel/runs/<stamp>/`, the work folder of this run (kept 2 days). `<stamp>` is the start of the collect in UTC, for example `2026-11-17T08-00-00Z`.
 - `<collect-file>`: `<workspace>/.marcel/collect-last.json`, the summary of the last `collect`. `changes` and `done` read it.
@@ -49,9 +49,9 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `plugins` | Lists the plugins: `plugins`, `invalid`, `waiting` (no yes yet), `research` (with a `## Research` section) and `rules` (`steps`, `rules`, `map`). |
 | `plugins approve <name>` | Keeps the owner's yes for a plugin. |
 | `check [--store <folder>]` | Tells if the workspace is ready: tools, memory files, plugin files, research tools, and the store (`storeSetUp`, `storeSync`, `store`). Exit 3 = not ready. Also prints `overLimit`, `staleFollowUps` and `noProof` (`references/receipt.md`). These do not change `ready`. |
-| `store-setup --days <n> \| --since <YYYY-MM-DD\|all> <decant source flags>` | Starts a `decant` sync, with a time limit of 4 hours. `--background` returns at once (`references/store-setup.md`). Prints `ok`, `since`, `sources`, `lastLine`. Exit 1 = failed. |
+| `store-setup --days <n> \| --since <YYYY-MM-DD\|all> <ask-marcel-office-sync source flags>` | Starts an `ask-marcel-office-sync` sync, with a time limit of 4 hours. `--background` returns at once (`references/store-setup.md`). Prints `ok`, `since`, `sources`, `lastLine`. Exit 1 = failed. |
 | `store-prune --days <n> --keep-folder <folder> [--apply] \| --off` | A size limit for the store: a dry run, or a prune with `--apply` (`references/store-setup.md`, section 5). |
-| `collect` | `decant update`, then each `script` plugin, one after the other, each with a time limit (15 min, or `timeout_minutes` of the plugin). Exit 3 = a plugin failed, or a store sync runs (`storeBusy: true`, `ok: false`). |
+| `collect` | `ask-marcel-office-sync update`, then each `script` plugin, one after the other, each with a time limit (15 min, or `timeout_minutes` of the plugin). Exit 3 = a plugin failed, or a store sync runs (`storeBusy: true`, `ok: false`). |
 | `changes --collect <collect-file>` | The change gate. It reads the store and the `output` folder of each script plugin. It gives each change after the cursor, with no cap. Writes `<run>/changes.jsonl` and `<run>/digest.md`, and prints `baseline`, `nothingNew`, `since`, `news`, `owner`, `ownWrites`, `extensionBaseline`, `noAccess`, `noAccessWhole`, `noAccessUnread`, `noAccessGap`, `noAccessFile`, `pruned`, `inboxFile`, `inboxThreads`, `pluginsChanged`, `alwaysDue`. |
 | `tidy [--delete-archives]` | Moves the old rows of `decisions.md`, `follow-ups.md` and `key-dates.md` to `memory/archive/<YYYY-MM>/`, and deletes expired data (`references/memory.md`, section 1). Prints `deleted`, `moved`, `unreadRows`, `expiredArchives`, `expiredRows`. |
 | `context-file --thread <conversationId>` | Prints `path` and `exists` of the context file of a mail thread (`references/drafts.md`). |
@@ -63,7 +63,7 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `snapshot --collect <collect-file> --input <file>` | Saves the drafts and the moves that the run proposed, from an input file, in `learn/snapshots/<stamp>/` (`references/learn-loop.md`, section 3). |
 | `diff --collect <collect-file>` | Compares each open draft with the store now, and writes plain facts to `<run>/learn-facts.jsonl` (`references/learn-loop.md`, section 4). |
 
-Microsoft 365: read the local store (`<workspace>/.marcel/store/`, made by `decant`) first, then `ask-marcel-office-read` for live data. Write mail drafts with `ask-marcel-office-write`. The tasks, calendar drafts and mail moves go through the write batch. An attachment, a mail mark, a series and an assignment with a notice are **separate writes**: they get their own yes (`references/writes.md`, section 6).
+Microsoft 365: read the local store (`<workspace>/.marcel/store/`, made by `ask-marcel-office-sync`) first, then `ask-marcel-office-read` for live data. Write mail drafts with `ask-marcel-office-write`. The tasks, calendar drafts and mail moves go through the write batch. An attachment, a mail mark, a series and an assignment with a notice are **separate writes**: they get their own yes (`references/writes.md`, section 6).
 
 ## Plugins
 
