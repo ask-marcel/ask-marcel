@@ -3,14 +3,14 @@
  * Word limits of the skill text (the owner's rules, 30 Nov and 1 Dec 2026): the agent reads these files at
  * the start of each run, so none of them can grow with no stop. A new rule must replace an old one.
  *
- *   skills/ask-marcel-auto-chef/INSTRUCTIONS.md   4,000 words (the neutral text that every agent reads)
- *   skills/ask-marcel-auto-chef/SKILL.md            500 words (the entry file, kept thin)
- *   skills/ask-marcel-auto-chef/INSTALL.md          500 words (what an agent does with the zip)
- *   skills/ask-marcel-auto-chef/references/*.md   2,000 words each
+ *   skills/ask-marcel/INSTRUCTIONS.md   4,000 words (the neutral text that every agent reads)
+ *   skills/ask-marcel/SKILL.md            500 words (the entry file, kept thin)
+ *   skills/ask-marcel/INSTALL.md          500 words (what an agent does with the zip)
+ *   skills/ask-marcel/references/*.md   2,000 words each
  *
  * A word is a run of characters with no space between them, as `wc -w` counts it.
  *
- * Usage (from packages/auto-chef):
+ * Usage (from packages/ask-marcel):
  *   bun run scripts/check-skill-words.ts             # the skill folder of this repository
  *   bun run scripts/check-skill-words.ts --selftest  # planted files: the gate must fail on a file over its limit
  *
@@ -76,7 +76,7 @@ const selftest = async (): Promise<boolean> => {
   }
 };
 
-const skill = path.join(process.cwd(), '..', '..', 'skills', 'ask-marcel-auto-chef');
+const skill = path.join(process.cwd(), '..', '..', 'skills', 'ask-marcel');
 const hasSkill = await Bun.file(path.join(skill, 'SKILL.md')).exists();
 if (!hasSkill && !process.argv.includes('--selftest')) console.error(`skill-words: no SKILL.md in ${skill}`);
 const passed = process.argv.includes('--selftest') ? await selftest() : hasSkill && (await check(skill));
