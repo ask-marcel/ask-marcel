@@ -40,8 +40,8 @@ jobs:
     outputs:
       version: ${{ steps.tag.outputs.version }}
       bun: ${{ steps.pins.outputs.bun }}
-      decant-repository: ${{ steps.pins.outputs.decant-repository }}
-      decant-commit: ${{ steps.pins.outputs.decant-commit }}
+      sync-repository: ${{ steps.pins.outputs.sync-repository }}
+      sync-commit: ${{ steps.pins.outputs.sync-commit }}
       office-repository: ${{ steps.pins.outputs.office-repository }}
       office-commit: ${{ steps.pins.outputs.office-commit }}
     steps:
@@ -59,7 +59,7 @@ jobs:
         run: |
           jq -er '
             "bun=\(.bun)",
-            "decant-repository=\(.decant.repository)", "decant-commit=\(.decant.commit)",
+            "sync-repository=\(.sync.repository)", "sync-commit=\(.sync.commit)",
             "office-repository=\(.office.repository)", "office-commit=\(.office.commit)"
           ' release-pins.json | tee -a "$GITHUB_OUTPUT"
 
@@ -90,9 +90,9 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: ${{ needs.tag.outputs.decant-repository }}
-          ref: ${{ needs.tag.outputs.decant-commit }}
-          path: decant
+          repository: ${{ needs.tag.outputs.sync-repository }}
+          ref: ${{ needs.tag.outputs.sync-commit }}
+          path: ask-marcel-office-sync
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,7 +105,7 @@ jobs:
           bun-version: ${{ needs.tag.outputs.bun }}
           no-cache: true # no file of another run goes into a release
       - run: bun install --frozen-lockfile --ignore-scripts
-        working-directory: decant
+        working-directory: ask-marcel-office-sync
       - run: bun install --frozen-lockfile --ignore-scripts
         working-directory: ask-marcel-office-cli
       - run: bun install --frozen-lockfile --ignore-scripts

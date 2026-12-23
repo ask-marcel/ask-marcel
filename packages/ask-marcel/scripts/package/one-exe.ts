@@ -4,7 +4,7 @@
  *
  *   ask-marcel.exe <command> ...                     ask-marcel itself
  *   ask-marcel.exe tool <name> <arguments> ...       the tool <name>, with the arguments it would get alone
- *   ask-marcel.exe --decant-convert-child            the conversion child of decant (the patch `child`)
+ *   ask-marcel.exe --sync-convert-child            the conversion child of ask-marcel-office-sync (the patch `child`)
  *   ask-marcel.exe token <arguments> ...             the token helper of auth, as `tool ask-marcel-office-auth token`
  *
  * auth inside a compiled exe records that exe as its own token helper in the shared locator file
@@ -13,7 +13,7 @@
  *
  * For `tool`, process.argv becomes [runtime, script, ...arguments], so that each tool reads its arguments as
  * a separate program does. `globalThis.askMarcelInsideTools` names the tools inside: ask-marcel starts them as
- * `ask-marcel.exe tool <name>`, and read and write start their token helper the same way (the patches `locator` and `locator-decant`).
+ * `ask-marcel.exe tool <name>`, and read and write start their token helper the same way (the patches `locator` and `locator-sync`).
  */
 import type { Patch } from './patches.ts';
 
@@ -22,7 +22,7 @@ export type InsideTool = { readonly tool: string; readonly entry: string; readon
 
 const slashes = (file: string): string => JSON.stringify(file.replaceAll('\\', '/'));
 
-export const oneExeEntryText = (main: string, decantChild: string, tools: ReadonlyArray<InsideTool>): string =>
+export const oneExeEntryText = (main: string, syncChild: string, tools: ReadonlyArray<InsideTool>): string =>
   [
     '// Made by scripts/build-package.ts: the entry of ask-marcel.exe (see scripts/package/one-exe.ts).',
     'const TOOLS = {',
@@ -30,8 +30,8 @@ export const oneExeEntryText = (main: string, decantChild: string, tools: Readon
     '};',
     'globalThis.askMarcelInsideTools = Object.keys(TOOLS);',
     "const [runtime = '', script = '', first, name = '', ...rest] = process.argv;",
-    "if (first === '--decant-convert-child') {",
-    `  const { answerConversion } = await import(${slashes(decantChild)});`,
+    "if (first === '--sync-convert-child') {",
+    `  const { answerConversion } = await import(${slashes(syncChild)});`,
     '  await Bun.write(Bun.stdout, await answerConversion(await Bun.stdin.text()));',
     "} else if (first === 'tool') {",
     '  const start = Object.hasOwn(TOOLS, name) ? TOOLS[name] : undefined;',

@@ -4,7 +4,7 @@
  *
  *   ask-marcel-<platform>.zip          one folder ask-marcel/: the skill text of
  *                                                          skills/ask-marcel/, CHANGELOG.md, VERSION.json,
- *                                                          and bin/ with the program, which also holds decant and the
+ *                                                          and bin/ with the program, which also holds ask-marcel-office-sync and the
  *                                                          three office tools (`<program> tool <name> ...`)
  *   ask-marcel-<platform>.zip.sha256   the SHA-256 of the zip
  *
@@ -13,8 +13,8 @@
  * VERSION.json names the platform, the program and the test that a public zip has (scripts/package/tested.ts). The build reads the signature block of
  * the Mac program and prints what it found (scripts/package/mac-signature.ts): no Mac is here to start it.
  *
- * The tools come from the local repositories next to the skills repository (or DECANT_REPO and OFFICE_CLI_REPO):
- * decant, and ask-marcel-office-cli (auth, read, write). They are read, never changed.
+ * The tools come from the local repositories next to the skills repository (or OFFICE_SYNC_REPO and OFFICE_CLI_REPO):
+ * ask-marcel-office-sync, and ask-marcel-office-cli (auth, read, write). They are read, never changed.
  *
  * The Windows program is signed when ASK_MARCEL_SIGN_THUMBPRINT names a code-signing certificate of the Windows store
  * (scripts/package/sign.ts). A build with no certificate stops, unless --unsigned says that it is a local test. The
@@ -23,7 +23,7 @@
  * The build refuses:
  *   - a tree of this repository with changes that no commit holds (unless --dirty),
  *   - a tool repository with changes to tracked files,
- *   - in a release run, a decant whose copies of the office packages are not those of the office repository (another build
+ *   - in a release run, an ask-marcel-office-sync whose copies of the office packages are not those of the office repository (another build
  *     prints a warning: scripts/package/office-pair.ts),
  *   - a personal name (the identity check of the whole repository; IDENTITY_DENYLIST from the environment),
  *   - a SKILL.md whose name is not its folder name, whose description is not 1 to 1,024 characters, or whose
@@ -62,7 +62,7 @@ const ROOT = process.cwd();
 // This folder is packages/ask-marcel of the skills repository; the tool repositories are next to that repository.
 const REPOSITORY = path.join(ROOT, '..', '..');
 const REPOS = path.join(REPOSITORY, '..');
-const DECANT = path.resolve(process.env['DECANT_REPO'] ?? path.join(REPOS, 'decant'));
+const OFFICE_SYNC = path.resolve(process.env['OFFICE_SYNC_REPO'] ?? path.join(REPOS, 'ask-marcel-office-sync'));
 const OFFICE = path.resolve(process.env['OFFICE_CLI_REPO'] ?? path.join(REPOS, 'ask-marcel-office-cli'));
 const DIST = path.join(ROOT, 'dist');
 // The zip holds one folder whose name is the `name` of SKILL.md, so that an unzip into the skills folder of an
@@ -103,9 +103,9 @@ if (signer === undefined && !forSigning && !process.argv.includes('--unsigned'))
   throw new Error('no ASK_MARCEL_SIGN_THUMBPRINT: a package to give out has signed exes. Add --unsigned for a local test package.');
 }
 if (!dirty) checkTree(ROOT, 'this repository', 'all');
-checkTree(DECANT, 'decant', 'tracked');
+checkTree(OFFICE_SYNC, 'ask-marcel-office-sync', 'tracked');
 checkTree(OFFICE, 'ask-marcel-office-cli', 'tracked');
-const officeCopies = officeCopiesOf(DECANT, OFFICE);
+const officeCopies = officeCopiesOf(OFFICE_SYNC, OFFICE);
 const otherPair = checkOfficePair(officeCopies, releaseRun !== undefined);
 if (otherPair !== undefined) console.warn(`warning: ${otherPair}`);
 checkSkillText(TEXT, version);
@@ -116,27 +116,27 @@ rmSync(DIST, { recursive: true, force: true });
 
 // The tools inside ask-marcel.exe, one line each. A tool runs as `ask-marcel.exe tool <name> ...`.
 const INSIDE: ReadonlyArray<InsideTool> = [
-  { tool: 'decant', entry: path.join(DECANT, 'src', 'main.ts'), patches: [LOCATOR_BUNDLE, CHILD] },
+  { tool: 'ask-marcel-office-sync', entry: path.join(OFFICE_SYNC, 'src', 'main.ts'), patches: [LOCATOR_BUNDLE, CHILD] },
   { tool: 'ask-marcel-office-auth', entry: path.join(OFFICE, 'auth', 'src', 'main.ts'), patches: [PLAYWRIGHT_SOURCE] },
   { tool: 'ask-marcel-office-read', entry: path.join(OFFICE, 'read', 'src', 'main.ts'), patches: [LOCATOR] },
   { tool: 'ask-marcel-office-write', entry: path.join(OFFICE, 'write', 'src', 'main.ts'), patches: [LOCATOR] },
 ];
 const entry = path.join(DIST, '.build', 'one-exe.ts');
 mkdirSync(path.dirname(entry), { recursive: true });
-writeFileSync(entry, oneExeEntryText(path.join(ROOT, 'src', 'main.ts'), path.join(DECANT, 'src', 'infra', 'convert-child.ts'), INSIDE));
+writeFileSync(entry, oneExeEntryText(path.join(ROOT, 'src', 'main.ts'), path.join(OFFICE_SYNC, 'src', 'infra', 'convert-child.ts'), INSIDE));
 const officeVersion = async (tool: string): Promise<{ version: string; commit: string }> => ({
   version: await versionOf(path.join(OFFICE, tool, 'package.json')),
   commit: commitOf(OFFICE),
 });
 const tools = {
   'ask-marcel': { version, commit: dirty ? `${commitOf(ROOT)}-dirty` : commitOf(ROOT) },
-  decant: { version: await versionOf(path.join(DECANT, 'package.json')), commit: commitOf(DECANT) },
+  'ask-marcel-office-sync': { version: await versionOf(path.join(OFFICE_SYNC, 'package.json')), commit: commitOf(OFFICE_SYNC) },
   'ask-marcel-office-auth': await officeVersion('auth'),
   'ask-marcel-office-read': await officeVersion('read'),
   'ask-marcel-office-write': await officeVersion('write'),
-  // The copies of the office packages that decant holds. `commit` says if they are those of the office tools above.
+  // The copies of the office packages that ask-marcel-office-sync holds. `commit` says if they are those of the office tools above.
   ...Object.fromEntries(
-    officeCopies.map((copy) => [`${copy.name} in decant`, { version: copy.version, commit: copy.differs.length === 0 ? commitOf(OFFICE) : 'not the office pin' }])
+    officeCopies.map((copy) => [`${copy.name} in ask-marcel-office-sync`, { version: copy.version, commit: copy.differs.length === 0 ? commitOf(OFFICE) : 'not the office pin' }])
   ),
   playwright: { version: await versionOf(path.join(OFFICE, 'node_modules', 'playwright', 'package.json')), commit: 'npm' },
 };

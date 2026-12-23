@@ -21,7 +21,7 @@ import '../src/infra/files-bun.ts';
 import '../src/infra/folder-move-bun.ts';
 import '../src/infra/logger.ts';
 import '../src/infra/processes-bun.ts';
-import '../src/infra/store-decant.ts';
+import '../src/infra/store-office.ts';
 import '../src/infra/tools-bun.ts';
 
 // --- src/composition/ ---
