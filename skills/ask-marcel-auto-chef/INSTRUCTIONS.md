@@ -67,13 +67,13 @@ Microsoft 365: read the local store (`<workspace>/.auto-chef/store/`, made by `d
 
 ## Plugins
 
-Plugins are optional: a full run works with zero plugins. A plugin is one `.md` file in `<workspace>/.auto-chef/plugins/` that the owner writes. It is on after the owner's yes: to turn it off, move it out. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
+Plugins are optional. A plugin is one `.md` file in `<workspace>/.auto-chef/plugins/` that the owner writes. It is on after the owner's yes: to turn it off, move it out. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
 
-There are four kinds: `script` and `agent` (sources), `tool` (research) and `rule` (a way to do the steps that its `steps:` line names).
+Four kinds: `script` and `agent` (sources), `tool` (research) and `rule` (a way to do the steps that its `steps:` line names).
 
 At each step, give the helper agents the `rules` and the `map` of the rule plugins of that step (`steps`).
 
-**Which rule wins**, from the first to the last:
+**Which rule wins**, first to last:
 
 1. The owner's answer in this run.
 2. `memory/profile.md` and `memory/feedback.md`.
@@ -93,7 +93,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
    - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first**: the plan, the moves and the clean-up need them. List the real mail folders of the mailbox, and ask the owner what each folder is for (`references/memory.md`, "Folder roles" and "First start"). The first start is always with the owner.
    - `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest.
    - `waitingPlugins`: these plugins are off. Show each one, and ask one yes for each (`references/plugins.md`, section 1). In phase 1, write each one in `questions.md` and in "Need to know", and name it in the closing answer.
-   - `missingResearchTools`: write one line for each tool in "Need to know".
+   - `missingResearchTools`: one line for each tool in "Need to know".
    - `overLimit`: a warning, not a stop (`references/memory.md`, "Over the limit").
    - `staleFollowUps`: ask the owner to close or to keep each row (`references/memory.md`, section 2). In phase 1, write the rows in `questions.md`.
    - `storeSetUp: false`: the store has no source. Do the 3-day first sync with no question (`references/store-setup.md`, section 1), never in phase 1. Tell the owner first that the run waits for it. Then run `check` again.
@@ -113,9 +113,9 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 ### 3. Change gate
 
 1. Run `changes --collect <collect-file>`. Read `<run>/digest.md`, not the full `changes.jsonl`. Read again each plugin that `pluginsChanged` names. It gives two groups: **news** (changes from other people: to triage) and **owner's changes** (to the learn loop, and to close plan rows).
-2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news. Do not read the chats live. A note holds the messages of the owner and of other persons: the triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
+2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news: read no chats live. A note holds the messages of the owner and of other persons: the triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
 3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.auto-chef/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
-4. `extensionBaseline` counts the items that a store sync added, and `pruned` the mails that a prune removed: they are not news. When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
+4. These are not news: `extensionBaseline` (items that a store sync added), `pruned` (mails that a prune removed) and `emptied` (mails that left Deleted Items). When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
 5. The first run after a package update: `references/store-setup.md`, section 6.
 
 ### 4. Learn loop

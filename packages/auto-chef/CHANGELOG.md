@@ -24,6 +24,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   `other` need `why`. The command takes `--store`.
 - `items`: the keys `chat`, `chatMessage` and `recording`. One same `chatMessage` is the same item. One same `chat` or
   `recording` is not. An older `items.json` stays readable.
+- `changes`: the mails that leave Deleted Items for good are one count (`emptied`) and one line of the digest, not one
+  owner change each. A mail that the owner deletes from another folder is still an owner change.
 - `diff` compares the words of a draft, not its formatting: bold or italic text, the marks of a list, a heading and spaces
   give no fact. The first line of the signature is also found in bold.
 - `diff`: the text of a message ends where its quoted part starts, for a store that keeps the quoted part. The line of

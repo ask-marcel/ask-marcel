@@ -20,6 +20,7 @@ export type ChangesView = {
   readonly noAccessGap: boolean;
   readonly noAccessFile: string;
   readonly pruned: number;
+  readonly emptied?: number;
   readonly inboxFile: string;
   readonly inboxThreads: number | null;
   readonly pluginsChanged: ReadonlyArray<{ readonly name: string; readonly change: string }>;
