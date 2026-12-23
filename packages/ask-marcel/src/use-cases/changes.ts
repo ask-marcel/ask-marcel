@@ -15,7 +15,8 @@ import type { Plugin } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import { collectStartOf } from '../domain/run-state.ts';
-import { runStamp } from '../domain/run-stamp.ts';
+import { isChatNote } from '../domain/chat-news.ts';
+import { indexCopyPath, runStamp } from '../domain/run-stamp.ts';
 import type { Earlier } from '../domain/store-sync.ts';
 import { extensionFor, isExtensionMessage, isExtensionNote } from '../domain/store-sync.ts';
 import type { Clock } from './ports/clock.ts';
@@ -25,6 +26,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { MessageIndex, Store } from './ports/store.ts';
 import { failedSources } from './failed-sources.ts';
 import { withChatMessages } from './chat-news.ts';
+import { withNewChats } from './new-chats.ts';
 import type { Found } from './find-changes.ts';
 import { findNoAccess, knownWholePath } from './find-no-access.ts';
 import { findChanges, readIndex } from './find-changes.ts';
@@ -113,14 +115,20 @@ const isAdded = (earlier: Earlier, change: Change): boolean => {
   return change.source === 'file' && isExtensionNote(earlier, change.path);
 };
 
-type Kept = Found & { readonly extensionBaseline: number; readonly newLists?: ReadonlyArray<NewTaskList>; readonly isChatExact?: boolean };
-// `days`: the due days of To Do tasks that the store update corrected.
+type Kept = Found & {
+  readonly extensionBaseline: number;
+  readonly newLists?: ReadonlyArray<NewTaskList>;
+  readonly isChatExact?: boolean;
+  readonly newChats?: ReadonlyArray<Change>;
+};
+// `newChats`: the chat day notes that the extension added. `days`: the due days of To Do tasks that the store update corrected.
 type Judged = Kept & { readonly days: ReadonlyArray<DayFix> };
 
 const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
   if (earlier === undefined) return { ...found, extensionBaseline: 0 };
   const changes = found.changes.filter((change) => !isAdded(earlier, change));
-  return { ...found, changes, extensionBaseline: found.changes.length - changes.length };
+  const newChats = found.changes.filter((change) => change.source === 'file' && isChatNote(change.path) && isAdded(earlier, change));
+  return { ...found, changes, newChats, extensionBaseline: found.changes.length - changes.length };
 };
 
 // Without the notes of tasks, of cards and of group threads that ask-marcel-office-sync wrote again with no change at the source.
@@ -163,15 +171,23 @@ const failedOf = async (deps: ChangesDeps, now: Date, run: { readonly startedAt:
   return { names, isPlanBehind: isPlanBehind(state, now), inDigest: (digest, isChatExact) => withFailedSources(digest, state, now, isChatExact) };
 };
 
+type Writes = Parameters<typeof writeFiles>[2];
+
+// The message index as this run reads it, for the snapshot that `done` keeps.
+const indexCopyOf = async (deps: ChangesDeps, stamp: string): Promise<Writes> => {
+  const text = await deps.files.readText(`${deps.storeFolder}/Mailbox/_meta/messages.jsonl`);
+  return text.ok ? [[indexCopyPath(deps.home, stamp), text.value]] : [];
+};
+
 // `at`: the end time of the collect of the run.
 const report = async (
   deps: ChangesDeps,
-  when: { readonly startedAt: string; readonly stamp: string; readonly at: string },
+  when: { readonly startedAt: string; readonly stamp: string; readonly at: string; readonly indexCopy: Writes },
   index: MessageIndex,
   found: Judged,
   baseline: boolean
 ): Promise<Result<ChangesSummary, StepError>> => {
-  const { startedAt, stamp, at } = when;
+  const { startedAt, stamp, at, indexCopy } = when;
   const { badLines } = index;
   const { newLists = [], isChatExact = false } = found;
   const run = `${deps.home}/runs/${stamp}`;
@@ -223,6 +239,7 @@ const report = async (
   const written = await writeFiles(deps.files, 'writeChanges', [
     [full.changesFile, rows],
     [full.digestFile, digest],
+    ...indexCopy,
     [full.noAccessFile, `${JSON.stringify(list, null, 2)}\n`],
     [knownWholePath(deps.home), noAccess.knownText],
     [full.inboxFile, inboxListText(inbox)],
@@ -237,7 +254,9 @@ export const createChanges =
     const collected = await readCollect(deps.files, collectFile);
     if (!collected.ok) return collected;
     const { startedAt, endedAt } = collected.value.record;
-    const when = { startedAt, stamp: runStamp(new Date(startedAt)), at: endedAt };
+    const stamp = runStamp(new Date(startedAt));
+    // The copy first, then the messages: a mail that comes between the two reads is news two times, and never lost.
+    const when = { startedAt, stamp, at: endedAt, indexCopy: await indexCopyOf(deps, stamp) };
     const index = await readIndex(deps, `${deps.storeFolder}/Mailbox/_meta/messages.jsonl`, 'readMessageIndex', 'no message index in the store');
     if (!index.ok) return index;
     const state = await readRunState(deps.files, deps.home);
@@ -261,5 +280,6 @@ export const createChanges =
     if (!days.ok) return days;
     const listed = await withoutNewLists(deps, kept, collectStartOf(state.value));
     const chats = await withChatMessages(deps, listed.changes, Date.parse(state.value.cursor), deps.clock.now());
-    return report(deps, when, index.value, { ...listed, changes: chats.changes, isChatExact: chats.isExact, days: days.value }, false);
+    const all = await withNewChats(deps, { ...listed, changes: chats.changes }, collectStartOf(state.value));
+    return report(deps, when, index.value, { ...listed, ...all, isChatExact: chats.isExact, days: days.value }, false);
   };
