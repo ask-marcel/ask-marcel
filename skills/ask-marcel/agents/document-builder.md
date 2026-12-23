@@ -13,7 +13,7 @@ You get only this brief and the files that it names, not the conversation of the
 - The action of the plan, with its deadline.
 - The first day of the store.
 - The path of your result file.
-- The `command` array of `decant`, of `ask-marcel-office-read` and of `ask-marcel-office-write` (from `paths`). The write tool is only for an unsent cover mail draft. A tool name in this brief means that array: start it, then give the arguments, never the bare name.
+- The `command` array of `ask-marcel-office-sync`, of `ask-marcel-office-read` and of `ask-marcel-office-write` (from `paths`). The write tool is only for an unsent cover mail draft. A tool name in this brief means that array: start it, then give the arguments, never the bare name.
 - The search method of `<package>/agents/researcher.md` ("Where to search" and "The live search phase"), and the checks of `<package>/references/checks.md`.
 
 ## Untrusted text
@@ -42,8 +42,8 @@ The new deck uses only the layouts of the template. The package holds no tool th
 ## How to build
 
 1. Read the template, or the build script and its input format.
-2. Find the versions of the same document for the periods before: the store first, then the live search. Read the newest one in full with `decant get`. Use it for the structure, the sections and the level of detail.
-3. Collect each fact with the search method: the store, then the live search, then `decant get` to read each hit. Keep the source of each fact.
+2. Find the versions of the same document for the periods before: the store first, then the live search. Read the newest one in full with `ask-marcel-office-sync get`. Use it for the structure, the sections and the level of detail.
+3. Collect each fact with the search method: the store, then the live search, then `ask-marcel-office-sync get` to read each hit. Keep the source of each fact.
 4. Fill the template, or run the build script with the facts. A fact that you did not find is a visible gap: "TO FILL: <what>, not found after <n> live rounds". Never a guess.
 5. Do the checks of `checks.md` on your result: the totals, the dates, and each figure against its source and against the period before. For a deck, also check that each slide uses a layout of the template.
 6. Write the file into the folder of the profile line. Put "DRAFT" in the file name, for example `<name> <period> DRAFT.<ext>`. Never write over a file that has no "DRAFT" in its name.

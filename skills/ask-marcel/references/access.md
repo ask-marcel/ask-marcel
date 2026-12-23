@@ -1,6 +1,6 @@
 # Access to ask: files with no access
 
-Some shared files give "access denied" to `decant` or to a live read. The run lists them in the plan, and prepares one request for each person who shared them.
+Some shared files give "access denied" to `ask-marcel-office-sync` or to a live read. The run lists them in the plan, and prepares one request for each person who shared them.
 
 A file with no access is never a reason to stop an item. The draft, the context file or the plan row says that the file was not read, and why.
 
@@ -8,8 +8,8 @@ A file with no access is never a reason to stop an item. The draft, the context 
 
 In each run with a plan, also a refresh, the main run makes the list at step 8 (`INSTRUCTIONS.md`), from two sources:
 
-1. The file that `changes` gives in `noAccessFile` (`<run>/no-access.json`). `changes` takes the `no-access` rows of the problem files of the store runs after the cursor (`problems.jsonl` of `decant`). Its `files` list has one entry for each file: `sourceKind`, `source`, `place` (the chat, or the thread note), `day`, `file`, `messageId` and `url`. A field that the source does not give is null. Its `whole` list has each new full chat or channel that refuses the owner: `sourceKind`, `source` and `place`. `changes` keeps the known ones, so an item is in `whole` one time only. The `unread` list has the lines of the problem files that `changes` could not read: `path`, `line` (for a bad line only) and `why`. Do not read the problem files or the `_sync-report.md` files by hand.
-   Each `decant` command of ask-marcel keeps the problem files 30 days (`--keep-runs 30`). When the cursor is older than that, the list can miss files: `gap` is true.
+1. The file that `changes` gives in `noAccessFile` (`<run>/no-access.json`). `changes` takes the `no-access` rows of the problem files of the store runs after the cursor (`problems.jsonl` of `ask-marcel-office-sync`). Its `files` list has one entry for each file: `sourceKind`, `source`, `place` (the chat, or the thread note), `day`, `file`, `messageId` and `url`. A field that the source does not give is null. Its `whole` list has each new full chat or channel that refuses the owner: `sourceKind`, `source` and `place`. `changes` keeps the known ones, so an item is in `whole` one time only. The `unread` list has the lines of the problem files that `changes` could not read: `path`, `line` (for a bad line only) and `why`. Do not read the problem files or the `_sync-report.md` files by hand.
+   Each `ask-marcel-office-sync` command of ask-marcel keeps the problem files 30 days (`--keep-runs 30`). When the cursor is older than that, the list can miss files: `gap` is true.
 2. Each live read of this run that gave "access denied". The researcher, the document reader and the document builder write each one in their result files: `No access: <file name> | <where> | <date> | <link>`.
 
 ## 2. Who shared the file
@@ -34,7 +34,7 @@ The key of a file is its name and its place (the chat, or the mail thread). Befo
 - **"Access to ask"**, a section of the text file (`plan-commands.md`): one table of the new files: File | Where it was shared | Date | Who shared it | Link | Request. The Request cell links the draft (`webLink`) or the Teams text file.
 - A known file is only a `waiting` item.
 - **"Chats and channels with no access"**, under "Access to ask": one table of the `whole` items: Chat or channel | Source. No request: only the owner of the chat or channel can give access, and the owner decides.
-- **"Lines not read"**, under "Access to ask": one table of the `unread` items: Path | Line | Why. No request. When a why says "version <v>, not 1", the store has a newer `decant`: write in "Need to know" that the no-access list is not complete.
+- **"Lines not read"**, under "Access to ask": one table of the `unread` items: Path | Line | Why. No request. When a why says "version <v>, not 1", the store has a newer `ask-marcel-office-sync`: write in "Need to know" that the no-access list is not complete.
 
 ## 5. The request
 
@@ -56,7 +56,7 @@ Then write one row in `memory/follow-ups.md` for each file:
 
 ## 6. Close and ignore
 
-- **Close:** close the row ("closed <date>: access works") only when a read of the file works: a live read of the link, or the file is in the store. `decant` never tries a refused file again. So the file does not come back in a later list, and it can still have no access. At the chase date, try one live read of `url`. An `accessDenied` hint names the cause of a refused link: the link is only for some persons, it was removed, or it expired.
+- **Close:** close the row ("closed <date>: access works") only when a read of the file works: a live read of the link, or the file is in the store. `ask-marcel-office-sync` never tries a refused file again. So the file does not come back in a later list, and it can still have no access. At the chase date, try one live read of `url`. An `accessDenied` hint names the cause of a refused link: the link is only for some persons, it was removed, or it expired.
 - **Ignore:** when the owner says "ignore" for a file, close its row ("closed <date>: ignored"). Then add a rule to `memory/feedback.md` under the heading "Access: ignore": `<file name> | <place>`, with the date, the cause and "last used".
 
 Why `feedback.md`: `follow-ups.md` holds open items only, and `tidy` moves a closed row to the archive. The run does not read the archive in full, so a closed row cannot stop a file that comes back.

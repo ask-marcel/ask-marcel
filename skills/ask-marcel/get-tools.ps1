@@ -47,7 +47,7 @@ $skillText = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'SKILL.md')
 if ($skillText -notmatch '(?m)^\s+version:\s*"?(\d+\.\d+\.\d+)"?\s*$') { throw 'get-tools: SKILL.md has no metadata version.' }
 $version = $Matches[1]
 $zipName = "ask-marcel-win-x64.zip"
-# The package has one exe: ask-marcel.exe also holds decant and the three office tools.
+# The package has one exe: ask-marcel.exe also holds ask-marcel-office-sync and the three office tools.
 $tools = @('ask-marcel')
 # The signer of the exe of the releases: the SHA-256 of the subject of its certificate (the DER bytes), and the issuer
 # as the certificate names it. The subject can hold the name of a person, so only its SHA-256 is here, and no message
