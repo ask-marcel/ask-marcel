@@ -56,7 +56,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   ids of a message is no longer an added line of the owner, so `draft-sent-as-drafted` can occur again.
 - `store-setup` and `collect` give the time zone of the profile to the store, so an existing store on a server in UTC files
   new items under the owner's days. A store never gets a zone that is west of its own for a part of the year or all year:
-  `zoneKept` in the output says so one time. This guard can go when the pinned sync tool holds the repair of the chat notes (a version
+  `zoneKept` in the output says so one time, also in a folder that a Mac and a Windows computer use in turn. This guard can go when the pinned sync tool holds the repair of the chat notes (a version
   after 0.3.0), and only for a store that names its zone. A store that names none gets no other zone, to the east or to the
   west, before one update in its old zone. When a store gets another zone, `zoneChanged` in the output says one time that
   some evening chat messages can stand in the notes of two days.
