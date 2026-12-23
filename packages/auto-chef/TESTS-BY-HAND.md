@@ -60,8 +60,13 @@ To test the text of the skill before it is on `main`, make the zip from its bran
 1. In Outlook, make a mail folder "QA auto-chef". In To Do, make a list "QA auto-chef".
 2. Send two mails to yourself, with the subjects "QA mail A" and "QA mail B". Wait until both are in the Inbox.
 3. In the list "QA auto-chef", make two tasks by hand: "QA old 1" and "QA old 2", both with the date of tomorrow.
+   You can also say to the agent: `Make these with ask-marcel-office-write.` It asks before it turns on a command. Send
+   the two mails of item 2 yourself: the program cannot send.
 4. Say to the agent: `Add the mail folder "QA auto-chef" to memory/folder-rules.md, with the role "reference". Change
    nothing else.` A move to a folder with no role is refused, so this step is necessary.
+5. Say to the agent: `Run decant --todo-list "QA auto-chef" one time, with the store of this work folder as --out. Then
+   tell me if the store has the two old tasks.` The program does not find a new list by itself today. Without the list in
+   the store, 2.3 and 2.5a prove nothing for the tasks.
 
 ### 2.1 Make the batch
 
@@ -102,7 +107,8 @@ Run collect, then changes. Do not run done. Tell me the number ownWrites, and sa
 "[DRAFT] QA auto-chef" or a move of "QA mail B", in the news or in the owner's changes.
 ```
 
-It passes when `ownWrites` is not zero and the digest names none of the three. Your own reply to "QA mail A" can be there:
+It counts for the task only when the store has the list "QA auto-chef" (item 5 above): if not, the digest cannot name the
+task at all. It passes when `ownWrites` is not zero and the digest names none of the three. Your own reply to "QA mail A" can be there:
 you wrote it. "QA old 1" and "QA old 2" can be there: you made them.
 
 ### 2.4 The undo
@@ -149,7 +155,8 @@ Read the table: it must have only the five tasks. Then say yes. It passes when:
   program does not know if that task was written, and does not write it again. Look in the list.
 - Each other line is `done`.
 
-An `unknown` line has no undo. Delete the five tasks by hand in To Do.
+The stop can also fall between two lines. Then no line is `unknown`, and all five are `done` after the second start. This
+passes too, but it does not test the state `unknown`: write that down. An `unknown` line has no undo. Delete the five tasks by hand in To Do.
 
 ### 2.7 A command that is off
 
