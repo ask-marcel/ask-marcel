@@ -15,6 +15,7 @@ import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
 import { keepPlacesShown } from './find-no-access.ts';
+import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
 import type { Clock } from './ports/clock.ts';
@@ -173,6 +174,7 @@ export const createPlan =
     const { parts } = carried.value;
     const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record, storeConfig);
     const failed = await failedStateAt(deps.files, deps.home);
+    const firstCopy = await firstCopyForPlan(deps, collected.value.record.startedAt);
     const view = {
       now,
       zone,
@@ -182,6 +184,7 @@ export const createPlan =
       version: deps.version,
       sources: sourcesOf(collected.value.text),
       failed,
+      firstCopy: firstCopy.news,
       signIn: signInOf(collected.value.text),
       noAccess,
       cleanUp: cleanUp.value.state,
@@ -195,6 +198,7 @@ export const createPlan =
     await storeZone.markShown();
     await keepTold(deps.files, deps.home, failed, now);
     await keepPlacesShown(deps.files, deps.home, `${place.run}/no-access.json`, collected.value.record.startedAt);
+    await firstCopy.keepShown();
     const counts = { open: book.value.items.filter((item) => item.state === 'open').length, agendaRows: agenda.rows.length, agendaBadLines: agenda.badLines };
     const checked = { cleanUp: cleanUpStatus(cleanUp.value.state), inboxThreads: cleanUp.value.inboxThreads };
     deps.logger.info('plan.written', { zoneSource: zone.source, ...counts, ...checked, pastDays: parts.pastDays.length, newWeek: carried.value.previous !== null });

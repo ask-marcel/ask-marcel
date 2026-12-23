@@ -72,7 +72,7 @@ export const withoutAsked = (waiting: ReadonlyArray<AskedSource>, gone: Readonly
   waiting.filter((source) => gone.every(({ flags }) => !sameFlags(flags, source.flags)));
 
 export const flagsOf = (sources: ReadonlyArray<AskedSource>): AskedFlags => sources.flatMap(({ flags }) => flags);
-export const asAwaited = ({ kind, name }: AskedSource): Awaited => ({ kind, name, reason: '' });
+export const asAwaited = ({ kind, name, isAll }: AskedSource): Awaited => ({ kind, name, reason: '', source: name, ...(isAll === true && { isList: true }) });
 
 // What the first start of the skill always asked for.
 const FIRST = askedSourcesOf(['--mailbox', '--calendar', '--todo-lists', 'all', '--chats', 'all']);

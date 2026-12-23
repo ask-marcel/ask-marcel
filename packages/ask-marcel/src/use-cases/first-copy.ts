@@ -110,11 +110,15 @@ export const notCopiedOf = (missing: ReadonlyArray<Awaited>): ReadonlyArray<NotC
 
 export const isMailMissing = ({ missing }: FirstCopy): boolean => missing.some(({ kind }) => kind === MAILBOX);
 
-// Does the store wait for the mail, or does Microsoft refuse it for good? Then it has no list of messages, and no run stops for that.
-export const isMailAwaited = async (places: Places): Promise<boolean> => {
-  const chosen = (await chosenSources(places)) ?? COMPLETE;
-  if ([...chosen.missing, ...chosen.refused].some(({ kind }) => kind === MAILBOX)) return true;
+// The same, with the record of the last set-up as it is in the workspace folder.
+export const firstCopyAt = async (places: Places): Promise<FirstCopy> => {
   const record = await places.files.readText(`${places.home}/store-sync.json`);
   const sync = record.ok ? parseStoreSync(record.value) : undefined;
-  return sync?.ok === true && isMailMissing(await firstCopyNow(places, sync.value));
+  return firstCopyNow(places, sync?.ok === true ? sync.value : undefined);
+};
+
+// Does the store wait for the mail, or does Microsoft refuse it for good? Then it has no list of messages, and no run stops for that.
+export const isMailAwaited = async (places: Places): Promise<boolean> => {
+  const { missing, refused } = await firstCopyAt(places);
+  return [...missing, ...refused].some(({ kind }) => kind === MAILBOX);
 };
