@@ -20,7 +20,7 @@ When the owner corrects an output during the session, it is a confirmed rule at 
 At the end of each run, write the input file `<run>/snapshot-input.json`:
 
 - `signature`: the first line of the owner's signature.
-- `drafts`: the objects of each drafts file of the drafters and the document builder (`agents/drafter.md`, "Drafts file"). For a draft that the main run wrote itself, add the same fields: `id`, `internetMessageId`, `subject`, `to`, `cc`, and `text` with no signature.
+- `drafts`: the objects of each drafts file of the drafters and the document builder (`agents/drafter.md`, "Drafts file"). For a draft that the main run wrote itself, add the same fields: `id`, `internetMessageId`, `subject`, `to` and `cc` (all the addresses, from a read after the last write), and `text` with no signature.
 - `moves`: for each proposed move, `key` (the `internet_message_id`), `subject` and `folder`.
 
 Then run `snapshot --collect <collect-file> --input <run>/snapshot-input.json`. It saves the drafts in `learn/snapshots/<stamp>/`, and refuses an input with a missing field. A second snapshot in the same run replaces the first: run it again after each later update of a draft, or `diff` shows your own change as an edit of the owner.
@@ -34,19 +34,19 @@ At the start of each run (step 4), before any draft is touched, `diff --collect 
 - `draft-deleted`: the draft is in Deleted Items: "no answer wanted".
 - `draft-missing`: the store does not have the draft. It can be a gap of the store, so it does not mean "no answer wanted". Look for it: `ask-marcel-office-read get-mail-message --message-id <id> --select id,isDraft`, then Sent Items and Deleted Items by subject. Still a draft: keep the item open. Sent: close the item. In Deleted Items: "no answer wanted". Nowhere: keep the item open, and ask the owner.
 - `no-sure-match`: two drafts have the same subject and recipients. Check them by hand before you trust a match.
-- `draft-recipients`: the owner added, removed or moved persons in To and Cc. It comes beside the fact of the text. A pattern ("this person is always in Cc for this customer") is a candidate like any other. The store has no Bcc.
+- `draft-recipients`: the owner added, removed or moved persons in To and Cc. It comes beside the fact of the text. The store has no Bcc. These are no pattern: the same name in `added` and in `removed` (one person with another address), the owner's own address, and a group that the owner opened into its members. A pattern ("this person is always in Cc for this customer") is never a rule by its count: section 6, guard 1.
 - `move-changed`: the owner put a proposed move in a different folder.
 
 `diff` prints `notCompared` for a draft that it can say nothing about: `pruned` (the size limit of the store can have deleted the sent mail) or `unread` (its note cannot be read). It is not a deleted draft: when its item is still open, look for the mail as for `draft-missing`.
 
-The first `diff` after an update of the package can give many facts of old drafts at once. Use them for the learn loop, and tell the owner only what changes an open item.
+The first `diff` after an update of the package can give many facts of old drafts at once, also of recipients: before the update, `to` and `cc` of a reply to all could miss persons, so an `added` person of that run is no pattern. Use the other facts for the learn loop, and tell the owner only what changes an open item.
 
 A draft fact gives the lines whose words changed, removed and added, up to the signature. Bold text or another mark for a list is no change. A new order of the same lines gives no fact. When `diff` prints `snapshot: null`, no earlier run kept a snapshot: skip path 2. Noise to drop: the changes that the run made after the snapshot.
 
 ## 5. From facts to rules (path 2)
 
 1. An agent reads the facts and writes one **candidate** for each pattern: the pattern in one sentence, one short example (before → after), the two dates, a counter.
-2. Candidates live in `learn/candidates.md`, one table: `First seen | Last seen | Output | Pattern | Example | Count`, with each date as `YYYY-MM-DD`. When a pattern comes again, change its row: `Last seen` is today, and `Count` is one more. `tidy` deletes a row 30 days after `Last seen`. An old table with a `Date` column: name that column `First seen`, and add `Last seen` with the same date.
+2. Candidates live in `learn/candidates.md`, one table: `First seen | Last seen | Output | Pattern | Example | Count`, with each date as `YYYY-MM-DD`. When a pattern comes again in another draft, change its row: `Last seen` is today, and `Count` is one more. **The same draft counts one time** for each candidate: a draft that the owner changed, and sent after a later run, gives its facts two times. So keep the ids of the counted drafts in `Example`. For recipients, write the name of a person, not the address. `tidy` deletes a row 30 days after `Last seen`. An old table with a `Date` column: name that column `First seen`, and add `Last seen` with the same date.
 3. **A deleted draft means "no answer wanted".** Mark it "🗑 DELETED by you" in the plan one time. The thread leaves the "needs a reply" lists. No new draft and no chase until a newer message in the thread asks the owner something. If the owner deleted it by mistake, the owner will say it.
 4. **A draft that the owner changed by hand:** keep the owner's version. Never write over it.
 
@@ -58,7 +58,7 @@ After 3 accepted moves of one type with no correction, ask the owner one time: "
 
 ## 6. The three guards (path 2)
 
-1. **One edit is not a rule.** A candidate becomes a rule after 3 occurrences, or when the owner confirms it. Before that, it stays a candidate with its counter.
+1. **One edit is not a rule.** A candidate becomes a rule after 3 occurrences, or when the owner confirms it. Before that, it stays a candidate with its counter. **A pattern of recipients never becomes a rule by its count.** After 3 different mails, ask the owner one time: "Always put <name> in <To or Cc> for <the kind of mail>?". Only a yes makes the rule. With no yes, no draft gets a recipient because of it. After a no, keep the refusal in `decisions.md` and do not ask again.
 2. **The plan shows each new rule.** The section "Learned since last run" lists each rule that passed guard 1, with its cause (the edits). The owner can refuse it: then delete the rule and keep the refusal in `decisions.md`.
 3. **A rule that does not stop the same correction failed.** When the diff shows the same correction after a rule exists, report the rule as failed in "Learned since last run", with the new example. Propose a new wording or a script check.
 
