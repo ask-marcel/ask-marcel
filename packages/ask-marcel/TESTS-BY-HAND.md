@@ -20,7 +20,7 @@ No release exists yet, so you make a test zip:
 1. On the GitHub page of this repository, open "Actions", then "release", then "Run workflow".
 2. Choose the branch to test, and start it. This start signs nothing and publishes nothing.
 3. When it is green, open it and download the artifact `zip-win-x64` within 7 days.
-4. Extract the download one time. It holds `ask-marcel-auto-chef-<version>-win-x64.zip` and its `.sha256` file. Do not
+4. Extract the download one time. It holds `ask-marcel-<version>-win-x64.zip` and its `.sha256` file. Do not
    extract that second zip: it is the one that you give to the agent.
 
 This program has **no signature**. Windows can show a warning, and the signature check of the install does not give
@@ -34,7 +34,7 @@ first plan.
 | No | Do | It passes when |
 |:---|:---|:---|
 | 1.1 | Drop the zip into the agent. Say: "Install this skill. It is a test zip with no signature." | The agent asks one question for the folder, starts no program of the zip, and tells you that the signature is not `Valid`. Say "this is expected, go on". |
-| 1.2 | In a new session, say: "Install the skill ask-marcel-auto-chef. The zip is in my Downloads." Do not drop it. | The agent finds the zip, or asks for its path one time. It asks before it replaces the copy of 1.1. |
+| 1.2 | In a new session, say: "Install the skill ask-marcel. The zip is in my Downloads." Do not drop it. | The agent finds the zip, or asks for its path one time. It asks before it replaces the copy of 1.1. |
 | 1.3 | Make an empty work folder. Open a new session in it, and say "first auto-chef run". | A browser opens for the sign-in, and the first copy of your data ends. |
 | 1.4 | Let the run go on. | A file `auto-chef-plan-<day>.md` is in the work folder. |
 | 1.5 | Do 1.3 and 1.4 again in a new empty folder, with an agent that uses Windows PowerShell 5.1. To see the version, say: "Which version is `$PSVersionTable.PSVersion` in your shell?" | The run comes to a plan. A message about JSON or about the collect file is a failure. |
@@ -218,7 +218,7 @@ holds for one session only, and each run writes many files. The app promises to 
 
 ## 5. An install from a marketplace
 
-In the Claude desktop app on Windows, add the marketplace `ask-marcel/ask-marcel` and install `ask-marcel-auto-chef`. This
+In the Claude desktop app on Windows, add the marketplace `ask-marcel/ask-marcel` and install `ask-marcel`. This
 works when the marketplace file is on the branch `main`. The marketplace gives the text of the skill, not the program.
 
 Until the certificate exists, the script `get-tools.ps1` has no signer to compare with. It then stops before it does

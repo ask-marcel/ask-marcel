@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes of the ask-marcel-auto-chef package. The version follows semantic versioning: a
+All notable changes of the ask-marcel package. The version follows semantic versioning: a
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
