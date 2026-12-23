@@ -25,7 +25,8 @@ export type FailedSource = FailedRow & {
 // The chats work again after a failure. Their day notes come as news, but a run reads only the messages of a note after its
 // last run. So one run must read them from `readTo`. The items of each other source come as news one by one.
 // `again`: a scheduled run read them, and the owner did not continue it. Their notes are not news a second time.
-type ChatGap = Told & { readonly readTo: string; readonly again?: true };
+// `waiting`: the chats do not fail as a whole any more, but none works, so there is nothing to read yet.
+type ChatGap = Told & { readonly readTo: string; readonly again?: true; readonly waiting?: true };
 
 // `.marcel/failed-sources.json`. `at`: the start of the last full update that was read. `told`: what the last plan says.
 export type FailedState = {
@@ -35,6 +36,8 @@ export type FailedState = {
   readonly chatGap: ChatGap | null;
   // Each source of the store failed.
   readonly isAll?: true;
+  // A version of ask-marcel wrote this whose ask-marcel-office-sync asks again for what 0.3.0 gave up.
+  readonly asksAgain?: true;
 };
 
 export type Failed = Pick<FailedState, 'sources' | 'isAll'>;
@@ -75,25 +78,50 @@ export const withoutGivenUp = (state: FailedState | undefined, text: string): Fa
   return { ...state, told: { ...state.told, keys: state.told.keys.filter((key) => isLeft(key)) } };
 };
 
-// The same for a chat or channel that refuses the owner now, and for a source when each part of it does. The list with no
-// access tells the owner of it.
-export const withoutRefused = (state: FailedState | undefined, places: ReadonlyArray<WholePlace>, kept: ReadonlyArray<SyncedSource> = []): FailedState | undefined => {
+// The parts that no update can say of that they work again: a chat or channel that refuses the owner now, and a chat that
+// was not read since it failed, because the owner left it.
+const silentParts = (places: ReadonlyArray<WholePlace>, kept: ReadonlyArray<SyncedSource>, rows: ReadonlyArray<FailedRow>): ReadonlySet<string> => {
+  const failing = new Set(rows.map((row) => keyOf(row)));
+  const unread = kept.flatMap(({ kind, name, unread: parts = [] }) => parts.map((part) => keyOf({ kind, source: name, part })));
+  return new Set([...places.map((place) => keyOf(refusedPart(place))), ...unread.filter((key) => !failing.has(key))]);
+};
+
+// Does no chat of the store work? Each one refuses the owner, fails, or was not read.
+export const isNoChatRead = (places: ReadonlyArray<WholePlace>, kept: ReadonlyArray<SyncedSource>, rows: ReadonlyArray<FailedRow>): boolean => {
+  const mute = new Set([...silentParts(places, kept, rows), ...rows.map((row) => keyOf(row))].filter((key) => key.startsWith(`${CHATS}: `)));
+  const chats = kept.filter(({ kind }) => kind === CHATS);
+  return mute.size > 0 && chats.length > 0 && chats.every(({ kind, name, parts }) => parts.every((part) => mute.has(keyOf({ kind, source: name, part }))));
+};
+
+// The same for such a part, and for a source when each part of it is one. The list with no access tells the owner of the
+// ones that refuse.
+export const withoutSilent = (
+  state: FailedState | undefined,
+  places: ReadonlyArray<WholePlace>,
+  kept: ReadonlyArray<SyncedSource>,
+  rows: ReadonlyArray<FailedRow>
+): FailedState | undefined => {
   if (state === undefined || state.told === null) return state;
-  const parts = new Set(places.map((place) => keyOf(refusedPart(place))));
-  const whole = kept.filter(({ kind, name, parts: own }) => own.length > 0 && own.every((part) => parts.has(keyOf({ kind, source: name, part }))));
-  const refused = new Set([...parts, ...whole.map(({ kind, name }) => keyOf({ kind, source: name }))]);
-  return { ...state, told: { ...state.told, keys: state.told.keys.filter((key) => !refused.has(key)) } };
+  const parts = silentParts(places, kept, rows);
+  const isNoChat = isNoChatRead(places, kept, rows);
+  const isWhole = ({ kind, name, parts: own }: SyncedSource): boolean => own.length > 0 && own.every((part) => parts.has(keyOf({ kind, source: name, part })));
+  const whole = kept.filter((one) => isWhole(one) || (one.kind === CHATS && isNoChat));
+  const silent = new Set([...parts, ...whole.map(({ kind, name }) => keyOf({ kind, source: name }))]);
+  return { ...state, told: { ...state.told, keys: state.told.keys.filter((key) => !silent.has(key)) } };
 };
 
 const isChats = (one: FailedRow): boolean => one.kind === CHATS && one.part === undefined;
 
 const earliest = (times: ReadonlyArray<string>): string => times.toSorted((one, other) => Date.parse(one) - Date.parse(other))[0] ?? '';
 
-// The chats that failed before and work now leave a gap. A gap that no run read stays.
-const gapAfter = (before: FailedState | undefined, rows: ReadonlyArray<FailedRow>): ChatGap | null => {
+// The chats that failed before and work now leave a gap. A gap that no run read stays, and it waits while no chat works.
+const gapAfter = (before: FailedState | undefined, rows: ReadonlyArray<FailedRow>, isNoChat: boolean): ChatGap | null => {
   if (rows.some((row) => isChats(row))) return null;
   const failed = before?.sources.find((one) => isChats(one));
-  return failed === undefined ? (before?.chatGap ?? null) : { readTo: failed.readTo, shownIn: null, closed: false };
+  const open = failed === undefined ? (before?.chatGap ?? null) : { readTo: failed.readTo, shownIn: null, closed: false };
+  if (open === null) return null;
+  const { readTo, shownIn, closed, again }: ChatGap = open;
+  return { readTo, shownIn, closed, ...(again === true && { again }), ...(isNoChat && { waiting: true }) };
 };
 
 // The state without the sources that the owner stopped: they are not in the store any more. They do not "work again".
@@ -117,7 +145,9 @@ const firstFailure = (known: ReadonlyArray<FailedSource>, row: FailedRow, isMerg
 // After the update that started at `at`. A source that failed before keeps its first times. The update before this one
 // (`before.at`) can be earlier than the cursor, and later when its run did not close: the earlier one counts. `kept`: the
 // sources of the store, or nothing when the program cannot tell.
-export const nextState = (last: FailedState | undefined, at: string, found: ReadonlyArray<FailedRow>, cursor: string, kept: ReadonlyArray<SyncedSource> = []): FailedState => {
+// `isNoChat`: no chat of the store works.
+type Update = { readonly at: string; readonly cursor: string; readonly found: ReadonlyArray<FailedRow>; readonly kept: ReadonlyArray<SyncedSource>; readonly isNoChat: boolean };
+export const nextState = (last: FailedState | undefined, { at, cursor, found, kept, isNoChat }: Update): FailedState => {
   const rows = wholeRows(found, kept);
   const before = last === undefined ? undefined : withoutStopped(last, rows, kept);
   const known = before?.sources ?? [];
@@ -129,7 +159,7 @@ export const nextState = (last: FailedState | undefined, at: string, found: Read
     return { ...row, since, exact, readTo: readBefore, ...(isKept(row, kept) && { isKept: true as const }) };
   });
   const isAll = kept.length > 0 && kept.every(({ kind, name }) => rows.some((row) => keyOf(row) === keyOf({ kind, source: name })));
-  return { at, sources, told: before?.told ?? null, chatGap: gapAfter(before, rows), ...(isAll && { isAll: true }) };
+  return { at, sources, told: before?.told ?? null, chatGap: gapAfter(before, rows, isNoChat), ...(isAll && { isAll: true }), asksAgain: true };
 };
 
 // Does this update name a source for the first time?
@@ -148,7 +178,7 @@ export const withoutReadGap = (state: FailedState, { startedAt, pending }: Askin
 
 export const shownGap = (state: FailedState, { startedAt, pending }: AskingRun): FailedState => {
   const { chatGap } = state;
-  if (chatGap === null) return state;
+  if (chatGap === null || chatGap.waiting === true) return state;
   const isReadBefore = chatGap.closed && chatGap.shownIn !== startedAt;
   return { ...state, chatGap: { ...asShown(chatGap, startedAt, pending), ...(isReadBefore && { again: true }) } };
 };
@@ -170,7 +200,8 @@ const worksAgain = (state: FailedState): ReadonlyArray<string> => {
 export const isPlanBehind = (state: FailedState, now: Date): boolean => {
   const told = new Set(state.told?.keys);
   const isOld = state.sources.length > 0 && now.getTime() - Date.parse(state.told?.at ?? '') > TELL_AGAIN_MS;
-  return state.chatGap !== null || isOld || worksAgain(state).length > 0 || state.sources.some((one) => !told.has(keyOf(one)));
+  const isGap = state.chatGap !== null && state.chatGap.waiting !== true;
+  return isGap || isOld || worksAgain(state).length > 0 || state.sources.some((one) => !told.has(keyOf(one)));
 };
 
 const sentence = (one: FailedSource, since: string, reason: string): string => `since ${since}${one.exact ? '' : ' or earlier'}. Reason: ${reason}`;
@@ -207,7 +238,7 @@ export const failedLines = (failed: Failed, zone: string): ReadonlyArray<string>
 // `isChatExact`: the digest names the new messages of each changed chat note, also those of the time in which the chats
 // failed. Then the run needs no other time, unless it reads them again.
 const gapLine = (gap: ChatGap | null, isChatExact: boolean): ReadonlyArray<string> => {
-  if (gap === null || (isChatExact && gap.again !== true)) return [];
+  if (gap === null || gap.waiting === true || (isChatExact && gap.again !== true)) return [];
   return [`- The chats work again. Read their messages after ${gap.readTo} in the day notes of \`Chats/\`, not only those after \`since\`.`];
 };
 
@@ -241,12 +272,12 @@ const sourceFrom = (value: unknown): ReadonlyArray<FailedSource> => {
 const gapFrom = (value: unknown): ChatGap | null => {
   const fields = fieldsOf(value);
   const { readTo } = fields;
-  return isTime(readTo) ? { readTo, ...toldIn(fields), ...(fields['again'] === true && { again: true }) } : null;
+  return isTime(readTo) ? { readTo, ...toldIn(fields), ...(fields['again'] === true && { again: true }), ...(fields['waiting'] === true && { waiting: true }) } : null;
 };
 
 // A file that is damaged gives no state: the next update makes a new one.
 export const parseFailedState = (text: string): FailedState | undefined => {
-  const { at, sources, told, chatGap, isAll } = jsonFieldsOf(text);
+  const { at, sources, told, chatGap, isAll, asksAgain } = jsonFieldsOf(text);
   if (!isTime(at) || !Array.isArray(sources)) return undefined;
   const { at: toldAt, keys } = fieldsOf(told);
   const isTold = isTime(toldAt) && Array.isArray(keys);
@@ -256,6 +287,7 @@ export const parseFailedState = (text: string): FailedState | undefined => {
     told: isTold ? { at: toldAt, keys: keys.filter((key) => typeof key === 'string') } : null,
     chatGap: gapFrom(chatGap),
     ...(isAll === true && { isAll: true }),
+    ...(asksAgain === true && { asksAgain: true }),
   };
 };
 

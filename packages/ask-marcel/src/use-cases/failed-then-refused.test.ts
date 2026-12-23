@@ -33,6 +33,13 @@ const channel = (item: string, list: List): string => row('team', 'Garden', item
 const folder = (name: string): FolderEntry => ({ name, isFolder: true, modifiedAt: TIMES[0] });
 const stampOf = (at: string): string => at.replaceAll(':', '-');
 
+// The state as the version before this one wrote it.
+const byOlderProgram = async (files: FilesFake): Promise<void> => {
+  const path = `${HOME}/failed-sources.json`;
+  const state = JSON.parse(files.written[path] ?? '{}') as object;
+  await files.writeText(path, JSON.stringify({ ...state, asksAgain: undefined }));
+};
+
 // A store with a chat source and a team, and its updates one after the other. The plan names what each one gives.
 const newStore = (chats: ReadonlyArray<string>, channels: ReadonlyArray<string>): FilesFake => {
   const kept = (kind: string, name: string, list: string, parts: ReadonlyArray<string>): string =>
@@ -104,6 +111,7 @@ describe('a chat that ask-marcel-office-sync 0.3.0 gave up, and that the next ve
     const files = newStore(['Budget', 'Lunch'], ['General', 'Tools']);
     await update(files, TIMES[0], [chat('Budget', 'given-up')]);
     await update(files, TIMES[1], []);
+    await byOlderProgram(files);
     const { lines } = await update(files, TIMES[2], [chat('Budget', 'failed'), chat('Lunch', 'failed'), channel('General', 'failed')]);
 
     // All chats failed for one reason, so they have one line.
@@ -117,12 +125,30 @@ describe('a chat that ask-marcel-office-sync 0.3.0 gave up, and that the next ve
     const files = newStore(['Budget', 'Lunch', 'Garden'], ['General']);
     await update(files, TIMES[0], [chat('Budget', 'given-up')]);
     await update(files, TIMES[1], []);
+    await byOlderProgram(files);
     const { lines } = await update(files, TIMES[2], [chat('Budget', 'failed'), chat('Lunch', 'failed')]);
 
     expect(lines).toEqual([
       `- **Not updated: Chats, chat Budget**, since 2026-12-01 09:00 or earlier. ${REASON}`,
       `- **Not updated: Chats, chat Lunch**, since 2026-12-01 09:00. ${REASON}`,
     ]);
+  });
+
+  it('failed at the exact time when it worked in an update of the next version before', async () => {
+    const files = newStore(['Budget', 'Lunch'], ['General']);
+    await update(files, TIMES[0], [chat('Budget', 'given-up')]);
+    await update(files, TIMES[1], []);
+    const { lines } = await update(files, TIMES[2], [chat('Budget', 'failed')]);
+
+    expect(lines).toEqual([`- **Not updated: Chats, chat Budget**, since 2026-12-01 09:00. ${REASON}`]);
+  });
+
+  it('failed earlier when the last update that the program saw gave it up', async () => {
+    const files = newStore(['Budget', 'Lunch'], ['General']);
+    await update(files, TIMES[1], [chat('Budget', 'given-up')]);
+    const { lines } = await update(files, TIMES[2], [chat('Budget', 'failed')]);
+
+    expect(lines).toEqual([`- **Not updated: Chats, chat Budget**, since 2026-12-01 09:00 or earlier. ${REASON}`]);
   });
 
   it('keeps the exact time of a failure that the program saw from its start', async () => {

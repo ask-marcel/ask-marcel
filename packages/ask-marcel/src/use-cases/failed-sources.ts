@@ -5,6 +5,7 @@ import {
   failedStateText,
   givenUpKeysIn,
   isNewlyFailed,
+  isNoChatRead,
   nextState,
   parseFailedState,
   shownGap,
@@ -12,11 +13,10 @@ import {
   withEarlierFailures,
   withoutGivenUp,
   withoutReadGap,
-  withoutRefused,
+  withoutSilent,
 } from '../domain/failed-source.ts';
 import { readProblemFile } from '../domain/problem-file.ts';
-import { isTime } from '../domain/run-state.ts';
-import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
+import { lastUpdateOf } from './last-update.ts';
 import type { Files } from './ports/files.ts';
 import { syncedSources } from './synced-sources.ts';
 
@@ -34,18 +34,15 @@ export const failedStateAt = async (files: Files, home: string): Promise<FailedS
   return text.ok ? parseFailedState(text.value) : undefined;
 };
 
-// The start of the last full update that got to its end (`at`, ask-marcel-office-sync `docs/change-file.md`). An update that
-// stopped does not change it, and neither does a copy of some sources.
-const lastUpdate = async (files: Files, store: string): Promise<string | undefined> => {
-  const { at } = jsonFieldsOf(await textAt(files, `${store}/.last-update.json`));
-  return isTime(at) ? new Date(at).toISOString() : undefined;
-};
+const stampOf = (at: string): string => at.replaceAll(':', '-');
 
-// What the updates gave up, from each problem file that the store still has. They are read one after the other: a store
-// can have hundreds of them.
-const givenUpBefore = async (files: Files, store: string): Promise<ReadonlyArray<string>> => {
+// What the updates gave up from the one that started at `after`, from each problem file that the store still has. They are
+// read one after the other: a store can have hundreds of them.
+const givenUpAfter = async (files: Files, store: string, after: string): Promise<ReadonlyArray<string>> => {
   const listed = await files.listEntries(`${store}/_runs`);
-  const keys = await Array.fromAsync(listed.ok ? listed.value : [], async ({ name }) => givenUpKeysIn(await textAt(files, `${store}/_runs/${name}/problems.jsonl`)));
+  const keys = await Array.fromAsync(listed.ok ? listed.value.filter(({ name }) => name >= stampOf(after)) : [], async ({ name }) =>
+    givenUpKeysIn(await textAt(files, `${store}/_runs/${name}/problems.jsonl`))
+  );
   return keys.flat();
 };
 
@@ -55,18 +52,23 @@ type Update = { readonly at: string; readonly text: string; readonly cursor: str
 const stateAfter = async (files: Files, store: string, before: FailedState | undefined, { at, text, cursor }: Update): Promise<FailedState> => {
   const rows = failedRowsIn(text);
   // The state files of the store can be big: read them only when a source fails or failed.
-  const kept = rows.length + (before?.sources.length ?? 0) === 0 ? undefined : await syncedSources(files, store);
-  const told = withoutRefused(withoutGivenUp(before, text), readProblemFile('', text).whole, kept);
-  const state = nextState(told, at, rows, cursor, kept);
-  return isNewlyFailed(state) ? withEarlierFailures(state, await givenUpBefore(files, store)) : state;
+  const isNeeded = rows.length + (before?.sources.length ?? 0) > 0 || before?.chatGap?.waiting === true;
+  const kept = isNeeded ? await syncedSources(files, store) : [];
+  const { whole } = readProblemFile('', text);
+  const told = withoutSilent(withoutGivenUp(before, text), whole, kept, rows);
+  const state = nextState(told, { at, cursor, found: rows, kept, isNoChat: isNoChatRead(whole, kept, rows) });
+  // What was given up before an update that this version judged has worked since then: that update asked for it again.
+  if (!isNewlyFailed(state)) return state;
+  const after = before?.asksAgain === true ? before.at : '';
+  return withEarlierFailures(state, await givenUpAfter(files, store, after));
 };
 
 // The state after the last full update. An update with no problem writes no problem file, so with none each source works.
 // When the program cannot tell, the state stays as it was.
 const currentState = async (files: Files, store: string, before: FailedState | undefined, cursor: string): Promise<FailedState | undefined> => {
-  const at = await lastUpdate(files, store);
+  const at = await lastUpdateOf(files, store);
   if (at === undefined || at === before?.at) return before;
-  const problems = await files.readText(`${store}/_runs/${at.replaceAll(':', '-')}/problems.jsonl`);
+  const problems = await files.readText(`${store}/_runs/${stampOf(at)}/problems.jsonl`);
   if (!problems.ok && problems.error.kind !== 'not-found') return before;
   const text = problems.ok ? problems.value : '';
   return stateAfter(files, store, before, { at, text, cursor });
