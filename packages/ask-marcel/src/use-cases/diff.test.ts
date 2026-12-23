@@ -10,8 +10,8 @@ import type { Diff } from './diff.ts';
 import { createDiff } from './diff.ts';
 
 const NOW = '2026-11-30T08:05:00.000Z';
-const HOME = 'work/.auto-chef';
-const STORE = 'work/.auto-chef/store';
+const HOME = 'work/.marcel';
+const STORE = 'work/.marcel/store';
 const INDEX = `${STORE}/Mailbox/_meta/messages.jsonl`;
 const COLLECT = 'work/collect-output.json';
 const COLLECT_TEXT = JSON.stringify({ ok: true, startedAt: '2026-11-30T07:55:00.000Z', sources: [], agentPlugins: [] });

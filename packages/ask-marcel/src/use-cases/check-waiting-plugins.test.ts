@@ -7,7 +7,7 @@ import { createProcessesFake } from '../test-helpers/processes-fake.ts';
 import { createToolsFake } from '../test-helpers/tools-fake.ts';
 import { createCheckWorkspace } from './check-workspace.ts';
 
-const HOME = '.auto-chef';
+const HOME = '.marcel';
 const [MEMORY, STORE, PLUGINS] = [`${HOME}/memory`, `${HOME}/store`, `${HOME}/plugins`];
 const WAITING: WaitingPlugin = { name: 'tickets', kind: 'script', why: 'changed', command: 'bun sync.ts', files: ['sync.ts'] };
 
@@ -24,7 +24,7 @@ const readinessWith = async (waiting?: ReadonlyArray<WaitingPlugin>): Promise<un
     pluginsFolder: PLUGINS,
     marker: `${HOME}/store-sync.json`,
     home: HOME,
-    oldHome: '.auto-claw',
+    oldHome: '.auto-chef',
   });
   const readiness = await check({ plugins: [], invalid: [], research: [], rules: [], noProof: [], ...(waiting && { waiting }) });
   return readiness.ok ? readiness.value : readiness.error;

@@ -10,12 +10,12 @@ import { createProcessesFake } from '../test-helpers/processes-fake.ts';
 import { createCollect } from './collect.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 
-const STORE = 'work/.auto-chef/store';
+const STORE = 'work/.marcel/store';
 const WORKSPACE = 'work';
 const START = '2026-11-17T08:00:00.000Z';
 const DECANT = `decant update --out ${STORE} --keep-runs 30`;
-const MARKER = 'work/.auto-chef/store-sync.json';
-const HOME = 'work/.auto-chef';
+const MARKER = 'work/.marcel/store-sync.json';
+const HOME = 'work/.marcel';
 const SETTING = `${HOME}/store-prune.json`;
 const KEEP = `${HOME}/prune-keep.txt`;
 const THREADS = `${STORE}/Mailbox/_meta/threads.jsonl`;
@@ -378,7 +378,7 @@ describe('collecting the sources of a run', () => {
       ['bun', 'tools/tickets.ts', '--since', '2d'],
     ]);
     expect(processes.started[1]?.timeoutMs).toBe(PLUGIN_LIMIT);
-    expect(files.written[KEEP]).toBe('# The mail threads that have a context file: the prune keeps them. Written by auto-chef collect.\n');
+    expect(files.written[KEEP]).toBe('# The mail threads that have a context file: the prune keeps them. Written by ask-marcel collect.\n');
     expect(summary.ok && summary.value.ok).toBe(true);
   });
 

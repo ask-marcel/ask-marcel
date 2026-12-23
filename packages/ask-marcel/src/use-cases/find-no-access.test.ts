@@ -6,8 +6,8 @@ import type { StoreFakeSeed } from '../test-helpers/store-fake.ts';
 import type { NoAccessFound } from './find-no-access.ts';
 import { findNoAccess } from './find-no-access.ts';
 
-const STORE = 'work/.auto-chef/store';
-const HOME = 'work/.auto-chef';
+const STORE = 'work/.marcel/store';
+const HOME = 'work/.marcel';
 const KNOWN = `${HOME}/no-access-whole.json`;
 const CURSOR = '2026-12-02T08:00:00.000Z';
 const AT = '2026-12-03T09:00:00.000Z';

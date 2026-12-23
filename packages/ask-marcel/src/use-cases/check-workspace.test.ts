@@ -10,14 +10,14 @@ import { createCheckWorkspace } from './check-workspace.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { createProcessesFake } from '../test-helpers/processes-fake.ts';
 
-const MEMORY = '.auto-chef/memory';
-const STORE = '.auto-chef/store';
-const PLUGINS = '.auto-chef/plugins';
+const MEMORY = '.marcel/memory';
+const STORE = '.marcel/store';
+const PLUGINS = '.marcel/plugins';
 const NOW = '2026-11-30T08:00:00.000Z';
-const MARKER = '.auto-chef/store-sync.json';
-const HOME = '.auto-chef';
+const MARKER = '.marcel/store-sync.json';
+const HOME = '.marcel';
 // The workspace folder of the working name before the first release.
-const OLD_HOME = '.auto-claw';
+const OLD_HOME = '.auto-chef';
 const A_SOURCE = { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: '2026-11-30T00:00:00.000Z' }] };
 const ALL_TOOLS = ['decant', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
 const FOUND = ALL_TOOLS.map((tool) => packagedTool(tool));
@@ -290,7 +290,7 @@ describe('checking that a workspace is ready for a run', () => {
     });
   });
 
-  it('a folder with no .auto-chef folder is reported as not set up, with the missing folder-rules file, so that the skill starts its first-run questions', async () => {
+  it('a folder with no .marcel folder is reported as not set up, with the missing folder-rules file, so that the skill starts its first-run questions', async () => {
     const check = createCheckWorkspace({
       files: createFilesFake({ missing: [MEMORY] }),
       tools: createToolsFake(ALL_TOOLS),
@@ -483,7 +483,7 @@ describe('checking that a workspace is ready for a run', () => {
 
     expect(readiness.ok && readiness.value.ready).toBe(true);
     expect(readiness.ok && readiness.value.tools).toEqual([
-      { tool: 'decant', path: 'C:/auto-chef/bin/auto-chef.exe', place: 'package', version: '1.0.0', command: ['C:/auto-chef/bin/auto-chef.exe', 'tool', 'decant'] },
+      { tool: 'decant', path: 'C:/ask-marcel/bin/ask-marcel.exe', place: 'package', version: '1.0.0', command: ['C:/ask-marcel/bin/ask-marcel.exe', 'tool', 'decant'] },
       packagedTool('ask-marcel-office-auth'),
       toolOnPath('ask-marcel-office-read'),
       { tool: 'ask-marcel-office-write', path: 'C:/tools/ask-marcel-office-write.exe', place: 'path', version: 'unknown', command: ['C:/tools/ask-marcel-office-write.exe'] },
@@ -541,7 +541,7 @@ describe('checking that a workspace is ready for a run', () => {
     });
   });
 
-  it('a workspace whose data is still in the old folder .auto-claw/, with no .auto-chef/, is not ready and names the old folder, and nothing is copied or moved', async () => {
+  it('a workspace whose data is still in the old folder .auto-chef/, with no .marcel/, is not ready and names the old folder, and nothing is copied or moved', async () => {
     const oldWorkspaceOf = async (missing: ReadonlyArray<string>): Promise<unknown> => {
       const files = createFilesFake({ ...WITH_RULES, missing });
       const check = createCheckWorkspace({
@@ -569,7 +569,7 @@ describe('checking that a workspace is ready for a run', () => {
 
   it('check reads no plugin file out of plugins/: a file in the old plugins-pending/ folder changes nothing, and check has no pendingPlugins key', async () => {
     const check = createCheckWorkspace({
-      files: createFilesFake({ ...WITH_RULES, folders: { '.auto-chef/plugins-pending': ['team-goals.md', 'notes.md'] } }),
+      files: createFilesFake({ ...WITH_RULES, folders: { '.marcel/plugins-pending': ['team-goals.md', 'notes.md'] } }),
       tools: createToolsFake(ALL_TOOLS),
       logger: createLoggerFake(),
       memoryFolder: MEMORY,
