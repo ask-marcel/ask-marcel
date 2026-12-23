@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { Recipient } from '../domain/message-index.ts';
 import { createDecantStore } from './store-decant.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-store-'));
@@ -113,6 +114,23 @@ describe('reading the decant store from disk', () => {
     const missing = await createDecantStore().readMessageIndex(path.join(root, 'absent.jsonl'));
 
     expect(!missing.ok && missing.error.kind).toBe('not-found');
+  });
+
+  it('the index gives each person in To and Cc with the name and the address, and nothing when a list is missing or does not fit', async () => {
+    const file = path.join(notes, 'recipients.jsonl');
+    const lists = { to: ['Ann Example'], to_emails: ['ann@example.com'], cc: ['Ben Example', 'Carl Example'], cc_emails: ['ben@example.com', 'carl@example.com'] };
+    const odd = [{ to: undefined }, { to_emails: undefined }, { cc: undefined }, { cc_emails: undefined }, { cc: ['Ben Example'] }, { cc: 'Ben Example' }];
+    const rows = [lists, { ...lists, cc: [], cc_emails: [] }, ...odd.map((one) => ({ ...lists, ...one }))];
+    writeFileSync(file, rows.map((one) => row(one)).join('\n'));
+
+    const index = await createDecantStore().readMessageIndex(file);
+
+    const ann: Recipient = { field: 'to', address: 'ann@example.com', name: 'Ann Example' };
+    const copies: ReadonlyArray<Recipient> = [
+      { field: 'cc', address: 'ben@example.com', name: 'Ben Example' },
+      { field: 'cc', address: 'carl@example.com', name: 'Carl Example' },
+    ];
+    expect(index.ok && index.value.messages.map((message) => message.recipients ?? 'none')).toEqual([[ann, ...copies], [ann], ...odd.map(() => 'none' as const)]);
   });
 
   it('the files of the store are listed with their path from the store folder and their last change in UTC', async () => {
