@@ -2,6 +2,8 @@ import type { AgendaRow } from './agenda.ts';
 import { isShown, meetingType } from './agenda.ts';
 import type { CleanUpCounts, CleanUpState } from './clean-up.ts';
 import { cleanUpCounts } from './clean-up.ts';
+import type { FailedSource } from './failed-source.ts';
+import { failedLines } from './failed-source.ts';
 import type { Item } from './items.ts';
 import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waitingSection } from './plan-tables.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
@@ -25,6 +27,8 @@ export type PlanView = {
   readonly made: string | null;
   readonly version: string;
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: string; readonly reason?: string }>;
+  // The sources of the store that the last update could not read (`failed-source.ts`).
+  readonly failed?: ReadonlyArray<FailedSource>;
   // The check of the sign-in by `collect`; an older collect made none.
   readonly signIn?: PlanSignIn | null;
   readonly noAccess: { readonly files: number; readonly whole: number; readonly unread: number; readonly gap: boolean } | null;
@@ -103,6 +107,7 @@ const headerOf = (view: PlanView): string => {
     `- Time zone: ${zoneLine(view.zone)}`,
     ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
+    ...failedLines(view.failed ?? [], view.zone.zone),
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,

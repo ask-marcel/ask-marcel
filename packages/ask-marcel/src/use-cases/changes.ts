@@ -4,6 +4,7 @@ import { inboxFoldersOf, parseFolderRules } from '../domain/folder-rules.ts';
 import type { InboxList } from '../domain/inbox-list.ts';
 import { inboxListOf, inboxListText } from '../domain/inbox-list.ts';
 import { BASELINE_DIGEST, renderDigest, withPluginsChanged, withTaskDays } from '../domain/digest.ts';
+import { isPlanBehind, withFailedSources } from '../domain/failed-source.ts';
 import type { DayFix } from '../domain/task-days.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
 import { parseReceipt, pluginsChangedOf } from '../domain/plugin-receipt.ts';
@@ -20,6 +21,7 @@ import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { MessageIndex, Store } from './ports/store.ts';
+import { failedSources } from './failed-sources.ts';
 import type { Found } from './find-changes.ts';
 import { findNoAccess, knownWholePath } from './find-no-access.ts';
 import { findChanges, readIndex } from './find-changes.ts';
@@ -41,7 +43,7 @@ export type ChangesSummary = {
   readonly stamp: string;
   // First run: no cursor yet, so the store is the baseline and nothing is news.
   readonly baseline: boolean;
-  // Nothing changed after the cursor: the skill stops the run with no plan.
+  // Nothing changed after the cursor, and the last plan names each source that fails: the skill stops the run with no plan.
   readonly nothingNew: boolean;
   readonly since: string;
   readonly news: number;
@@ -75,6 +77,8 @@ export type ChangesSummary = {
   readonly pluginsChanged: ReadonlyArray<PluginChange>;
   // The plugins with `always: true`: due in each run, also when nothing is new.
   readonly alwaysDue: ReadonlyArray<string>;
+  // The sources that the last update of the store could not read. Only when there are some. The digest gives the reasons.
+  readonly failedSources?: ReadonlyArray<string>;
 };
 
 export type ChangesDeps = {
@@ -143,6 +147,16 @@ const pluginNewsOf = async (deps: ChangesDeps): Promise<Pick<ChangesSummary, 'pl
   return { pluginsChanged: pluginsChangedOf(last, deps.accounted), alwaysDue: deps.accounted.filter((plugin) => plugin.always).map((plugin) => plugin.name) };
 };
 
+// The sources that fail: their names for the summary, their section of the digest, and if the last plan leaves one out.
+type Failing = { readonly names: Pick<ChangesSummary, 'failedSources'>; readonly isPlanBehind: boolean; readonly inDigest: (digest: string) => string };
+
+const failedOf = async (deps: ChangesDeps, now: Date): Promise<Failing> => {
+  const state = await failedSources(deps.files, deps.home, deps.storeFolder);
+  if (state === undefined) return { names: {}, isPlanBehind: false, inDigest: (digest) => digest };
+  const names = state.sources.length === 0 ? {} : { failedSources: state.sources.map((one) => one.source) };
+  return { names, isPlanBehind: isPlanBehind(state, now), inDigest: (digest) => withFailedSources(digest, state, now) };
+};
+
 // `at`: the end time of the collect of the run.
 const report = async (
   deps: ChangesDeps,
@@ -155,12 +169,14 @@ const report = async (
   const { badLines } = index;
   const { newLists = [] } = found;
   const run = `${deps.home}/runs/${stamp}`;
+  const now = deps.clock.now();
+  const failed = await failedOf(deps, now);
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
   const summary = {
     stamp,
     baseline,
     // A corrected day makes the plan again.
-    nothingNew: !baseline && news + owner + newLists.length + found.days.length === 0,
+    nothingNew: !baseline && news + owner + newLists.length + found.days.length === 0 && !failed.isPlanBehind,
     since: found.since,
     news,
     owner,
@@ -169,7 +185,7 @@ const report = async (
     extensionBaseline: found.extensionBaseline,
   };
   // At the first run, each problem file counts. After it, each one written after the cursor (`since`).
-  const noAccess = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, at, now: deps.clock.now() });
+  const noAccess = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, at, now });
   const { list } = noAccess;
   const counts = { noAccess: list.files.length, noAccessWhole: list.whole.length, noAccessUnread: list.unread.length, noAccessGap: list.gap };
   const inbox = await inboxOf(deps, index, at);
@@ -177,12 +193,13 @@ const report = async (
   deps.logger.info('changes.found', { baseline, news, owner, pruned: found.pruned, ...counts, inboxThreads });
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
-  const digest = withPluginsChanged(
+  const base = withPluginsChanged(
     baseline
       ? BASELINE_DIGEST
       : withTaskDays(renderDigest({ since: found.since, news, owner, emptied: found.emptied, newLists, corrected: found.days.length }, found.changes), found.days),
     pluginNews.pluginsChanged
   );
+  const digest = failed.inDigest(base);
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
@@ -194,6 +211,7 @@ const report = async (
     inboxFile: `${run}/inbox.json`,
     inboxThreads,
     ...pluginNews,
+    ...failed.names,
   };
   // `done` reads `nothingNew` in the summary: with nothing new, only the `always` plugins need a receipt entry.
   const written = await writeFiles(deps.files, 'writeChanges', [
