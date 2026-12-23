@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { withNoAccess } from '../domain/no-access-whole.ts';
+import type { WholePlace } from '../domain/problem-file.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
 import type { FilesFake } from '../test-helpers/files-fake.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
@@ -89,6 +91,24 @@ describe('a chat that the store named with no id before', () => {
     expect(await runAt(files, 4, [ONE, TWO])).toEqual([]);
   });
 
+  it('is told again when the other chat with its name failed, because nobody knows which one it was', async () => {
+    const files = createFilesFake();
+    await runAt(files, 2, [OLD]);
+
+    expect(await runAt(files, 3, [failed({ chat_id: 'a' }), TWO])).toEqual(['b']);
+    expect(await runAt(files, 4, [failed({ chat_id: 'a' }), TWO])).toEqual([]);
+  });
+
+  it('is the same one when a chat with another name failed, or the same chat, or a failure has no id', async () => {
+    const other = row('Lunch', { chat_id: 'c' }, { list: 'failed', place: null, message: 'its messages could not be read: TooManyRequests' });
+    for (const updates of [[[other, ONE]], [[ONE], [failed({ chat_id: 'a' })]], [[failed({}), ONE]]]) {
+      const files = createFilesFake();
+      await runAt(files, 2, [OLD]);
+
+      expect(await runAt(files, 3, ...updates)).toEqual([]);
+    }
+  });
+
   it('is one chat when both versions named it after the last run, or when an older version names it later', async () => {
     const files = createFilesFake();
 
@@ -111,5 +131,34 @@ describe('a chat that the store named with no id before', () => {
     await runAt(files, 3, [failed({})]);
 
     expect(await runAt(files, 4, [ONE])).toEqual([]);
+  });
+});
+
+const linesOf = (places: ReadonlyArray<WholePlace>): ReadonlyArray<string> =>
+  withNoAccess('# T\n\nend', places)
+    .split('\n')
+    .filter((line) => line.startsWith('- '));
+
+describe('the digest', () => {
+  it('has one line with the number for chats or channels with one name', () => {
+    const chat = { sourceKind: 'chats', source: 'Chats', place: 'Budget' };
+    const channel = { sourceKind: 'team', source: 'Garden', place: 'Planning' };
+
+    expect(
+      linesOf([
+        { ...chat, id: 'a' },
+        { ...channel, id: 'x' },
+        { ...chat, id: 'b' },
+        { ...channel, id: 'y' },
+        { ...chat, id: 'c', place: 'Lunch' },
+      ])
+    ).toEqual(['- Chats: Budget (2 chats with this name)', '- Garden: Planning (2 channels with this name)', '- Chats: Lunch']);
+  });
+
+  it('counts each chat that has no line', () => {
+    const places = Array.from({ length: 30 }, (_, index) => ({ sourceKind: 'chats', source: 'Chats', place: `Chat ${index}` }));
+    const same = ['a', 'b'].map((id) => ({ sourceKind: 'chats', source: 'Chats', place: 'Budget', id }));
+
+    expect(linesOf([...places, ...same]).at(-1)).toBe('- And 2 more.');
   });
 });

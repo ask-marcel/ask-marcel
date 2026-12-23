@@ -1,3 +1,5 @@
+import type { FailedRow } from './failed-part.ts';
+import { keyOf as rowKeyOf, refusedPart } from './failed-part.ts';
 import type { WholePlace } from './problem-file.ts';
 import { oneLine } from './synced-source.ts';
 import type { Told } from './told.ts';
@@ -114,13 +116,15 @@ export const seenWithIds = (seen: ReadonlyArray<WholePlace>, known: ReadonlyArra
 };
 
 // The places that were kept with no id take the one of the chat or channel that has their name now (`seen`). With more than one
-// of that name, nobody knows which one it was: the place goes, so each of them is new.
-export const keptWithIds = <T extends WholePlace>(kept: ReadonlyArray<T>, seen: ReadonlyArray<WholePlace>): ReadonlyArray<T> =>
+// of that name, also one that `failed` in the last full update, nobody knows which one it was: the place goes, so each of them is new.
+export const keptWithIds = <T extends WholePlace>(kept: ReadonlyArray<T>, seen: ReadonlyArray<WholePlace>, failed: ReadonlyArray<FailedRow>): ReadonlyArray<T> =>
   kept.flatMap((place) => {
     if (place.id !== undefined) return place;
-    const [first, ...others] = seen.filter((one) => one.id !== undefined && isSamePlace(one, place));
-    if (first?.id === undefined) return place;
-    return others.length === 0 ? { ...place, id: first.id } : [];
+    const id = seen.find((one) => one.id !== undefined && isSamePlace(one, place))?.id;
+    if (id === undefined) return place;
+    const failing = failed.filter((row) => rowKeyOf(row) === rowKeyOf(refusedPart(place)));
+    const ids = [...seen.filter((one) => isSamePlace(one, place)), ...failing].map((one) => one.id ?? id);
+    return ids.every((one) => one === id) ? { ...place, id } : [];
   });
 
 // The run that asks: the start of its collect, and the record of a scheduled run that the owner did not continue.
@@ -147,11 +151,19 @@ export const withShown = (untold: ReadonlyArray<Untold>, named: ReadonlyArray<Wh
 
 const DIGEST_LINES = 30;
 
+// One line for each name, with the number of the chats or channels that have it.
+const placeLine = (places: ReadonlyArray<WholePlace>, line: string): string => {
+  const word = places[0]?.sourceKind === 'team' ? 'channels' : 'chats';
+  return places.length > 1 ? `${line} (${places.length} ${word} with this name)` : line;
+};
+
 // The section of the digest, after its title: a run with nothing else new makes the plan for it.
 export const withNoAccess = (digest: string, places: ReadonlyArray<WholePlace>): string => {
   if (places.length === 0) return digest;
-  const lines = places.slice(0, DIGEST_LINES).map(({ source, place }) => `- ${oneLine(source)}: ${oneLine(place)}`);
-  const more = places.length > DIGEST_LINES ? [`- And ${places.length - DIGEST_LINES} more.`] : [];
+  const names = [...Map.groupBy(places, ({ source, place }) => `- ${oneLine(source)}: ${oneLine(place)}`)];
+  const lines = names.slice(0, DIGEST_LINES).map(([line, same]) => placeLine(same, line));
+  const left = names.slice(DIGEST_LINES).flatMap(([, same]) => same).length;
+  const more = left > 0 ? [`- And ${left} more.`] : [];
   const [title = '', ...rest] = digest.split('\n');
   const head = ['## Tell the owner: new chats and channels that refuse the owner', '', ...lines, ...more, '', 'Do not stop this run as one with nothing new: make the plan.'];
   return [title, '', ...head, '', ...rest.slice(1)].join('\n');
