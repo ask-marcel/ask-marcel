@@ -5,6 +5,7 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { Files, FolderEntry } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
+import { liveRuns } from './open-runs.ts';
 import { readRunState } from './read-run-state.ts';
 
 const RUN_DAYS = 2;
@@ -41,8 +42,9 @@ const sweepsOf = async (deps: SweepDeps, plugins: ReadonlyArray<Plugin>, now: Da
   const state = await readRunState(deps.files, deps.home);
   if (!state.ok) return state;
   const snapshot = state.value?.snapshot;
+  const live = new Set(await liveRuns(deps.files, deps.home, state.value));
   return ok([
-    { folder: 'runs', expired: (entry) => entry.isFolder && isExpiredRun(entry.name, now, RUN_DAYS) },
+    { folder: 'runs', expired: (entry) => entry.isFolder && !live.has(entry.name) && isExpiredRun(entry.name, now, RUN_DAYS) },
     { folder: 'research-cache', expired: (entry) => isOlderThan(entry.modifiedAt, now, CACHE_DAYS) },
     { folder: 'context', expired: (entry) => !entry.isFolder && entry.name.endsWith('.md') && isOlderThan(entry.modifiedAt, now, CONTEXT_DAYS) },
     { folder: 'writes', expired: (entry) => !entry.isFolder && entry.name.endsWith('.json') && isOlderThan(entry.modifiedAt, now, BATCH_DAYS) },
