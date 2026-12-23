@@ -193,6 +193,8 @@ describe('a store whose first copy an older sync tool did not finish', () => {
     expect(await collectOn(files, failing)).toEqual([UPDATE, askOf('--people')]);
 
     const kept = diskOf({ ...seed, chosen: chosenText({ sources: [{ kind: 'people', name: 'People', reason: 'HTTP 429' }] }) });
+    const before = await checked(kept);
+    expect(before?.notCopied).toEqual([{ source: 'People', reason: AGAIN }]);
     await collectOn(kept, failing);
     expect(kept.written[ASKED]).toBe('{"asked":true}\n');
     const read = await checked(kept);
@@ -221,6 +223,10 @@ describe('a store whose first copy an older sync tool did not finish', () => {
     const stopped = diskOf({ folders: ['Mailbox'] });
     await setUp(stopped, 1, 'failed at listEvents: HTTP 429');
     expect(stopped.written[ASKED]).toBeUndefined();
+    // A list that cannot be read says nothing.
+    const damaged = diskOf({ folders: ['Mailbox'], chosen: '{"sources":"none"}' });
+    await setUp(damaged, 1, 'failed at listEvents: HTTP 429');
+    expect(damaged.written[ASKED]).toBeUndefined();
     // The sync tool has a list of another set-up, and it did not take the sources of this one: the store was held.
     const held = diskOf({ folders: ['Mailbox'], chosen: chosenText({}) });
     await setUp(held, 4, 'the store is held');
