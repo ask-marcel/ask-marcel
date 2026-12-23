@@ -73,7 +73,10 @@ describe('a library with the code of others in its file', () => {
   it('brings the texts of the libraries inside it, from the pins', async () => {
     const found = await find('inside', files, { pins: { ...PINS, inside: { 'one@1.0.0': [pin('inner')] } } });
 
-    expect(found.libraries.map(({ name }) => name)).toEqual(['one 1.0.0', 'inner']);
+    expect(found.libraries.map(({ name, inside }) => [name, inside])).toEqual([
+      ['one 1.0.0', undefined],
+      ['inner', 'one'],
+    ]);
   });
 
   it('brings the installed libraries that the office CLI names, each from its nearest place', async () => {
