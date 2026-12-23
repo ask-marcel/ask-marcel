@@ -14,16 +14,18 @@ import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { isStoreSetUp } from './store-set-up.ts';
 import { readStoreSync } from './store-sync.ts';
+import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
+import type { StoreSync } from '../domain/store-sync.ts';
 
 const MS_IN_SECOND = 1000;
-const DECANT_LIMIT_MS = 1_800_000;
+const SYNC_LIMIT_MS = 1_800_000;
 const PLUGIN_LIMIT_MS = 900_000;
 const MS_IN_MINUTE = 60_000;
-// decant ends with 3 when the update finished and some items failed: it tries them again in the next run.
-const DECANT_DONE: ReadonlySet<number> = new Set([0, 3]);
+// ask-marcel-office-sync ends with 3 when the update finished and some items failed: it tries them again in the next run.
+const SYNC_DONE: ReadonlySet<number> = new Set([0, 3]);
 const PLUGIN_DONE: ReadonlySet<number> = new Set([0]);
 
-// `busy`: a store sync runs, so decant was not started.
+// `busy`: a store sync runs, so ask-marcel-office-sync was not started.
 export type SourceRun =
   | { readonly source: string; readonly status: 'done'; readonly seconds: number }
   | { readonly source: string; readonly status: 'failed' | 'busy'; readonly seconds: number; readonly reason: string };
@@ -57,16 +59,16 @@ export type CollectDeps = {
 
 export type Collect = (plugins: ReadonlyArray<Plugin>) => Promise<Result<CollectSummary, StepError>>;
 
-// `decant update` syncs only the sources already in the store: on a store with no source it does nothing and ends with 0.
-const NOT_SET_UP: SourceRun = { source: 'decant', status: 'failed', seconds: 0, reason: 'the store is not set up: run store-setup first' };
+// `ask-marcel-office-sync update` syncs only the sources already in the store: on a store with no source it does nothing and ends with 0.
+const NOT_SET_UP: SourceRun = { source: 'ask-marcel-office-sync', status: 'failed', seconds: 0, reason: 'the store is not set up: run store-setup first' };
 
 type Source = { readonly source: string; readonly command: ReadonlyArray<string>; readonly timeoutMs: number; readonly done: ReadonlySet<number> };
 
-const storeOf = (deps: CollectDeps): Source => ({
-  source: 'decant',
-  command: ['decant', 'update', '--out', deps.store, ...keepRunsFlags],
-  timeoutMs: DECANT_LIMIT_MS,
-  done: DECANT_DONE,
+const storeOf = (deps: CollectDeps, choice: ReadonlyArray<string>): Source => ({
+  source: 'ask-marcel-office-sync',
+  command: ['ask-marcel-office-sync', 'update', '--out', deps.store, ...keepRunsFlags, ...choice],
+  timeoutMs: SYNC_LIMIT_MS,
+  done: SYNC_DONE,
 });
 
 // A run line that cannot be split (a quote that is not closed) gives no source to start, only its failure.
@@ -101,9 +103,20 @@ const runAll = async (deps: CollectDeps, sources: ReadonlyArray<Source | SourceR
   return runs;
 };
 
-const busy = (since: string): SourceRun => ({ source: 'decant', status: 'busy', seconds: 0, reason: `a store sync runs since ${since}: the plan uses the store as it is` });
+const busy = (since: string): SourceRun => ({
+  source: 'ask-marcel-office-sync',
+  status: 'busy',
+  seconds: 0,
+  reason: `a store sync runs since ${since}: the plan uses the store as it is`,
+});
 
-const storeRun = async (deps: CollectDeps): Promise<SourceRun> => ((await isStoreSetUp(deps.files, deps.store)) ? runSource(deps, storeOf(deps)) : NOT_SET_UP);
+const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined): Promise<SourceRun> => {
+  if (!(await isStoreSetUp(deps.files, deps.store))) return NOT_SET_UP;
+  const choice = await todoListsFlags(deps, sync);
+  const run = await runSource(deps, storeOf(deps, choice));
+  if (choice.length > 0 && run.status === 'done') await keepGiven(deps);
+  return run;
+};
 
 const PRUNE = 'prune';
 
@@ -111,13 +124,13 @@ const pruneOf = (deps: CollectDeps, setting: PruneSetting, keepList: string): So
   source: PRUNE,
   command: pruneCommand(setting, keepList, deps.store, false),
   timeoutMs: PLUGIN_LIMIT_MS,
-  done: DECANT_DONE,
+  done: SYNC_DONE,
 });
 
 const notPruned = (reason: string): SourceRun => ({ source: PRUNE, status: 'failed', seconds: 0, reason });
 
-// The size limit of the store: after a sync that is done, one `decant prune` with the keep folders and a new keep list.
-// decant keeps no number, so no other sync (a store sync in the background, a decant by hand) prunes with no keep list.
+// The size limit of the store: after a sync that is done, one `ask-marcel-office-sync prune` with the keep folders and a new keep list.
+// ask-marcel-office-sync keeps no number, so no other sync (a store sync in the background, an ask-marcel-office-sync by hand) prunes with no keep list.
 // With no setting, no prune. A prune that cannot get its setting or its keep list does not run.
 const pruneRun = async (deps: CollectDeps, store: SourceRun): Promise<ReadonlyArray<SourceRun>> => {
   if (store.status !== 'done') return [];
@@ -135,10 +148,10 @@ export const createCollect =
     const now = deps.clock.now();
     const startedAt = now.toISOString();
     // The store first: the plan cannot be made without it, and a failure there is the one that stops the run.
-    // While a store sync runs, a second decant on the same store is not started.
+    // While a store sync runs, a second ask-marcel-office-sync on the same store is not started.
     const sync = await readStoreSync(deps, now);
     const storeBusy = sync?.status === 'running';
-    const store = storeBusy ? busy(sync.sync.startedAt) : await storeRun(deps);
+    const store = storeBusy ? busy(sync.sync.startedAt) : await storeRun(deps, sync?.sync);
     const sources = [store, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
     const endedAt = deps.clock.now().toISOString();
     const failed = sources.filter((source) => source.status === 'failed').length;
