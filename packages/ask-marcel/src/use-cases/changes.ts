@@ -6,6 +6,8 @@ import { inboxListOf, inboxListText } from '../domain/inbox-list.ts';
 import { BASELINE_DIGEST, renderDigest, withPluginsChanged, withTaskDays } from '../domain/digest.ts';
 import { nameOf } from '../domain/failed-part.ts';
 import { isPlanBehind, withFailedSources } from '../domain/failed-source.ts';
+import { withNoAccess } from '../domain/no-access-whole.ts';
+import type { WholePlace } from '../domain/problem-file.ts';
 import type { DayFix } from '../domain/task-days.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
 import { parseReceipt, pluginsChangedOf } from '../domain/plugin-receipt.ts';
@@ -28,7 +30,7 @@ import { failedSources } from './failed-sources.ts';
 import { withChatMessages } from './chat-news.ts';
 import { withNewChats } from './new-chats.ts';
 import type { Found } from './find-changes.ts';
-import { findNoAccess, knownWholePath } from './find-no-access.ts';
+import { findNoAccess } from './find-no-access.ts';
 import { findChanges, readIndex } from './find-changes.ts';
 import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
@@ -50,7 +52,7 @@ export type ChangesSummary = {
   readonly stamp: string;
   // First run: no cursor yet, so the store is the baseline and nothing is news.
   readonly baseline: boolean;
-  // Nothing changed after the cursor, and the last plan names each source that fails: the skill stops the run with no plan.
+  // Nothing changed after the cursor, and the last plans name each source that fails and each chat that refuses the owner: the skill stops the run with no plan.
   readonly nothingNew: boolean;
   readonly since: string;
   readonly news: number;
@@ -182,6 +184,12 @@ const copiesOf = async (deps: ChangesDeps, stamp: string, collect: string): Prom
   return [...index, [runCollectPath(deps.home, stamp), collect]];
 };
 
+// `whole`: the new chats and channels that refuse the owner.
+const digestOf = (found: Judged, counts: { readonly news: number; readonly owner: number }, whole: ReadonlyArray<WholePlace>): string => {
+  const { since, emptied, newLists = [], days, changes } = found;
+  return withNoAccess(withTaskDays(renderDigest({ since, ...counts, emptied, newLists, corrected: days.length }, changes), days), whole);
+};
+
 // `at`: the end time of the collect of the run.
 const report = async (
   deps: ChangesDeps,
@@ -196,12 +204,14 @@ const report = async (
   const run = `${deps.home}/runs/${stamp}`;
   const now = deps.clock.now();
   const failed = await failedOf(deps, now, { startedAt, cursor: found.since });
+  // At the first run, each problem file counts. After it, each one written after the cursor (`since`).
+  const { list, writes } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, at, now });
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
   const summary = {
     stamp,
     baseline,
-    // A corrected day makes the plan again.
-    nothingNew: !baseline && news + owner + newLists.length + found.days.length === 0 && !failed.isPlanBehind,
+    // A corrected day makes the plan again, and so does a new chat or channel that refuses the owner.
+    nothingNew: !baseline && news + owner + newLists.length + found.days.length + list.whole.length === 0 && !failed.isPlanBehind,
     since: found.since,
     news,
     owner,
@@ -209,21 +219,13 @@ const report = async (
     ownWrites: found.ownWrites,
     extensionBaseline: found.extensionBaseline,
   };
-  // At the first run, each problem file counts. After it, each one written after the cursor (`since`).
-  const noAccess = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, at, now });
-  const { list } = noAccess;
   const counts = { noAccess: list.files.length, noAccessWhole: list.whole.length, noAccessUnread: list.unread.length, noAccessGap: list.gap };
   const inbox = await inboxOf(deps, index, at);
   const inboxThreads = inbox.folders.length === 0 ? null : inbox.threads.length;
   deps.logger.info('changes.found', { baseline, news, owner, pruned: found.pruned, ...counts, inboxThreads });
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
-  const base = withPluginsChanged(
-    baseline
-      ? BASELINE_DIGEST
-      : withTaskDays(renderDigest({ since: found.since, news, owner, emptied: found.emptied, newLists, corrected: found.days.length }, found.changes), found.days),
-    pluginNews.pluginsChanged
-  );
+  const base = withPluginsChanged(baseline ? BASELINE_DIGEST : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
   const digest = failed.inDigest(base, isChatExact);
   const full = {
     ...summary,
@@ -244,7 +246,7 @@ const report = async (
     [full.digestFile, digest],
     ...copies,
     [full.noAccessFile, `${JSON.stringify(list, null, 2)}\n`],
-    [knownWholePath(deps.home), noAccess.knownText],
+    ...writes,
     [full.inboxFile, inboxListText(inbox)],
     [summaryPath(deps.home, stamp), `${JSON.stringify(full, null, 2)}\n`],
   ]);

@@ -1,6 +1,7 @@
 import type { NoAccessFile, ProblemReading, UnreadLine, WholePlace } from '../domain/problem-file.ts';
 import { isProblemFile, KEEP_RUNS_DAYS, mergeReadings, readProblemFile } from '../domain/problem-file.ts';
-import { knownWholeText, parseKnownWhole, withSeen } from '../domain/no-access-whole.ts';
+import { knownWholeText, parseKnownWhole, parsePlaces, parseUntold, untoldText, withoutTold, withSeen, withUntold } from '../domain/no-access-whole.ts';
+import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import type { Store, StoreFile } from './ports/store.ts';
 
@@ -14,15 +15,16 @@ export type NoAccess = {
   readonly gap: boolean;
 };
 
-// The list, and the text of `.marcel/no-access-whole.json` after this run: the caller writes both.
-export type NoAccessFound = { readonly list: NoAccess; readonly knownText: string };
+// The list, and the files of the workspace folder after this run (`writes`): the caller writes them. `knownText` is the one
+// of `.marcel/no-access-whole.json`.
+export type NoAccessFound = { readonly list: NoAccess; readonly knownText: string; readonly writes: ReadonlyArray<readonly [string, string]> };
 
 export type NoAccessDeps = { readonly files: Files; readonly store: Store; readonly storeFolder: string; readonly home: string };
 
 // `cursor`: the one of the last run, or nothing at the first run. `at`: the end time of the collect of this run.
 export type NoAccessWhen = { readonly cursor: string | undefined; readonly at: string; readonly now: Date };
 
-const KNOWN_FILE = 'no-access-whole.json';
+const [KNOWN_FILE, UNTOLD_FILE] = ['no-access-whole.json', 'no-access-untold.json'];
 const MS_IN_DAY = 86_400_000;
 
 // A problem file counts by the time ask-marcel-office-sync wrote it, at the end of its run: a run that started before the cursor and
@@ -42,22 +44,40 @@ const readingOf = async (deps: NoAccessDeps, path: string): Promise<ProblemReadi
 // The store keeps the run folders 30 days (`--keep-runs`): with an older cursor, some of them can be gone.
 const gapOf = (when: NoAccessWhen): boolean => when.cursor !== undefined && Date.parse(when.cursor) < when.now.getTime() - KEEP_RUNS_DAYS * MS_IN_DAY;
 
+const textAt = async (files: Files, path: string): Promise<string> => {
+  const text = await files.readText(path);
+  return text.ok ? text.value : '';
+};
+
 // Nothing here stops the run: a store or a problem file that cannot be read is an unread line.
 export const findNoAccess = async (deps: NoAccessDeps, when: NoAccessWhen): Promise<NoAccessFound> => {
-  const knownRead = await deps.files.readText(`${deps.home}/${KNOWN_FILE}`);
-  const known = parseKnownWhole(knownRead.ok ? knownRead.value : '');
+  const [knownPath, untoldPath] = [`${deps.home}/${KNOWN_FILE}`, `${deps.home}/${UNTOLD_FILE}`];
+  const known = parseKnownWhole(await textAt(deps.files, knownPath));
   const gap = gapOf(when);
   const listed = await deps.store.listFiles(deps.storeFolder);
   if (!listed.ok) {
     const unread = [{ path: deps.storeFolder, why: `the store cannot be listed: ${listed.error.kind}: ${listed.error.message}` }];
-    return { list: { files: [], whole: [], unread, gap }, knownText: knownWholeText(known) };
+    return { list: { files: [], whole: [], unread, gap }, knownText: knownWholeText(known), writes: [] };
   }
   const after = when.cursor === undefined ? undefined : Date.parse(when.cursor);
   const readings = await Array.fromAsync(problemFilesOf(listed.value, after), async (path) => readingOf(deps, path));
   const merged = mergeReadings(readings);
   const seen = withSeen(known, merged.whole, when.at, when.cursor, when.now);
-  return { list: { files: merged.files, whole: seen.fresh, unread: merged.unread, gap }, knownText: knownWholeText(seen.known) };
+  const before = await textAt(deps.files, untoldPath);
+  const { fresh, untold } = withUntold(seen, merged.whole, parseUntold(before));
+  const knownText = knownWholeText(seen.known);
+  const list = { files: merged.files, whole: fresh, unread: merged.unread, gap };
+  // First the places that wait: with a stop between the two writes, a place is named two times, and never lost.
+  const waiting = before === '' && untold.length === 0 ? [] : [[untoldPath, untoldText(untold)] as const];
+  return { list, knownText, writes: [...waiting, [knownPath, knownText]] };
 };
 
-// The path of the known places in the workspace folder.
-export const knownWholePath = (home: string): string => `${home}/${KNOWN_FILE}`;
+// After the plan is written: it names each place of the list of its run (`listFile`), so these wait no more. A file that
+// cannot be written lets them come again.
+export const keepPlacesTold = async (files: Files, home: string, listFile: string): Promise<void> => {
+  const path = `${home}/${UNTOLD_FILE}`;
+  const untold = parseUntold(await textAt(files, path));
+  const told = parsePlaces(jsonFieldsOf(await textAt(files, listFile))['whole']);
+  const left = withoutTold(untold, told);
+  if (left.length < untold.length) await files.writeText(path, untoldText(left));
+};
