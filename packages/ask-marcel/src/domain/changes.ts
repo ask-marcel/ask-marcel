@@ -78,7 +78,7 @@ const earlierOf = (snapshot: ReadonlyArray<IndexedMessage>, index: ReadonlyArray
 };
 
 // The messages of the snapshot that are no longer in the index. With a prune limit (`prunedBefore`, a time), a removed
-// message older than the limit was pruned by decant: it is not a change of the owner. A mail that was in Deleted Items
+// message older than the limit was pruned by ask-marcel-office-sync: it is not a change of the owner. A mail that was in Deleted Items
 // already is `emptied`: the owner deleted it before, and there is nothing more to learn from it.
 const removedOf = (
   snapshot: ReadonlyArray<IndexedMessage>,

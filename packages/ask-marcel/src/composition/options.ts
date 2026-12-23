@@ -128,7 +128,7 @@ export const USAGE = [
   '       ask-marcel write undo --batch <id> [--apply] [--lines <numbers>] [--workspace <folder>]',
   '         (with --apply: --lines <numbers> for some lines, or --all for the whole batch)',
   '       ask-marcel store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]',
-  '       ask-marcel store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <decant source flags> [--background] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <ask-marcel-office-sync source flags> [--background] [--workspace <folder>] [--store <folder>]',
 ].join('\n');
 
 type Context = {
@@ -176,8 +176,8 @@ const snapshotOptions = (context: Context): Result<Options, OptionsError> => {
   return withCollect('snapshot', context, { command: 'snapshot', home: context.home, collectFile: context.collectFile, inputFile });
 };
 
-// The first decant sync: from which day, and which sources. The skill asks the owner both at the first start.
-// `--days <n>`: the day n days before today, a first day that stays. decant keeps one window for all the sources.
+// The first ask-marcel-office-sync sync: from which day, and which sources. The skill asks the owner both at the first start.
+// `--days <n>`: the day n days before today, a first day that stays. ask-marcel-office-sync keeps one window for all the sources.
 const sinceOf = (context: Context): string => {
   const days = flagOf(context.flags, '--days', '');
   if (days === '') return flagOf(context.flags, '--since', '');
@@ -186,10 +186,10 @@ const sinceOf = (context: Context): string => {
 };
 
 const WINDOW_FLAGS = ['--since', '--days', '--since-days'];
-// decant takes a count of 0 to 36500 days.
+// ask-marcel-office-sync takes a count of 0 to 36500 days.
 const MOST_SINCE_DAYS = 36_500;
 
-// `--since-days <n>`: a window that moves, n days before the day of each run, which decant keeps for every update.
+// `--since-days <n>`: a window that moves, n days before the day of each run, which ask-marcel-office-sync keeps for every update.
 const windowOfFlags = (context: Context): StoreWindow | undefined => {
   if (!context.flags.includes('--since-days')) {
     const since = sinceOf(context);

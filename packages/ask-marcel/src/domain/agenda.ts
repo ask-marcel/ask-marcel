@@ -1,15 +1,15 @@
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
-// One occurrence of `Calendar/_agenda.jsonl` of decant: the times are UTC.
+// One occurrence of `Calendar/_agenda.jsonl` of ask-marcel-office-sync: the times are UTC.
 export type AgendaRow = {
   readonly eventId: string;
   readonly start: string;
   readonly end: string;
   readonly subject: string;
-  // `accepted`, `tentativelyAccepted`, `declined`, `organizer`, `none`, or '' when decant gives none.
+  // `accepted`, `tentativelyAccepted`, `declined`, `organizer`, `none`, or '' when ask-marcel-office-sync gives none.
   readonly response: string;
   readonly cancelled: boolean;
-  // `normal`, `personal`, `private`, `confidential`, or '' when decant gives none (null, or an agenda of an older decant).
+  // `normal`, `personal`, `private`, `confidential`, or '' when ask-marcel-office-sync gives none (null, or an agenda of an older ask-marcel-office-sync).
   readonly sensitivity: string;
 };
 

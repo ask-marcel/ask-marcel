@@ -1,4 +1,4 @@
-// What a script that starts a command reads back, the same numbers as decant.
+// What a script that starts a command reads back, the same numbers as ask-marcel-office-sync.
 export const EXIT_DONE = 0;
 export const EXIT_STOPPED = 1;
 export const EXIT_BAD_OPTIONS = 2;

@@ -1,11 +1,11 @@
 import type { WholePlace } from './problem-file.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
-// `.marcel/no-access-whole.json`: each full chat or channel with no access that a run showed. decant gives such a
+// `.marcel/no-access-whole.json`: each full chat or channel with no access that a run showed. ask-marcel-office-sync gives such a
 // place again in each run, and the plan shows it one time. `firstSeen` and `lastSeen` are end times of a collect.
 export type KnownWhole = WholePlace & { readonly firstSeen: string; readonly lastSeen: string };
 
-// Retention: a place that decant did not give for this many days goes (the owner got access). If it refuses again, it
+// Retention: a place that ask-marcel-office-sync did not give for this many days goes (the owner got access). If it refuses again, it
 // is fresh again.
 export const WHOLE_KEEP_DAYS = 30;
 const MS_IN_DAY = 86_400_000;
