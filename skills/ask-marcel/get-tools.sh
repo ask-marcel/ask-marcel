@@ -3,7 +3,7 @@
 # (an install with `npx skills`). On Windows, use get-tools.ps1.
 #
 # The version comes from `metadata.version` in SKILL.md, next to this script. The script reads
-# ask-marcel-<version>-<platform>.zip and its .sha256 file from a local folder (--source), compares the
+# ask-marcel-<platform>.zip and its .sha256 file from a local folder (--source), compares the
 # SHA-256 of the zip with the .sha256 file, and checks the version in VERSION.json. Then it copies bin and
 # VERSION.json to ~/.local/share/ask-marcel/<version>, outside the skill folder, so that an update of
 # the skill does not delete the program. It marks bin/ask-marcel as a program, and on a Mac it removes the
@@ -58,7 +58,7 @@ esac
 
 version="$(tr -d '\r' < "$here/SKILL.md" | sed -n 's/^[[:space:]]\{1,\}version:[[:space:]]*"\{0,1\}\([0-9]\{1,\}\.[0-9]\{1,\}\.[0-9]\{1,\}\)"\{0,1\}[[:space:]]*$/\1/p' | head -n 1)"
 [ "$version" != '' ] || fail 'SKILL.md has no metadata version.'
-zip_name="ask-marcel-$version-$platform.zip"
+zip_name="ask-marcel-$platform.zip"
 [ "$source" != '' ] || source="https://github.com/ask-marcel/ask-marcel/releases/download/v$version"
 [ "$destination" != '' ] || destination="$HOME/.local/share/ask-marcel/$version"
 
