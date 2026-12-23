@@ -7,9 +7,9 @@ import { createPlan } from './plan.ts';
 
 // Tuesday 2026-12-08, 10:00 in Asia/Singapore (UTC+8).
 const NOW = '2026-12-08T02:00:00.000Z';
-const PLAN = 'work/auto-chef-plan-2026-12-07.md';
-const COLLECT = 'work/.auto-chef/runs/2026-12-08T01-55-00Z/collect.json';
-const TEXT = 'work/.auto-chef/runs/2026-12-08T01-55-00Z/plan-text.json';
+const PLAN = 'work/ask-marcel-plan-2026-12-07.md';
+const COLLECT = 'work/.marcel/runs/2026-12-08T01-55-00Z/collect.json';
+const TEXT = 'work/.marcel/runs/2026-12-08T01-55-00Z/plan-text.json';
 const NEEDS_OWNER =
   '**Ask Marcel needs you to sign in.** Microsoft can ask for your password or your second factor. Start a run with Ask Marcel, and sign in when the window opens.';
 
@@ -18,7 +18,7 @@ const headerWith = async (signIn: unknown): Promise<ReadonlyArray<string>> => {
   const collect = JSON.stringify({ ok: true, startedAt: '2026-12-08T01:55:00.000Z', sources: [], signIn });
   const texts = { [COLLECT]: collect, [TEXT]: '{}', 'store/.decant.json': JSON.stringify({ timezone: 'Asia/Singapore' }) };
   const files = createFilesFake({ folders: { work: [] }, texts });
-  const places = { workspace: 'work', home: 'work/.auto-chef', store: 'store', version: '0.1.0', computerZone: 'Europe/Paris' };
+  const places = { workspace: 'work', home: 'work/.marcel', store: 'store', version: '0.1.0', computerZone: 'Europe/Paris' };
   const plan = createPlan({ files, reader: createStoreFake({ indexes: {} }), clock: createClockFake(NOW, 0), logger: createLoggerFake(), ...places });
   expect(await plan(COLLECT, TEXT)).toMatchObject({ ok: true });
   return (files.written[PLAN] ?? '').split('\n## ', 1)[0]?.split('\n') ?? [];

@@ -9,9 +9,9 @@ import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { createItems } from './items.ts';
 
 const NOW = '2026-12-08T02:00:00.000Z';
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const BOOK = `${HOME}/items.json`;
-const INPUT = 'work/.auto-chef/runs/2026-12-08T01-55-00Z/items-input.json';
+const INPUT = 'work/.marcel/runs/2026-12-08T01-55-00Z/items-input.json';
 const STORE = `${HOME}/store`;
 const INDEX = `${STORE}/Mailbox/_meta/messages.jsonl`;
 const THREADS = `${STORE}/Mailbox/_meta/threads.jsonl`;
@@ -136,7 +136,7 @@ describe('the items of the plan', () => {
 
     const { result, files } = await apply(
       [
-        { op: 'update', id: 1, due: '2026-12-12', who: 'Sender Two', links: { context: '.auto-chef/context/abc.md' } },
+        { op: 'update', id: 1, due: '2026-12-12', who: 'Sender Two', links: { context: '.marcel/context/abc.md' } },
         { op: 'close', id: 2, state: 'done', by: 'chat', why: 'posted at 09:12' },
         { op: 'close', id: 3, state: 'dropped', why: 'the owner said no' },
       ],
@@ -155,7 +155,7 @@ describe('the items of the plan', () => {
       },
     });
     expect(bookOf(files).items).toEqual([
-      item(1, { due: '2026-12-12', who: 'Sender Two', links: { context: '.auto-chef/context/abc.md' }, updated: NOW }),
+      item(1, { due: '2026-12-12', who: 'Sender Two', links: { context: '.marcel/context/abc.md' }, updated: NOW }),
       item(2, { state: 'done', closed: NOW, why: 'posted at 09:12', updated: NOW }),
       item(3, { state: 'dropped', closed: NOW, why: 'the owner said no', updated: NOW }),
     ]);

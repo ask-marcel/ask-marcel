@@ -5,7 +5,7 @@ import { readSnapshots } from './read-snapshot.ts';
 
 const [MONDAY, TUESDAY, NOW] = ['2026-11-23T08-00-00Z', '2026-11-24T08-00-00Z', '2026-11-25T08-00-00Z'] as const;
 const RUN_START = '2026-11-25T08:00:00.000Z';
-const ROOT = 'work/.auto-chef/learn/snapshots';
+const ROOT = 'work/.marcel/learn/snapshots';
 const draft = (id: string, closedAt?: unknown): string => JSON.stringify({ id, internetMessageId: `<${id}@mail>`, subject: id, to: [], cc: [], text: 'Yes.', closedAt });
 
 // Reads these files, by snapshot folder and file name.
@@ -13,7 +13,7 @@ const read = async (folders: Readonly<Record<string, Readonly<Record<string, str
   const entries = { [ROOT]: Object.keys(folders).map((name) => ({ name, isFolder: true, modifiedAt: RUN_START })) };
   const texts = Object.entries(folders).flatMap(([stamp, files]) => Object.entries(files).map(([name, text]) => [`${ROOT}/${stamp}/${name}`, text] as const));
   const names = Object.fromEntries(Object.entries(folders).map(([stamp, files]) => [`${ROOT}/${stamp}`, Object.keys(files)]));
-  return readSnapshots(createFilesFake({ entries, texts: Object.fromEntries(texts), folders: names }), 'work/.auto-chef', NOW);
+  return readSnapshots(createFilesFake({ entries, texts: Object.fromEntries(texts), folders: names }), 'work/.marcel', NOW);
 };
 
 describe('the snapshots of the earlier runs', () => {

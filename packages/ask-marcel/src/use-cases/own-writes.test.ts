@@ -4,7 +4,7 @@ import { createFilesFake } from '../test-helpers/files-fake.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { findChanges } from './find-changes.ts';
 
-const [HOME, STORE] = ['work/.auto-chef', 'work/.auto-chef/store'];
+const [HOME, STORE] = ['work/.marcel', 'work/.marcel/store'];
 const CURSOR = '2026-12-21T08:00:00.000Z';
 const AFTER = '2026-12-21T09:00:00.000Z';
 const CARD = 'Planner/Card.md';

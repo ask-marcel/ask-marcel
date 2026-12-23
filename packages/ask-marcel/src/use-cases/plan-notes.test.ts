@@ -5,8 +5,8 @@ import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { createPlan } from './plan.ts';
 
-const HOME = 'work/.auto-chef';
-const [COLLECT, TEXT, PLAN] = ['work/collect.json', 'work/text.json', 'work/auto-chef-plan-2026-12-07.md'];
+const HOME = 'work/.marcel';
+const [COLLECT, TEXT, PLAN] = ['work/collect.json', 'work/text.json', 'work/ask-marcel-plan-2026-12-07.md'];
 const NOTE = 'Call the bank on Friday.';
 
 // A new plan over an old week file that ends with these lines: the text of the new file, and what the command prints.
@@ -56,7 +56,7 @@ describe('the text that the owner wrote in the week file', () => {
 
   it('the first plan of a new week names the sections of the owner in the file of the week before', async () => {
     const files = createFilesFake({
-      folders: { work: ['auto-chef-plan-2026-12-07.md'] },
+      folders: { work: ['ask-marcel-plan-2026-12-07.md'] },
       texts: {
         [COLLECT]: JSON.stringify({ ok: true, startedAt: '2026-12-15T01:55:00.000Z' }),
         [TEXT]: '{}',
@@ -66,8 +66,8 @@ describe('the text that the owner wrote in the week file', () => {
     const places = { workspace: 'work', home: HOME, store: 'store', version: '0.1.0', computerZone: 'Asia/Singapore' };
     const plan = createPlan({ files, reader: createStoreFake(), clock: createClockFake('2026-12-15T02:00:00.000Z', 0), logger: createLoggerFake(), ...places });
 
-    expect(await plan(COLLECT, TEXT)).toMatchObject({ ok: true, value: { previous: 'auto-chef-plan-2026-12-07.md', leftOut: ['Trip to Lyon'] } });
-    expect(files.written['work/auto-chef-plan-2026-12-14.md']).toEndWith(`## Your notes\n\n${NOTE}\n`);
+    expect(await plan(COLLECT, TEXT)).toMatchObject({ ok: true, value: { previous: 'ask-marcel-plan-2026-12-07.md', leftOut: ['Trip to Lyon'] } });
+    expect(files.written['work/ask-marcel-plan-2026-12-14.md']).toEndWith(`## Your notes\n\n${NOTE}\n`);
   });
 
   it('a title that only contains the word, or a line that is not a heading, is not the notes', async () => {
