@@ -23,7 +23,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   one more time. One that gave you access and refuses again is told at once, not after 30 days.
 - A chat or channel that failed and then refuses you is no longer said to work again, and neither is a chat that you left.
   "The chats work again" waits until one of them does. One that `ask-marcel-office-sync` 0.3.0
-  gave up, and that the next version cannot read either, has "or earlier" in its line of the plan.
+  gave up, and that the next version cannot read either, has "or earlier" in its line of the plan,
+  unless a later update read it.
 - `changes`: a change file of the store with no text counts as damaged. Before, a changed card, task or group thread was then
   left out of the news.
 - `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of

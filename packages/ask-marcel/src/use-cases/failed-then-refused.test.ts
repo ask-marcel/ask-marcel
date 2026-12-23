@@ -104,6 +104,19 @@ describe('a chat or channel that failed and then refuses the owner', () => {
   });
 });
 
+// The store as 0.3.0 leaves it: the chat was given up in the first update, and the change file of the second one has these rows.
+const readBetween = async (rows: ReadonlyArray<string>, state?: string, from: string = TIMES[1]): Promise<ReadonlyArray<string>> => {
+  const files = newStore(['Budget', 'Lunch'], ['General']);
+  if (state !== undefined) await files.writeText(`${STORE}/Chats/.sync-state.json`, state);
+  await update(files, TIMES[0], [chat('Budget', 'given-up')]);
+  await files.writeText(`${STORE}/_runs/${stampOf(from)}/changes.jsonl`, rows.join('\n'));
+  await update(files, TIMES[1], []);
+  await byOlderProgram(files);
+  const { lines } = await update(files, TIMES[2], [chat('Budget', 'failed')]);
+  return lines;
+};
+const change = (id: string, kind = 'updated', source = 'chats'): string => JSON.stringify({ source_kind: source, kind, chat_id: id });
+
 describe('a chat that ask-marcel-office-sync 0.3.0 gave up, and that the next version cannot read', () => {
   const REASON = 'Reason: Microsoft is busy. Ask Marcel tries again by itself.';
 
@@ -132,6 +145,46 @@ describe('a chat that ask-marcel-office-sync 0.3.0 gave up, and that the next ve
       `- **Not updated: Chats, chat Budget**, since 2026-12-01 09:00 or earlier. ${REASON}`,
       `- **Not updated: Chats, chat Lunch**, since 2026-12-01 09:00. ${REASON}`,
     ]);
+  });
+
+  const EARLIER = [`- **Not updated: Chats, chat Budget**, since 2026-12-01 09:00 or earlier. ${REASON}`];
+  const EXACT = [`- **Not updated: Chats, chat Budget**, since 2026-12-01 09:00. ${REASON}`];
+
+  it('failed at the exact time when a later change file has a message of it', async () => {
+    expect(await readBetween([change('Budget')])).toEqual(EXACT);
+    expect(await readBetween([change('Lunch'), change('Budget', 'added')])).toEqual(EXACT);
+  });
+
+  it('failed earlier when no later row proves a read of it', async () => {
+    expect(await readBetween([change('Lunch')])).toEqual(EARLIER);
+    expect(await readBetween([change('Budget', 'pruned')])).toEqual(EARLIER);
+    expect(await readBetween([change('Budget', 'updated', 'team')])).toEqual(EARLIER);
+    expect(await readBetween([change('Budget')], undefined, TIMES[0])).toEqual(EARLIER);
+  });
+
+  it('failed earlier when the program cannot tell which chat the later row is of', async () => {
+    const twoOfOneName = JSON.stringify({ chats: { a: { name: 'Budget' }, b: { name: ' Budget\n' }, c: { name: 'Lunch' } } });
+
+    expect(await readBetween([change('a')], twoOfOneName)).toEqual(EARLIER);
+    expect(await readBetween([change('a'), change('b')], twoOfOneName)).toEqual(EXACT);
+    expect(await readBetween([change('Budget')], 'damaged')).toEqual(EARLIER);
+  });
+
+  it('has its change files read only when an update gave up a part', async () => {
+    const files = newStore(['Budget', 'Lunch'], ['General']);
+    const read: string[] = [];
+    const watched: FilesFake = {
+      ...files,
+      readText: async (path) => {
+        if (path.endsWith('changes.jsonl')) read.push(path);
+        return files.readText(path);
+      },
+    };
+    await update(watched, TIMES[0], [chat('Budget', 'failed')]);
+    expect(read).toEqual([]);
+    await update(watched, TIMES[1], [chat('Budget', 'given-up')]);
+    await update(watched, TIMES[2], [chat('Budget', 'failed')]);
+    expect(read).toEqual([TIMES[1], TIMES[2]].map((at) => `${STORE}/_runs/${stampOf(at)}/changes.jsonl`));
   });
 
   it('failed at the exact time when it worked in an update of the next version before', async () => {
