@@ -15,6 +15,7 @@ import { readRunState } from './read-run-state.ts';
 import { isOtherRun, runCollectPath, toldOf } from './open-runs.ts';
 import { writeFiles } from './write-files.ts';
 import { closeChatGap } from './failed-sources.ts';
+import { closePlaces } from './find-no-access.ts';
 import { closeZoneLines } from './zone-news.ts';
 
 // `moved`: the cursor moved to the end of the collect. Not moved: a store sync was running at collect, the cursor
@@ -162,6 +163,7 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
   // The snapshot has it now. A copy that stays goes with its run folder.
   await deps.files.remove(indexCopyPath(deps.home, stamp));
   await closeZoneLines(deps.files, deps.home, collected.record);
+  await closePlaces(deps.files, deps.home, collected.record.startedAt);
   await closeChatGap(deps.files, deps.home, collected.record.startedAt);
   deps.logger.info('run.done', { firstRun: state === undefined, entries: receipt.entries.length, noReceipt: receipt.noReceipt !== null });
   return ok({ ...summary, ...paths });
@@ -180,6 +182,7 @@ const receiptOnly = async (deps: DoneDeps, collected: Collected, cursor: string,
   ]);
   if (!written.ok) return written;
   await closeZoneLines(deps.files, deps.home, collected.record);
+  await closePlaces(deps.files, deps.home, collected.record.startedAt);
   deps.logger.info('run.receipt', { entries: receipt.entries.length, noReceipt: receipt.noReceipt !== null });
   return ok({ moved: false, cursor, previousCursor: cursor, reason: RECEIPT_ONLY });
 };

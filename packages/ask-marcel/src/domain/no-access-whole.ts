@@ -1,5 +1,7 @@
 import type { WholePlace } from './problem-file.ts';
 import { oneLine } from './synced-source.ts';
+import type { Told } from './told.ts';
+import { asShown, isDue, toldIn } from './told.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // `.marcel/no-access-whole.json`: each full chat or channel with no access that a run showed. ask-marcel-office-sync gives such a
@@ -60,31 +62,63 @@ export const withSeen = (
   };
 };
 
-// `.marcel/no-access-untold.json`: the places that no plan named yet. A run can close with no plan, or fail before it, and
-// then the next one names them. No file, or a damaged one, has none.
-export const parsePlaces = (list: unknown): ReadonlyArray<WholePlace> => (Array.isArray(list) ? list.flatMap((value: unknown) => placeOf(value) ?? []) : []);
-export const parseUntold = (text: string): ReadonlyArray<WholePlace> => parsePlaces(jsonFieldsOf(text)['places']);
-
-export const untoldText = (places: ReadonlyArray<WholePlace>): string => `${JSON.stringify({ places }, undefined, 2)}\n`;
-
 const without = (places: ReadonlyArray<WholePlace>, others: ReadonlyArray<WholePlace>): ReadonlyArray<WholePlace> => {
   const keys = new Set(others.map((place) => keyOf(place)));
   return places.filter((place) => !keys.has(keyOf(place)));
 };
 
-// `seen`: the places of this run, and `untold` the ones of the runs before. A place that no plan named is fresh again when
-// the store still gives it. One that the store does not give now waits, as long as it is known.
+// The last full update: its start, and which places it could not open or not ask.
+export type LastLook = { readonly at: string; readonly isShut: (place: WholePlace) => boolean };
+
+// A place that the last full update opened has its access back. When it refuses again, it is new again. `seen` and `known`
+// without these ones. `later`: the places that an update after the last full one gave.
+export const withoutOpen = (
+  known: ReadonlyArray<KnownWhole>,
+  seen: ReadonlyArray<WholePlace>,
+  later: ReadonlyArray<WholePlace>,
+  look: LastLook | undefined
+): { readonly known: ReadonlyArray<KnownWhole>; readonly seen: ReadonlyArray<WholePlace> } => {
+  if (look === undefined) return { known, seen };
+  const isOpen = (place: WholePlace): boolean => !look.isShut(place) && without([place], later).length > 0;
+  return { known: known.filter((place) => Date.parse(place.lastSeen) >= Date.parse(look.at) || !isOpen(place)), seen: seen.filter((place) => !isOpen(place)) };
+};
+
+// `.marcel/no-access-untold.json`: the places that the owner did not hear of yet, with the run whose plan named them. A run
+// can close with no plan, or fail before it, and nobody can continue a scheduled run: then the next run names them. No
+// file, or a damaged one, has none.
+export type Untold = WholePlace & Told;
+
+export const parsePlaces = (list: unknown): ReadonlyArray<WholePlace> => (Array.isArray(list) ? list.flatMap((value: unknown) => placeOf(value) ?? []) : []);
+export const parseUntold = (text: string): ReadonlyArray<Untold> => {
+  const { places } = jsonFieldsOf(text);
+  return Array.isArray(places) ? places.flatMap((value: unknown) => parsePlaces([value]).map((place) => ({ ...place, ...toldIn(fieldsOf(value)) }))) : [];
+};
+
+export const untoldText = (places: ReadonlyArray<Untold>): string => `${JSON.stringify({ places }, undefined, 2)}\n`;
+
+export const asUntold = ({ sourceKind, source, place }: WholePlace): Untold => ({ sourceKind, source, place, shownIn: null, closed: false });
+
+// The run that asks: the start of its collect, and the record of a scheduled run that the owner did not continue.
+export type PlaceRun = { readonly startedAt: string; readonly pending: string };
+
+// `seen`: the places of this run, and `untold` the ones of the runs before. A place that the owner did not hear of is fresh
+// again when the store still gives it. One that the store does not give now waits, as long as it is known.
 export const withUntold = (
   { fresh, known }: { readonly fresh: ReadonlyArray<WholePlace>; readonly known: ReadonlyArray<KnownWhole> },
   seen: ReadonlyArray<WholePlace>,
-  untold: ReadonlyArray<WholePlace>
-): { readonly fresh: ReadonlyArray<WholePlace>; readonly untold: ReadonlyArray<WholePlace> } => {
-  const all = without(seen, without(seen, [...fresh, ...untold]));
-  const waiting = without(untold, all);
-  return { fresh: all, untold: [...without(waiting, without(waiting, known)), ...all] };
+  untold: ReadonlyArray<Untold>,
+  { startedAt, pending }: PlaceRun
+): { readonly fresh: ReadonlyArray<WholePlace>; readonly untold: ReadonlyArray<Untold> } => {
+  const due = untold.filter((one) => isDue(one, startedAt, pending));
+  const all = without(seen, without(seen, [...fresh, ...due]));
+  const isKnown = (one: Untold): boolean => without([one], known).length === 0;
+  const waiting = due.filter((one) => without([one], all).length > 0 && isKnown(one));
+  return { fresh: all, untold: [...waiting, ...all.map((place) => asUntold(place))] };
 };
 
-export const withoutTold = without;
+// After the plan of a run named these places.
+export const withShown = (untold: ReadonlyArray<Untold>, named: ReadonlyArray<WholePlace>, { startedAt, pending }: PlaceRun): ReadonlyArray<Untold> =>
+  untold.map((one) => (without([one], named).length === 0 ? asShown(one, startedAt, pending) : one));
 
 const DIGEST_LINES = 30;
 
