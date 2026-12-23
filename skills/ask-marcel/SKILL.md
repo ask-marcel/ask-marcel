@@ -1,11 +1,11 @@
 ---
-name: ask-marcel-auto-chef
+name: ask-marcel
 description: IN TEST. Works in the owner's Microsoft 365 in two ways. (1) ONE QUESTION, with or without the name auto-chef, in any language - a question on the owner's own mail, files, calendar, tasks, people or Teams gets an answer with its sources - "what is the status of X", "summarize the latest document on Y", "who is Y's manager", "did we decide on Z", "what is on my calendar today". "Reply to X that I agree", "answer this mail", "draft a mail to Y" or "forward that thread to Z" makes one UNSENT draft. (2) THE DAILY PLAN, ONLY when the name comes with an order to run, or to make or update the owner's daily plan - "run auto-chef", "first auto-chef run", "run auto-chef phase 1", "continue auto-chef", "auto-chef, make my plan". Without the name, do NOT use it for "make the plan", "update the plan", "close the day", "check all my mail" or "draft answers for everything". Never to send a mail or set up a meeting, for a file on this computer, code, the web, or how an Office app works.
 metadata:
   version: "0.1.0"
 ---
 
-# ask-marcel-auto-chef
+# ask-marcel
 
 This skill sends nothing, and it deletes only after the owner's yes.
 

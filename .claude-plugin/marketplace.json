@@ -6,12 +6,12 @@
   },
   "plugins": [
     {
-      "name": "ask-marcel-auto-chef",
+      "name": "ask-marcel",
       "source": "./",
       "description": "In test. Answers to questions, a daily action plan and unsent reply drafts from Microsoft 365. This installs the text of the skill. Its program comes at the first start, after the first release.",
       "license": "MIT",
       "repository": "https://github.com/ask-marcel/ask-marcel",
-      "skills": ["./skills/ask-marcel-auto-chef"]
+      "skills": ["./skills/ask-marcel"]
     }
   ]
 }
