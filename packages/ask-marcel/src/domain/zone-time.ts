@@ -43,6 +43,24 @@ const profileZone = (profile: string): { readonly zone: string | undefined; read
   return isZoneName(name) ? { zone: name, note: null } : { zone: undefined, note: (value.split('. ', 1)[0] ?? value).trim() };
 };
 
+const zonedAt = (at: number, zone: string): Temporal.ZonedDateTime => Temporal.Instant.fromEpochMilliseconds(at).toZonedDateTimeISO(zone);
+
+// The zone of the profile under the name that the sync tool knows, or undefined. The sync tool refuses an old name
+// (Asia/Calcutta) and small letters, and then its update fails. The clock knows which names are one zone.
+export const zoneForStore = (profile: string): string | undefined => {
+  const { zone } = profileZone(profile);
+  if (zone === undefined) return undefined;
+  const same = zonedAt(0, zone);
+  return Intl.supportedValuesOf('timeZone').find((name) => zonedAt(0, name).equals(same));
+};
+
+const DAYS_IN_YEAR = 366;
+
+// True when `zone` is west of `other` on one day or more of the year after `now`: with daylight saving, the zone in the west
+// can change with the season.
+export const isWestAtSomeTime = (zone: string, other: string, now: Date): boolean =>
+  Array.from({ length: DAYS_IN_YEAR }, (_, day) => now.getTime() + day * MS_IN_DAY).some((at) => zonedAt(at, zone).offsetNanoseconds < zonedAt(at, other).offsetNanoseconds);
+
 export const chooseZone = (sources: { readonly profile: string; readonly store: string | undefined; readonly computer: string }): ZoneChoice => {
   const fromProfile = profileZone(sources.profile);
   if (fromProfile.zone !== undefined) return { zone: fromProfile.zone, source: 'profile', note: null };

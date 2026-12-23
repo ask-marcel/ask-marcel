@@ -7,6 +7,8 @@ export type StoreSetupView = ({ readonly since: string } | { readonly sinceDays:
   readonly seconds: number;
   readonly sources: ReadonlyArray<string>;
   readonly lastLine: string;
+  readonly zoneKept?: string;
+  readonly zoneChanged?: string;
 };
 
 export const renderStoreSetup = (summary: StoreSetupView): string => toJsonDocument(summary);
@@ -18,6 +20,8 @@ export type StoreSetupStartView = ({ readonly since: string } | { readonly since
   readonly startedAt: string;
   readonly sources: ReadonlyArray<string>;
   readonly marker: string;
+  readonly zoneKept?: string;
+  readonly zoneChanged?: string;
 };
 
 export const renderStoreSetupStart = (started: StoreSetupStartView): string => toJsonDocument(started);
