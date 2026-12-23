@@ -33,6 +33,11 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   store, but no run triaged it. A task of a new To Do list that changed while the last collect ran is now shown by itself.
 - `diff`: a mail with a heading in its text is compared in full. Before, its text ended at the heading, and a later mail of
   the thread was compared with the text of another one, so the learn loop could give you an edit that you did not make.
+- A mail that the store gets while a session is open, because another run updated it, is news of the next run. `changes`
+  keeps a copy of the message index as it read it, and `done` makes that copy the snapshot. Before, `done` took the index as
+  it was at the close, so no run gave that mail as news.
+- When the owner adds the chats to the store, the messages after the last closed run are news. Before, each note of that first
+  copy was in the baseline, also the messages of the same morning.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.
