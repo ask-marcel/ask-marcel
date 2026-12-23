@@ -6,7 +6,9 @@ import { createFilesFake } from '../test-helpers/files-fake.ts';
 import type { FilesFake } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import { createProcessesFake } from '../test-helpers/processes-fake.ts';
+import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { createCollect } from './collect.ts';
+import { createStoreSetup } from './store-setup.ts';
 
 const HOME = 'work/.marcel';
 const STORE = `${HOME}/store`;
@@ -95,5 +97,29 @@ describe('the choice of every To Do list, for a store of an older version', () =
     const later = diskOf({ sources: SET_UP, texts: { [GIVEN]: first.written[GIVEN] ?? 'not written' } });
     expect(first.written[GIVEN]).toBeDefined();
     expect(await updateOf(later)).toBe(PLAIN);
+  });
+});
+
+const setUp = async (files: FilesFake, sources: ReadonlyArray<string>, exitCode = 0): Promise<void> => {
+  const command = ['ask-marcel-office-sync', '--out', STORE, '--keep-runs', '30', '--since', 'all', '--yes', ...sources].join(' ');
+  const deps = { files, clock: createClockFake(START, 30), logger: createLoggerFake(), store: STORE, workspace: 'work', marker: MARKER, home: HOME, pid: 1, self: [] };
+  const setup = createStoreSetup({ ...deps, processes: createProcessesFake({ [command]: ok({ exitCode, output: 'end' }) }), reader: createStoreFake() });
+  await setup.wait({ since: 'all' }, sources);
+};
+
+describe('the choice of every To Do list, for a store that the skill sets up', () => {
+  it('is not given back when the owner took it out before the first collect', async () => {
+    const files = diskOf({ settings: '{"since":"all"}' });
+    await setUp(files, SET_UP);
+
+    expect(await updateOf(files)).toBe(PLAIN);
+  });
+
+  it('counts as given only when the sync ended well and took every list', async () => {
+    const [failed, other] = [diskOf({}), diskOf({})];
+    await setUp(failed, SET_UP, 1);
+    await setUp(other, ['--mailbox']);
+
+    expect([failed, other].map((files) => Object.keys(files.written).includes(GIVEN))).toEqual([false, false]);
   });
 });
