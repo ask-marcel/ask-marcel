@@ -24,6 +24,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   `other` need `why`. The command takes `--store`.
 - `items`: the keys `chat`, `chatMessage` and `recording`. One same `chatMessage` is the same item. One same `chat` or
   `recording` is not. An older `items.json` stays readable.
+- `diff` compares the words of a draft, not its formatting: bold or italic text, the marks of a list, a heading and spaces
+  give no fact. The first line of the signature is also found in bold.
 - `diff`: the text of a message ends where its quoted part starts, for a store that keeps the quoted part. The line of
   ids of a message is no longer an added line of the owner, so `draft-sent-as-drafted` can occur again.
 - `changes`: a group thread note that the store update only wrote again is not news. `extensionBaseline` counts it.

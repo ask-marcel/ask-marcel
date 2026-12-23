@@ -1,3 +1,5 @@
+import type { MailLine } from './mail-words.ts';
+import { comparableLines } from './mail-words.ts';
 import type { IndexedMessage } from './message-index.ts';
 import type { DraftShot, MoveShot } from './snapshot-input.ts';
 
@@ -52,19 +54,16 @@ export const matchDraft = (draft: DraftShot, drafts: ReadonlyArray<DraftShot>, i
   return kept.folder === DELETED_FOLDER ? DELETED : { kind: 'unsent', message: kept };
 };
 
-// The lines of a mail body, trimmed, with no empty line, up to the first line of the signature.
-const linesOf = (text: string, signature: string): ReadonlyArray<string> => {
-  const lines = text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '');
-  const end = lines.findIndex((line) => signature !== '' && line.startsWith(signature));
-  return end === -1 ? lines : lines.slice(0, end);
+// The lines whose words are not in the other text, as they are in the mail.
+const missingIn = (lines: ReadonlyArray<MailLine>, other: ReadonlyArray<MailLine>): ReadonlyArray<string> => {
+  const words = new Set(other.map((one) => one.words));
+  return lines.flatMap((one) => (words.has(one.words) ? [] : one.line));
 };
 
+// A change of the formatting alone gives no line.
 export const lineDiff = (before: string, after: string, signature: string): Pick<DraftFact, 'removed' | 'added'> => {
-  const [old, now] = [linesOf(before, signature), linesOf(after, signature)];
-  return { removed: old.filter((line) => !now.includes(line)), added: now.filter((line) => !old.includes(line)) };
+  const [old, now] = comparableLines(before, after, signature);
+  return { removed: missingIn(old, now), added: missingIn(now, old) };
 };
 
 type Lines = Pick<DraftFact, 'removed' | 'added'>;
