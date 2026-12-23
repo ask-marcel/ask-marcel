@@ -1,0 +1,40 @@
+import { STORE_LOCKS } from '../domain/old-names.ts';
+import { isTime } from '../domain/run-state.ts';
+import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
+import type { Files } from './ports/files.ts';
+import type { Processes } from './ports/processes.ts';
+import type { SyncAccess, SyncRead } from './store-sync.ts';
+import { readStoreSync } from './store-sync.ts';
+
+// The exit code of ask-marcel-office-sync when another process holds the store. Its own text names a lock file to delete:
+// the owner never reads that.
+export const HELD_EXIT = 4;
+export const HELD_REASON = 'another copy of Microsoft 365 runs now. Ask Marcel tries again by itself.';
+
+// The process that writes in the store now, and since when.
+export type Holder = { readonly pid: number; readonly since: string };
+
+// Each ask-marcel-office-sync writes its process id into a lock of the store. So a sync is seen that somebody started by hand, and one
+// that goes on after its `store-setup` was stopped. A lock whose process is gone holds nothing: ask-marcel-office-sync takes it over.
+export const holderOfStore = async (access: { readonly files: Files; readonly processes: Processes }, store: string, now: Date): Promise<Holder | undefined> => {
+  for (const name of STORE_LOCKS) {
+    const text = await access.files.readText(`${store}/${name}`);
+    const { pid, started } = jsonFieldsOf(text.ok ? text.value : '');
+    if (typeof pid === 'number' && access.processes.isRunning(pid)) return { pid, since: isTime(started) ? started : now.toISOString() };
+  }
+  return undefined;
+};
+
+type BusyAccess = SyncAccess & { readonly store: string };
+
+// The last sync of `store-setup` with its status. While the store is held, `held` says by which process.
+export const readBusySync = async (access: BusyAccess, now: Date): Promise<{ readonly read: SyncRead | undefined; readonly held: Holder | undefined }> => {
+  const read = await readStoreSync(access, now);
+  if (read?.status === 'running') return { read, held: { pid: read.sync.pid, since: read.sync.startedAt } };
+  return { read, held: await holderOfStore(access, access.store, now) };
+};
+
+export const busyNow = async (access: BusyAccess, now: Date): Promise<Holder | undefined> => {
+  const { held } = await readBusySync(access, now);
+  return held;
+};
