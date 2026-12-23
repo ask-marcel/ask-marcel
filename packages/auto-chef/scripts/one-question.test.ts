@@ -158,6 +158,7 @@ describe('the mode one question', () => {
   it('ends an answer with the sources, also the ones that did not open', () => {
     const answer = sectionOf('5. The answer');
 
+    expect(answer).toContain('Start with the newest state or the direct answer.');
     expect(answer).toContain('**Sources**');
     expect(answer).toContain('List each source that you could not open or read');
     expect(answer).toContain('Name what you did not find, and where you looked.');
