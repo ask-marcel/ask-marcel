@@ -74,7 +74,7 @@ const setupWith = async (seed: FilesFakeSeed, start: 'wait' | 'child'): Promise<
   return command;
 };
 
-const reasonOf = (zone: string): string => `the store keeps the zone UTC, not ${zone} of the profile: a move to the west can lose chat messages from the notes`;
+const reasonOf = (zone: string): string => `the store does not say yet which zone it keeps, so ${zone} of the profile waits for a later update`;
 const UPDATE = ['ask-marcel-office-sync', 'update', '--out', STORE, '--keep-runs', '30'];
 const SETUP = ['ask-marcel-office-sync', '--out', STORE, '--keep-runs', '30', '--since-days', '3'];
 
@@ -112,28 +112,24 @@ describe('the time zone of the owner, for the sync tool', () => {
     expect(await updateWith(seedOf(`Time zone: ${old}`))).toEqual([...UPDATE, '--timezone', known]);
   });
 
-  // In a store that gets a zone more to the west, chat messages can miss from the notes.
+  // From 0.4.0 on, ask-marcel-office-sync loses no chat message in such a change.
   it.each([
     ['is west of the zone of the store all year', 'America/New_York', 'UTC'],
     ['is west of it in summer only', 'Africa/Tunis', 'Europe/Paris'],
     ['is west of it in winter only', 'Europe/London', 'Africa/Lagos'],
     ['is west of it in the southern summer only', 'Australia/Brisbane', 'Australia/Sydney'],
-  ])('a zone that %s is not passed, and the output says so', async (_, zone, kept) => {
-    const zoneKept = `the store keeps the zone ${kept}, not ${zone} of the profile: a move to the west can lose chat messages from the notes`;
+  ])('a zone that %s is passed, and the output says so', async (_, zone, kept) => {
+    const zoneChanged = `the zone of the store changes from ${kept} to ${zone}: notes that are there already can keep the day of the old zone`;
     const seed = seedOf(`Time zone: ${zone}`, kept);
 
-    expect(await update(seed)).toEqual({ command: UPDATE, zoneKept });
-    expect(await setup(seed, 'wait')).toEqual({ command: [...SETUP, '--yes', '--mailbox'], zoneKept });
-    expect(await setup(seed, 'background')).toEqual({ command: undefined, zoneKept });
+    expect(await update(seed)).toEqual({ command: [...UPDATE, '--timezone', zone], zoneKept: undefined, zoneChanged });
+    expect(await setup(seed, 'wait')).toEqual({ command: [...SETUP, '--timezone', zone, '--yes', '--mailbox'], zoneKept: undefined, zoneChanged });
+    expect(await setup(seed, 'background')).toEqual({ command: undefined, zoneKept: undefined, zoneChanged });
   });
 
   // A Mac knows Asia/Calcutta, Windows knows Asia/Kolkata: with the name of the system in it, the reason changes with each system.
   it.each([
-    [
-      'is west of the zone of the store',
-      'Asia/Shanghai',
-      'the store keeps the zone Asia/Shanghai, not Asia/Calcutta of the profile: a move to the west can lose chat messages from the notes',
-    ],
+    ['waits for a store whose zone no clock knows', 'Not/AZone', 'the store does not say yet which zone it keeps, so Asia/Calcutta of the profile waits for a later update'],
     ['waits for a store that names no zone', '', 'the store does not say yet which zone it keeps, so Asia/Calcutta of the profile waits for a later update'],
   ])('a zone that %s has its name of the profile in the output, so two systems on one folder say it one time', async (_, kept, zoneKept) => {
     const seed = seedOf('Time zone: Asia/Calcutta', kept);
@@ -143,17 +139,16 @@ describe('the time zone of the owner, for the sync tool', () => {
     expect(await update(said)).toEqual({ command: UPDATE, zoneKept: undefined });
   });
 
-  it('a zone with the same time all year, or one that is never west, is passed with no line in the output', async () => {
+  it('a zone with the same time all year is passed with no line in the output', async () => {
     expect(await update(seedOf('Time zone: Africa/Abidjan'))).toEqual({ command: [...UPDATE, '--timezone', 'Africa/Abidjan'], zoneKept: undefined });
     expect(await update(seedOf('Time zone: Asia/Singapore', 'Asia/Singapore'))).toEqual({ command: [...UPDATE, '--timezone', 'Asia/Singapore'], zoneKept: undefined });
   });
 
-  // The evening messages of one day are then in the notes of two days, one time.
   it.each([
     ['Asia/Singapore', 'UTC'],
     ['Europe/London', 'UTC'],
-  ])('a store that gets the zone %s in place of %s says that chat messages can stand in two notes', async (zone, kept) => {
-    const zoneChanged = `the zone of the store changes from ${kept} to ${zone}: in this run or a later one, some evening chat messages can stand in the notes of two days. Count each one time, and not as news`;
+  ])('a store that gets the zone %s in place of %s says that older notes can keep their old day', async (zone, kept) => {
+    const zoneChanged = `the zone of the store changes from ${kept} to ${zone}: notes that are there already can keep the day of the old zone`;
     const seed = seedOf(`Time zone: ${zone}`, kept);
 
     expect(await update(seed)).toEqual({ command: [...UPDATE, '--timezone', zone], zoneKept: undefined, zoneChanged });
@@ -175,9 +170,9 @@ describe('the time zone of the owner, for the sync tool', () => {
     const seed = seedOf(undefined);
     const texts = { [PROFILE]: profile, [old]: JSON.stringify({ timezone: 'Asia/Singapore' }) };
 
-    const zoneKept = 'the store keeps the zone Asia/Singapore, not Europe/Paris of the profile: a move to the west can lose chat messages from the notes';
+    const zoneChanged = 'the zone of the store changes from Asia/Singapore to Europe/Paris: notes that are there already can keep the day of the old zone';
 
-    expect(await update({ ...seed, texts })).toEqual({ command: UPDATE, zoneKept });
+    expect(await update({ ...seed, texts })).toEqual({ command: [...UPDATE, '--timezone', 'Europe/Paris'], zoneKept: undefined, zoneChanged });
     expect(await updateWith({ ...seed, texts: { ...texts, [current]: JSON.stringify({ timezone: 'UTC' }) } })).toEqual([...UPDATE, '--timezone', 'Europe/Paris']);
   });
 
@@ -196,7 +191,7 @@ describe('the time zone of the owner, for the sync tool', () => {
   });
 
   it('the reason that the store keeps its zone comes one time, and again only when it changes or cannot be written down', async () => {
-    const west = seedOf('Time zone: America/New_York');
+    const west = seedOf('Time zone: America/New_York', '');
     const said = (zone: string): string => `${JSON.stringify({ zoneKept: reasonOf(zone) })}\n`;
     const after = (zone: string): FilesFakeSeed => ({ ...west, texts: { ...west.texts, [`${HOME}/zone-kept.json`]: said(zone) } });
 
