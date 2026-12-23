@@ -101,6 +101,25 @@ describe('a Planner card that the store update wrote again', () => {
     expect(await judge({ paths: [K1], ...more })).toEqual([]);
   });
 
+  it('is not news beside a changed note of another source, and with a problem file in the run', async () => {
+    const runs = [FIRST_RUN, RUN, '2026-12-23T12-00-05.692Z/problems.jsonl'];
+
+    expect(await judge({ runs, paths: ['People/Alex Roe.md', K1] })).toEqual([K1]);
+  });
+
+  it('is looked for only when a card changed: with none, the program lists no run folder', async () => {
+    const folders: string[] = [];
+    const store = createStoreFake({});
+    const listFiles: typeof store.listFiles = async (folder) => {
+      folders.push(folder);
+      return store.listFiles(folder);
+    };
+
+    await rewrittenCards({ files: createFilesFake({}), store: { ...store, listFiles }, storeFolder: STORE }, [changed('People/Alex Roe.md')], Date.parse(CURSOR), new Date(AFTER));
+
+    expect(folders).toEqual([]);
+  });
+
   it('is not judged when it is no card', async () => {
     const path = 'To Do/Garden/undated/Buy seeds.md';
 
