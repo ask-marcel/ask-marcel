@@ -1,7 +1,7 @@
 import type { WholePlace } from './problem-file.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
-// `.auto-chef/no-access-whole.json`: each full chat or channel with no access that a run showed. decant gives such a
+// `.marcel/no-access-whole.json`: each full chat or channel with no access that a run showed. decant gives such a
 // place again in each run, and the plan shows it one time. `firstSeen` and `lastSeen` are end times of a collect.
 export type KnownWhole = WholePlace & { readonly firstSeen: string; readonly lastSeen: string };
 

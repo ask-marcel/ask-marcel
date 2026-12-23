@@ -1,7 +1,7 @@
 // `<store>/_runs/<stamp>/problems.jsonl` of decant, version 1 (decant `docs/problems-file.md`): one JSON row for each item
-// that a run could not get. auto-chef reads the `no-access` rows: the files and the places that the owner cannot open.
+// that a run could not get. ask-marcel reads the `no-access` rows: the files and the places that the owner cannot open.
 
-// decant deletes a run folder after `--keep-runs` days (7 when not given). Each run that auto-chef starts keeps them 30
+// decant deletes a run folder after `--keep-runs` days (7 when not given). Each run that ask-marcel starts keeps them 30
 // days, so that a pause of the runs loses no problem file.
 export const KEEP_RUNS_DAYS = 30;
 export const keepRunsFlags: ReadonlyArray<string> = ['--keep-runs', String(KEEP_RUNS_DAYS)];

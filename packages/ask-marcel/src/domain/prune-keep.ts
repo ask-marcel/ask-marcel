@@ -7,7 +7,7 @@ import { err, ok } from './result.ts';
 export type ThreadRow = { readonly threadId: string; readonly conversationIds: ReadonlyArray<string> };
 
 const NO_SPACE = /^\S+$/;
-const HEADER = '# The mail threads that have a context file: the prune keeps them. Written by auto-chef collect.';
+const HEADER = '# The mail threads that have a context file: the prune keeps them. Written by ask-marcel collect.';
 
 const rowOf = (line: string): ThreadRow | undefined => {
   try {

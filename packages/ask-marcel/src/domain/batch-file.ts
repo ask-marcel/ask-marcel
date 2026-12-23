@@ -8,7 +8,7 @@ import { refusedTarget } from './write-batch.ts';
 import type { AskedWrite } from './write-ops.ts';
 import { checkedWrite } from './write-ops.ts';
 
-// `.auto-chef/writes/<id>.json`: the batch of `write plan`, and the state of each line while `write apply` writes it.
+// `.marcel/writes/<id>.json`: the batch of `write plan`, and the state of each line while `write apply` writes it.
 // `write apply` saves the file before and after each write, so a stop in the middle never loses a write.
 
 // planned, refused: from `write plan`. left-out: the owner took it out. started: the write started and the file has no

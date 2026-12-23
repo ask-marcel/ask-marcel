@@ -1,5 +1,6 @@
 import type { Result } from '../domain/result.ts';
 import { dayBefore } from '../domain/calendar-day.ts';
+import { NEW_HOME, OLD_HOME } from '../domain/old-names.ts';
 import { isTime } from '../domain/run-state.ts';
 import { err, ok } from '../domain/result.ts';
 import type { StoreWindow } from '../use-cases/store-setup.ts';
@@ -18,7 +19,7 @@ export type Options =
       readonly memoryFolder: string;
       readonly store: string;
       readonly marker: string;
-      // The workspace folder, and the folder of the working name before the first release (`check` names it).
+      // The workspace folder, and the folder with the name from before the first release (`check` names it).
       readonly home: string;
       readonly oldHome: string;
     }
@@ -108,26 +109,26 @@ export type SetupRun = { readonly kind: 'wait' } | { readonly kind: 'background'
 export type OptionsError = { readonly message: string };
 
 export const USAGE = [
-  'Usage: auto-chef --version',
-  '       auto-chef paths',
-  '       auto-chef plugins [--workspace <folder>]',
-  '       auto-chef plugins approve <name> [<name>]... [--workspace <folder>]',
-  '       auto-chef check [--workspace <folder>] [--store <folder>]',
-  '       auto-chef collect [--workspace <folder>] [--store <folder>] [--out <file>]',
-  '       auto-chef changes --collect <file> [--workspace <folder>] [--store <folder>]',
-  '       auto-chef done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>]',
-  '       auto-chef tidy [--workspace <folder>] [--delete-archives]',
-  '       auto-chef snapshot --collect <file> --input <file> [--workspace <folder>]',
-  '       auto-chef diff --collect <file> [--workspace <folder>] [--store <folder>]',
-  '       auto-chef context-file --thread <conversationId> [--workspace <folder>]',
-  '       auto-chef items [--input <file>] [--workspace <folder>] [--store <folder>]',
-  '       auto-chef plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]',
-  '       auto-chef write plan --collect <file> [--workspace <folder>]',
-  '       auto-chef write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]',
-  '       auto-chef write undo --batch <id> [--apply] [--lines <numbers>] [--workspace <folder>]',
+  'Usage: ask-marcel --version',
+  '       ask-marcel paths',
+  '       ask-marcel plugins [--workspace <folder>]',
+  '       ask-marcel plugins approve <name> [<name>]... [--workspace <folder>]',
+  '       ask-marcel check [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>]',
+  '       ask-marcel changes --collect <file> [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel tidy [--workspace <folder>] [--delete-archives]',
+  '       ask-marcel snapshot --collect <file> --input <file> [--workspace <folder>]',
+  '       ask-marcel diff --collect <file> [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel context-file --thread <conversationId> [--workspace <folder>]',
+  '       ask-marcel items [--input <file>] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel write plan --collect <file> [--workspace <folder>]',
+  '       ask-marcel write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel write undo --batch <id> [--apply] [--lines <numbers>] [--workspace <folder>]',
   '         (with --apply: --lines <numbers> for some lines, or --all for the whole batch)',
-  '       auto-chef store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]',
-  '       auto-chef store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <decant source flags> [--background] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <decant source flags> [--background] [--workspace <folder>] [--store <folder>]',
 ].join('\n');
 
 type Context = {
@@ -141,10 +142,6 @@ type Context = {
   // The record of the last store sync.
   readonly marker: string;
 };
-
-// The workspace folder of the working name auto-claw, before the first release. The old name stays here on purpose:
-// `check` names this folder, so that the owner renames it to `.auto-chef`.
-const OLD_HOME = '.auto-claw';
 
 const refuse = (reason: string): Result<never, OptionsError> => err({ message: `${reason}\n\n${USAGE}` });
 
@@ -375,13 +372,18 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   'context-file': contextFileOptions,
 };
 
+// The workspace is the folder that holds `.marcel/`. With no flag it is the folder the command runs in.
+const workspaceIn = (flags: ReadonlyArray<string>, cwd: string): string => flagOf(flags, '--workspace', cwd);
+
+// The workspace of a command line that parseOptions took.
+export const workspaceOf = (argv: ReadonlyArray<string>, cwd: string): string => workspaceIn(splitValues(argv), cwd);
+
 export const parseOptions = (argv: ReadonlyArray<string>, cwd: string, now: Date = new Date()): Result<Options, OptionsError> => {
   if (argv.length === 0) return refuse('no command');
   const [command = '', ...flags] = splitValues(argv);
   if (!Object.hasOwn(BUILDERS, command)) return refuse(`unknown command: ${command}`);
-  // The workspace is the folder that holds `.auto-chef/`. With no flag it is the folder the command runs in.
-  const workspace = flagOf(flags, '--workspace', cwd);
-  const home = `${workspace}/.auto-chef`;
+  const workspace = workspaceIn(flags, cwd);
+  const home = `${workspace}/${NEW_HOME}`;
   const context = {
     flags,
     now,
