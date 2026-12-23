@@ -40,7 +40,8 @@ const CLOSING: ReadonlySet<string> = new Set(['draft-sent', 'draft-sent-as-draft
 // A sent or a kept draft is compared with the text of its message now.
 const factOf = async (deps: DiffDeps, draft: DraftShot, match: DraftMatch, signature: string): Promise<Result<DraftFact | undefined, StepError>> => {
   if (match.kind !== 'sent' && match.kind !== 'unsent') return ok(missingFact(draft, match));
-  const text = await deps.store.readMessageText(`${deps.storeFolder}/${match.message.note}`, Number.parseInt(match.message.position, 10));
+  const { note, position, messageId } = match.message;
+  const text = await deps.store.readMessageText(`${deps.storeFolder}/${note}`, Number.parseInt(position, 10), messageId);
   return text.ok ? ok(textFact(draft, match, text.value, signature)) : err({ step: 'readMessage', cause: text.error.kind, message: text.error.message });
 };
 
