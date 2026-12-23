@@ -10,6 +10,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 - The code makes the header, the counts, the meeting rows, the tables of the items and "Later this week". Do not type them.
 - `plan` shows each time in one zone: the "Time zone:" line of `profile.md` (an IANA name), else the zone of the store, else this computer. Never convert a time yourself.
 - Write that line with an IANA name: `- Time zone: Asia/Singapore (owner, <date>)`. A Windows name ("China Standard Time") or "UTC+8" gives no zone: the header quotes it, and `plan` uses the zone of the store.
+- When the header quotes the line, or the profile has no such line, correct the profile in this run: take `tenantTimeZone` of `my-quick-context`, as an IANA name. If it gives none, ask the owner one time, and recommend the zone of the computer. The next `collect` gives the zone to the store.
 
 **The items file.** The open work of the owner, with numbers that never change:
 

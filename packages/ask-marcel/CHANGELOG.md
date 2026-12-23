@@ -49,6 +49,14 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   starts with the owner's name does not end the text.
 - `diff`: the text of a message ends where its quoted part starts, for a store that keeps the quoted part. The line of
   ids of a message is no longer an added line of the owner, so `draft-sent-as-drafted` can occur again.
+- `store-setup` and `collect` give the time zone of the profile to the store, so an existing store on a server in UTC files
+  new items under the owner's days. A store never gets a zone that is west of its own for a part of the year or all year:
+  `zoneKept` in the output says so. This guard can go when the pinned sync tool holds the repair of the chat notes (a version
+  after 0.3.0), and only for a store that names its zone. A store that names none gets no other zone, to the east or to the
+  west, before one update in its old zone. When a store gets another zone, `zoneChanged` in the output says one time that
+  some evening chat messages can stand in the notes of two days.
+- `changes` corrects one time the due days in `items.json` that the store read one day early. An item that somebody changed
+  after it was made stays, and the digest asks to check it.
 - `changes`: a group thread note that the store update only wrote again is not news. `extensionBaseline` counts it.
 - `collect`: the time limit is hard. A program that the source started could keep the output open, and `collect` waited
   for its end. At the limit, `collect` now stops these programs too, and continues. After a program that ended by
