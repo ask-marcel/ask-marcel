@@ -13,6 +13,7 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
+import { failedSources, keepTold } from './failed-sources.ts';
 import { readItemBook } from './items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
 import type { Clock } from './ports/clock.ts';
@@ -170,6 +171,7 @@ export const createPlan =
     const noAccess = await noAccessOf(deps.files, `${place.run}/no-access.json`);
     const { parts } = carried.value;
     const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record, storeConfig);
+    const failed = await failedSources(deps.files, deps.home, deps.store);
     const view = {
       now,
       zone,
@@ -178,6 +180,7 @@ export const createPlan =
       made: parts.made,
       version: deps.version,
       sources: sourcesOf(collected.value.text),
+      failed: failed?.sources,
       signIn: signInOf(collected.value.text),
       noAccess,
       cleanUp: cleanUp.value.state,
@@ -189,6 +192,7 @@ export const createPlan =
     const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan]]);
     if (!written.ok) return written;
     await storeZone.markShown();
+    await keepTold(deps.files, deps.home, failed, now);
     const counts = { open: book.value.items.filter((item) => item.state === 'open').length, agendaRows: agenda.rows.length, agendaBadLines: agenda.badLines };
     const checked = { cleanUp: cleanUpStatus(cleanUp.value.state), inboxThreads: cleanUp.value.inboxThreads };
     deps.logger.info('plan.written', { zoneSource: zone.source, ...counts, ...checked, pastDays: parts.pastDays.length, newWeek: carried.value.previous !== null });
