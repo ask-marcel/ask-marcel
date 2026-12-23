@@ -122,7 +122,7 @@ describe('the text on writes', () => {
 
   it('names the place of ops.json that write plan reads', async () => {
     const places = [...new Set(Array.from(allTexts.matchAll(/`([^`\s]*ops\.json)`/g), ([, place = '']) => place))].filter((place) => place !== 'ops.json');
-    const home = 'C:/work/.auto-chef';
+    const home = 'C:/work/.marcel';
     const folder = `${home}/runs/2026-12-17T08-00-00Z`;
     const files = places.map((place) => place.replace('<run>', () => folder).replace('<group>', 'offers'));
     const collect = JSON.stringify({
@@ -208,7 +208,7 @@ describe('the text on writes', () => {
   });
 
   it('gives each batch command in the form that the program reads', () => {
-    const spans = Array.from(allTexts.matchAll(/`(?:<auto-chef> )?(write (?:plan|apply|undo) -[^`]+)`/g), ([, command = '']) => command);
+    const spans = Array.from(allTexts.matchAll(/`(?:<ask-marcel> )?(write (?:plan|apply|undo) -[^`]+)`/g), ([, command = '']) => command);
     const batch = '2026-12-17T09-15-00Z';
     const read = spans.map((command) => {
       const options = parseOptions(

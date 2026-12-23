@@ -2,21 +2,21 @@
 /*
  * The proof of "nothing to install": unzip the built package into a new temporary skills folder and run its
  * one exe with a PATH that has only the Windows folders, so no bun, no decant and no ask-marcel-* tool.
- * auto-chef.exe holds the tools: each one runs as `auto-chef.exe tool <name> ...`.
+ * ask-marcel.exe holds the tools: each one runs as `ask-marcel.exe tool <name> ...`.
  * The home folder is a new temporary folder too, so no token of this machine is read and nothing calls
  * Microsoft 365: a tool that needs a token stops with `not_authenticated`.
  *
  * Two installs are tested:
  *   - by copy: the zip unzipped into a temporary skills folder (the drop install). The folder must hold SKILL.md,
- *     INSTRUCTIONS.md, INSTALL.md, VERSION.json, get-tools.ps1 and bin/auto-chef.exe (the only exe), and each
+ *     INSTRUCTIONS.md, INSTALL.md, VERSION.json, get-tools.ps1 and bin/ask-marcel.exe (the only exe), and each
  *     tool must run there: --version, --help, a decant conversion of an HTML file and a PDF file, and read and
  *     decant with no token (not_authenticated: each started the token helper through the same exe). `token`
  *     must answer as auth does, because auth records the exe as the token helper of the other programs.
  *   - a store sync in the background with no sign-in: `store-setup --background` returns at once with the process of
- *     the sync, that process writes its end into `.auto-chef/store-sync.json` (decant: not_authenticated), and
+ *     the sync, that process writes its end into `.marcel/store-sync.json` (decant: not_authenticated), and
  *     `check` then reports the sync as failed and not running.
  *   - by `npx skills`: the skill text only, with no bin folder, then get-tools.ps1 with the built zip as a local
- *     source (no network), then auto-chef.exe from the per-user folder must name its tools inside itself.
+ *     source (no network), then ask-marcel.exe from the per-user folder must name its tools inside itself.
  *
  * Usage: bun run scripts/smoke-package.ts [dist/ask-marcel-<version>-win-x64.zip]
  *
@@ -29,7 +29,7 @@ import path from 'node:path';
 const DIST = path.join(process.cwd(), 'dist');
 const zip = process.argv[2] ?? path.join(DIST, readdirSync(DIST).find((name) => /^ask-marcel-.*-win-x64\.zip$/.test(name)) ?? 'no-zip-in-dist');
 const windows = process.env['SystemRoot'] ?? String.raw`C:\Windows`;
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-smoke-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-smoke-'));
 const home = path.join(root, 'home');
 const workspace = path.join(root, 'workspace');
 const skills = path.join(root, 'skills');
@@ -37,8 +37,8 @@ for (const folder of [home, workspace, skills]) mkdirSync(folder);
 const env = { PATH: `${path.join(windows, 'System32')};${windows}`, SystemRoot: windows, USERPROFILE: home, HOME: home, TEMP: home, TMP: home };
 const skill = path.join(skills, 'ask-marcel');
 const bin = path.join(skill, 'bin');
-const exe = path.join(bin, 'auto-chef.exe');
-const COPY_FILES = ['SKILL.md', 'INSTRUCTIONS.md', 'INSTALL.md', 'VERSION.json', 'get-tools.ps1', path.join('bin', 'auto-chef.exe')];
+const exe = path.join(bin, 'ask-marcel.exe');
+const COPY_FILES = ['SKILL.md', 'INSTRUCTIONS.md', 'INSTALL.md', 'VERSION.json', 'get-tools.ps1', path.join('bin', 'ask-marcel.exe')];
 const INSIDE = ['decant', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
 
 type Step = { readonly name: string; readonly command: ReadonlyArray<string>; readonly input?: string; readonly passes: (output: string) => boolean };
@@ -52,7 +52,7 @@ const jsonOf = (text: string): Record<string, unknown> => {
   }
 };
 const toolsOf = (value: unknown): ReadonlyArray<ToolView> => (Array.isArray(value) ? (value as ReadonlyArray<ToolView>) : []);
-// Each of the four tools is in the package and starts as `<auto-chef.exe> tool <name>`.
+// Each of the four tools is in the package and starts as `<ask-marcel.exe> tool <name>`.
 const allInPackage = (value: unknown): boolean =>
   toolsOf(value).length === 4 && toolsOf(value).every((tool) => tool.place === 'package' && tool.command?.[1] === 'tool' && tool.command[2] === tool.tool);
 const isVersion = (output: string): boolean => /^\d+\.\d+\.\d+$/.test(output.trim());
@@ -82,10 +82,10 @@ const outputOf = (run: { readonly stdout: Buffer; readonly stderr: Buffer }): st
 const unzipped = Bun.spawnSync([path.join(windows, 'System32', 'tar.exe'), '-x', '-f', zip, '-C', skills]);
 const versionFile = jsonOf(unzipped.exitCode === 0 ? await Bun.file(path.join(skill, 'VERSION.json')).text() : '{}');
 const steps: ReadonlyArray<Step> = [
-  { name: 'auto-chef --version', command: [exe, '--version'], passes: (output) => output.trim() === versionFile['version'] },
-  { name: 'auto-chef paths', command: [exe, 'paths'], passes: (output) => allInPackage(jsonOf(output)['tools']) },
+  { name: 'ask-marcel --version', command: [exe, '--version'], passes: (output) => output.trim() === versionFile['version'] },
+  { name: 'ask-marcel paths', command: [exe, 'paths'], passes: (output) => allInPackage(jsonOf(output)['tools']) },
   {
-    name: 'auto-chef check (empty workspace)',
+    name: 'ask-marcel check (empty workspace)',
     command: [exe, 'check', '--workspace', workspace],
     passes: (output) => {
       const readiness = jsonOf(output);
@@ -113,7 +113,7 @@ const steps: ReadonlyArray<Step> = [
     passes: (output) => output.includes('errorCode not_authenticated') && output.includes('ask-marcel-office-auth login'),
   },
   {
-    name: 'auto-chef token, the token helper that auth records for the other programs (not_authenticated)',
+    name: 'ask-marcel token, the token helper that auth records for the other programs (not_authenticated)',
     command: [exe, 'token', '--tier', 'basic'],
     passes: (output) => jsonOf(output)['errorCode'] === 'not_authenticated',
   },
@@ -152,11 +152,11 @@ for (const step of steps) {
 
 // A store sync in the background: the process outlives store-setup and writes its end into the record.
 const bgStore = path.join(root, 'bg-store');
-const marker = path.join(workspace, '.auto-chef', 'store-sync.json');
+const marker = path.join(workspace, '.marcel', 'store-sync.json');
 const runExe = (args: ReadonlyArray<string>): string => outputOf(Bun.spawnSync([exe, ...args], { env, cwd: workspace, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' }));
 const startOutput = runExe(['store-setup', '--workspace', workspace, '--store', bgStore, '--since', '2026-12-01', '--mailbox', '--background']);
 const started = jsonOf(startOutput);
-const startOk = started['background'] === true && Number(started['pid']) > 0 && started['marker'] === `${workspace}/.auto-chef/store-sync.json`;
+const startOk = started['background'] === true && Number(started['pid']) > 0 && started['marker'] === `${workspace}/.marcel/store-sync.json`;
 // The process of the sync starts the exe two more times (decant, then its token helper): on a slow machine that can
 // take long, so the step waits up to 180 seconds for the end.
 const WAIT_MS = 180_000;
@@ -188,7 +188,7 @@ if (!(startOk && endOk && checkOk)) console.log(`start ok: ${startOk}, end ok: $
 const NOT_IN_GIT = new Set(['bin', 'VERSION.json', 'CHANGELOG.md']);
 const npxSkill = path.join(root, 'npx', 'ask-marcel');
 cpSync(skill, npxSkill, { recursive: true, filter: (source) => !NOT_IN_GIT.has(path.basename(source)) });
-const perUser = path.join(root, 'local', 'ask-marcel', 'auto-chef', String(versionFile['version']));
+const perUser = path.join(root, 'local', 'ask-marcel', String(versionFile['version']));
 const powershell = path.join(windows, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const getTools = Bun.spawnSync(
   [powershell, '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(npxSkill, 'get-tools.ps1'), '-Source', path.dirname(zip), '-Destination', perUser],
@@ -197,14 +197,14 @@ const getTools = Bun.spawnSync(
 const gotTools = getTools.exitCode === 0 && !existsSync(path.join(npxSkill, 'bin'));
 passed &&= gotTools;
 console.log(`\n== npx install: get-tools.ps1 with a local source: ${gotTools ? 'ok' : 'FAILED'}\n${outputOf(getTools)}`);
-const fromUser = Bun.spawnSync([path.join(perUser, 'bin', 'auto-chef.exe'), 'paths'], { env, cwd: workspace, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+const fromUser = Bun.spawnSync([path.join(perUser, 'bin', 'ask-marcel.exe'), 'paths'], { env, cwd: workspace, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
 const userTools = jsonOf(fromUser.stdout.toString())['tools'];
 // The temporary folder can have a short 8.3 name (VINCEN~1); the exe reports the long name, so compare real paths.
 const perUserReal = realpathSync.native(perUser);
 const userOk = allInPackage(userTools) && toolsOf(userTools).every((tool) => existsSync(String(tool.path)) && realpathSync.native(String(tool.path)).startsWith(perUserReal));
 const insideNamed = INSIDE.every((tool) => toolsOf(userTools).some((view) => view.tool === tool));
 passed &&= userOk && insideNamed;
-console.log(`\n== npx install: auto-chef paths from the per-user folder: ${userOk ? 'ok' : 'FAILED'}\n${outputOf(fromUser)}`);
+console.log(`\n== npx install: ask-marcel paths from the per-user folder: ${userOk ? 'ok' : 'FAILED'}\n${outputOf(fromUser)}`);
 
 rmSync(root, { recursive: true, force: true });
 console.log(`\nsmoke: ${passed ? 'ok' : 'FAILED'}`);
