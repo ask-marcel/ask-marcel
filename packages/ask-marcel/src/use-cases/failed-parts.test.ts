@@ -316,3 +316,38 @@ describe('an update in which each source fails', () => {
     expect(await linesOf([wholeOf('chats', 'Chats')], [CHATS])).toEqual([`- **Not updated: Chats**, ${SINCE}`]);
   });
 });
+
+// The names in the lines of the plan, each with its time.
+const sinceOf = ({ lines }: Told): ReadonlyArray<string> => lines.map((line) => line.replace(/^- \*\*Not updated: (.*)\*\*, since (.*)\. Reason.*$/, '$1 $2'));
+
+describe('the time since when a source fails', () => {
+  const [GENERAL, TOOLS] = [partOf('team', 'Garden', 'General'), partOf('team', 'Garden', 'Tools')];
+  const REFUSED = partOf('team', 'Garden', 'Tools', 'accessDenied: no');
+  const LAST = '2026-12-01T10:00:00.000Z';
+
+  it('stays the earliest one when its parts become one line, and when they get their own lines again', async () => {
+    const run = newStore();
+    await run({ at: TIMES[0], rows: [] });
+    await run({ at: TIMES[1], rows: [TOOLS] });
+
+    expect(sinceOf(await run({ at: TIMES[2], rows: [GENERAL, TOOLS] }))).toEqual(['Garden 2026-12-01 08:00']);
+    expect(sinceOf(await run({ at: LAST, rows: [GENERAL, REFUSED] }))).toEqual(['Garden, channel General 2026-12-01 08:00', 'Garden, channel Tools 2026-12-01 08:00']);
+  });
+
+  it('is the one of the part that failed first, also when it was open', async () => {
+    const run = newStore();
+    await run({ at: TIMES[0], rows: [REFUSED] });
+    await run({ at: TIMES[1], rows: [GENERAL, REFUSED] });
+
+    expect(sinceOf(await run({ at: TIMES[2], rows: [GENERAL, TOOLS] }))).toEqual(['Garden 2026-12-01 07:00 or earlier']);
+  });
+
+  it('is its own when the whole source fails after one part of it, or a part of another source failed', async () => {
+    const run = newStore();
+    await run({ at: TIMES[0], rows: [] });
+    await run({ at: TIMES[1], rows: [TOOLS] });
+
+    const rows = [wholeOf('team', 'Garden'), partOf('site', 'Garden', 'Documents')];
+    expect(sinceOf(await run({ at: TIMES[2], rows }))).toEqual(['Garden 2026-12-01 09:00', 'Garden, library Documents 2026-12-01 09:00']);
+  });
+});
