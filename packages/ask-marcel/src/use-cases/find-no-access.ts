@@ -75,7 +75,8 @@ const problemFileAt = (at: string): string => `_runs/${at.replaceAll(':', '-')}/
 
 // The last full update, or nothing when the program cannot tell. It did not ask a place whose source failed. With no problem
 // it wrote no problem file, and then it opened each place.
-const lastLookOf = async (deps: NoAccessDeps): Promise<LastLook | undefined> => {
+type FullLook = LastLook & { readonly failed: ReadonlyArray<FailedRow> };
+const lastLookOf = async (deps: NoAccessDeps): Promise<FullLook | undefined> => {
   const at = await lastUpdateOf(deps.files, deps.storeFolder);
   if (at === undefined) return undefined;
   const text = await deps.files.readText(`${deps.storeFolder}/${problemFileAt(at)}`);
@@ -86,7 +87,7 @@ const lastLookOf = async (deps: NoAccessDeps): Promise<LastLook | undefined> => 
     if (row.part === undefined) return rowKeyOf(row) === rowKeyOf({ kind: place.sourceKind, source: oneLine(place.source) });
     return row.id === undefined || place.id === undefined ? rowKeyOf(row) === rowKeyOf(refusedPart(place)) : row.id === place.id;
   };
-  return { at, isShut: (place) => refused.some((one) => isSamePlace(one, place)) || failed.some((row) => isFailed(row, place)) };
+  return { at, failed, isShut: (place) => refused.some((one) => isSamePlace(one, place)) || failed.some((row) => isFailed(row, place)) };
 };
 
 // Nothing here stops the run: a store or a problem file that cannot be read is an unread line.
@@ -107,10 +108,11 @@ export const findNoAccess = async (deps: NoAccessDeps, when: NoAccessWhen): Prom
   const later = readings.flatMap(({ whole }, index) => (look !== undefined && (paths[index] ?? '') > problemFileAt(look.at) ? whole : []));
   const shut = withoutOpen(known, merged.whole, later, look);
   const places = seenWithIds(shut.seen, shut.known);
-  const seen = withSeen(keptWithIds(shut.known, places), places, when.at, when.cursor, when.now);
+  const failed = look?.failed ?? [];
+  const seen = withSeen(keptWithIds(shut.known, places, failed), places, when.at, when.cursor, when.now);
   const before = await textAt(deps.files, untoldPath);
   const run = { startedAt: when.startedAt ?? when.at, pending: await textAt(deps.files, `${deps.home}/${PENDING_FILE}`) };
-  const { fresh, untold } = withUntold(seen, places, keptWithIds(parseUntold(before), places), run);
+  const { fresh, untold } = withUntold(seen, places, keptWithIds(parseUntold(before), places, failed), run);
   const knownText = knownWholeText(seen.known);
   const list = { files: merged.files, whole: fresh, unread: merged.unread, gap };
   // First the places that wait: with a stop between the two writes, a place is named two times, and never lost.
