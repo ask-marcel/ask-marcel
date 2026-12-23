@@ -107,3 +107,7 @@ export const isInFirstCopy = (copy: FirstCopy | undefined, { kind, source, part 
   const row = { kind, source, ...(part !== undefined && { part: part.replace(/^(?:library|channel|chat) /, '') }) };
   return [...(copy?.missing ?? []), ...(copy?.refused ?? [])].some((one) => isAbout(one, row));
 };
+
+// A chat or a channel that refuses the owner has a list of its own (`no-access-whole.ts`). The team or the chats as a whole have none.
+const PLACE_KINDS: ReadonlySet<string> = new Set(['chats', 'team']);
+export const isPlace = ({ kind, part, isList }: Awaited): boolean => part !== undefined && isList !== true && PLACE_KINDS.has(kind);

@@ -105,23 +105,26 @@ export const findNoAccess = async (deps: NoAccessDeps, when: NoAccessWhen): Prom
   }
   const after = when.cursor === undefined ? undefined : Date.parse(when.cursor);
   const paths = problemFilesOf(listed.value, after);
-  const readings = await Array.fromAsync(paths, async (path) => readingOf(deps, path));
-  const merged = mergeReadings(readings);
   const chosen = await chosenSources({ files: deps.files, store: deps.storeFolder });
   // The row of a whole source has its name as the place and as the item. The plan tells it from the list of the first copy.
-  const isWhole = ({ sourceKind: kind, source, place, day, file }: NoAccessFile): boolean =>
-    place === file && day === null && isInFirstCopy(chosen, { kind, source, ...(file !== source && { part: file }) });
+  const isSource = ({ sourceKind: kind, source, place }: WholePlace, part?: string): boolean =>
+    place === (part ?? source) && isInFirstCopy(chosen, { kind, source, ...(part !== undefined && part !== source && { part }) });
+  const placesIn = <T extends WholePlace>(all: ReadonlyArray<T>): ReadonlyArray<T> => all.filter((one) => !isSource(one));
+  const read = await Array.fromAsync(paths, async (path) => readingOf(deps, path));
+  // Such a row is no chat and no channel: it goes before the places are compared, also when an older version kept it.
+  const readings = read.map((one) => ({ ...one, whole: placesIn(one.whole) }));
+  const merged = mergeReadings(readings);
   const look = await lastLookOf(deps);
   const later = readings.flatMap(({ whole }, index) => (look !== undefined && (paths[index] ?? '') > problemFileAt(look.at) ? whole : []));
-  const shut = withoutOpen(known, merged.whole, later, look);
+  const shut = withoutOpen(placesIn(known), merged.whole, later, look);
   const places = seenWithIds(shut.seen, shut.known);
   const failed = look?.failed ?? [];
   const seen = withSeen(keptWithIds(shut.known, places, failed), places, when.at, when.cursor, when.now);
   const before = await textAt(deps.files, untoldPath);
   const run = { startedAt: when.startedAt ?? when.at, pending: await textAt(deps.files, `${deps.home}/${PENDING_FILE}`) };
-  const { fresh, untold } = withUntold(seen, places, keptWithIds(parseUntold(before), places, failed), run);
+  const { fresh, untold } = withUntold(seen, places, keptWithIds(placesIn(parseUntold(before)), places, failed), run);
   const knownText = knownWholeText(seen.known);
-  const list = { files: merged.files.filter((file) => !isWhole(file)), whole: fresh, unread: merged.unread, gap };
+  const list = { files: merged.files.filter((file) => !isSource(file, file.file)), whole: fresh, unread: merged.unread, gap };
   // First the places that wait: with a stop between the two writes, a place is named two times, and never lost.
   const waiting = before === '' && untold.length === 0 ? [] : [[untoldPath, untoldText(untold)] as const];
   return { list, knownText, writes: [...waiting, [knownPath, knownText]] };
