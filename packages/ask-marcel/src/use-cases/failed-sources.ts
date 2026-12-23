@@ -16,6 +16,7 @@ import {
   withoutSilent,
 } from '../domain/failed-source.ts';
 import { readProblemFile } from '../domain/problem-file.ts';
+import { chatIdsIn, readChatsIn } from '../domain/read-chat.ts';
 import { isTime } from '../domain/run-state.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
@@ -44,14 +45,41 @@ export const lastUpdateOf = async (files: Files, store: string): Promise<string 
 
 const stampOf = (at: string): string => at.replaceAll(':', '-');
 
+type GivenUp = { readonly key: string; readonly run: string };
+
+// The chats, by their ids, that each of these runs read and wrote a row of.
+const readsIn = async (files: Files, folder: string, runs: ReadonlyArray<string>): Promise<ReadonlyArray<{ readonly id: string; readonly run: string }>> => {
+  const reads = await Array.fromAsync(runs, async (run) => {
+    const ids = readChatsIn(await textAt(files, `${folder}/${run}/changes.jsonl`));
+    return ids.map((id) => ({ id, run }));
+  });
+  return reads.flat();
+};
+
+// The parts that an update gave up and that no later update read. The change files have the id of a chat and an old problem
+// file has its name, so each chat with the name must have a later row. When the program cannot tell, the part stays.
+const stillGivenUp = async (files: Files, store: string, givenUp: ReadonlyArray<GivenUp>, runs: ReadonlyArray<string>): Promise<ReadonlyArray<string>> => {
+  if (givenUp.length === 0) return [];
+  const chats = chatIdsIn(await textAt(files, `${store}/Chats/.sync-state.json`));
+  const reads = await readsIn(files, `${store}/_runs`, runs);
+  const isReadAfter = ({ key, run }: GivenUp): boolean => {
+    const named = chats.filter((chat) => chat.key === key);
+    return named.length > 0 && named.every(({ id }) => reads.some((read) => read.id === id && read.run > run));
+  };
+  return givenUp.filter((one) => !isReadAfter(one)).map(({ key }) => key);
+};
+
 // What the updates gave up from the one that started at `after`, from each problem file that the store still has. They are
 // read one after the other: a store can have hundreds of them.
 const givenUpAfter = async (files: Files, store: string, after: string): Promise<ReadonlyArray<string>> => {
   const listed = await files.listEntries(`${store}/_runs`);
-  const keys = await Array.fromAsync(listed.ok ? listed.value.filter(({ name }) => name >= stampOf(after)) : [], async ({ name }) =>
-    givenUpKeysIn(await textAt(files, `${store}/_runs/${name}/problems.jsonl`))
-  );
-  return keys.flat();
+  const names = listed.ok ? listed.value.map(({ name }) => name) : [];
+  const runs = names.filter((name) => name >= stampOf(after));
+  const found = await Array.fromAsync(runs, async (run) => {
+    const keys = givenUpKeysIn(await textAt(files, `${store}/_runs/${run}/problems.jsonl`));
+    return keys.map((key): GivenUp => ({ key, run }));
+  });
+  return stillGivenUp(files, store, found.flat(), runs);
 };
 
 type Update = { readonly at: string; readonly text: string; readonly cursor: string };
