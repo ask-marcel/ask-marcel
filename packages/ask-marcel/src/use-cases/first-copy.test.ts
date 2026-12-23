@@ -171,6 +171,10 @@ const REST = '--calendar --people --chats all';
 const askOf = (flags: string): string => `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --yes ${flags}`;
 
 describe('a store whose first copy an older sync tool did not finish', () => {
+  it('a store that got nothing at all is not set up: the set-up runs again, and check names no source', async () => {
+    expect(await checked(diskOf({ sync: first }))).toEqual({ ready: false, storeSetUp: false });
+  });
+
   it('collect asks one time for what the first set-up did not get, after the update', async () => {
     const files = diskOf({ sync: first, folders: ['Mailbox', 'To Do'], texts: { [`${HOME}/todo-lists.json`]: '{}' } });
 
@@ -208,6 +212,18 @@ describe('a store whose first copy an older sync tool did not finish', () => {
     expect(read?.notCopied).toEqual([{ source: 'People', reason: AGAIN }]);
   });
 
+  it('a later set-up that an older sync tool stopped is asked for again, also after a first one that is whole', async () => {
+    const all = ['Mailbox', 'Calendar', 'To Do', 'People', 'Chats'];
+    const teams = { ...later, sources: ['--teams', 'all', '--groups', 'all'] };
+    const files = diskOf({ sync: teams, folders: [...all, 'Teams'], texts: { [INDEX]: '', [ASKED]: '{"asked":false}\n' } });
+
+    const read = await checked(files);
+
+    expect(read?.notCopied).toEqual([{ source: 'every group inbox', reason: NEXT }]);
+    expect(await collectOn(files)).toEqual([UPDATE, askOf('--groups all')]);
+    expect(files.written[ASKED]).toBe('{"asked":true}\n');
+  });
+
   it('a whole store, a store that the skill did not make and one whose update failed get no question', async () => {
     const whole = diskOf({ sync: { ...first, sources: ['--mailbox', '--sites', 'all'] }, folders: ['Mailbox', 'SharePoint sites'] });
     expect(await collectOn(whole)).toEqual([UPDATE]);
@@ -229,11 +245,11 @@ describe('a store whose first copy an older sync tool did not finish', () => {
     expect(await collectOn(files, {})).toEqual([UPDATE]);
     const stopped = diskOf({ folders: ['Mailbox'] });
     await setUp(stopped, 1, 'failed at listEvents: HTTP 429');
-    expect(stopped.written[ASKED]).toBeUndefined();
+    expect(stopped.written[ASKED]).toBe('{"asked":false}\n');
     // A list that cannot be read says nothing.
     const damaged = diskOf({ folders: ['Mailbox'], chosen: '{"sources":"none"}' });
     await setUp(damaged, 1, 'failed at listEvents: HTTP 429');
-    expect(damaged.written[ASKED]).toBeUndefined();
+    expect(damaged.written[ASKED]).toBe('{"asked":false}\n');
     // The sync tool has a list of another set-up, and it did not take the sources of this one: the store was held.
     const held = diskOf({ folders: ['Mailbox'], chosen: chosenText({}) });
     await setUp(held, 4, 'the store is held');

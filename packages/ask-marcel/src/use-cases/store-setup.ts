@@ -10,7 +10,7 @@ import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
 import type { NotCopied } from './first-copy.ts';
-import { chosenSources, keepAsked, notCopiedOf } from './first-copy.ts';
+import { chosenSources, dropAsked, keepAsked, notCopiedOf } from './first-copy.ts';
 import type { Holder } from './store-busy.ts';
 import { HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
 import { earlierNow, readSyncRecord, writeStoreSync } from './store-sync.ts';
@@ -124,7 +124,7 @@ type Started = { readonly sync: StoreSync; readonly before: StoreSync | undefine
 // the store refused told it nothing.
 const keepKnown = async (deps: StoreSetupDeps, { ok: done, exitCode }: SyncEnd): Promise<void> => {
   if (exitCode === HELD_EXIT) return;
-  if (done || (await chosenSources(deps)) !== undefined) await keepAsked(deps);
+  await (done || (await chosenSources(deps)) !== undefined ? keepAsked(deps) : dropAsked(deps));
 };
 
 // The record of a new sync, after the refusal of a second one. It names `pid` while the sync runs.

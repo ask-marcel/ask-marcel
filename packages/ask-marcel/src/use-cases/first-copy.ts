@@ -3,6 +3,7 @@ import { asAwaited, CHOSEN_FILE, COMPLETE, flagsOf, holesOf, parseFirstCopy, why
 import { isSourceFolder } from '../domain/store-sources.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { parseStoreSync } from '../domain/store-sync.ts';
+import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 
 const MAILBOX = 'mailbox';
@@ -15,11 +16,18 @@ export const chosenSources = async ({ files, store }: Omit<Places, 'home'>): Pro
   return text.ok ? parseFirstCopy(text.value) : undefined;
 };
 
-// Says that the sync tool heard of each source of the set-up. From then on its own list counts, and a source that the owner
-// takes out of the store does not come back.
+// Says that the sync tool heard of each source of the set-ups. From then on its own list counts, and a source that the owner
+// takes out of the store does not come back. A later set-up that it stopped and did not keep takes the mark back (`dropAsked`).
 const markPath = (home: string): string => `${home}/first-copy.json`;
 export const keepAsked = async ({ files, home }: Pick<Places, 'files' | 'home'>): Promise<void> => {
   await files.writeText(markPath(home), `${JSON.stringify({ asked: true })}\n`);
+};
+export const dropAsked = async ({ files, home }: Pick<Places, 'files' | 'home'>): Promise<void> => {
+  await files.writeText(markPath(home), `${JSON.stringify({ asked: false })}\n`);
+};
+const hasMark = async ({ files, home }: Places): Promise<boolean> => {
+  const mark = await files.readText(markPath(home));
+  return mark.ok && jsonFieldsOf(mark.value)['asked'] === true;
 };
 
 const foldersOf = async ({ files, store }: Places): Promise<ReadonlySet<string> | undefined> => {
@@ -36,8 +44,7 @@ type Holes = ReturnType<typeof holesOf>;
 // The sources that an older sync tool did not get and forgot. None when the program cannot tell, or when they were asked
 // for again (`isAsked`). The ones of the list (`chosen`) are no holes: the sync tool knows them.
 const holesIn = async (places: Places, sync: StoreSync | undefined, chosen: FirstCopy): Promise<{ readonly holes: Holes; readonly isAsked: boolean }> => {
-  const mark = await places.files.readText(markPath(places.home));
-  if (sync === undefined || mark.ok) return { holes: [], isAsked: true };
+  if (sync === undefined || (await hasMark(places))) return { holes: [], isAsked: true };
   const folders = await foldersOf(places);
   if (folders === undefined) return { holes: [], isAsked: true };
   const known = new Set([...chosen.missing, ...chosen.refused].map(({ kind }) => kind));
