@@ -8,6 +8,18 @@ read is a major change.
 
 The input of `items` and of `done` changed: an older skill text does not work with this program.
 
+- The skill, its package and its program have the name `ask-marcel`. The program is `ask-marcel.exe` on Windows and
+  `ask-marcel` on Linux and Mac, and the week plan is `ask-marcel-plan-<day>.md`. Before, the name was auto-chef.
+- The workspace folder is `.marcel/`. The first command of this version gives the folder `.auto-chef/` this name, with
+  all that is in it, and deletes nothing. A small file at the old name stops a program of the old version. A plugin that
+  names the old folder waits for a new yes. The way back is in `.marcel/archive/rename-<time>/GO-BACK.md`.
+- You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
+  of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
+  A draft that an old agent makes after the move can count as a change of the owner.
+- When the work folder is in a sync folder such as OneDrive, update on one computer first, and let the sync end before the
+  next computer.
+- The zips have no version in their name: `ask-marcel-win-x64.zip`, `ask-marcel-linux-x64.zip` and
+  `ask-marcel-macos-arm64.zip`. The version is in `VERSION.json` of the zip.
 - The skill answers one question about mail, files, calendar, tasks, people or Teams, or makes one mail draft, with no
   name, no work folder and no run. A run starts only when the name comes with an order to run or to make the
   daily plan.
