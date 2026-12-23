@@ -11,8 +11,8 @@ import { createStoreFake } from '../test-helpers/store-fake.ts';
 import type { FolderEntry } from './ports/files.ts';
 import { earlierNow, readStoreSync } from './store-sync.ts';
 
-const MARKER = 'work/.auto-chef/store-sync.json';
-const STORE = 'work/.auto-chef/store';
+const MARKER = 'work/.marcel/store-sync.json';
+const STORE = 'work/.marcel/store';
 const NOW = new Date('2026-11-30T08:00:00.000Z');
 // The limit of 4 hours and its margin of 10 minutes.
 const LIMIT_MS = 15_000_000;

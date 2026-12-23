@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
 import { tidyLearn } from './tidy-learn.ts';
 
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const FILE = `${HOME}/learn/candidates.md`;
 const NOW = new Date('2026-12-22T08:00:00.000Z');
 const HEAD = ['# Candidates', '', '| First seen | Last seen | Output | Pattern | Example | Count |', '|:---|:---|:---|:---|:---|:---|'];
