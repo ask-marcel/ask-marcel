@@ -4,7 +4,7 @@ type Mark = { readonly at: number; readonly mark: string; readonly opens: boolea
 const isSpace = (char: string): boolean => char.trim() === '';
 const isWord = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
 
-// A mark is open until the next one of the same form that can close it. A mark with no partner is text.
+// A mark that can close one goes with the last open mark of the same form. A mark with no partner is text.
 const withoutPairs = (line: string, marks: ReadonlyArray<Mark>): string => {
   const open = new Map<string, Mark>();
   const paired: Mark[] = [];
@@ -13,7 +13,7 @@ const withoutPairs = (line: string, marks: ReadonlyArray<Mark>): string => {
     if (start !== undefined && one.closes) {
       paired.push(start, one);
       open.delete(one.mark);
-    } else if (start === undefined && one.opens) open.set(one.mark, one);
+    } else if (one.opens) open.set(one.mark, one);
   }
   const cuts = paired.toSorted((left, right) => left.at - right.at);
   const starts = [0, ...cuts.map(({ at, mark }) => at + mark.length)];
