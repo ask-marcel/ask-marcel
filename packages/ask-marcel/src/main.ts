@@ -22,7 +22,7 @@ import { createBunFiles } from './infra/files-bun.ts';
 import { createBunFolderMove } from './infra/folder-move-bun.ts';
 import { createWinstonLogger } from './infra/logger.ts';
 import { createBunProcesses } from './infra/processes-bun.ts';
-import { createDecantStore } from './infra/store-decant.ts';
+import { createOfficeStore } from './infra/store-office.ts';
 import { commandOf, createBunTools, ownProgramOf, toolVersionsOf } from './infra/tools-bun.ts';
 import { renderChanges } from './presenter/render-changes.ts';
 import { renderCollect } from './presenter/render-collect.ts';
@@ -137,7 +137,7 @@ const runStep = async (options: StepOptions): Promise<number> => {
     // The output folders of the script plugins are part of the change gate.
     const list = await listPluginsOf(options.pluginsFolder)();
     if (!list.ok) return answer(list, renderPlugins, () => EXIT_DONE);
-    const deps = { files, store: createDecantStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store };
+    const deps = { files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store };
     const plugins = { plugins: list.value.plugins, accounted: accountedOf(list.value.plugins) };
     const changes = createChanges({ ...deps, ...plugins, workspace: options.workspace, marker: options.marker });
     return answer(await changes(options.collectFile), renderChanges, () => EXIT_DONE);
@@ -158,13 +158,13 @@ const runStep = async (options: StepOptions): Promise<number> => {
   }
   if (options.command === 'store-setup') {
     const places = { store: options.store, workspace: options.workspace, marker: options.marker, home: options.home };
-    const setup = createStoreSetup({ processes, files, reader: createDecantStore(), clock: createSystemClock(), logger, ...places, pid: process.pid, self });
+    const setup = createStoreSetup({ processes, files, reader: createOfficeStore(), clock: createSystemClock(), logger, ...places, pid: process.pid, self });
     const [window, run] = [windowOf(options), options.run];
     if (run.kind === 'background') return answer(await setup.background(window, options.sources), renderStoreSetupStart, () => EXIT_DONE);
     const synced = run.kind === 'child' ? await setup.child(window, options.sources, run.startedAt) : await setup.wait(window, options.sources);
     return answer(synced, renderStoreSetup, (summary) => (summary.ok ? EXIT_DONE : EXIT_STOPPED));
   }
-  const diff = createDiff({ files, store: createDecantStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
+  const diff = createDiff({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
   return answer(await diff(options.collectFile), renderDiff, () => EXIT_DONE);
 };
 
@@ -192,14 +192,14 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     return answer(await createContextFile({ files, logger, contextFolder })(options.thread), renderContextFile, () => EXIT_DONE);
   }
   if (options.command === 'items') {
-    const items = createItems({ files, store: createDecantStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
+    const items = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
     return answer(options.inputFile === '' ? await items.open() : await items.apply(options.inputFile), renderItems, () => EXIT_DONE);
   }
   if (options.command === 'plan') {
     // The plan shows each time in one zone: the zone of this computer is the last choice, after the profile and the store.
     const computerZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     const places = { workspace: options.workspace, home: options.home, store: options.store };
-    const plan = createPlan({ files, reader: createDecantStore(), clock: createSystemClock(), logger, ...places, version: packageJson.version, computerZone });
+    const plan = createPlan({ files, reader: createOfficeStore(), clock: createSystemClock(), logger, ...places, version: packageJson.version, computerZone });
     return answer(await plan(options.collectFile, options.textFile), renderPlan, () => EXIT_DONE);
   }
   const places = { store: options.store, workspace: options.workspace, home: options.home, marker: options.marker };

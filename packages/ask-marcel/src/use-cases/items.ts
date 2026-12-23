@@ -14,7 +14,7 @@ import type { Store } from './ports/store.ts';
 
 export type ItemsDeps = {
   readonly files: Files;
-  // The decant store, read only for the proof of a reply by mail.
+  // The ask-marcel-office-sync store, read only for the proof of a reply by mail.
   readonly store: Store;
   readonly clock: Clock;
   readonly logger: Logger;

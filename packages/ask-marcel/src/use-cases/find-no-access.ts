@@ -5,7 +5,7 @@ import type { Files } from './ports/files.ts';
 import type { Store, StoreFile } from './ports/store.ts';
 
 // `<run>/no-access.json`: the shared files that the owner cannot open since the last run, each new full chat or channel
-// that refuses the owner, the lines that the program could not read, and `gap`: true when decant can have deleted a
+// that refuses the owner, the lines that the program could not read, and `gap`: true when ask-marcel-office-sync can have deleted a
 // run folder after the cursor, so that the list can miss files.
 export type NoAccess = {
   readonly files: ReadonlyArray<NoAccessFile>;
@@ -25,7 +25,7 @@ export type NoAccessWhen = { readonly cursor: string | undefined; readonly at: s
 const KNOWN_FILE = 'no-access-whole.json';
 const MS_IN_DAY = 86_400_000;
 
-// A problem file counts by the time decant wrote it, at the end of its run: a run that started before the cursor and
+// A problem file counts by the time ask-marcel-office-sync wrote it, at the end of its run: a run that started before the cursor and
 // ended after it counts. At the first run, each one counts.
 const problemFilesOf = (files: ReadonlyArray<StoreFile>, after: number | undefined): ReadonlyArray<string> =>
   files

@@ -1,8 +1,8 @@
 import type { FoundTool, Tools } from './ports/tools.ts';
 
-// The programs of the package: a run starts decant, and the agents start ask-marcel-office-read and -write,
+// The programs of the package: a run starts ask-marcel-office-sync, and the agents start ask-marcel-office-read and -write,
 // which get their tokens from ask-marcel-office-auth.
-export const PACKAGE_TOOLS: ReadonlyArray<string> = ['decant', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
+export const PACKAGE_TOOLS: ReadonlyArray<string> = ['ask-marcel-office-sync', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
 
 export type ToolsFound = { readonly found: ReadonlyArray<FoundTool>; readonly missing: ReadonlyArray<string> };
 

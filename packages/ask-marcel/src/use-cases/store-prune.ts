@@ -28,7 +28,7 @@ export type StorePruneSummary = {
   readonly keepFolders: ReadonlyArray<string>;
   // The mail threads that the keep list keeps (each thread with a context file).
   readonly keptThreads: number | null;
-  // The lines of decant for each source and the total, as decant writes them.
+  // The lines of ask-marcel-office-sync for each source and the total, as ask-marcel-office-sync writes them.
   readonly summary: ReadonlyArray<string>;
   // The setting after the command: what each later collect uses.
   readonly setting: PruneSetting | null;
@@ -49,7 +49,7 @@ export type StorePrune = (request: StorePruneRequest) => Promise<Result<StorePru
 
 const failed = (cause: string, message: string): Result<never, StepError> => err({ step: STEP, cause, message });
 
-// The lines of decant for each source and the total: a line of a dry run starts with spaces, and a log line with `{`.
+// The lines of ask-marcel-office-sync for each source and the total: a line of a dry run starts with spaces, and a log line with `{`.
 const summaryOf = (output: string): ReadonlyArray<string> => output.split(/\r?\n/).filter((line) => line.trim() !== '' && !/^[\s{]/.test(line));
 
 // A remove of a setting that is not there is no error.
@@ -60,7 +60,7 @@ const removeSetting = async (deps: StorePruneDeps): Promise<Result<StorePruneSum
   return ok({ mode: 'off', days: null, keepFolders: [], keptThreads: null, summary: [], setting: null });
 };
 
-// The store must be set up, and no store sync may run: decant would refuse the prune of a locked store.
+// The store must be set up, and no store sync may run: ask-marcel-office-sync would refuse the prune of a locked store.
 const refusal = async (deps: StorePruneDeps): Promise<Result<undefined, StepError>> => {
   const now = deps.clock.now();
   const sync = await readStoreSync(deps, now);
@@ -77,7 +77,7 @@ const prune = async (deps: StorePruneDeps, request: StorePruneRequest): Promise<
   const setting: PruneSetting = { days: request.days, keepFolders: request.keepFolders };
   const run = await deps.processes.run(pruneCommand(setting, keepList.value.path, deps.store, request.mode === 'dry-run'), { cwd: deps.workspace, timeoutMs: PRUNE_LIMIT_MS });
   if (!run.ok) return failed(run.error.kind, run.error.message);
-  if (!DONE.has(run.value.exitCode)) return failed('decant-failed', `exit code ${run.value.exitCode}: ${run.value.output.trim().split('\n').at(-1)}`);
+  if (!DONE.has(run.value.exitCode)) return failed('sync-failed', `exit code ${run.value.exitCode}: ${run.value.output.trim().split('\n').at(-1)}`);
   if (request.mode === 'apply') {
     const kept = await deps.files.writeText(pruneSettingPath(deps.home), `${JSON.stringify(setting, undefined, 2)}\n`);
     if (!kept.ok) return failed(kept.error.kind, kept.error.message);

@@ -8,7 +8,7 @@ export type MessageIndex = { readonly messages: ReadonlyArray<IndexedMessage>; r
 // A file of the store: its path from the store folder, with `/`, and its last change in UTC.
 export type StoreFile = { readonly path: string; readonly modifiedAt: string };
 
-// The decant store, read only. The snapshot of a run is a copy of a message index, so the same reader reads it.
+// The ask-marcel-office-sync store, read only. The snapshot of a run is a copy of a message index, so the same reader reads it.
 export type Store = {
   readonly readMessageIndex: (path: string) => Promise<Result<MessageIndex, FilesError>>;
   // `not-found` only when the folder is not there. Each other cause is `read-failed`: the folder can hold files.

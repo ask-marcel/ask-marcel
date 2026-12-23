@@ -13,7 +13,7 @@ import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { MessageIndex, Store } from './ports/store.ts';
 
-// `pruned`: the mails that left the index because decant pruned them, and `emptied`: the mails that left Deleted Items.
+// `pruned`: the mails that left the index because ask-marcel-office-sync pruned them, and `emptied`: the mails that left Deleted Items.
 // Both are counted and left out of the changes.
 export type Found = { readonly since: string; readonly changes: ReadonlyArray<Change>; readonly ownWrites: number; readonly pruned: number; readonly emptied: number };
 export type StoreAccess = { readonly files: Files; readonly store: Store; readonly home: string; readonly storeFolder: string };
