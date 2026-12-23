@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 // The rules of the mode "one question", and what starts it. The rename changes NAME and SKILL, and nothing else here.
-const NAME = 'auto-chef';
+const NAME = 'Ask Marcel';
 const ROOT = path.join(import.meta.dir, '..', '..', '..');
 const SKILL = path.join(ROOT, 'skills', 'ask-marcel');
 const textOf = (...file: ReadonlyArray<string>): string => readFileSync(path.join(...file), 'utf8').replaceAll('\r\n', '\n');
@@ -124,7 +124,7 @@ describe('the mode one question', () => {
     expect(never).toContain('use only `paths` and `tool`');
     for (const command of ['check', 'collect', 'changes', 'items', 'plan', 'done', 'snapshot', 'store-setup', 'write']) expect(never).toContain(`\`${command}\``);
     expect(never).toContain(
-      'Never make or change a plan file. Read one (`auto-chef-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date'
+      'Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date'
     );
     expect(never).toContain('Write nothing in it.');
     expect(never).toContain('**Never start a run from here.**');

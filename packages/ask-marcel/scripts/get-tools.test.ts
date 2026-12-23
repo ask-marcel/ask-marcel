@@ -6,12 +6,12 @@ import { signatureOf } from './package/sign.ts';
 
 // The download script of the skill folder, run by Windows PowerShell with a local source: no network.
 const SCRIPT = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'get-tools.ps1');
-const TOOLS = ['auto-chef'];
+const TOOLS = ['ask-marcel'];
 const VERSION = '9.8.7';
 const ZIP = `ask-marcel-${VERSION}-win-x64.zip`;
 const TEST_LIMIT = 120_000;
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-get-tools-'));
-const PIN = { subjectSha256: 'ab'.repeat(32), issuer: 'CN=Test issuer of auto-chef' };
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-get-tools-'));
+const PIN = { subjectSha256: 'ab'.repeat(32), issuer: 'CN=Test issuer of ask-marcel' };
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
@@ -33,7 +33,7 @@ const skillFolder = (name: string, pin?: typeof PIN): string => {
 };
 
 // A release folder with the zip and its .sha256 file. `sum` replaces the true checksum. `exe` is a real program for the
-// place of auto-chef.exe: the script never starts it.
+// place of ask-marcel.exe: the script never starts it.
 const release = (name: string, info: Record<string, unknown>, sum?: string, exe?: string): string => {
   const stage = path.join(root, name, 'stage');
   const bin = path.join(stage, 'ask-marcel', 'bin');
@@ -68,7 +68,7 @@ describe.skipIf(process.platform !== 'win32')('getting the exe for a skill folde
       expect(ran.exitCode).toBe(0);
       expect(ran.output).toContain('SHA-256 ok');
       expect(ran.output).toContain('warning: no signer is pinned in this script, so the exe of this local source is not checked.');
-      expect(readdirSync(path.join(destination, 'bin'))).toEqual(['auto-chef.exe']);
+      expect(readdirSync(path.join(destination, 'bin'))).toEqual(['ask-marcel.exe']);
       expect(existsSync(path.join(destination, 'VERSION.json'))).toBe(true);
       expect(existsSync(path.join(folder, 'bin'))).toBe(false);
     },

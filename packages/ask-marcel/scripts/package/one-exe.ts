@@ -1,19 +1,19 @@
 /*
- * The entry of the one exe of the package. auto-chef.exe holds the Bun runtime one time, and the tools as
+ * The entry of the one exe of the package. ask-marcel.exe holds the Bun runtime one time, and the tools as
  * modules that load only when a command names them:
  *
- *   auto-chef.exe <command> ...                     auto-chef itself
- *   auto-chef.exe tool <name> <arguments> ...       the tool <name>, with the arguments it would get alone
- *   auto-chef.exe --decant-convert-child            the conversion child of decant (the patch `child`)
- *   auto-chef.exe token <arguments> ...             the token helper of auth, as `tool ask-marcel-office-auth token`
+ *   ask-marcel.exe <command> ...                     ask-marcel itself
+ *   ask-marcel.exe tool <name> <arguments> ...       the tool <name>, with the arguments it would get alone
+ *   ask-marcel.exe --decant-convert-child            the conversion child of decant (the patch `child`)
+ *   ask-marcel.exe token <arguments> ...             the token helper of auth, as `tool ask-marcel-office-auth token`
  *
  * auth inside a compiled exe records that exe as its own token helper in the shared locator file
  * (~/.ask-marcel/token-helper.json: `{ execPath, compiled: true }`). Each other program that signs in reads
- * that file and starts `<execPath> token ...`, so auto-chef.exe answers `token` as auth does.
+ * that file and starts `<execPath> token ...`, so ask-marcel.exe answers `token` as auth does.
  *
  * For `tool`, process.argv becomes [runtime, script, ...arguments], so that each tool reads its arguments as
- * a separate program does. `globalThis.autoChefInsideTools` names the tools inside: auto-chef starts them as
- * `auto-chef.exe tool <name>`, and read and write start their token helper the same way (the patches `locator` and `locator-decant`).
+ * a separate program does. `globalThis.askMarcelInsideTools` names the tools inside: ask-marcel starts them as
+ * `ask-marcel.exe tool <name>`, and read and write start their token helper the same way (the patches `locator` and `locator-decant`).
  */
 import type { Patch } from './patches.ts';
 
@@ -24,11 +24,11 @@ const slashes = (file: string): string => JSON.stringify(file.replaceAll('\\', '
 
 export const oneExeEntryText = (main: string, decantChild: string, tools: ReadonlyArray<InsideTool>): string =>
   [
-    '// Made by scripts/build-package.ts: the entry of auto-chef.exe (see scripts/package/one-exe.ts).',
+    '// Made by scripts/build-package.ts: the entry of ask-marcel.exe (see scripts/package/one-exe.ts).',
     'const TOOLS = {',
     ...tools.map(({ tool, entry }) => `  ${JSON.stringify(tool)}: () => import(${slashes(entry)}),`),
     '};',
-    'globalThis.autoChefInsideTools = Object.keys(TOOLS);',
+    'globalThis.askMarcelInsideTools = Object.keys(TOOLS);',
     "const [runtime = '', script = '', first, name = '', ...rest] = process.argv;",
     "if (first === '--decant-convert-child') {",
     `  const { answerConversion } = await import(${slashes(decantChild)});`,
@@ -36,7 +36,7 @@ export const oneExeEntryText = (main: string, decantChild: string, tools: Readon
     "} else if (first === 'tool') {",
     '  const start = Object.hasOwn(TOOLS, name) ? TOOLS[name] : undefined;',
     '  if (start === undefined) {',
-    '    process.stderr.write(`auto-chef: no tool "${name}" in this exe. The tools: ${Object.keys(TOOLS).join(\', \')}\\n`);',
+    '    process.stderr.write(`ask-marcel: no tool "${name}" in this exe. The tools: ${Object.keys(TOOLS).join(\', \')}\\n`);',
     '    process.exit(2);',
     '  }',
     '  process.argv = [runtime, script, ...rest];',

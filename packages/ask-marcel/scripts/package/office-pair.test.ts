@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkOfficePair, officeCopiesOf } from './office-pair.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-pair-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-pair-'));
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -74,7 +74,7 @@ describe('the read and write packages inside decant, against the office tools of
   it('stop the build script itself in a release run, before it builds', () => {
     const { decant, office } = clones('script', { version: '1.0.0' });
     // No git hook of this repository, and no git folder of a hook that runs this test.
-    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_') && name !== 'AUTO_CHEF_SIGN_THUMBPRINT'));
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_') && name !== 'ASK_MARCEL_SIGN_THUMBPRINT'));
     for (const folder of [decant, office]) Bun.spawnSync(['git', 'init', '-q', folder], { env });
     const build = Bun.spawnSync(['bun', 'run', 'scripts/build-package.ts', '--dirty', '--for-signing', '--release-run', 'https://example.com/run/1'], {
       cwd: path.join(import.meta.dir, '..', '..'),

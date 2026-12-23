@@ -4,8 +4,8 @@
  * gets only the thumbprint and the time-stamp server from the environment: never a key, a token or a file, and
  * never a thumbprint in the code or the docs (a new issue of the certificate changes it).
  *
- *   AUTO_CHEF_SIGN_THUMBPRINT   the SHA-1 thumbprint of the code-signing certificate (Cert:\CurrentUser\My)
- *   AUTO_CHEF_TIMESTAMP_URL     the RFC 3161 time-stamp server (the README names the one that Certum documents)
+ *   ASK_MARCEL_SIGN_THUMBPRINT   the SHA-1 thumbprint of the code-signing certificate (Cert:\CurrentUser\My)
+ *   ASK_MARCEL_TIMESTAMP_URL     the RFC 3161 time-stamp server (the README names the one that Certum documents)
  *   SIGNTOOL                    the path of signtool.exe, when it is not on the PATH or in the Windows SDK
  *
  * With signtool: `signtool sign /sha1 <thumbprint> /tr <url> /td sha256 /fd sha256 /v <file>`, then
@@ -33,10 +33,10 @@ export type SignedBy = {
 };
 
 export const signerFromEnv = (): Signer | undefined => {
-  const thumbprint = (process.env['AUTO_CHEF_SIGN_THUMBPRINT'] ?? '').replaceAll(' ', '').toUpperCase();
+  const thumbprint = (process.env['ASK_MARCEL_SIGN_THUMBPRINT'] ?? '').replaceAll(' ', '').toUpperCase();
   if (thumbprint === '') return undefined;
-  const timestampUrl = process.env['AUTO_CHEF_TIMESTAMP_URL'] ?? '';
-  if (timestampUrl === '') throw new Error('AUTO_CHEF_SIGN_THUMBPRINT is set, but AUTO_CHEF_TIMESTAMP_URL is not: name the RFC 3161 time-stamp server.');
+  const timestampUrl = process.env['ASK_MARCEL_TIMESTAMP_URL'] ?? '';
+  if (timestampUrl === '') throw new Error('ASK_MARCEL_SIGN_THUMBPRINT is set, but ASK_MARCEL_TIMESTAMP_URL is not: name the RFC 3161 time-stamp server.');
   return { thumbprint, timestampUrl };
 };
 

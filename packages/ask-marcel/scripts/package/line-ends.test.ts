@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { checkShellLineEnds } from './line-ends.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-line-ends-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-line-ends-'));
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });

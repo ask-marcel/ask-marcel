@@ -15,7 +15,7 @@ const marketplace = JSON.parse(textOf('.claude-plugin', 'marketplace.json')) as 
 const [entry] = marketplace.plugins;
 
 describe('the marketplace file', () => {
-  it('offers one plugin, the skill auto-chef, under the name of the project and of no person', () => {
+  it('offers one plugin, the skill ask-marcel, under the name of the project and of no person', () => {
     expect([marketplace.name, marketplace.owner]).toEqual(['ask-marcel', { name: 'ask-marcel' }]);
     expect(marketplace.plugins).toHaveLength(1);
     expect(entry?.name).toBe('ask-marcel');
