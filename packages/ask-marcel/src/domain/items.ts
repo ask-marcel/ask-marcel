@@ -2,7 +2,7 @@ import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
-// `.auto-chef/items.json`: each item of the plan, with a number that never changes and its state. The plan file is a
+// `.marcel/items.json`: each item of the plan, with a number that never changes and its state. The plan file is a
 // view of it. The code writes the whole file at each change.
 export const ITEM_KINDS = ['action', 'decision', 'task', 'waiting'] as const;
 export const ITEM_STATES = ['open', 'done', 'no-answer', 'dropped'] as const;

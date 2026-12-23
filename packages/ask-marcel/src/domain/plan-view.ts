@@ -28,7 +28,7 @@ export type PlanView = {
   readonly noAccess: { readonly files: number; readonly whole: number; readonly unread: number; readonly gap: boolean } | null;
   // What `plan` knows about the clean-up counts of the text (`checkCleanUp`).
   readonly cleanUp: CleanUpState;
-  // The receipt of the last close (`.auto-chef/plugins-applied.json`), or null.
+  // The receipt of the last close (`.marcel/plugins-applied.json`), or null.
   readonly receipt: Receipt | null;
   readonly items: ReadonlyArray<Item>;
   readonly meetings: ReadonlyArray<AgendaRow>;
@@ -52,7 +52,7 @@ const reasonOf = (reason: string | undefined): string => (reason === undefined ?
 
 const sourcesLine = (view: PlanView): string => view.sources.map((one) => `${one.source} ${one.status}${reasonOf(one.reason)}`).join(' · ') || 'none';
 
-// decant keeps its run folders 30 days for auto-chef (`--keep-runs`).
+// decant keeps its run folders 30 days for ask-marcel (`--keep-runs`).
 const GAP_TEXT = '; the list can miss files: no run for more than 30 days';
 
 const noAccessLine = (view: PlanView): string => {

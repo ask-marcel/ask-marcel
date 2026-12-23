@@ -5,7 +5,7 @@ import { err, ok } from './result.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 import { keepRunsFlags } from './problem-file.ts';
 
-// `.auto-chef/store-prune.json`: the size limit of the store. decant deletes each unit of the store that stopped being
+// `.marcel/store-prune.json`: the size limit of the store. decant deletes each unit of the store that stopped being
 // live more than `days` days ago, and keeps each thread with a mail in a folder of `keepFolders`.
 export type PruneSetting = { readonly days: number; readonly keepFolders: ReadonlyArray<string> };
 
@@ -28,7 +28,7 @@ export const parsePruneSetting = (text: string): Result<PruneSetting, { readonly
 const PRUNE_KINDS: ReadonlySet<string> = new Set(['mailbox', 'calendar', 'todo', 'plan', 'site', 'loop', 'notebook', 'team', 'group', 'chats', 'archive', 'picked']);
 
 // The kinds that `<store>/.decant.json` keeps out of each prune, as decant reads them: only with a kept number of days,
-// and only known kinds. auto-chef gives no skip, so a kept one (from a hand run of decant) takes sources out of the limit.
+// and only known kinds. ask-marcel gives no skip, so a kept one (from a hand run of decant) takes sources out of the limit.
 export const keptSkipOf = (decantSettings: string): ReadonlyArray<string> => {
   const fields = jsonFieldsOf(decantSettings);
   const skip = fields['pruneSkip'];

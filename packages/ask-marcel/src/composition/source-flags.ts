@@ -5,7 +5,7 @@ import { err, ok } from '../domain/result.ts';
 const ALONE: ReadonlySet<string> = new Set(['--mailbox', '--calendar', '--people', '--onedrive']);
 const WITH_NAME: ReadonlySet<string> = new Set(['--team', '--todo-list', '--notebook', '--site-url', '--site-id', '--lists', '--group-id', '--plan', '--chat']);
 const WITH_ALL: ReadonlySet<string> = new Set(['--sites', '--loop', '--teams', '--groups', '--todo-lists', '--notebooks', '--plans', '--chats']);
-// The flags of auto-chef itself, with their value: they are not sources.
+// The flags of ask-marcel itself, with their value: they are not sources.
 const OWN: ReadonlySet<string> = new Set(['--workspace', '--store', '--since', '--days', '--since-days', '--sync-child']);
 const OWN_ALONE: ReadonlySet<string> = new Set(['--background']);
 
