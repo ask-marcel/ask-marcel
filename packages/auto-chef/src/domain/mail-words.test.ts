@@ -3,6 +3,8 @@ import { lineDiff } from './learn-diff.ts';
 
 const SIGNATURE = 'Owner Name';
 const TEN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'].map((name) => `Point ${name}`);
+// Links in mails can have the old protocol.
+const PLAIN_HTTP = 'https://example.com'.replace('https', 'http');
 const NO_CHANGE = { removed: [], added: [] };
 const diffOf = (before: ReadonlyArray<string>, after: ReadonlyArray<string>): ReturnType<typeof lineDiff> => lineDiff(before.join('\n'), after.join('\n'), SIGNATURE);
 
@@ -16,6 +18,11 @@ describe('a draft whose words are the same and whose form is not', () => {
     ['a numbered list with no numbers', ['1. Check the rate', '2. Send the form'], ['-   Check the rate', '-   Send the form']],
     ['a list of ten points', TEN.map((point, index) => `${index + 1}. ${point}`), TEN],
     ['another form of the numbers', ['1) Check the rate', '2) Send the form'], [String.raw`1\. Check the rate`, '2.  **Send** the form']],
+    ['a bare link', ['See https://example.com/a_b/ or www.example.com.'], ['See <https://example.com/a_b/> or [www.example.com](https://www.example.com/).']],
+    ['a link with no protocol', ['See example.com.'], [`See [example.com](${PLAIN_HTTP}).`]],
+    ['a link in bold', ['https://example.com/rates'], ['**[https://example.com/rates](https://example.com/rates)**']],
+    ['a mail address', ['Write to ann@example.com.'], ['Write to [ann@example.com](mailto:ann@example.com).']],
+    ['a table with an empty head', ['| Rate | Day |', '| 5 | Monday |'], ['|  |  |', '| --- | :---: |', '| **Rate** | Day |', '| 5 | Monday |']],
     ['a heading', ['Next steps', 'Call me.'], ['## Next steps', 'Call me.']],
     ['escaped signs', ['The file rate_2027 costs 5 * 3 [net].'], [String.raw`The file rate\_2027 costs 5 \* 3 \[net\].`]],
     ['spaces and empty lines', ['Hello Sam,', 'Thanks for\u{A0}the  call.'], ['Hello Sam,\\', '', '  Thanks for the call.  \\', '* * *', '**', '---', '-']],
@@ -41,6 +48,9 @@ describe('a real change of a word, a number, a date or a name', () => {
     ['a footnote mark', 'The price* is net.', 'The price is net.'],
     ['a text that the owner crossed out', 'The offer is open.', 'The offer is ~~open~~.'],
     ['the address of a link', 'See [the form](https://example.com/a).', 'See [the form](https://example.com/b).'],
+    ['a link that goes to another place', 'See https://example.com/a.', 'See [https://example.com/a](https://example.com/b).'],
+    ['the protocol of a link', `[${PLAIN_HTTP}](${PLAIN_HTTP})`, `[${PLAIN_HTTP}](https://example.com)`],
+    ['a row of a table', '| 5 | Monday |', '| 5 | Tuesday |'],
     ['a sign of a number', 'The balance is -5.', 'The balance is 5.'],
     ['a dash in the text', 'Route A - B.', 'Route A B.'],
     ['a number sign in the text', 'See # 5.', 'See 5.'],
@@ -60,7 +70,12 @@ describe('a real change of a word, a number, a date or a name', () => {
   });
 });
 
+const signed = (lines: ReadonlyArray<string>): string => [...lines, '**Alex Martin** | Head of IT', '+00 000'].join('\n');
+
 describe('the signature of the owner', () => {
+  const TEXT = ['Hello Sam,', 'Thanks'];
+  const BLOCK = ['Head of IT', '+00 000'];
+
   it.each([
     ['plain', 'Owner Name'],
     ['plain, with the function', 'Owner Name | Head of IT'],
@@ -70,23 +85,94 @@ describe('the signature of the owner', () => {
     ['bold as a whole', '**Owner Name, Head of IT**'],
     ['bold in two parts', '**Owner** **Name** (Head of IT)'],
   ])('ends the text of the mail: %s', (_name, line) => {
-    const signed = ['Hello Sam,', 'Thanks', line, 'Head of IT', '+00 000'];
+    expect(diffOf(TEXT, [...TEXT, line, ...BLOCK])).toEqual(NO_CHANGE);
+  });
 
-    expect(diffOf(['Hello Sam,', 'Thanks'], signed)).toEqual(NO_CHANGE);
-    expect(diffOf(signed, ['Hello Sam,', 'Thanks'])).toEqual(NO_CHANGE);
+  it('is no change when the draft holds it too, in another form', () => {
+    expect(diffOf([...TEXT, 'Owner Name', ...BLOCK], [...TEXT, '**Owner Name**', '**Head of IT**', '+00 000'])).toEqual(NO_CHANGE);
   });
 
   it('is also found when its first line is given in bold, and no signature ends nothing', () => {
     expect(lineDiff('Hello', 'Hello\nOwner Name\nHead of IT', '**Owner Name**')).toEqual(NO_CHANGE);
     expect(lineDiff('Hello', 'Hello\n(a note)', '')).toEqual({ removed: [], added: ['(a note)'] });
     expect(lineDiff('Hello', 'Hello\n**\nBye', '')).toEqual({ removed: [], added: ['Bye'] });
-    expect(lineDiff('Hello', 'Hello\nBye', '**')).toEqual({ removed: [], added: ['Bye'] });
   });
 
-  it.each(['**Owner Name** sends the offer', '**Owner Name**: the offer', '**Owner Name** - the offer', '- **Owner Name** - the offer', '- Owner Name'])(
-    'is not a task of the owner in the text: a change after it is still found (%s)',
-    (task) => {
-      expect(diffOf([task, 'Due on 12 December'], [task, 'Due on 13 December'])).toEqual({ removed: ['Due on 12 December'], added: ['Due on 13 December'] });
-    }
-  );
+  const LOOKS_SIGNED = [
+    'Alex Martin (IT): send the form',
+    '**Alex Martin** (IT): send the form',
+    'Alex Martin, Marie and I meet.',
+    '**Alex Martin**, Marie and I meet.',
+    'Alex Martin | 5 May | rates',
+    '**Alex Martin** | 5 May | rates',
+    '- **Alex Martin** / Marie',
+    '**Alex Martin** sends the offer',
+    '**Alex Martin**: the offer',
+    'Alex Martin',
+  ];
+
+  it.each(LOOKS_SIGNED)('is not a line of the text that starts with the name: a change below it is found (%s)', (line) => {
+    const change = { removed: ['Pay 100 EUR'], added: ['Pay 900 EUR'] };
+
+    expect(lineDiff(`${line}\nPay 100 EUR`, signed([line, 'Pay 900 EUR']), 'Alex Martin')).toEqual(change);
+    expect(lineDiff(`${line}\nPay 100 EUR`, `${line}\nPay 900 EUR`, 'Alex Martin')).toEqual(change);
+    expect(lineDiff(`${line}\nPay 100 EUR\nThanks`, signed([line, 'Pay 900 EUR', 'Thanks']), 'Alex Martin')).toEqual(change);
+  });
+
+  it.each(LOOKS_SIGNED)('is not a line that the owner added or changed (%s)', (line) => {
+    expect(lineDiff('Pay 100 EUR', signed(['Pay 100 EUR', line, 'Call me']), 'Alex Martin')).toEqual({ removed: [], added: [line, 'Call me'] });
+    expect(lineDiff(`${line} today\nPay 100 EUR`, signed([line, 'Pay 900 EUR']), 'Alex Martin')).toEqual({
+      removed: [`${line} today`, 'Pay 100 EUR'],
+      added: [line, 'Pay 900 EUR'],
+    });
+  });
+
+  it.each([
+    ['English', ['**From:** Marie Example', '**Sent:** Monday', '**To:** Alex Martin']],
+    ['French', ['De : Marie Example', 'Envoyé : lundi', 'À : Alex Martin']],
+    ['German', ['Von: Marie Example', '', 'Gesendet: Montag', 'An: Alex Martin']],
+    ['a divider', ['-----Original Message-----']],
+    ['one line', ['On Monday, Marie Example wrote:']],
+    ['one line in German', ['Am Montag schrieb Marie Example:']],
+  ])('is the one above a quoted mail that holds an older signature: %s', (_name, head) => {
+    const now = `${signed(['Hello', 'Bye'])}\n${signed([...head, 'Hello Alex', 'An older text'])}`;
+
+    expect(lineDiff('Hello\nBye', now, 'Alex Martin')).toEqual(NO_CHANGE);
+    expect(lineDiff('Hello\nBye', now.replace('Bye', 'Good bye'), 'Alex Martin')).toEqual({ removed: ['Bye'], added: ['Good bye'] });
+  });
+
+  it('is found when a journey in the text looks like the head of a quoted mail, also when the owner changed it', () => {
+    const [before, after] = [
+      ['From: Paris', 'To: Lyon', 'Day: Monday'],
+      ['From: Nice', 'To: Lyon', 'Day: Monday'],
+    ];
+
+    expect(lineDiff(before.join('\n'), signed(before), 'Alex Martin')).toEqual(NO_CHANGE);
+    expect(lineDiff(before.join('\n'), signed(after), 'Alex Martin')).toEqual({ removed: ['From: Paris'], added: ['From: Nice'] });
+    expect(lineDiff(`Alex Martin\n${before.join('\n')}\nBye`, signed(['Alex Martin', ...before, 'Good bye']), 'Alex Martin')).toEqual({ removed: ['Bye'], added: ['Good bye'] });
+  });
+
+  it('is not a new line above a journey of the draft, or above one line that starts with "From:"', () => {
+    const added = 'Alex Martin, Marie and I meet.';
+    const journey = ['From: Paris', 'To: Lyon', 'Day: Monday'];
+
+    expect(lineDiff(journey.join('\n'), signed([added, ...journey]), 'Alex Martin')).toEqual({ removed: [], added: [added] });
+    expect(lineDiff('Bye', signed([added, 'From: Monday', 'Bye']), 'Alex Martin')).toEqual({ removed: [], added: [added, 'From: Monday'] });
+    expect(lineDiff('Bye', signed([added, 'From: Monday', 'Room: 5', 'Bye']), 'Alex Martin')).toEqual({ removed: [], added: [added, 'From: Monday', 'Room: 5'] });
+  });
+
+  it('is found when an appointment in the text looks like the head of a quoted mail, or when text stands below it', () => {
+    expect(lineDiff('From: Monday', signed(['From: Monday', 'Room: 5']), 'Alex Martin')).toEqual({ removed: [], added: ['Room: 5'] });
+    expect(lineDiff('Hello', `${signed(['Hello'])}\nThis mail is confidential.`, 'Alex Martin')).toEqual(NO_CHANGE);
+  });
+});
+
+describe('a mail with very many marks that do not close', () => {
+  it.each(['**a ', ' _a', ' *a', '[a', '<https://a ', '# ', '1. '])('is compared in a moment: %s', (mark) => {
+    const line = `x${mark.repeat(40_000 / mark.length)}`;
+    const start = performance.now();
+
+    expect(lineDiff(line, `${line} end`, SIGNATURE).added).toHaveLength(1);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
 });

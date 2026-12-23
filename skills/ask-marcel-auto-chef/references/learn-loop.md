@@ -40,7 +40,7 @@ At the start of each run (step 4), before any draft is touched, `diff --collect 
 
 The first `diff` after an update of the package can give many facts of old drafts at once. Use them for the learn loop, and tell the owner only what changes an open item.
 
-A draft fact gives the lines whose words changed, removed and added, up to the signature. Bold text or another mark for a list is no change. When `diff` prints `snapshot: null`, no earlier run kept a snapshot: skip path 2. Noise to drop: the changes that the run made after the snapshot.
+A draft fact gives the lines whose words changed, removed and added, up to the signature. Bold text or another mark for a list is no change. A new order of the same lines gives no fact. When `diff` prints `snapshot: null`, no earlier run kept a snapshot: skip path 2. Noise to drop: the changes that the run made after the snapshot.
 
 ## 5. From facts to rules (path 2)
 
