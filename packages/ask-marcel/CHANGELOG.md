@@ -13,6 +13,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - The workspace folder is `.marcel/`. The first command of this version gives the folder `.auto-chef/` this name, with
   all that is in it, and deletes nothing. A small file at the old name stops a program of the old version. A plugin that
   names the old folder waits for a new yes. The way back is in `.marcel/archive/rename-<time>/GO-BACK.md`.
+- `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update
+  corrects the due days that were one day early, and `changes` does not count these notes as news.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.
@@ -97,7 +99,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
 
-- A release refuses a decant whose copies of the office packages are not those of the office pin. `VERSION.json` names
+- A release refuses an ask-marcel-office-sync whose copies of the office packages are not those of the office pin. `VERSION.json` names
   these copies.
 - A release comes from a tag `v<version>`: GitHub runs the gates, builds and signs, tests each zip on its own
   system, and then makes the release public.

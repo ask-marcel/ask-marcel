@@ -14,7 +14,7 @@ There are two ways. Both put the folder `ask-marcel` into the user skills folder
 
 | Way | What you do |
 |:---|:---|
-| The zip | Download `ask-marcel-win-x64.zip` from the release, drop it into your agent, and ask it to install this skill locally. The agent follows `INSTALL.md` of the zip: it copies the folder, and starts no program. The zip has one exe, `bin/ask-marcel.exe`, which also holds decant and the three office tools, so the machine needs nothing else: no Bun, no Node, no npm. |
+| The zip | Download `ask-marcel-win-x64.zip` from the release, drop it into your agent, and ask it to install this skill locally. The agent follows `INSTALL.md` of the zip: it copies the folder, and starts no program. The zip has one exe, `bin/ask-marcel.exe`, which also holds ask-marcel-office-sync and the three office tools, so the machine needs nothing else: no Bun, no Node, no npm. |
 | `npx skills` | `npx skills add ask-marcel/ask-marcel` copies the text of the skill, with no exes. At the first run, the agent asks you, then runs `get-tools.ps1` of the skill: it gets the zip of the same version from the release, checks its SHA-256 and the signature, and puts the exe in `%LOCALAPPDATA%\ask-marcel\<version>`. |
 
 If you have the version with the old name, auto-chef:

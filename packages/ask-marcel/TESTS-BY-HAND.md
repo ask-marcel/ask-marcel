@@ -64,7 +64,7 @@ To test the text of the skill before it is on `main`, make the zip from its bran
    the two mails of item 2 yourself: the program cannot send.
 4. Say to the agent: `Add the mail folder "QA ask-marcel" to memory/folder-rules.md, with the role "reference". Change
    nothing else.` A move to a folder with no role is refused, so this step is necessary.
-5. Say to the agent: `Run decant --todo-list "QA ask-marcel" one time, with the store of this work folder as --out. Then
+5. Say to the agent: `Run ask-marcel-office-sync --todo-list "QA ask-marcel" one time, with the store of this work folder as --out. Then
    tell me if the store has the two old tasks.` The program does not find a new list by itself today. Without the list in
    the store, 2.3 and 2.5a prove nothing for the tasks.
 
