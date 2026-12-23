@@ -14,7 +14,7 @@ export type NoAccess = {
   readonly gap: boolean;
 };
 
-// The list, and the text of `.auto-chef/no-access-whole.json` after this run: the caller writes both.
+// The list, and the text of `.marcel/no-access-whole.json` after this run: the caller writes both.
 export type NoAccessFound = { readonly list: NoAccess; readonly knownText: string };
 
 export type NoAccessDeps = { readonly files: Files; readonly store: Store; readonly storeFolder: string; readonly home: string };

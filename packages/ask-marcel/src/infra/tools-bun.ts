@@ -4,8 +4,8 @@ import { ok } from '../domain/result.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Tools } from '../use-cases/ports/tools.ts';
 
-// The program of the package: auto-chef.exe on Windows, auto-chef on Linux and Mac.
-const OWN_PROGRAMS: ReadonlySet<string> = new Set(['auto-chef.exe', 'auto-chef']);
+// The program of the package: ask-marcel.exe on Windows, ask-marcel on Linux and Mac.
+const OWN_PROGRAMS: ReadonlySet<string> = new Set(['ask-marcel.exe', 'ask-marcel']);
 
 // The program of the package, or undefined. Under `bun run src/main.ts` the program is bun, whose folder can hold
 // the global bins of bun: that folder is not a package.
@@ -37,14 +37,14 @@ export type ToolPlaces = { readonly ownProgram: string | undefined; readonly ins
 
 export type BunToolsOptions = ToolPlaces & { readonly versions: Readonly<Record<string, string>> };
 
-// The command that starts a tool: auto-chef.exe tool <name> for a tool inside it, the exe of the tool in its
+// The command that starts a tool: ask-marcel.exe tool <name> for a tool inside it, the exe of the tool in its
 // folder, else the bare name, which the PATH resolves.
 export const commandOf = (places: ToolPlaces, tool: string): ReadonlyArray<string> => {
   if (places.ownProgram !== undefined && places.inside.includes(tool)) return [places.ownProgram, 'tool', tool];
   return [packagedPathOf(places.ownProgram, tool) ?? tool];
 };
 
-// The tools inside auto-chef.exe, then the exes in its folder, then the PATH. `Bun.which` reads the PATH the way the shell does,
+// The tools inside ask-marcel.exe, then the exes in its folder, then the PATH. `Bun.which` reads the PATH the way the shell does,
 // and answers null for a program that is not there without a throw, so no error comes from here.
 export const createBunTools = (options: BunToolsOptions): Tools => ({
   find: async (tool) => {

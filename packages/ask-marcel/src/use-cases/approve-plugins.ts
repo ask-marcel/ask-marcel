@@ -18,7 +18,7 @@ export type ApprovalDeps = {
   readonly clock: Clock;
   readonly logger: Logger;
   readonly workspace: string;
-  // `.auto-chef/plugins-approved.json`: only `plugins approve` writes it.
+  // `.marcel/plugins-approved.json`: only `plugins approve` writes it.
   readonly approvalsFile: string;
   // Each plugin file of the folder, approved or not.
   readonly listAll: ListPlugins;
@@ -39,7 +39,7 @@ const refuse = (cause: string, message: string): Result<never, StepError> => err
 // The plugin file first, then the files that its command names. A path that is not a file has no hash: it is left out.
 const filesOf = async (deps: ApprovalDeps, plugin: Plugin): Promise<ReadonlyArray<ApprovedFile>> => {
   const command = commandOfPlugin(plugin);
-  const paths = [`.auto-chef/plugins/${plugin.name}.md`, ...(command === null ? [] : candidatesOf(command))];
+  const paths = [`.marcel/plugins/${plugin.name}.md`, ...(command === null ? [] : candidatesOf(command))];
   const hashed = await Promise.all(paths.map(async (path) => ({ path, hash: await deps.hashes.hashOf(fromWorkspace(path, deps.workspace)) })));
   return hashed.flatMap(({ path, hash }) => (hash.ok ? { path, hash: hash.value } : []));
 };
