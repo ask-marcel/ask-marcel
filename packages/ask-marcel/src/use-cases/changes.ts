@@ -178,7 +178,9 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const digest = withPluginsChanged(
-    baseline ? BASELINE_DIGEST : withTaskDays(renderDigest({ since: found.since, news, owner, emptied: found.emptied, newLists }, found.changes), found.days),
+    baseline
+      ? BASELINE_DIGEST
+      : withTaskDays(renderDigest({ since: found.since, news, owner, emptied: found.emptied, newLists, corrected: found.days.length }, found.changes), found.days),
     pluginNews.pluginsChanged
   );
   const full = {
