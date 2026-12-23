@@ -7,7 +7,7 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 // `Chats/<chat>/<day>.md`. The card of a shared file is deeper, in `Chats/<chat>/<day>/_linked/`: it holds no messages.
 const CHAT_NOTE = /^Chats\/[^/]+\/\d{4}-\d{2}-\d{2}\.md$/;
 // A later version gives the day too, for a message of the day beside the note.
-const HEADING = /^### (?:\d{4}-\d{2}-\d{2} )?(\d{2}:\d{2}) · /;
+const HEADING = /^### (?:(\d{4}-\d{2}-\d{2}) )?(\d{2}:\d{2}) · /;
 const ID_LINE = /^message_id `(.+)`$/;
 
 export const isChatNote = (path: string): boolean => CHAT_NOTE.test(path);
@@ -57,15 +57,17 @@ export type ToRead = { readonly messages: string; readonly isExact: boolean };
 
 export const UNKNOWN: ToRead = { messages: 'all, the store does not say which are new', isExact: false };
 
-type Message = { readonly id: string; readonly time: string };
+// `day`: only when it is not the day of the note.
+type Message = { readonly id: string; readonly time: string; readonly day?: string };
 
 // The messages of a note stand in the order of their times.
 const messagesIn = (note: string): ReadonlyArray<Message> => {
-  let time = '?';
+  let [day, time] = [undefined as string | undefined, '?'];
   return note.split(/\r?\n/).flatMap((line) => {
-    time = HEADING.exec(line)?.[1] ?? time;
+    const heading = HEADING.exec(line);
+    if (heading !== null) [day, time] = [heading[1], heading[2] ?? time];
     const id = ID_LINE.exec(line)?.[1];
-    return id === undefined ? [] : { id, time };
+    return id === undefined ? [] : { id, time, ...(day !== undefined && { day }) };
   });
 };
 
@@ -85,4 +87,12 @@ export const messagesToRead = (note: string, path: string, { added, edited, note
   const before = at === -1 ? messages : messages.slice(0, at);
   const older = before.filter(({ id }) => edited.has(id));
   return { messages: wordsOf(messages[at], older), isExact: true };
+};
+
+// The messages of a note of the first copy of the chats, from `border` on: a day and a time in the zone of the notes, or only
+// a day when the zone is not known. Undefined when the note has none.
+export const messagesSince = (note: string, path: string, border: string): string | undefined => {
+  const noteDay = path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
+  const first = messagesIn(note).find(({ day = noteDay, time }) => `${day} ${time}` >= border);
+  return first === undefined ? undefined : wordsOf(first, []);
 };

@@ -101,6 +101,13 @@ export const localOf = (utc: string, zone: string): LocalTime => {
   return { day: `${parts['year']}-${parts['month']}-${parts['day']}`, time: `${parts['hour']}:${parts['minute']}`, weekday: parts['weekday'] ?? '' };
 };
 
+// The earliest local time that a clock can show from `utc` on. In autumn the clock goes back, and an hour comes two times.
+const [HALF_HOUR, STEPS] = [1_800_000, 7];
+export const earliestLocal = (utc: string, zone: string): string =>
+  Array.from({ length: STEPS }, (_, step) => localOf(new Date(Date.parse(utc) + step * HALF_HOUR).toISOString(), zone))
+    .map(({ day, time }) => `${day} ${time}`)
+    .toSorted((one, other) => one.localeCompare(other))[0] ?? '';
+
 const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / MS_IN_DAY);
 
 // A meeting as the plan shows it: `HH:MM–HH:MM`, `(+n)` when it ends n days later, and "all day" for whole days.

@@ -4,7 +4,7 @@ import { checkReceipt, parseReceiptInput, receiptFilesOf, receiptOf, receiptText
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RunState } from '../domain/run-state.ts';
-import { runStamp } from '../domain/run-stamp.ts';
+import { indexCopyPath, runStamp } from '../domain/run-stamp.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
@@ -114,8 +114,16 @@ const receiptFor = async (deps: DoneDeps, collected: Collected, close: CloseOpti
   return files.ok ? ok(receiptOf(at, deps.plugins, entries.value, null)) : files;
 };
 
+// The message index as `changes` read it. Another run can have updated the store since then: its new mail is news of the
+// next run. A run with no copy (of an older version) takes the index of the store.
+const indexOfRun = async (deps: DoneDeps, { startedAt }: CollectRecord): ReturnType<Files['readText']> => {
+  const stamp = runStamp(new Date(startedAt));
+  const copy = await deps.files.readText(indexCopyPath(deps.home, stamp));
+  return copy.ok || copy.error.kind !== 'not-found' ? copy : deps.files.readText(`${deps.storeFolder}/Mailbox/_meta/messages.jsonl`);
+};
+
 const close = async (deps: DoneDeps, collected: Collected, state: RunState | undefined, receipt: Receipt): Promise<Result<DoneSummary, StepError>> => {
-  const index = await deps.files.readText(`${deps.storeFolder}/Mailbox/_meta/messages.jsonl`);
+  const index = await indexOfRun(deps, collected.record);
   if (!index.ok) return err({ step: 'copySnapshot', cause: index.error.kind, message: index.error.message });
   const stamp = runStamp(new Date(collected.record.startedAt));
   const summary = { moved: true as const, cursor: collected.record.endedAt, previousCursor: state?.cursor ?? null, snapshot: `state/messages-${stamp}.jsonl` };
@@ -130,6 +138,8 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
     [paths.stateFile, stateText],
   ]);
   if (!written.ok) return written;
+  // The snapshot has it now. A copy that stays goes with its run folder.
+  await deps.files.remove(indexCopyPath(deps.home, stamp));
   await closeZoneLines(deps.files, deps.home, collected.record);
   await closeChatGap(deps.files, deps.home, collected.record.startedAt);
   deps.logger.info('run.done', { firstRun: state === undefined, entries: receipt.entries.length, noReceipt: receipt.noReceipt !== null });
