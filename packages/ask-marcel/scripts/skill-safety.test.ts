@@ -4,7 +4,7 @@ import path from 'node:path';
 
 // The safety rules of the skill text that every agent must get. A helper agent reads its brief only, so a rule that is
 // in the main text alone does not reach it.
-const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef');
+const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel');
 const textOf = (...file: ReadonlyArray<string>): string => readFileSync(path.join(SKILL, ...file), 'utf8').replaceAll('\r\n', '\n');
 const briefs = readdirSync(path.join(SKILL, 'agents')).filter((name) => name.endsWith('.md'));
 

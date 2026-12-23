@@ -17,7 +17,7 @@ writeFileSync(path.join(bin, 'decant.exe'), '');
 writeFileSync(path.join(bin, 'ask-marcel-office-read.exe'), '');
 writeFileSync(path.join(bin, 'only-in-the-package-of-auto-chef.exe'), '');
 const VERSIONS = { decant: { version: '0.1.1', commit: '22f6ee9' }, 'ask-marcel-office-read': { version: '1.0.0', commit: '30e518b' } };
-writeFileSync(path.join(root, 'VERSION.json'), JSON.stringify({ name: 'ask-marcel-auto-chef', version: '0.1.0', tools: VERSIONS }));
+writeFileSync(path.join(root, 'VERSION.json'), JSON.stringify({ name: 'ask-marcel', version: '0.1.0', tools: VERSIONS }));
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });

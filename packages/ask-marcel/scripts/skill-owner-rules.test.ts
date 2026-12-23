@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 // Rules of the owner that only the skill text holds. A later change of the text must not lose one of them unseen.
-const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef');
+const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel');
 const textOf = (...file: ReadonlyArray<string>): string => readFileSync(path.join(SKILL, ...file), 'utf8').replaceAll('\r\n', '\n');
 const lineOf = (text: string, start: string): string => text.split('\n').find((line) => line.trimStart().startsWith(start)) ?? '';
 const main = textOf('INSTRUCTIONS.md');

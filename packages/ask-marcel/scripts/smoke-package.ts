@@ -18,7 +18,7 @@
  *   - by `npx skills`: the skill text only, with no bin folder, then get-tools.ps1 with the built zip as a local
  *     source (no network), then auto-chef.exe from the per-user folder must name its tools inside itself.
  *
- * Usage: bun run scripts/smoke-package.ts [dist/ask-marcel-auto-chef-<version>-win-x64.zip]
+ * Usage: bun run scripts/smoke-package.ts [dist/ask-marcel-<version>-win-x64.zip]
  *
  * Exit codes: 0 every step gave what it must give, 1 a step did not.
  */
@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const DIST = path.join(process.cwd(), 'dist');
-const zip = process.argv[2] ?? path.join(DIST, readdirSync(DIST).find((name) => /^ask-marcel-auto-chef-.*-win-x64\.zip$/.test(name)) ?? 'no-zip-in-dist');
+const zip = process.argv[2] ?? path.join(DIST, readdirSync(DIST).find((name) => /^ask-marcel-.*-win-x64\.zip$/.test(name)) ?? 'no-zip-in-dist');
 const windows = process.env['SystemRoot'] ?? String.raw`C:\Windows`;
 const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-smoke-'));
 const home = path.join(root, 'home');
@@ -35,7 +35,7 @@ const workspace = path.join(root, 'workspace');
 const skills = path.join(root, 'skills');
 for (const folder of [home, workspace, skills]) mkdirSync(folder);
 const env = { PATH: `${path.join(windows, 'System32')};${windows}`, SystemRoot: windows, USERPROFILE: home, HOME: home, TEMP: home, TMP: home };
-const skill = path.join(skills, 'ask-marcel-auto-chef');
+const skill = path.join(skills, 'ask-marcel');
 const bin = path.join(skill, 'bin');
 const exe = path.join(bin, 'auto-chef.exe');
 const COPY_FILES = ['SKILL.md', 'INSTRUCTIONS.md', 'INSTALL.md', 'VERSION.json', 'get-tools.ps1', path.join('bin', 'auto-chef.exe')];
@@ -186,7 +186,7 @@ if (!(startOk && endOk && checkOk)) console.log(`start ok: ${startOk}, end ok: $
 
 // The npx install: the text of the skill with no bin folder, then the download script with a local source.
 const NOT_IN_GIT = new Set(['bin', 'VERSION.json', 'CHANGELOG.md']);
-const npxSkill = path.join(root, 'npx', 'ask-marcel-auto-chef');
+const npxSkill = path.join(root, 'npx', 'ask-marcel');
 cpSync(skill, npxSkill, { recursive: true, filter: (source) => !NOT_IN_GIT.has(path.basename(source)) });
 const perUser = path.join(root, 'local', 'ask-marcel', 'auto-chef', String(versionFile['version']));
 const powershell = path.join(windows, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
