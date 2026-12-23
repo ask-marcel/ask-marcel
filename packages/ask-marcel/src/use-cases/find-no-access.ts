@@ -73,15 +73,15 @@ const textAt = async (files: Files, path: string): Promise<string> => {
 
 const problemFileAt = (at: string): string => `_runs/${at.replaceAll(':', '-')}/problems.jsonl`;
 
+// `failed`: what the update could not read.
+type FullLook = LastLook & { readonly failed: ReadonlyArray<FailedRow> };
+
 // The last full update, or nothing when the program cannot tell. It did not ask a place whose source failed. With no problem
 // it wrote no problem file, and then it opened each place.
-type FullLook = LastLook & { readonly failed: ReadonlyArray<FailedRow> };
 const lastLookOf = async (deps: NoAccessDeps): Promise<FullLook | undefined> => {
-  const at = await lastUpdateOf(deps.files, deps.storeFolder);
-  if (at === undefined) return undefined;
-  const text = await deps.files.readText(`${deps.storeFolder}/${problemFileAt(at)}`);
-  if (!text.ok && text.error.kind !== 'not-found') return undefined;
-  const rows = text.ok ? text.value : '';
+  const last = await lastUpdateOf(deps.files, deps.storeFolder);
+  if (last === undefined) return undefined;
+  const { at, text: rows } = last;
   const [refused, failed] = [readProblemFile('', rows).whole, failedRowsIn(rows)];
   const isFailed = (row: FailedRow, place: WholePlace): boolean => {
     if (row.part === undefined) return rowKeyOf(row) === rowKeyOf({ kind: place.sourceKind, source: oneLine(place.source) });
