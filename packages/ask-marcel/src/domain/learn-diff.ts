@@ -1,3 +1,4 @@
+import { isInDeletedItems } from './deleted-folder.ts';
 import type { MailLine } from './mail-words.ts';
 import { comparableLines } from './mail-words.ts';
 import type { IndexedMessage } from './message-index.ts';
@@ -24,7 +25,6 @@ export type DraftMatch =
 const DELETED: DraftMatch = { kind: 'deleted' };
 // Not in the index at all: the owner can have deleted it for good, or the store has a gap. Nobody can say which.
 const MISSING: DraftMatch = { kind: 'missing' };
-const DELETED_FOLDER = 'Deleted Items';
 
 // When the snapshot with the draft was taken, and if it is the last one.
 type Taken = { readonly takenAt: number; readonly isOfLastRun: boolean };
@@ -51,7 +51,7 @@ export const matchDraft = (draft: DraftShot, drafts: ReadonlyArray<DraftShot>, i
   if (sent !== undefined) return { kind: 'sent', message: sent };
   const kept = same.find((message) => message.direction === 'draft');
   if (kept === undefined) return bySubject(draft, drafts, index, taken);
-  return kept.folder === DELETED_FOLDER ? DELETED : { kind: 'unsent', message: kept };
+  return isInDeletedItems(kept) ? DELETED : { kind: 'unsent', message: kept };
 };
 
 // The lines whose words are not in the other text, as they are in the mail.

@@ -46,6 +46,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   between To and Cc.
 - `changes`: the mails that leave Deleted Items for good are one count (`emptied`) and one line of the digest, not one
   owner change each. A mail that the owner deletes from another folder is still an owner change.
+- `changes` and `diff` know a deleted mail or draft by the role of its folder (`folder_role` of the message index), in each
+  language of the mailbox and in a folder inside Deleted Items. A store of ask-marcel-office-sync 0.3.0 or older has no
+  roles: there the name "Deleted Items" decides, as before.
 - `diff` compares the words of a draft, not its formatting: bold or italic text, the marks of a list, a heading, spaces
   and a link that shows its own address give no fact. The signature is also found in bold, and a line of the text that
   starts with the owner's name does not end the text.
