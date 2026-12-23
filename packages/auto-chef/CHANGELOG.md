@@ -18,6 +18,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `collect`: looks at the Microsoft sign-in before the sources, also in a scheduled run, and renews it with no password
   when it is close to its end (`ask-marcel-office-auth login --keep-alive`). The summary has the new field `signIn`.
   With an older auth tool, or while a store sync runs, the check says `not-checked` and nothing else changes.
+- The three office tools of the package are version 1.1.0, from the tag v3.1.0 of ask-marcel-office-cli.
 - `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
   owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
   `other` need `why`. The command takes `--store`.
