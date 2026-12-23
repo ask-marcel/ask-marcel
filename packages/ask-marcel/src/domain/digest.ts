@@ -1,6 +1,7 @@
 import type { Change } from './changes.ts';
 import type { PluginChange } from './plugin-receipt.ts';
 import type { NewTaskList } from './todo-rewrite.ts';
+import type { DayFix } from './task-days.ts';
 
 export type DigestCounts = { readonly since: string; readonly news: number; readonly owner: number; readonly emptied?: number; readonly newLists?: ReadonlyArray<NewTaskList> };
 
@@ -49,6 +50,19 @@ export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change
     changes.filter((change) => change.group === 'owner')
   );
   return [...header, ...bin, ...lists, ...nothing, ...news, ...owner].join('\n');
+};
+
+const fixLine = ({ id, from, to, kept }: DayFix): string =>
+  kept
+    ? `- #${id} stays on ${from}, and To Do says ${to}. Somebody changed this item after it was made. Correct it with \`items\`, unless the owner set the day.`
+    : `- #${id}: ${from} is now ${to}`;
+
+// The due days that the program corrected in the items, so that nobody takes them for news or for an edit of the owner.
+export const withTaskDays = (digest: string, fixes: ReadonlyArray<DayFix>): string => {
+  if (fixes.length === 0) return digest;
+  const [title = '', ...rest] = digest.split('\n');
+  const text = 'The store read these To Do days one day early. This is not news and not a change of the owner.';
+  return [title, '', '## Task days corrected', '', text, '', ...fixes.map((fix) => fixLine(fix)), '', ...rest.slice(1)].join('\n');
 };
 
 // The first section after the title, when a rule or agent plugin changed since the last close: the run reads it again.

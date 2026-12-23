@@ -3,7 +3,8 @@ import { dayStart } from '../domain/calendar-day.ts';
 import { inboxFoldersOf, parseFolderRules } from '../domain/folder-rules.ts';
 import type { InboxList } from '../domain/inbox-list.ts';
 import { inboxListOf, inboxListText } from '../domain/inbox-list.ts';
-import { BASELINE_DIGEST, renderDigest, withPluginsChanged } from '../domain/digest.ts';
+import { BASELINE_DIGEST, renderDigest, withPluginsChanged, withTaskDays } from '../domain/digest.ts';
+import type { DayFix } from '../domain/task-days.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
 import { parseReceipt, pluginsChangedOf } from '../domain/plugin-receipt.ts';
 import type { NewTaskList } from '../domain/todo-rewrite.ts';
@@ -22,6 +23,7 @@ import type { MessageIndex, Store } from './ports/store.ts';
 import type { Found } from './find-changes.ts';
 import { findNoAccess, knownWholePath } from './find-no-access.ts';
 import { findChanges, readIndex } from './find-changes.ts';
+import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
 import { newTaskLists } from './new-task-lists.ts';
 import { rewrittenTasks } from './todo-rewrites.ts';
@@ -104,6 +106,8 @@ const isAdded = (earlier: Earlier, change: Change): boolean => {
 };
 
 type Kept = Found & { readonly extensionBaseline: number; readonly newLists?: ReadonlyArray<NewTaskList> };
+// `days`: the due days of To Do tasks that the store update corrected.
+type Judged = Kept & { readonly days: ReadonlyArray<DayFix> };
 
 const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
   if (earlier === undefined) return { ...found, extensionBaseline: 0 };
@@ -144,7 +148,7 @@ const report = async (
   deps: ChangesDeps,
   when: { readonly stamp: string; readonly at: string },
   index: MessageIndex,
-  found: Kept,
+  found: Judged,
   baseline: boolean
 ): Promise<Result<ChangesSummary, StepError>> => {
   const { stamp, at } = when;
@@ -155,7 +159,8 @@ const report = async (
   const summary = {
     stamp,
     baseline,
-    nothingNew: !baseline && news + owner + newLists.length === 0,
+    // A corrected day makes the plan again.
+    nothingNew: !baseline && news + owner + newLists.length + found.days.length === 0,
     since: found.since,
     news,
     owner,
@@ -173,7 +178,7 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const digest = withPluginsChanged(
-    baseline ? BASELINE_DIGEST : renderDigest({ since: found.since, news, owner, emptied: found.emptied, newLists }, found.changes),
+    baseline ? BASELINE_DIGEST : withTaskDays(renderDigest({ since: found.since, news, owner, emptied: found.emptied, newLists }, found.changes), found.days),
     pluginNews.pluginsChanged
   );
   const full = {
@@ -212,7 +217,13 @@ export const createChanges =
     const state = await readRunState(deps.files, deps.home);
     if (!state.ok) return state;
     if (state.value === undefined)
-      return report(deps, when, index.value, { since: dayStart(deps.clock.now(), FIRST_RUN_DAYS), changes: [], ownWrites: 0, extensionBaseline: 0, pruned: 0, emptied: 0 }, true);
+      return report(
+        deps,
+        when,
+        index.value,
+        { since: dayStart(deps.clock.now(), FIRST_RUN_DAYS), changes: [], ownWrites: 0, extensionBaseline: 0, pruned: 0, emptied: 0, days: [] },
+        true
+      );
     const setting = await readPruneSetting(deps.files, deps.home);
     if (!setting.ok) return setting;
     const limit = setting.value === undefined ? undefined : prunedBefore(deps.clock.now(), setting.value);
@@ -220,5 +231,6 @@ export const createChanges =
     if (!found.ok) return found;
     const extension = extensionFor(await readSyncRecord(deps), state.value.cursor);
     const kept = await withoutRewrites(deps, withoutExtension(found.value, extension));
-    return report(deps, when, index.value, await withoutNewLists(deps, kept), false);
+    const days = await correctTaskDays(deps, Date.parse(state.value.cursor));
+    return days.ok ? report(deps, when, index.value, { ...(await withoutNewLists(deps, kept)), days: days.value }, false) : days;
   };
