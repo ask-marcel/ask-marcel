@@ -1,6 +1,6 @@
-# ask-marcel-auto-chef
+# ask-marcel
 
-The command line and the build of `ask-marcel-auto-chef`, a skill for coding agents that makes a daily action plan and unsent reply drafts from Microsoft 365. The text of the skill is in [`skills/ask-marcel-auto-chef/`](../../skills/ask-marcel-auto-chef/) of this repository.
+The command line and the build of `ask-marcel`, a skill for coding agents that makes a daily action plan and unsent reply drafts from Microsoft 365. The text of the skill is in [`skills/ask-marcel/`](../../skills/ask-marcel/) of this repository.
 
 The skill uses two tools for Microsoft 365: `decant` (the local markdown store) and the `ask-marcel-office-read` / `-write` commands. Each other source is a plugin file.
 
@@ -369,7 +369,7 @@ A plugin is one markdown file in `.auto-chef/plugins/`, and its file name is its
 | Read | Tells the triage how to read that data | The triage | `## Read` and `## Rules` |
 | Research | Gives the researcher read-only commands | The researcher | `## Research` |
 
-The complete guide is [`references/plugins.md`](../../skills/ask-marcel-auto-chef/references/plugins.md) of the skill. `scripts/plugin-guide.test.ts` runs each sample of the guide through the parser, and checks that each parser reason in the problem table is the text of the parser.
+The complete guide is [`references/plugins.md`](../../skills/ask-marcel/references/plugins.md) of the skill. `scripts/plugin-guide.test.ts` runs each sample of the guide through the parser, and checks that each parser reason in the problem table is the text of the parser.
 
 `transcripts.md`:
 
@@ -397,8 +397,8 @@ The build makes one zip for each platform, each with its checksum file, in `dist
 
 | File | Content |
 |:---|:---|
-| `ask-marcel-auto-chef-<version>-<platform>.zip` | One folder `ask-marcel-auto-chef/`: the skill text of `skills/ask-marcel-auto-chef/` (`SKILL.md`, `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `get-tools.sh`, `references/`, `agents/`), `CHANGELOG.md`, `VERSION.json`, and `bin/` with the program and `node_modules/` (Playwright, for the sign-in; no exe or dll in it) |
-| `ask-marcel-auto-chef-<version>-<platform>.zip.sha256` | The SHA-256 of the zip. It is a separate file because the zip holds the skill text: the checksum of the zip cannot be inside it. |
+| `ask-marcel-<version>-<platform>.zip` | One folder `ask-marcel/`: the skill text of `skills/ask-marcel/` (`SKILL.md`, `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `get-tools.sh`, `references/`, `agents/`), `CHANGELOG.md`, `VERSION.json`, and `bin/` with the program and `node_modules/` (Playwright, for the sign-in; no exe or dll in it) |
+| `ask-marcel-<version>-<platform>.zip.sha256` | The SHA-256 of the zip. It is a separate file because the zip holds the skill text: the checksum of the zip cannot be inside it. |
 
 | Platform | Bun target | Program | `tested` in `VERSION.json` of a release |
 |:---|:---|:---|:---|
@@ -428,13 +428,13 @@ The smoke test tests the two installs, with a PATH that has only the Windows fol
 
 | Install | What the smoke test does |
 |:---|:---|
-| By copy (the zip dropped into an agent) | It unzips the zip into a temporary skills folder, checks that `ask-marcel-auto-chef/` holds `SKILL.md`, `INSTRUCTIONS.md`, `INSTALL.md`, `VERSION.json`, `get-tools.ps1` and `bin/auto-chef.exe` as the only exe. It runs `auto-chef.exe --version`, `paths`, `check` on an empty workspace, `--version` and `--help` of the tools, `tool ask-marcel-office-read` and `tool decant` with no sign-in (`not_authenticated`: the token helper ran through the same exe), `auto-chef.exe token` with no sign-in, the decant conversion of an HTML file and a PDF file, and a tool name that is not inside. |
+| By copy (the zip dropped into an agent) | It unzips the zip into a temporary skills folder, checks that `ask-marcel/` holds `SKILL.md`, `INSTRUCTIONS.md`, `INSTALL.md`, `VERSION.json`, `get-tools.ps1` and `bin/auto-chef.exe` as the only exe. It runs `auto-chef.exe --version`, `paths`, `check` on an empty workspace, `--version` and `--help` of the tools, `tool ask-marcel-office-read` and `tool decant` with no sign-in (`not_authenticated`: the token helper ran through the same exe), `auto-chef.exe token` with no sign-in, the decant conversion of an HTML file and a PDF file, and a tool name that is not inside. |
 | By `npx skills` (the text with no `bin/`) | It runs `get-tools.ps1` with the built zip as a local source, then `auto-chef.exe paths` from the per-user folder: it must name its four tools inside itself. |
 
 On Linux, the smoke test of the Linux zip runs in WSL Ubuntu with `python3` only (no `unzip`, no Bun). It gives each file the mode that the zip holds, as `unzip` does, and checks that `bin/auto-chef` is a program. Then it runs the same steps as on Windows, `store-setup --background`, and `get-tools.sh` with the zip as a local source:
 
 ```bash
-wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/dist/ask-marcel-auto-chef-<version>-linux-x64.zip
+wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/dist/ask-marcel-<version>-linux-x64.zip
 ```
 
 It does not test the sign-in (no browser in WSL) or a sync with Microsoft 365. Nothing on this computer tests the Mac zip.
@@ -498,14 +498,14 @@ auto-chef.exe paths
 |:---|:---|
 | `src/` | The command line of the skill (Clean Architecture: `domain`, `use-cases`, `infra`, `presenter`, `composition`) |
 | `scripts/` | The gate scripts of the atelier standard, the build and smoke scripts of the package (`smoke-linux.py` for the Linux zip), and the tests of `get-tools.ps1` and `get-tools.sh` |
-| `../../skills/ask-marcel-auto-chef/` | The skill text: `SKILL.md` (the entry), `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `get-tools.sh`, `references/` and `agents/`. No code. |
+| `../../skills/ask-marcel/` | The skill text: `SKILL.md` (the entry), `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `get-tools.sh`, `references/` and `agents/`. No code. |
 | `CHANGELOG.md` | The changes of each version of the package |
 
 A run keeps its personal data in the workspace folder `.auto-chef/` (plugin files, memory files, state, runs). This folder is never in the repository.
 
 ## Verify
 
-The commit hook and CI also run `bun run scripts/check-skill-words.ts` on `skills/ask-marcel-auto-chef/`: `INSTRUCTIONS.md` has at most 4,000 words, `SKILL.md` and `INSTALL.md` at most 500 each, and each file of `references/` at most 2,000. A new rule replaces an old one. `bun test` also runs `scripts/get-tools.test.ts`, the tests of the download script (Windows only; the Linux runner of CI skips them).
+The commit hook and CI also run `bun run scripts/check-skill-words.ts` on `skills/ask-marcel/`: `INSTRUCTIONS.md` has at most 4,000 words, `SKILL.md` and `INSTALL.md` at most 500 each, and each file of `references/` at most 2,000. A new rule replaces an old one. `bun test` also runs `scripts/get-tools.test.ts`, the tests of the download script (Windows only; the Linux runner of CI skips them).
 
 
 ```bash
