@@ -16,7 +16,8 @@ import {
   withoutSilent,
 } from '../domain/failed-source.ts';
 import { readProblemFile } from '../domain/problem-file.ts';
-import { lastUpdateOf } from './last-update.ts';
+import { isTime } from '../domain/run-state.ts';
+import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import { syncedSources } from './synced-sources.ts';
 
@@ -32,6 +33,13 @@ const statePath = (home: string): string => `${home}/failed-sources.json`;
 export const failedStateAt = async (files: Files, home: string): Promise<FailedState | undefined> => {
   const text = await files.readText(statePath(home));
   return text.ok ? parseFailedState(text.value) : undefined;
+};
+
+// The start of the last full update that got to its end (`at`, ask-marcel-office-sync `docs/change-file.md`). An update that
+// stopped does not change it, and neither does a copy of some sources.
+export const lastUpdateOf = async (files: Files, store: string): Promise<string | undefined> => {
+  const { at } = jsonFieldsOf(await textAt(files, `${store}/.last-update.json`));
+  return isTime(at) ? new Date(at).toISOString() : undefined;
 };
 
 const stampOf = (at: string): string => at.replaceAll(':', '-');
