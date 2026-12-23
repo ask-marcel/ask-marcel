@@ -35,7 +35,10 @@ export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change
   const { emptied = 0, newLists = [] } = counts;
   const header = [`# Changes since ${counts.since}`, '', `News: ${counts.news}. Owner's changes: ${counts.owner}.`, ''];
   const bin = emptied === 0 ? [] : [`Mails that left Deleted Items for good: ${emptied}. The owner deleted them before, so they are no change to learn from.`, ''];
-  const lists = newLists.flatMap(({ name, open }) => [`New To Do list "${name}", with ${open} open ${open === 1 ? 'task' : 'tasks'}. Its older tasks are no news one by one.`, '']);
+  const lists = newLists.flatMap(({ name, open }) => [
+    `Tell the owner: new To Do list "${name}", with ${open} open ${open === 1 ? 'task' : 'tasks'}. Its older tasks are no news one by one.`,
+    '',
+  ]);
   const nothing = counts.news + counts.owner + newLists.length === 0 ? ['Nothing new.', ''] : [];
   const news = sectionOf(
     'News',

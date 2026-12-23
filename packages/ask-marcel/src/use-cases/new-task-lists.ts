@@ -11,13 +11,15 @@ export type NewTaskLists = { readonly lists: ReadonlyArray<NewTaskList>; readonl
 type TaskNote = { readonly path: string; readonly ids: ReadonlyArray<string>; readonly changedAt?: number; readonly open: boolean };
 
 const NONE: NewTaskLists = { lists: [], older: new Set() };
-const INDEX = '_index.md';
+// The sync tool writes its own files into the folder of the list: `_index.md`, and `_sync-report.md` when it archived a task
+// or could not write one. The notes of the tasks are in the folders of their days, or in `undated`.
+const OWN_FILE = '_';
 
 // Each task note of a list. One that cannot be read has no id, so its list is not taken for a new one.
 const notesOf = async (deps: RewriteDeps, name: string): Promise<ReadonlyArray<TaskNote>> => {
   const folder = `To Do/${name}`;
   const listed = await deps.store.listFiles(`${deps.storeFolder}/${folder}`);
-  const paths = (listed.ok ? listed.value : []).flatMap((file) => (file.path.endsWith('.md') && file.path !== INDEX ? `${folder}/${file.path}` : []));
+  const paths = (listed.ok ? listed.value : []).flatMap((file) => (file.path.endsWith('.md') && !file.path.startsWith(OWN_FILE) ? `${folder}/${file.path}` : []));
   const notes = await Promise.all(paths.map(async (path) => ({ path, text: await deps.files.readText(`${deps.storeFolder}/${path}`) })));
   return notes.map(({ path, text }) => (text.ok ? { path, ...changedItemOf(text.value), open: isOpenTask(text.value) } : { path, ids: [], open: true }));
 };

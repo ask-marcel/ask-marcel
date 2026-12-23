@@ -35,7 +35,11 @@ type Outcome = { readonly nothingNew: boolean; readonly baseline: number; readon
 const run = async (
   list: string,
   tasks: ReadonlyArray<Task>,
-  { unread, missingFolders }: { readonly unread?: ReadonlyArray<string>; readonly missingFolders?: ReadonlyArray<string> } = {}
+  {
+    unread,
+    missingFolders,
+    ownFiles = [],
+  }: { readonly unread?: ReadonlyArray<string>; readonly missingFolders?: ReadonlyArray<string>; readonly ownFiles?: ReadonlyArray<string> } = {}
 ): Promise<Outcome> => {
   const folderOf = (task: Task): string => `To Do/${task.list ?? list}`;
   const rows = tasks.map((task) => `${JSON.stringify({ source_kind: task.source ?? 'todo', key: task.id, kind: task.row ?? 'added', what: ['content'] })}\n`).join('');
@@ -49,7 +53,7 @@ const run = async (
     ...(unread !== undefined && { failReadAt: unread }),
   });
   const inFolder = (folder: string): ReadonlyArray<StoreFile> =>
-    [...tasks.filter((task) => folderOf(task) === folder).map((task) => task.file), '_index.md', '.sync-state.json'].map((path) => ({ path, modifiedAt: AFTER }));
+    [...tasks.filter((task) => folderOf(task) === folder).map((task) => task.file), '_index.md', '.sync-state.json', ...ownFiles].map((path) => ({ path, modifiedAt: AFTER }));
   const store = createStoreFake({
     indexes: { [`${HOME}/${SNAPSHOT}`]: [], [`${STORE}/Mailbox/_meta/messages.jsonl`]: [] },
     files: tasks.filter((task) => task.written !== false).map((task) => ({ path: `${folderOf(task)}/${task.file}`, modifiedAt: AFTER })),
@@ -74,13 +78,16 @@ describe('a To Do list that the store has for the first time', () => {
     const found = await run('Garden', [SEEDS, FENCE, DONE]);
 
     expect([found.news, found.baseline]).toEqual([[], 3]);
-    expect(found.digest).toContain('\nNew To Do list "Garden", with 2 open tasks. Its older tasks are no news one by one.\n');
+    expect(found.digest).toContain('\nTell the owner: new To Do list "Garden", with 2 open tasks. Its older tasks are no news one by one.\n');
   });
 
   it('gives its own line when there is more than one', async () => {
     const { digest } = await run('Garden', [SEEDS, { ...DONE, list: 'Cars' }]);
 
-    expect(digest.match(/^New To Do list .* open tasks?/gm)).toEqual(['New To Do list "Cars", with 0 open tasks', 'New To Do list "Garden", with 1 open task']);
+    expect(digest.match(/^Tell the owner: new To Do list .* open tasks?/gm)).toEqual([
+      'Tell the owner: new To Do list "Cars", with 0 open tasks',
+      'Tell the owner: new To Do list "Garden", with 1 open task',
+    ]);
   });
 
   it('counts an open task that is no change of this run', async () => {
@@ -88,6 +95,13 @@ describe('a To Do list that the store has for the first time', () => {
 
     expect([found.news, found.baseline]).toEqual([[], 1]);
     expect(found.digest).toContain('with 2 open tasks.');
+  });
+
+  it('counts as new when the sync tool put its report into the folder: a list that was gone and came back', async () => {
+    const found = await run('Garden', [SEEDS], { ownFiles: ['_sync-report.md'] });
+
+    expect(found.news).toEqual([]);
+    expect(found.digest).toContain('Tell the owner: new To Do list "Garden", with 1 open task.');
   });
 
   it('is enough for a run to go on: the owner hears of the list', async () => {
@@ -102,14 +116,14 @@ describe('a To Do list that the store has for the first time', () => {
     const found = await run('Garden', [SEEDS, { ...FENCE, at: NEW_TIME }]);
 
     expect([found.news, found.baseline]).toEqual([[`To Do/Garden/${FENCE.file}`], 1]);
-    expect(found.digest).toContain('New To Do list "Garden", with 2 open tasks.');
+    expect(found.digest).toContain('Tell the owner: new To Do list "Garden", with 2 open tasks.');
   });
 
   it('gives no line when each of its tasks is news: the list was made since the last run', async () => {
     const found = await run('Garden', [{ ...SEEDS, at: NEW_TIME }]);
 
     expect([found.news, found.baseline]).toEqual([[`To Do/Garden/${SEEDS.file}`], 0]);
-    expect(found.digest).not.toContain('New To Do list');
+    expect(found.digest).not.toContain('Tell the owner: new To Do list');
   });
 });
 
@@ -127,6 +141,6 @@ describe('a To Do list that the program cannot take for a new one', () => {
     const found = await run('Tasks', tasks, seed);
 
     expect(found.news).toEqual([path]);
-    expect(found.digest).not.toContain('New To Do list');
+    expect(found.digest).not.toContain('Tell the owner: new To Do list');
   });
 });
