@@ -16,7 +16,7 @@ const OF_ALL = new Set(['--help', '--output-path', '--output-dir']);
 // Words with a hyphen in the two files that are no office command.
 const OTHER = new Set(['store-setup', 'start-of-week', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write']);
 // The options of the sign-in tool.
-const OF_AUTH = new Set(['--force']);
+const OF_AUTH = new Set(['--force', '--renew']);
 
 const spansOf = (file: string): ReadonlyArray<ReadonlyArray<string>> =>
   textOf(SKILL, file)

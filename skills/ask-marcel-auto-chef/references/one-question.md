@@ -31,7 +31,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
-1. Tell the owner in one line: "You are not signed in to Microsoft 365. A browser window opens now. Sign in there, then I answer." Then run `login` of `ask-marcel-office-auth`, with no option.
+1. Tell the owner in one line: "You are not signed in to Microsoft 365. A browser window opens now. Sign in there, then I answer." Then run the login command that the message names (`login`, or `login --renew`) of `ask-marcel-office-auth`.
 2. After the sign-in, continue with the question.
 3. If the sign-in fails, or no browser can open here, stop the live search. Say it, with the one next step for the owner. Answer from the local store only when it has the answer, and give the date of what you read. Never answer from your own knowledge.
 

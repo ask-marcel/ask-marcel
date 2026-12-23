@@ -150,7 +150,7 @@ describe('the mode one question', () => {
   it('gives a next step with no sign-in, and never a guess', () => {
     const start = sectionOf('3. Start');
 
-    expect(start).toContain('Then run `login` of `ask-marcel-office-auth`, with no option.');
+    expect(start).toContain('Then run the login command that the message names (`login`, or `login --renew`) of `ask-marcel-office-auth`.');
     expect(start).toContain('Never answer from your own knowledge.');
     expect(start).toContain('Use `login --force` only when a key stays bad after a plain `login`');
   });
