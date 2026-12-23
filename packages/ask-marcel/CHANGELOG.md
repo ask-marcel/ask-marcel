@@ -24,6 +24,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   next computer.
 - The zips have no version in their name: `ask-marcel-win-x64.zip`, `ask-marcel-linux-x64.zip` and
   `ask-marcel-macos-arm64.zip`. The version is in `VERSION.json` of the zip.
+- Each zip has `LICENSE`, the license of Ask Marcel, and `THIRD-PARTY-NOTICES.txt`, the license texts of the libraries and
+  of Bun in the program. The build stops when a text is missing or a license is not on its list.
 - The skill answers one question about mail, files, calendar, tasks, people or Teams, or makes one mail draft, with no
   name, no work folder and no run. A run starts only when the name comes with an order to run or to make the
   daily plan.

@@ -3,7 +3,8 @@
  * Builds one zip of the skill for each platform into dist/ (git-ignored), each with its checksum file:
  *
  *   ask-marcel-<platform>.zip          one folder ask-marcel/: the skill text of
- *                                                          skills/ask-marcel/, CHANGELOG.md, VERSION.json,
+ *                                                          skills/ask-marcel/, CHANGELOG.md, VERSION.json, LICENSE,
+ *                                                          THIRD-PARTY-NOTICES.txt (scripts/package/notices.ts),
  *                                                          and bin/ with the program, which also holds ask-marcel-office-sync and the
  *                                                          three office tools (`<program> tool <name> ...`)
  *   ask-marcel-<platform>.zip.sha256   the SHA-256 of the zip
@@ -29,7 +30,9 @@
  *   - a SKILL.md whose name is not its folder name, whose description is not 1 to 1,024 characters, or whose
  *     metadata.version is not the version of package.json,
  *   - a file of a workspace (.marcel/, memory/, a plan file, the write log) or a plugin file in the zip,
- *   - a .sh file of the zip with a CR byte (a Windows line end): bash on Linux and Mac does not run it.
+ *   - a .sh file of the zip with a CR byte (a Windows line end): bash on Linux and Mac does not run it,
+ *   - a library in the program with no license text, or with a license that is not on the list. Some texts come from
+ *     the network, each with a pinned SHA-256 (notice-pins.json): a build needs the network.
  *
  * Usage (from packages/ask-marcel):
  *   bun run scripts/build-package.ts                     # signed: ASK_MARCEL_SIGN_THUMBPRINT is set
@@ -51,6 +54,10 @@ import type { InsideTool } from './package/one-exe.ts';
 import { oneExeEntryText, patchesOf } from './package/one-exe.ts';
 import { CHILD, LOCATOR, LOCATOR_BUNDLE, PLAYWRIGHT_SOURCE } from './package/patches.ts';
 import type { SignedBy } from './package/sign.ts';
+import type { Pins, Sources } from './package/notice-texts.ts';
+import { findNotices } from './package/notice-texts.ts';
+import { NOTICES, noticesText, publishedText } from './package/notices.ts';
+import { pinnedTexts } from './package/pinned-text.ts';
 import { checkOfficePair, officeCopiesOf } from './package/office-pair.ts';
 import { signerFromEnv, signExe } from './package/sign.ts';
 import { checkSkillText } from './package/skill-text.ts';
@@ -140,6 +147,19 @@ const tools = {
   ),
   playwright: { version: await versionOf(path.join(OFFICE, 'node_modules', 'playwright', 'package.json')), commit: 'npm' },
 };
+// The texts for the libraries in the program. The office CLI knows which libraries are inside a file that its author bundled.
+const { PREBUILT } = (await import(path.join(OFFICE, 'scripts', 'third-party-notices.ts'))) as { readonly PREBUILT: Sources['prebuilt'] };
+const sources: Sources = {
+  pins: (await Bun.file(path.join(ROOT, 'notice-pins.json')).json()) as Pins,
+  bun: Bun.version,
+  prebuilt: PREBUILT,
+  syncTexts: path.join(OFFICE_SYNC, 'vendor', 'licenses'),
+  download: pinnedTexts(),
+};
+const ourTools = [
+  { name: 'ask-marcel-office-sync', license: 'MIT', text: publishedText(OFFICE_SYNC) },
+  { name: 'ask-marcel-office-cli', license: 'MIT', text: publishedText(OFFICE) },
+];
 const megabytes = (file: string): string => `${(statSync(file).size / 1024 / 1024).toFixed(1)} MB`;
 
 // One zip: the program of the platform, Playwright, the skill text, VERSION.json. The work folder goes after the zip.
@@ -149,7 +169,7 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   mkdirSync(bin, { recursive: true });
   const program = path.join(bin, platform.program);
   console.log(`build: ${platform.name}: ${platform.program} with ${INSIDE.map(({ tool }) => tool).join(', ')}`);
-  await compileExe({ entry, outfile: program, target: platform.target, patches: patchesOf(INSIDE) });
+  const report = await compileExe({ entry, outfile: program, target: platform.target, patches: patchesOf(INSIDE) });
   // The Windows program prints its version and ends: the proof that a signature did not break it.
   const signedBy: SignedBy | undefined = signer === undefined || platform.name !== 'win-x64' ? undefined : signExe(program, ['--version'], signer);
   const macSignature = platform.name === 'macos-arm64' ? macSignatureOf(readFileSync(program)) : undefined;
@@ -158,6 +178,9 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   // The skill text (every file of skills/ask-marcel: the clean tree holds only committed files), then the change log.
   cpSync(TEXT, stage, { recursive: true });
   cpSync(path.join(ROOT, 'CHANGELOG.md'), path.join(stage, 'CHANGELOG.md'));
+  cpSync(path.join(REPOSITORY, 'LICENSE'), path.join(stage, 'LICENSE'));
+  const { libraries, runtime } = await findNotices(report, ROOT, sources);
+  writeFileSync(path.join(stage, NOTICES), noticesText([...ourTools, ...libraries], runtime));
   const versionFile = {
     name: SKILL,
     version,
