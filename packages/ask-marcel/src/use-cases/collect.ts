@@ -13,7 +13,7 @@ import { pruneCommand } from '../domain/store-prune.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { isStoreSetUp } from './store-set-up.ts';
-import { storeZone } from './store-zone.ts';
+import { NO_ZONE, storeZone } from './store-zone.ts';
 import { readStoreSync } from './store-sync.ts';
 import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
@@ -155,7 +155,7 @@ export const createCollect =
     // While a store sync runs, a second ask-marcel-office-sync on the same store is not started.
     const sync = await readStoreSync(deps, now);
     const storeBusy = sync?.status === 'running';
-    const zone = await storeZone(deps, now);
+    const zone = storeBusy ? NO_ZONE : await storeZone(deps, now);
     const store = storeBusy ? busy(sync.sync.startedAt) : await storeRun(deps, sync?.sync, zone.flags);
     const sources = [store, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
     const endedAt = deps.clock.now().toISOString();

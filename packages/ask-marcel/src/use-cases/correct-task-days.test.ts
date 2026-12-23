@@ -84,12 +84,12 @@ describe('a due day that the store read one day early', () => {
     );
   });
 
-  it('is corrected one time: a second look at the same rows changes nothing', async () => {
+  it('is corrected one time; when the run stopped before the plan, the next run still makes the plan and names the item', async () => {
     const { result, items, digest } = await run([item({ due: '2026-12-24' })], row());
 
     expect(items).toBeUndefined();
-    expect(result).toEqual({ ok: true, value: expect.objectContaining({ nothingNew: true }) });
-    expect(digest).not.toContain('Task days');
+    expect(result).toEqual({ ok: true, value: expect.objectContaining({ nothingNew: false }) });
+    expect(digest).toContain('- #1: 2026-12-23 is now 2026-12-24\n');
   });
 
   it('stays when somebody changed the item after it was made: the owner can have set that day, and the digest asks to check it', async () => {
@@ -104,6 +104,7 @@ describe('a due day that the store read one day early', () => {
 
   it.each([
     ['the item has another day: somebody set it', item({ due: '2026-12-30' }), row()],
+    ['somebody gave the item the right day', item({ due: '2026-12-24', updated: '2026-12-21T08:00:00.000Z' }), row()],
     ['the item has no day', item({ due: null }), row()],
     ['the item is closed', item({ state: 'done' }), row()],
     ['the item comes from no task', item({ keys: { thread: 'task-1' } }), row()],
