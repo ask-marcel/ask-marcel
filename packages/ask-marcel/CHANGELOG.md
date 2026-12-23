@@ -20,6 +20,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - A source of the store that fails as a whole (for example the chats) is in the header of each plan while it fails, with its
   reason and since when. `changes` gives it in `failedSources` and in the digest, and `nothingNew` is false when the last
   plan does not say it, or says it for more than a week. The program keeps this in `.marcel/failed-sources.json`.
+  When the chats work again, the digest gives the time up to which they were read, until a run that had it closed, so the
+  messages of the time in between are triaged. A gap from before this version is not known, so it is not repaired.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.
