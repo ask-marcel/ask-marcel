@@ -12,9 +12,9 @@ const refused = (argv: ReadonlyArray<string>): string => {
 const prune = (mode: 'dry-run' | 'apply' | 'off', days: number, keepFolders: ReadonlyArray<string>): Options => ({
   command: 'store-prune',
   workspace: 'C:/work',
-  home: 'C:/work/.auto-chef',
-  store: 'C:/work/.auto-chef/store',
-  marker: 'C:/work/.auto-chef/store-sync.json',
+  home: 'C:/work/.marcel',
+  store: 'C:/work/.marcel/store',
+  marker: 'C:/work/.marcel/store-sync.json',
   mode,
   days,
   keepFolders,
@@ -25,15 +25,15 @@ const undo = (...flags: ReadonlyArray<string>): ReadonlyArray<string> => ['write
 
 describe('reading the command line', () => {
   it('plugins with a workspace reads the plugin files of that workspace, and with no flag it uses the current folder', () => {
-    expect(parseOptions(['plugins', '--workspace', 'C:/work'], 'C:/here')).toEqual({ ok: true, value: { command: 'plugins', pluginsFolder: 'C:/work/.auto-chef/plugins' } });
-    expect(parseOptions(['plugins'], 'C:/here')).toEqual({ ok: true, value: { command: 'plugins', pluginsFolder: 'C:/here/.auto-chef/plugins' } });
+    expect(parseOptions(['plugins', '--workspace', 'C:/work'], 'C:/here')).toEqual({ ok: true, value: { command: 'plugins', pluginsFolder: 'C:/work/.marcel/plugins' } });
+    expect(parseOptions(['plugins'], 'C:/here')).toEqual({ ok: true, value: { command: 'plugins', pluginsFolder: 'C:/here/.marcel/plugins' } });
   });
 
-  it('--version asks for the version of auto-chef, and paths asks where the tools of the package are; the two need no workspace', () => {
+  it('--version asks for the version of ask-marcel, and paths asks where the tools of the package are; the two need no workspace', () => {
     expect(parseOptions(['--version'], 'C:/here')).toEqual({ ok: true, value: { command: 'version' } });
     expect(parseOptions(['paths', '--workspace', 'C:/work'], 'C:/here')).toEqual({ ok: true, value: { command: 'paths' } });
-    expect(USAGE).toContain('auto-chef --version');
-    expect(USAGE).toContain('auto-chef paths');
+    expect(USAGE).toContain('ask-marcel --version');
+    expect(USAGE).toContain('ask-marcel paths');
   });
 
   it('context-file names the context folder of the workspace and the thread, and with no workspace it uses the current folder', () => {
@@ -41,13 +41,13 @@ describe('reading the command line', () => {
 
     expect(parseOptions(['context-file', '--thread', thread, '--workspace', 'C:/work'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'context-file', contextFolder: 'C:/work/.auto-chef/context', thread },
+      value: { command: 'context-file', contextFolder: 'C:/work/.marcel/context', thread },
     });
     expect(parseOptions(['context-file', '--thread', 'abc'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'context-file', contextFolder: 'C:/here/.auto-chef/context', thread: 'abc' },
+      value: { command: 'context-file', contextFolder: 'C:/here/.marcel/context', thread: 'abc' },
     });
-    expect(USAGE).toContain('auto-chef context-file --thread <conversationId> [--workspace <folder>]');
+    expect(USAGE).toContain('ask-marcel context-file --thread <conversationId> [--workspace <folder>]');
   });
 
   it('context-file with no --thread, an empty thread or a thread of spaces only is refused', () => {
@@ -63,7 +63,7 @@ describe('reading the command line', () => {
     });
     expect(parseOptions(['store-prune', '--days', '14', '--apply', '--workspace', 'C:/work'], 'C:/here')).toEqual({ ok: true, value: prune('apply', 14, []) });
     expect(parseOptions(['store-prune', '--off', '--workspace', 'C:/work'], 'C:/here')).toEqual({ ok: true, value: prune('off', 0, []) });
-    expect(USAGE).toContain('auto-chef store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]');
+    expect(USAGE).toContain('ask-marcel store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]');
   });
 
   it('store-prune with no days, days out of range, an empty kept folder, or both --apply and --off is refused', () => {
@@ -83,13 +83,13 @@ describe('reading the command line', () => {
   it('items applies an operations file, or with no --input lists the open items', () => {
     expect(parseOptions(['items', '--input', 'C:/work/ops.json', '--workspace', 'C:/work'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'items', home: 'C:/work/.auto-chef', store: 'C:/work/.auto-chef/store', inputFile: 'C:/work/ops.json' },
+      value: { command: 'items', home: 'C:/work/.marcel', store: 'C:/work/.marcel/store', inputFile: 'C:/work/ops.json' },
     });
     expect(parseOptions(['items', '--store', 'D:/store'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'items', home: 'C:/here/.auto-chef', store: 'D:/store', inputFile: '' },
+      value: { command: 'items', home: 'C:/here/.marcel', store: 'D:/store', inputFile: '' },
     });
-    expect(USAGE).toContain('auto-chef items [--input <file>] [--workspace <folder>] [--store <folder>]');
+    expect(USAGE).toContain('ask-marcel items [--input <file>] [--workspace <folder>] [--store <folder>]');
   });
 
   it('plan writes the week file from the collect file and the text of the agent; it needs both files', () => {
@@ -98,8 +98,8 @@ describe('reading the command line', () => {
       value: {
         command: 'plan',
         workspace: 'C:/work',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
         collectFile: 'C:/work/collect.json',
         textFile: 'C:/work/text.json',
       },
@@ -112,23 +112,23 @@ describe('reading the command line', () => {
       ok: false,
       error: { message: `plan needs --collect <file>, the JSON that collect printed\n\n${USAGE}` },
     });
-    expect(USAGE).toContain('auto-chef plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]');
+    expect(USAGE).toContain('ask-marcel plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]');
   });
 
   it('write plan makes the write batch of a run from its collect file; write needs a word that it knows', () => {
     const asked = ['write', 'plan', '--collect', 'C:/work/collect.json', '--workspace', 'C:/work'];
-    const value: Options = { command: 'write-plan', workspace: 'C:/work', home: 'C:/work/.auto-chef', collectFile: 'C:/work/collect.json' };
+    const value: Options = { command: 'write-plan', workspace: 'C:/work', home: 'C:/work/.marcel', collectFile: 'C:/work/collect.json' };
 
     expect(parseOptions(asked, 'C:/here')).toEqual({ ok: true, value });
     expect(refused(['write', 'plan'])).toBe('write plan needs --collect <file>, the JSON that collect printed');
     expect(refused(['write'])).toBe('write needs a word: plan, apply or undo');
     expect(refused(['write', 'send', '--collect', 'C:/work/collect.json'])).toBe('write needs a word: plan, apply or undo');
     expect(refused(['write-plan', '--collect', 'C:/work/collect.json'])).toBe('unknown command: write-plan');
-    expect(USAGE).toContain('auto-chef write plan --collect <file> [--workspace <folder>]');
+    expect(USAGE).toContain('ask-marcel write plan --collect <file> [--workspace <folder>]');
   });
 
   it('write apply needs the id of a batch, and takes the numbers of the lines that the owner took out', () => {
-    const place = { workspace: 'C:/work', home: 'C:/work/.auto-chef', store: 'C:/work/.auto-chef/store' };
+    const place = { workspace: 'C:/work', home: 'C:/work/.marcel', store: 'C:/work/.marcel/store' };
     const value: Options = { command: 'write-apply', ...place, batch: '2026-12-17T09-15-00Z', without: [] };
     const batch = ['--batch', '2026-12-17T09-15-00Z'];
 
@@ -141,11 +141,11 @@ describe('reading the command line', () => {
     const noLines = 'write apply --without needs line numbers with commas between them, for example 3,7';
     for (const lines of ['', '3;7', '0', '3,', 'all', '--workspace', '99999999999999999999']) expect(refused(apply(...batch, '--without', lines))).toBe(noLines);
     expect(refused(apply(...batch, '--without'))).toBe(noLines);
-    expect(USAGE).toContain('auto-chef write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]');
+    expect(USAGE).toContain('ask-marcel write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]');
   });
 
   it('write undo needs the id of a batch; --apply does the undo, and --lines takes the numbers of some lines', () => {
-    const value: Options = { command: 'write-undo', workspace: 'C:/work', home: 'C:/work/.auto-chef', batch: '2026-12-17T09-15-00Z', lines: [], apply: false };
+    const value: Options = { command: 'write-undo', workspace: 'C:/work', home: 'C:/work/.marcel', batch: '2026-12-17T09-15-00Z', lines: [], apply: false };
     const batch = ['--batch', '2026-12-17T09-15-00Z'];
 
     expect(parseOptions(undo(...batch), 'C:/here')).toEqual({ ok: true, value });
@@ -153,7 +153,7 @@ describe('reading the command line', () => {
     expect(refused(undo('--batch', '../items'))).toBe('write undo needs --batch <id>, the id that write plan printed');
     for (const lines of ['', '3;7', '0']) expect(refused(undo(...batch, '--lines', lines))).toBe('write undo --lines needs line numbers with commas between them, for example 3,7');
     expect(refused(['write', 'send'])).toBe('write needs a word: plan, apply or undo');
-    expect(USAGE).toContain('auto-chef write undo --batch <id> [--apply] [--lines <numbers>] [--workspace <folder>]');
+    expect(USAGE).toContain('ask-marcel write undo --batch <id> [--apply] [--lines <numbers>] [--workspace <folder>]');
   });
 
   it('an unknown command, or no command, is refused with the usage text', () => {
@@ -167,12 +167,12 @@ describe('reading the command line', () => {
       ok: true,
       value: {
         command: 'check',
-        pluginsFolder: 'C:/work/.auto-chef/plugins',
-        memoryFolder: 'C:/work/.auto-chef/memory',
-        store: 'C:/work/.auto-chef/store',
-        marker: 'C:/work/.auto-chef/store-sync.json',
-        home: 'C:/work/.auto-chef',
-        oldHome: 'C:/work/.auto-claw',
+        pluginsFolder: 'C:/work/.marcel/plugins',
+        memoryFolder: 'C:/work/.marcel/memory',
+        store: 'C:/work/.marcel/store',
+        marker: 'C:/work/.marcel/store-sync.json',
+        home: 'C:/work/.marcel',
+        oldHome: 'C:/work/.auto-chef',
       },
     });
     expect(USAGE).toContain('check [--workspace <folder>] [--store <folder>]');
@@ -183,22 +183,22 @@ describe('reading the command line', () => {
       ok: true,
       value: {
         command: 'collect',
-        pluginsFolder: 'C:/work/.auto-chef/plugins',
+        pluginsFolder: 'C:/work/.marcel/plugins',
         workspace: 'C:/work',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
-        marker: 'C:/work/.auto-chef/store-sync.json',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
+        marker: 'C:/work/.marcel/store-sync.json',
       },
     });
     expect(parseOptions(['collect', '--store', 'D:/kb'], 'C:/here')).toEqual({
       ok: true,
       value: {
         command: 'collect',
-        pluginsFolder: 'C:/here/.auto-chef/plugins',
+        pluginsFolder: 'C:/here/.marcel/plugins',
         workspace: 'C:/here',
-        home: 'C:/here/.auto-chef',
+        home: 'C:/here/.marcel',
         store: 'D:/kb',
-        marker: 'C:/here/.auto-chef/store-sync.json',
+        marker: 'C:/here/.marcel/store-sync.json',
       },
     });
     expect(USAGE).toContain('collect [--workspace <folder>] [--store <folder>]');
@@ -209,24 +209,24 @@ describe('reading the command line', () => {
       ok: true,
       value: {
         command: 'changes',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
         collectFile: 'C:/work/collect.json',
-        pluginsFolder: 'C:/work/.auto-chef/plugins',
+        pluginsFolder: 'C:/work/.marcel/plugins',
         workspace: 'C:/work',
-        marker: 'C:/work/.auto-chef/store-sync.json',
+        marker: 'C:/work/.marcel/store-sync.json',
       },
     });
     expect(parseOptions(['changes', '--collect', 'c.json', '--store', 'D:/kb'], 'C:/here')).toEqual({
       ok: true,
       value: {
         command: 'changes',
-        home: 'C:/here/.auto-chef',
+        home: 'C:/here/.marcel',
         store: 'D:/kb',
         collectFile: 'c.json',
-        pluginsFolder: 'C:/here/.auto-chef/plugins',
+        pluginsFolder: 'C:/here/.marcel/plugins',
         workspace: 'C:/here',
-        marker: 'C:/here/.auto-chef/store-sync.json',
+        marker: 'C:/here/.marcel/store-sync.json',
       },
     });
     expect(parseOptions(['changes'], 'C:/here')).toEqual({ ok: false, error: { message: `changes needs --collect <file>, the JSON that collect printed\n\n${USAGE}` } });
@@ -239,10 +239,10 @@ describe('reading the command line', () => {
       value: {
         command: 'done',
         workspace: 'C:/work',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
         collectFile: 'C:/work/collect.json',
-        pluginsFolder: 'C:/work/.auto-chef/plugins',
+        pluginsFolder: 'C:/work/.marcel/plugins',
         pluginsFile: null,
         noReceipt: null,
       },
@@ -262,11 +262,11 @@ describe('reading the command line', () => {
   it('tidy cleans the workspace, and it deletes the old archive months only with the delete-archives flag', () => {
     expect(parseOptions(['tidy', '--workspace', 'C:/work'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'tidy', pluginsFolder: 'C:/work/.auto-chef/plugins', home: 'C:/work/.auto-chef', deleteArchives: false },
+      value: { command: 'tidy', pluginsFolder: 'C:/work/.marcel/plugins', home: 'C:/work/.marcel', deleteArchives: false },
     });
     expect(parseOptions(['tidy', '--delete-archives'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'tidy', pluginsFolder: 'C:/here/.auto-chef/plugins', home: 'C:/here/.auto-chef', deleteArchives: true },
+      value: { command: 'tidy', pluginsFolder: 'C:/here/.marcel/plugins', home: 'C:/here/.marcel', deleteArchives: true },
     });
     expect(USAGE).toContain('tidy [--workspace <folder>] [--delete-archives]');
   });
@@ -274,7 +274,7 @@ describe('reading the command line', () => {
   it('snapshot reads the collect file and the input file of the skill, and it is refused without one of them', () => {
     expect(parseOptions(['snapshot', '--collect', 'c.json', '--input', 'in.json', '--workspace', 'C:/work'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'snapshot', home: 'C:/work/.auto-chef', collectFile: 'c.json', inputFile: 'in.json' },
+      value: { command: 'snapshot', home: 'C:/work/.marcel', collectFile: 'c.json', inputFile: 'in.json' },
     });
     expect(parseOptions(['snapshot', '--collect', 'c.json'], 'C:/here')).toEqual({
       ok: false,
@@ -290,7 +290,7 @@ describe('reading the command line', () => {
   it('diff reads the collect file, the workspace and the store', () => {
     expect(parseOptions(['diff', '--collect', 'c.json', '--store', 'D:/kb'], 'C:/here')).toEqual({
       ok: true,
-      value: { command: 'diff', home: 'C:/here/.auto-chef', store: 'D:/kb', collectFile: 'c.json' },
+      value: { command: 'diff', home: 'C:/here/.marcel', store: 'D:/kb', collectFile: 'c.json' },
     });
     expect(parseOptions(['diff'], 'C:/here')).toEqual({ ok: false, error: { message: `diff needs --collect <file>, the JSON that collect printed\n\n${USAGE}` } });
     expect(USAGE).toContain('diff --collect <file> [--workspace <folder>] [--store <folder>]');
@@ -304,9 +304,9 @@ describe('reading the command line', () => {
       value: {
         command: 'store-setup',
         workspace: 'C:/work',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
-        marker: 'C:/work/.auto-chef/store-sync.json',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
+        marker: 'C:/work/.marcel/store-sync.json',
         run: { kind: 'wait' },
         since: '2026-11-01',
         sources: ['--mailbox', '--team', 'Operations', '--sites', 'all', '--people'],
@@ -338,9 +338,9 @@ describe('reading the command line', () => {
       value: {
         command: 'store-setup',
         workspace: 'C:/work',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
-        marker: 'C:/work/.auto-chef/store-sync.json',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
+        marker: 'C:/work/.marcel/store-sync.json',
         run: { kind: 'wait' },
         since: '2026-11-16',
         sources: ['--mailbox', '--calendar', '--todo-lists', 'all', '--people'],
@@ -359,9 +359,9 @@ describe('reading the command line', () => {
       value: {
         command: 'store-setup',
         workspace: 'C:/work',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
-        marker: 'C:/work/.auto-chef/store-sync.json',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
+        marker: 'C:/work/.marcel/store-sync.json',
         run: { kind: 'wait' },
         since: '2026-11-16',
         sources: ['--mailbox', '--calendar', '--todo-lists', 'all', '--people', '--chats', 'all'],
@@ -372,9 +372,9 @@ describe('reading the command line', () => {
       value: {
         command: 'store-setup',
         workspace: 'C:/work',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
-        marker: 'C:/work/.auto-chef/store-sync.json',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
+        marker: 'C:/work/.marcel/store-sync.json',
         run: { kind: 'wait' },
         sinceDays: 7,
         sources: ['--chat', 'Project X', '--mailbox'],
@@ -385,9 +385,9 @@ describe('reading the command line', () => {
       value: {
         command: 'store-setup',
         workspace: 'C:/work',
-        home: 'C:/work/.auto-chef',
-        store: 'C:/work/.auto-chef/store',
-        marker: 'C:/work/.auto-chef/store-sync.json',
+        home: 'C:/work/.marcel',
+        store: 'C:/work/.marcel/store',
+        marker: 'C:/work/.marcel/store-sync.json',
         run: { kind: 'wait' },
         sinceDays: 0,
         sources: ['--mailbox'],
@@ -415,9 +415,9 @@ describe('reading the command line', () => {
     const base = {
       command: 'store-setup' as const,
       workspace: 'C:/work',
-      home: 'C:/work/.auto-chef',
-      store: 'C:/work/.auto-chef/store',
-      marker: 'C:/work/.auto-chef/store-sync.json',
+      home: 'C:/work/.marcel',
+      store: 'C:/work/.marcel/store',
+      marker: 'C:/work/.marcel/store-sync.json',
       since: '2026-11-16',
     };
 

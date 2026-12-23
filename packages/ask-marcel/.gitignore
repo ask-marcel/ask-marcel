@@ -75,4 +75,5 @@ reports/
 .claude/PLAN.md
 
 # Workspace data of a run: personal, never in the repo
-.auto-chef/
+.marcel/
+.marcel/
