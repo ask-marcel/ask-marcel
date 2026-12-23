@@ -7,7 +7,7 @@ import { createCollectToFile } from './collect-file.ts';
 import type { StepError } from './ports/step-error.ts';
 import { readCollect } from './read-collect.ts';
 
-const OUT = 'C:/work/.auto-chef/collect-last.json';
+const OUT = 'C:/work/.marcel/collect-last.json';
 const SUMMARY: CollectSummary = {
   ok: true,
   startedAt: '2026-12-22T08:00:00.000Z',

@@ -5,7 +5,7 @@ import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import type { FolderEntry } from './ports/files.ts';
 import { createContextFile } from './context-file.ts';
 
-const CONTEXT = 'C:/work/.auto-chef/context';
+const CONTEXT = 'C:/work/.marcel/context';
 // The last 12 characters of the id are `Q3pfDUAAQAA=`: their bytes in hex are the key.
 const THREAD = 'AAQkADAwATM3ZmYAZS0xYWE2LTU0ZjktMDACLTAwCgAQAJcGs0RkvW5Gm0VDUQ3pfDUAAQAA=';
 const KEY = '51337066445541415141413d';

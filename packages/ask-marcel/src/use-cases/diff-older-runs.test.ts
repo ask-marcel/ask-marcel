@@ -9,7 +9,7 @@ import { createDiff } from './diff.ts';
 // Four runs, one each day. The diff is the one of the last run: three snapshots are before it.
 const [MONDAY, TUESDAY, WEDNESDAY] = ['2026-11-23T08-00-00Z', '2026-11-24T08-00-00Z', '2026-11-25T08-00-00Z'] as const;
 const NOW = '2026-11-26T08:05:00.000Z';
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const STORE = `${HOME}/store`;
 const COLLECT = 'work/collect.json';
 const FACTS = `${HOME}/runs/2026-11-26T08-00-00Z/learn-facts.jsonl`;

@@ -12,7 +12,7 @@ describe('closing a run with an entry of a plugin that changed after the yes', (
     const done = createDone({
       files,
       logger: createLoggerFake(),
-      home: '.auto-chef',
+      home: '.marcel',
       workspace: 'work',
       storeFolder: 'store',
       plugins: [],
