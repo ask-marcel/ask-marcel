@@ -6,7 +6,7 @@
   },
   "office": {
     "repository": "ask-marcel/ask-marcel-office-cli",
-    "commit": "8fcb043ff26bae5dd3f8365e43cbf133ef30f033"
+    "commit": "de9e6d026cdf2ae96ef3e74b707186cb01ec22d5"
   },
   "simplySign": {
     "version": "9.4.4.92",

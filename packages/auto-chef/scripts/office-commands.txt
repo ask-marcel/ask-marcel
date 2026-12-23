@@ -1,12 +1,12 @@
-8fcb043ff26bae5dd3f8365e43cbf133ef30f033
+de9e6d026cdf2ae96ef3e74b707186cb01ec22d5
 read convert-calendar-event-attachment-to-markdown --event-id --attachment-id --include-metadata --keep-quoted --max-cells
 read convert-drive-item-zip-to-markdown --drive-id --item-id --tenant-id --include-metadata --keep-quoted --max-cells
 read convert-group-post-attachment-to-markdown --group-id --thread-id --post-id --attachment-id --include-metadata --keep-quoted --max-cells
-read convert-group-post-to-markdown --group-id --thread-id --post-id --inline-images --keep-quoted
+read convert-group-post-to-markdown --group-id --thread-id --post-id --inline-images --keep-quoted --mark-quoted
 read convert-local-file-to-markdown --path --include-metadata --keep-quoted --inline-images --include-images --max-cells --sheet
 read convert-mail-attachment-to-markdown --message-id --attachment-id --include-metadata --keep-quoted --sheet --max-cells
 read convert-mail-attachment-zip-to-markdown --message-id --attachment-id --include-metadata --keep-quoted --max-cells
-read convert-mail-to-markdown --message-id --inline-images --keep-quoted
+read convert-mail-to-markdown --message-id --inline-images --keep-quoted --mark-quoted
 read convert-team-channel-message-to-markdown --team-id --channel-id --message-id --inline-images
 read convert-team-channel-messages-to-markdown --team-id --channel-id --since --top --max-pages --inline-images
 read diff-drive-item-versions --drive-id --item-id --version-id --before --include-metadata --max-cells --sheet
@@ -248,7 +248,7 @@ write rename-drive-item --item-id --name --drive-id
 write set-mail-categories --message-id --categories
 write set-mail-flag --message-id --status --due
 write update-calendar-draft --event-id --subject --start --end --all-day --location --body --body-file --planned-attendees --show-as --categories --reminder --repeat --interval --days --until --count
-write update-mail-draft --message-id --subject --body-content --body-file --comment --replace-quoted-history --body-content-type --to-recipients --cc-recipients --bcc-recipients --importance
+write update-mail-draft --message-id --subject --body-content --body-file --comment --comment-file --replace-quoted-history --body-content-type --to-recipients --cc-recipients --bcc-recipients --importance
 write update-planner-bucket --bucket-id --name --after --first
 write update-planner-checklist-item --task-id --item --title --checked
 write update-planner-plan --plan --name --label-names
