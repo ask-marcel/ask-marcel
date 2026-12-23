@@ -296,7 +296,7 @@ describe('reading the command line', () => {
     expect(USAGE).toContain('diff --collect <file> [--workspace <folder>] [--store <folder>]');
   });
 
-  it('store-setup reads the first day and the decant source flags, and refuses a flag that is not a source or no source at all', () => {
+  it('store-setup reads the first day and the ask-marcel-office-sync source flags, and refuses a flag that is not a source or no source at all', () => {
     const argv = ['store-setup', '--since', '2026-11-01', '--mailbox', '--team', 'Operations', '--workspace', 'C:/work', '--sites', 'all', '--people'];
 
     expect(parseOptions(argv, 'C:/here')).toEqual({
@@ -319,13 +319,13 @@ describe('reading the command line', () => {
     expect(refused(['store-setup', '--mailbox'])).toBe('store-setup needs --since <YYYY-MM-DD|all>, --days <n> or --since-days <n>, the first day of the store');
     expect(refused(['store-setup', '--since', 'all'])).toBe('store-setup needs at least one source flag, for example --mailbox');
     expect(refused(['store-setup', '--since', 'all', '--dry-run'])).toBe(
-      'store-setup does not pass "--dry-run" to decant: give source flags such as --mailbox, --team <name> or --sites all'
+      'store-setup does not pass "--dry-run" to ask-marcel-office-sync: give source flags such as --mailbox, --team <name> or --sites all'
     );
     expect(refused(['store-setup', '--since', 'all', '--sites', 'ACME'])).toBe(
-      'store-setup does not pass "--sites" to decant: give source flags such as --mailbox, --team <name> or --sites all'
+      'store-setup does not pass "--sites" to ask-marcel-office-sync: give source flags such as --mailbox, --team <name> or --sites all'
     );
     expect(refused(['store-setup', '--since', 'all', '--team'])).toBe(
-      'store-setup does not pass "--team" to decant: give source flags such as --mailbox, --team <name> or --sites all'
+      'store-setup does not pass "--team" to ask-marcel-office-sync: give source flags such as --mailbox, --team <name> or --sites all'
     );
   });
 
@@ -349,7 +349,7 @@ describe('reading the command line', () => {
     for (const days of ['0', 'two', '1.5']) expect(parseOptions(['store-setup', '--days', days, '--mailbox'], 'C:/work', now).ok).toBe(false);
   });
 
-  it('store-setup passes the Teams chats to decant, and --since-days <n> gives decant a window of n days that moves with each run', () => {
+  it('store-setup passes the Teams chats to ask-marcel-office-sync, and --since-days <n> gives ask-marcel-office-sync a window of n days that moves with each run', () => {
     const now = new Date('2026-11-30T08:00:00.000Z');
     const small = ['store-setup', '--days', '14', '--mailbox', '--calendar', '--todo-lists', 'all', '--people', '--chats', 'all'];
     const moving = ['store-setup', '--since-days', '7', '--chat', 'Project X', '--mailbox'];
@@ -393,10 +393,12 @@ describe('reading the command line', () => {
         sources: ['--mailbox'],
       },
     });
-    expect(USAGE).toContain('store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <decant source flags> [--background] [--workspace <folder>] [--store <folder>]');
+    expect(USAGE).toContain(
+      'store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <ask-marcel-office-sync source flags> [--background] [--workspace <folder>] [--store <folder>]'
+    );
   });
 
-  it('store-setup refuses a --since-days that decant refuses, two window flags in one command, and --chats with a value that is not all', () => {
+  it('store-setup refuses a --since-days that ask-marcel-office-sync refuses, two window flags in one command, and --chats with a value that is not all', () => {
     const needsWindow = 'store-setup needs --since <YYYY-MM-DD|all>, --days <n> or --since-days <n>, the first day of the store';
     const twoWindows = 'store-setup takes one of --since, --days and --since-days, not two';
 
@@ -405,7 +407,7 @@ describe('reading the command line', () => {
     expect(refused(['store-setup', '--days', '14', '--since-days', '7', '--mailbox'])).toBe(twoWindows);
     expect(refused(['store-setup', '--since', 'all', '--days', '14', '--mailbox'])).toBe(twoWindows);
     expect(refused(['store-setup', '--since-days', '7', '--chats', 'mine'])).toBe(
-      'store-setup does not pass "--chats" to decant: give source flags such as --mailbox, --team <name> or --sites all'
+      'store-setup does not pass "--chats" to ask-marcel-office-sync: give source flags such as --mailbox, --team <name> or --sites all'
     );
   });
 

@@ -10,7 +10,7 @@ describe('printing the readiness of a workspace', () => {
       storeSync: null,
       store: { megabytes: 136.2, pruneDays: 30, keptSkip: ['notebook'] },
       oldWorkspace: null,
-      missingTools: ['decant'],
+      missingTools: ['ask-marcel-office-sync'],
       tools: [
         {
           tool: 'ask-marcel-office-read',

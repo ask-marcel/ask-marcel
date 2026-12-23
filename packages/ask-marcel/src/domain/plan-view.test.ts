@@ -44,7 +44,7 @@ const view = (fields: Partial<PlanView> = {}): PlanView => ({
   made: null,
   version: '0.1.0',
   sources: [
-    { source: 'decant', status: 'done' },
+    { source: 'ask-marcel-office-sync', status: 'done' },
     { source: 'tickets', status: 'failed', reason: 'exit code 1: no token' },
   ],
   noAccess: { files: 2, whole: 0, unread: 1, gap: false },
@@ -75,7 +75,7 @@ describe('the plan as a view of the data', () => {
       '',
       '- Made: 2026-12-07 09:00 · Updated: **2026-12-08 10:00**',
       '- Time zone: Asia/Singapore (from the store; the profile line "Singapore Standard Time, Singapore, UTC+8" is not a zone name)',
-      '- Sources: decant done · tickets failed (exit code 1: no token)',
+      '- Sources: ask-marcel-office-sync done · tickets failed (exit code 1: no token)',
       '- No access: 2 files (1 new), 1 lines not read',
       '- Mail clean-up: missing',
       '- Plugins: no receipt yet',

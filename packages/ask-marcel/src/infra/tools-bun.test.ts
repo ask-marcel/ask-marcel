@@ -13,10 +13,10 @@ const unixProgram = path.join(unixBin, 'ask-marcel');
 mkdirSync(bin);
 mkdirSync(unixBin);
 writeFileSync(path.join(unixBin, 'ask-marcel-office-read'), '');
-writeFileSync(path.join(bin, 'decant.exe'), '');
+writeFileSync(path.join(bin, 'ask-marcel-office-sync.exe'), '');
 writeFileSync(path.join(bin, 'ask-marcel-office-read.exe'), '');
 writeFileSync(path.join(bin, 'only-in-the-package-of-ask-marcel.exe'), '');
-const VERSIONS = { decant: { version: '0.1.1', commit: '22f6ee9' }, 'ask-marcel-office-read': { version: '1.0.0', commit: '30e518b' } };
+const VERSIONS = { 'ask-marcel-office-sync': { version: '0.1.1', commit: '22f6ee9' }, 'ask-marcel-office-read': { version: '1.0.0', commit: '30e518b' } };
 writeFileSync(path.join(root, 'VERSION.json'), JSON.stringify({ name: 'ask-marcel', version: '0.1.0', tools: VERSIONS }));
 
 afterAll(() => {
@@ -27,9 +27,15 @@ describe('finding the programs a run starts', () => {
   it('a tool in the folder of ask-marcel.exe comes before the PATH, a tool on the PATH is found there, and a name that is no program is not found', async () => {
     const tools = createBunTools({ ownProgram: exe, inside: [], versions: toolVersionsOf(JSON.stringify({ tools: VERSIONS })) });
 
-    expect(await tools.find('decant')).toEqual({
+    expect(await tools.find('ask-marcel-office-sync')).toEqual({
       ok: true,
-      value: { tool: 'decant', path: path.join(bin, 'decant.exe'), place: 'package', version: '0.1.1 (22f6ee9)', command: [path.join(bin, 'decant.exe')] },
+      value: {
+        tool: 'ask-marcel-office-sync',
+        path: path.join(bin, 'ask-marcel-office-sync.exe'),
+        place: 'package',
+        version: '0.1.1 (22f6ee9)',
+        command: [path.join(bin, 'ask-marcel-office-sync.exe')],
+      },
     });
     expect(await tools.find('bun')).toEqual({
       ok: true,
@@ -50,9 +56,12 @@ describe('finding the programs a run starts', () => {
   });
 
   it('a tool inside ask-marcel.exe comes before a file of the same name in its folder and before the PATH, and starts as ask-marcel.exe tool <name>', async () => {
-    const tools = createBunTools({ ownProgram: exe, inside: ['decant', 'ask-marcel-office-write'], versions: toolVersionsOf(JSON.stringify({ tools: VERSIONS })) });
+    const tools = createBunTools({ ownProgram: exe, inside: ['ask-marcel-office-sync', 'ask-marcel-office-write'], versions: toolVersionsOf(JSON.stringify({ tools: VERSIONS })) });
 
-    expect(await tools.find('decant')).toEqual({ ok: true, value: { tool: 'decant', path: exe, place: 'package', version: '0.1.1 (22f6ee9)', command: [exe, 'tool', 'decant'] } });
+    expect(await tools.find('ask-marcel-office-sync')).toEqual({
+      ok: true,
+      value: { tool: 'ask-marcel-office-sync', path: exe, place: 'package', version: '0.1.1 (22f6ee9)', command: [exe, 'tool', 'ask-marcel-office-sync'] },
+    });
     expect(await tools.find('ask-marcel-office-write')).toEqual({
       ok: true,
       value: { tool: 'ask-marcel-office-write', path: exe, place: 'package', version: 'unknown', command: [exe, 'tool', 'ask-marcel-office-write'] },
@@ -67,13 +76,13 @@ describe('finding the programs a run starts', () => {
         command: [path.join(bin, 'ask-marcel-office-read.exe')],
       },
     });
-    expect(commandOf({ ownProgram: exe, inside: ['decant'] }, 'decant')).toEqual([exe, 'tool', 'decant']);
-    expect(commandOf({ ownProgram: exe, inside: ['decant'] }, 'ask-marcel-office-read')).toEqual([path.join(bin, 'ask-marcel-office-read.exe')]);
-    expect(commandOf({ ownProgram: undefined, inside: [] }, 'decant')).toEqual(['decant']);
+    expect(commandOf({ ownProgram: exe, inside: ['ask-marcel-office-sync'] }, 'ask-marcel-office-sync')).toEqual([exe, 'tool', 'ask-marcel-office-sync']);
+    expect(commandOf({ ownProgram: exe, inside: ['ask-marcel-office-sync'] }, 'ask-marcel-office-read')).toEqual([path.join(bin, 'ask-marcel-office-read.exe')]);
+    expect(commandOf({ ownProgram: undefined, inside: [] }, 'ask-marcel-office-sync')).toEqual(['ask-marcel-office-sync']);
   });
 
   it('on Linux and Mac the program is ask-marcel with no .exe: it starts the tools inside it, and a tool in its folder has no .exe either', () => {
-    expect(commandOf({ ownProgram: unixProgram, inside: ['decant'] }, 'decant')).toEqual([unixProgram, 'tool', 'decant']);
+    expect(commandOf({ ownProgram: unixProgram, inside: ['ask-marcel-office-sync'] }, 'ask-marcel-office-sync')).toEqual([unixProgram, 'tool', 'ask-marcel-office-sync']);
     expect(commandOf({ ownProgram: unixProgram, inside: [] }, 'ask-marcel-office-read')).toEqual([path.join(unixBin, 'ask-marcel-office-read')]);
     expect(commandOf({ ownProgram: unixProgram, inside: [] }, 'ask-marcel-office-write')).toEqual(['ask-marcel-office-write']);
   });
@@ -86,8 +95,8 @@ describe('finding the programs a run starts', () => {
     expect(ownProgramOf(process.execPath)).toBeUndefined();
     expect(packagedPathOf(exe, 'ask-marcel-office-read')).toBe(path.join(bin, 'ask-marcel-office-read.exe'));
     expect(packagedPathOf(exe, 'ask-marcel-office-write')).toBeUndefined();
-    expect(packagedPathOf(undefined, 'decant')).toBeUndefined();
+    expect(packagedPathOf(undefined, 'ask-marcel-office-sync')).toBeUndefined();
     expect(toolVersionsOf('not json')).toEqual({});
-    expect(toolVersionsOf(JSON.stringify({ tools: { decant: { commit: 'abc' }, other: 'x' } }))).toEqual({ decant: 'unknown (abc)' });
+    expect(toolVersionsOf(JSON.stringify({ tools: { 'ask-marcel-office-sync': { commit: 'abc' }, other: 'x' } }))).toEqual({ 'ask-marcel-office-sync': 'unknown (abc)' });
   });
 });

@@ -14,7 +14,7 @@ describe('printing where the tools of the package are', () => {
           command: ['C:/skill/bin/ask-marcel.exe', 'tool', 'ask-marcel-office-read'],
         },
       ],
-      missing: ['decant'],
+      missing: ['ask-marcel-office-sync'],
     };
 
     const printed = renderPaths(paths);

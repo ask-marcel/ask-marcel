@@ -9,7 +9,7 @@ describe('printing the result of a collect', () => {
       endedAt: '2026-11-17T08:01:00.000Z',
       storeBusy: false,
       sources: [
-        { source: 'decant', status: 'done' as const, seconds: 41 },
+        { source: 'ask-marcel-office-sync', status: 'done' as const, seconds: 41 },
         { source: 'tickets', status: 'failed' as const, seconds: 3, reason: 'exit code 2: cannot reach the database' },
       ],
       agentPlugins: ['transcripts'],
