@@ -63,12 +63,16 @@ A rule plugin (`kind: rule`, planned) gives rules and a map to the helper agents
 
 ## Releases
 
-Each release has the tag `v<version>`, for example `v0.1.0`, and holds two files:
+Each release has the tag `v<version>`, for example `v0.1.0`, and holds six files: three zips, each with its checksum.
 
 | File | Content |
 |:---|:---|
-| `ask-marcel-win-x64.zip` | The skill for Windows x64: the text, `VERSION.json` and `bin/ask-marcel.exe` |
-| `ask-marcel-win-x64.zip.sha256` | The SHA-256 checksum of the zip |
+| `ask-marcel-win-x64.zip` | The skill for Windows x64: the text, `VERSION.json`, the license files and `bin/ask-marcel.exe` |
+| `ask-marcel-linux-x64.zip` | The same for Linux x64, with the program `bin/ask-marcel` |
+| `ask-marcel-macos-arm64.zip` | The same for a Mac with Apple silicon, with the program `bin/ask-marcel` |
+| `<zip>.sha256` | The SHA-256 checksum of each zip |
+
+The license files are `LICENSE`, for Ask Marcel, and `THIRD-PARTY-NOTICES.txt`, for the libraries and Bun in the program.
 
 ```bash
 gh release download v0.1.0 --repo ask-marcel/ask-marcel
