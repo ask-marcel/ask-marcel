@@ -16,7 +16,7 @@ import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
-import { readIndex } from './find-changes.ts';
+import { readMessages } from './find-changes.ts';
 import { readCollect } from './read-collect.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { readSnapshots } from './read-snapshot.ts';
@@ -114,7 +114,7 @@ export const createDiff =
     if (last === undefined) return report(deps, stamp, null, [], []);
     if (Number.isNaN(last.takenAt))
       return err({ step: 'readSnapshot', cause: 'invalid-snapshot', message: `no time in ${last.folder}/meta.json: a sent draft would count as missing` });
-    const index = await readIndex(deps, `${deps.storeFolder}/Mailbox/_meta/messages.jsonl`, 'readMessageIndex', 'no message index in the store');
+    const index = await readMessages(deps);
     if (!index.ok) return index;
     const setting = await readPruneSetting(deps.files, deps.home);
     if (!setting.ok) return setting;

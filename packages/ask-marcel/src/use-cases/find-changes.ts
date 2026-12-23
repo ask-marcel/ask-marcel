@@ -9,6 +9,7 @@ import type { RunState } from '../domain/run-state.ts';
 import { fileChanges } from '../domain/store-files.ts';
 import type { ChangedItem, OwnWrite } from '../domain/write-log.ts';
 import { changedItemOf, makerOf, NO_ITEM, parseWriteLog } from '../domain/write-log.ts';
+import { isMailAwaited } from './first-copy.ts';
 import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { MessageIndex, Store } from './ports/store.ts';
@@ -16,6 +17,7 @@ import type { MessageIndex, Store } from './ports/store.ts';
 // `pruned`: the mails that left the index because ask-marcel-office-sync pruned them, and `emptied`: the mails that left Deleted Items.
 // Both are counted and left out of the changes.
 export type Found = { readonly since: string; readonly changes: ReadonlyArray<Change>; readonly ownWrites: number; readonly pruned: number; readonly emptied: number };
+export const NO_MESSAGES: MessageIndex = { messages: [], badLines: 0 };
 export type StoreAccess = { readonly files: Files; readonly store: Store; readonly home: string; readonly storeFolder: string };
 
 // An output folder that is not there, or that cannot be listed, has no news.
@@ -27,6 +29,14 @@ const outputChanges = async (access: StoreAccess, outputs: ReadonlyArray<PluginO
 export const readIndex = async (access: StoreAccess, path: string, step: string, what: string): Promise<Result<MessageIndex, StepError>> => {
   const index = await access.store.readMessageIndex(path);
   return index.ok ? index : err({ step, cause: index.error.kind, message: `${what} (${index.error.message})` });
+};
+
+// The messages of the store. A store whose mail did not come yet, or that has none, has no list of them: it holds no message.
+// Any other store with no list stops the run.
+export const readMessages = async (access: StoreAccess): Promise<Result<MessageIndex, StepError>> => {
+  const index = await readIndex(access, `${access.storeFolder}/Mailbox/_meta/messages.jsonl`, 'readMessageIndex', 'no message index in the store');
+  if (index.ok || index.error.cause !== 'not-found') return index;
+  return (await isMailAwaited({ files: access.files, store: access.storeFolder, home: access.home })) ? ok(NO_MESSAGES) : index;
 };
 
 // The write log of the skill. No log yet: no write to leave out.

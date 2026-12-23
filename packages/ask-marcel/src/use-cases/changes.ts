@@ -31,7 +31,7 @@ import { withChatMessages } from './chat-news.ts';
 import { withNewChats } from './new-chats.ts';
 import type { Found } from './find-changes.ts';
 import { findNoAccess } from './find-no-access.ts';
-import { findChanges, readIndex } from './find-changes.ts';
+import { findChanges, NO_MESSAGES, readMessages } from './find-changes.ts';
 import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
 import { newTaskLists } from './new-task-lists.ts';
@@ -261,9 +261,12 @@ export const createChanges =
     const { startedAt, endedAt } = collected.value.record;
     const stamp = runStamp(new Date(startedAt));
     // The copy first, then the messages: a mail that comes between the two reads is news two times, and never lost.
-    const when = { startedAt, stamp, at: endedAt, copies: await copiesOf(deps, stamp, collected.value.text) };
-    const index = await readIndex(deps, `${deps.storeFolder}/Mailbox/_meta/messages.jsonl`, 'readMessageIndex', 'no message index in the store');
+    const copies = await copiesOf(deps, stamp, collected.value.text);
+    const index = await readMessages(deps);
     if (!index.ok) return index;
+    // A store with no mail yet has nothing to copy, and `done` needs a snapshot: an empty one, so that its mail is news later.
+    const empty: Writes = index.value === NO_MESSAGES ? [[indexCopyPath(deps.home, stamp), '']] : [];
+    const when = { startedAt, stamp, at: endedAt, copies: [...copies, ...empty] };
     const state = await readRunState(deps.files, deps.home);
     if (!state.ok) return state;
     if (state.value === undefined)
