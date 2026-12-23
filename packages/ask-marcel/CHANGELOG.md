@@ -38,8 +38,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   it was at the close, so no run gave that mail as news.
 - `changes` keeps the collect of its run in `<run>/collect.json`, and the skill gives this copy to `done`. Before, a scheduled
   run could write its collect over the one of an open session, and the close of the session then hid a mail that no run told.
-  `done` refuses a collect with no `changes` while such a session is open. `tidy` keeps the folder of a run that can still be
-  closed.
+  Beside another run, `done` closes a collect only when it has nothing new or when a plan told its news. `tidy` keeps
+  the folder of a run that can still be closed.
 - When the owner adds the chats to the store, the messages after the last closed run are news. Before, each note of that first
   copy was in the baseline, also the messages of the same morning.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task

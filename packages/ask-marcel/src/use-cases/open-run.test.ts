@@ -76,6 +76,15 @@ const changes = async ({ files, runs }: Disk): Promise<ReadonlyArray<string>> =>
 };
 const done = async ({ files }: Disk, path: string): ReturnType<Done> => createDone({ ...places(files), logger: createLoggerFake(), agentPlugins: [] })(path);
 
+// The refusal names no run to close: the caller can be a third one, whose close would hide the news of the open one.
+const refused = (why: string, next: string): Awaited<ReturnType<Done>> => {
+  const own = 'When your run has a plan, close it with the `collect.json` in its own folder. When it has none,';
+  const message = `the collect that started at 2026-12-01T10:00:00.000Z cannot close: ${why}, and it can be the one of another run. ${own} ${next}`;
+  return { ok: false, error: { step: 'done', cause: 'not-told', message } };
+};
+// The plan of a run writes its move list.
+const plan = async ({ files }: Disk, hour: string): Promise<unknown> => files.writeText(`${HOME}/runs/${stampAt(hour)}/moves.json`, '{}');
+
 describe('a scheduled run that starts while a session is open', () => {
   it('and stops before its changes: the session cannot close that collect, and closes its own one', async () => {
     const disk = newDisk();
@@ -83,8 +92,7 @@ describe('a scheduled run that starts while a session is open', () => {
     expect(await changes(disk)).toEqual(['a']);
     await collect(disk, '10', ['a', 'b']);
 
-    const message = `no \`changes\` ran for the collect that started at 2026-12-01T10:00:00.000Z, and another run is open: close that one first, with ${ownCollect('09')}`;
-    expect(await done(disk, LAST)).toEqual({ ok: false, error: { step: 'done', cause: 'no-changes', message } });
+    expect(await done(disk, LAST)).toEqual(refused('no `changes` ran for it', 'run `changes` with this collect first.'));
     expect(disk.files.written[STATE]).toBeUndefined();
 
     expect(await done(disk, ownCollect('09'))).toMatchObject({ ok: true, value: { moved: true, cursor: '2026-12-01T09:05:00.000Z' } });
@@ -99,34 +107,136 @@ describe('a scheduled run that starts while a session is open', () => {
     await collect(disk, '10', ['a', 'b']);
     expect(await changes(disk)).toEqual(['a', 'b']);
 
+    expect(await done(disk, LAST)).toEqual(refused('no plan tells its news', 'make the plan of this collect first.'));
+    await plan(disk, '09');
     expect(await done(disk, ownCollect('09'))).toMatchObject({ ok: true });
     await collect(disk, '11', ['a', 'b']);
     expect(await changes(disk)).toEqual(['b']);
   });
 
-  it('is found also when no run closed before, and the last open run is named', async () => {
+  it('does not close when a third run is open, and names none of them', async () => {
     const disk = newDisk('');
     await collect(disk, '08', ['a']);
     await changes(disk);
-    await collect(disk, '09', ['a']);
+    await plan(disk, '08');
+    await collect(disk, '09', ['a', 'b']);
     await changes(disk);
-    // A disk can list the folders in any order.
-    disk.runs.splice(0, disk.runs.length, folder(stampAt('09')), folder(stampAt('08')));
     await collect(disk, '10', ['a', 'b']);
 
-    expect(await done(disk, LAST)).toMatchObject({ ok: false, error: { message: expect.stringContaining(ownCollect('09')) } });
+    expect(await done(disk, LAST)).toEqual(refused('no `changes` ran for it', 'run `changes` with this collect first.'));
+    expect(await done(disk, ownCollect('08'))).toMatchObject({ ok: true });
+    await collect(disk, '11', ['a', 'b']);
+    expect(await changes(disk)).toEqual(['b']);
+  });
+
+  it('closes after its plan, which tells the news of a session that stopped before its own plan', async () => {
+    const disk = newDisk();
+    await collect(disk, '09', ['a']);
+    await changes(disk);
+    await collect(disk, '10', ['a', 'b']);
+    expect(await done(disk, LAST)).toMatchObject({ ok: false });
+
+    expect(await changes(disk)).toEqual(['a', 'b']);
+    await plan(disk, '10');
+    expect(await done(disk, LAST)).toMatchObject({ ok: true });
+  });
+
+  it('closes with no plan when it has nothing new', async () => {
+    const disk = newDisk();
+    await disk.files.writeText(`${HOME}/state/messages-2026-12-01T07-50-00Z.jsonl`, '');
+    await collect(disk, '09', []);
+    await changes(disk);
+    await collect(disk, '10', []);
+    await changes(disk);
+
+    expect(await done(disk, LAST)).toMatchObject({ ok: true });
+  });
+
+  it('does not close beside an open run of an older version, which kept no collect', async () => {
+    const disk = newDisk();
+    disk.runs.push(folder(stampAt('09')), folder(stampAt('07')));
+    await collect(disk, '10', ['a']);
+    await disk.files.writeText(`${HOME}/runs/${stampAt('07')}/changes-summary.json`, '{}');
+    expect(await done(disk, LAST)).toMatchObject({ ok: true });
+
+    const other = newDisk();
+    other.runs.push(folder(stampAt('09')));
+    await collect(other, '10', ['a']);
+    await other.files.writeText(`${HOME}/runs/${stampAt('09')}/changes-summary.json`, '{}');
+    expect(await done(other, LAST)).toMatchObject({ ok: false, error: { cause: 'not-told' } });
+  });
+});
+
+// Two runs step by step. A run does its steps one after the other, and it can stop after each one.
+const ordersOf = (first: number, second: number): ReadonlyArray<string> => {
+  if (first === 0 || second === 0) return ['A'.repeat(first) + 'B'.repeat(second)];
+  const [endA, endB] = [ordersOf(first - 1, second), ordersOf(first, second - 1)];
+  return [...endA.map((order) => `${order}A`), ...endB.map((order) => `${order}B`)];
+};
+const COUNTS = [1, 2, 3, 4].flatMap((first) => [1, 2, 3, 4].map((second) => [first, second] as const));
+
+// Each collect finds one more mail.
+type Story = { readonly disk: Disk; readonly mails: string[]; readonly told: Set<string>; readonly hours: Map<string, string> };
+const hourOf = ({ mails }: Story): string => String(mails.length + 8).padStart(2, '0');
+const STEPS: ReadonlyArray<(story: Story, run: string) => Promise<void>> = [
+  async (story) => {
+    story.mails.push(`mail${story.mails.length}`);
+    await collect(story.disk, hourOf(story), story.mails);
+  },
+  async (story, run) => {
+    story.hours.set(run, hourOf(story));
+    await changes(story.disk);
+  },
+  async ({ disk, told, hours }, run) => {
+    const hour = hours.get(run) ?? '';
+    await plan(disk, hour);
+    const news = await textAt(disk.files, `${HOME}/runs/${stampAt(hour)}/changes.jsonl`);
+    for (const { key } of inText(news)) told.add(key);
+  },
+  // The worst way: a run gives the common file first, and its own one after a refusal.
+  async ({ disk, hours }, run) => {
+    const closed = await done(disk, LAST);
+    if (!closed.ok) await done(disk, ownCollect(hours.get(run) ?? ''));
+  },
+];
+
+// The mails that no plan told after one more full run.
+const lostIn = async (order: string): Promise<ReadonlyArray<string>> => {
+  const story: Story = { disk: newDisk(), mails: [], told: new Set(), hours: new Map() };
+  const all = `${order}CCCC`;
+  for (const [index, run] of [...all].entries()) {
+    const before = [...all.slice(0, index)].filter((one) => one === run);
+    await STEPS[before.length]?.(story, run);
+  }
+  return story.mails.filter((key) => !story.told.has(key));
+};
+
+describe('two runs in each order, which can stop after each step', () => {
+  it.each(['ADDAABADD', 'BABADABAB', 'AABBDBBAA', 'DADAADABDBB'])('lose no mail beside a third run: %s', async (order) => {
+    expect(await lostIn(order)).toEqual([]);
+  });
+
+  it.each(COUNTS)('lose no mail, with %d steps of the one and %d of the other', async (first, second) => {
+    const lost = await Array.fromAsync(ordersOf(first, second), async (order) => {
+      const mails = await lostIn(order);
+      return mails.map((key) => `${order}: ${key}`);
+    });
+
+    expect(lost.flat()).toEqual([]);
   });
 });
 
 describe('a collect with no changes of its own', () => {
-  it('closes as before when no other run is open', async () => {
+  it('does not close after a run that closed: two sessions can have had one run, and this can be a third one', async () => {
     const disk = newDisk();
     await collect(disk, '09', ['a']);
     await changes(disk);
+    await plan(disk, '09');
     await done(disk, ownCollect('09'));
     await collect(disk, '10', ['a', 'b']);
 
-    expect(await done(disk, LAST)).toMatchObject({ ok: true, value: { moved: true } });
+    expect(await done(disk, LAST)).toEqual(refused('no `changes` ran for it', 'run `changes` with this collect first.'));
+    expect(await done(disk, ownCollect('09'))).toMatchObject({ ok: true, value: { moved: false } });
   });
 
   it('closes as before beside a run that cannot be closed, because its collect did not update the store', async () => {
@@ -167,6 +277,7 @@ describe('the folder of a run that is not closed', () => {
 
     await collect(disk, '10', ['a']);
     await changes(disk);
+    await plan(disk, '10');
     await done(disk, ownCollect('10'));
     // The run that closed last stays too: its second phase can still come.
     expect(await tidy(disk)).toEqual([`runs/${stampAt('09')}`, `runs/${stampAt('07')}`]);
