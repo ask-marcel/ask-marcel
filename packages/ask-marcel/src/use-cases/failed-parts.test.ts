@@ -37,8 +37,8 @@ const keep = async (files: FilesFake, folders: Record<string, ReadonlyArray<Fold
   for (const key of Object.keys(folders)) Reflect.deleteProperty(folders, key);
   folders[STORE] = ['_runs', ...new Set(sources.map(({ folder }) => folder.split('/', 1)[0] ?? ''))].map((name) => folderEntry(name));
   for (const { folder, kind, name, parts = [] } of sources) {
-    const [top = '', inside] = folder.split('/', 2);
-    if (inside !== undefined) folders[`${STORE}/${top}`] = [...(folders[`${STORE}/${top}`] ?? []), folderEntry(inside)];
+    const [top = '', inside = ''] = folder.split('/', 2);
+    if (inside !== '') folders[`${STORE}/${top}`] = [...(folders[`${STORE}/${top}`] ?? []), folderEntry(inside)];
     const held = Object.fromEntries(parts.map((part, index) => [`id${index}`, { name: part }]));
     await files.writeText(`${STORE}/${folder}/.sync-state.json`, JSON.stringify({ version: 1, source: { kind, id: 'x', name }, [PARTS[kind] ?? 'items']: held }));
   }
