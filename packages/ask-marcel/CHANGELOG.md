@@ -26,6 +26,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   asked for again in the next `collect` too.
 - After a restart of the computer, another program can have the process id in the lock of the store. `check` and `collect`
   then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
+- Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says
+  that, and no more "No meeting and no block today". A source that Microsoft refuses for good, for example a calendar that is
+  switched off for the account, is named by one plan, and the runs go on without it.
 - `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
