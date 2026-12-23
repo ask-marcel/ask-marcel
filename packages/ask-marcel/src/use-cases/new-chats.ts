@@ -1,5 +1,5 @@
 import { dayBefore } from '../domain/calendar-day.ts';
-import type { Change } from '../domain/changes.ts';
+import type { Change, FileChange } from '../domain/changes.ts';
 import { messagesSince, UNKNOWN } from '../domain/chat-news.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import { earliestLocal, isZoneName } from '../domain/zone-time.ts';
@@ -8,7 +8,7 @@ import { storeSettingsPath } from './store-settings.ts';
 
 type Places = { readonly files: Files; readonly storeFolder: string };
 // `newChats`: the chat day notes that a store sync added, all counted in `extensionBaseline`.
-type Counted = { readonly changes: ReadonlyArray<Change>; readonly extensionBaseline: number; readonly newChats?: ReadonlyArray<Change> };
+type Counted = { readonly changes: ReadonlyArray<Change>; readonly extensionBaseline: number; readonly newChats?: ReadonlyArray<FileChange> };
 
 // The zone of the day notes: the one that the chats keep, else the one of the store.
 const zoneOfChats = async ({ files, storeFolder }: Places): Promise<string | undefined> => {
@@ -26,7 +26,7 @@ export const withNewChats = async (places: Places, { changes, extensionBaseline,
   const zone = await zoneOfChats(places);
   const border = zone === undefined ? dayBefore(new Date(lastStart), 1) : earliestLocal(lastStart, zone);
   const news = await Array.fromAsync(newChats, async (change): Promise<ReadonlyArray<Change>> => {
-    if (change.source !== 'file' || change.path.slice(-13, -3) < border.slice(0, 10)) return [];
+    if (change.path.slice(-13, -3) < border.slice(0, 10)) return [];
     const note = await places.files.readText(`${places.storeFolder}/${change.path}`);
     const messages = note.ok ? messagesSince(note.value, change.path, border) : UNKNOWN.messages;
     return messages === undefined ? [] : [{ ...change, messages }];

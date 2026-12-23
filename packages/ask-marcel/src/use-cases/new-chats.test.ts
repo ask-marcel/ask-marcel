@@ -112,6 +112,12 @@ describe('the first copy of the chats', () => {
     expect(await changesOf({ notes, sources: ['Chats'], firstDay: '2026-12-02' })).toEqual({ lines: [lineOf(TODAY, 'from 09:00 on, first message_id `m2`')], baseline: 0 });
   });
 
+  it('leaves an old note in the baseline without a read of it', async () => {
+    const old = 'Chats/Old garden/2026-11-20.md';
+
+    expect(await changesOf({ notes: { [old]: noteOf(['o1', '09:00']) }, seed: { failReadAt: [`${STORE}/${old}`] } })).toEqual({ lines: [], baseline: 1 });
+  });
+
   it('is not the copy of a store that has the chats already, and a card of a shared file stays in the baseline', async () => {
     const card = 'Chats/Garden/2026-12-01/_linked/Budget.docx.md';
 
