@@ -13,7 +13,7 @@ import { createWriteUndo } from './write-undo.ts';
 
 const NOW = '2026-12-18T10:00:00.000Z';
 const WORK = 'C:/work';
-const HOME = `${WORK}/.auto-chef`;
+const HOME = `${WORK}/.marcel`;
 const RUN = `${HOME}/runs/2026-12-17T08-00-00Z`;
 const ID = '2026-12-17T09-15-00Z';
 const BATCH = `${HOME}/writes/${ID}.json`;

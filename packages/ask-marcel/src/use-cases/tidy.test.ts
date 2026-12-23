@@ -11,7 +11,7 @@ import type { Tidy, TidySummary } from './tidy.ts';
 import { createTidy } from './tidy.ts';
 
 const NOW = '2026-11-18T08:00:00.000Z';
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const MEMORY = `${HOME}/memory`;
 const ARCHIVE = `${MEMORY}/archive`;
 

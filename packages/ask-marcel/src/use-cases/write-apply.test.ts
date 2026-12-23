@@ -13,7 +13,7 @@ import { createWriteApply } from './write-apply.ts';
 
 const NOW = '2026-12-17T09:30:00.000Z';
 const WORK = 'C:/work';
-const HOME = `${WORK}/.auto-chef`;
+const HOME = `${WORK}/.marcel`;
 const STORE = `${HOME}/store`;
 const RUN = `${HOME}/runs/2026-12-17T08-00-00Z`;
 const ID = '2026-12-17T09-15-00Z';

@@ -13,8 +13,8 @@ import { createStorePrune } from './store-prune.ts';
 
 const NOW = '2026-12-07T08:00:00.000Z';
 const WORKSPACE = 'work';
-const HOME = 'work/.auto-chef';
-const STORE = 'work/.auto-chef/store';
+const HOME = 'work/.marcel';
+const STORE = 'work/.marcel/store';
 const MARKER = `${HOME}/store-sync.json`;
 const SETTING = `${HOME}/store-prune.json`;
 const KEEP = `${HOME}/prune-keep.txt`;
