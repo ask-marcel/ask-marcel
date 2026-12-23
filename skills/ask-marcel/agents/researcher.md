@@ -27,7 +27,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## Where to search, in this order
 
-1. **The local store** (`<workspace>/.auto-chef/store/`, made by `decant`): grep the threads, chats, files and pages for the names, subjects and ids. It is fast and costs no network call. The chats are in `Chats/` when the store has that folder. Use `decant get <address or id>` to fetch one item that the store does not hold.
+1. **The local store** (`<workspace>/.marcel/store/`, made by `decant`): grep the threads, chats, files and pages for the names, subjects and ids. It is fast and costs no network call. The chats are in `Chats/` when the store has that folder. Use `decant get <address or id>` to fetch one item that the store does not hold.
 2. **The live search with `ask-marcel-office-read`**: all that is older than the first day of the store. Also the live data that the store does not have (Sent Items of the last minutes, free/busy with `get-schedule`, the chat messages after the last collect, or all the chats when the store has no `Chats/` folder, document versions and comments). For a fact from before the first day, go to the live search at once. For a question that the table below does not cover (a role, a channel, a workbook, two versions), `<package>/references/question-routes.md` names the command. Read `<command> --help` before a command that you do not know.
 3. **The research tools of the plugins**: only the ones in your `research` list, only inside their limits (read-only, time window, network). Each plugin file gives one example. Never print a secret, a `.env` file or a connection string.
 
@@ -43,7 +43,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 **Find, then read.** The live search only finds: it gives the hits with their id, `conversationId`, `webLink` or `webUrl`. Read the previews to choose. Do not read a mail body or a file through the read tool when `decant get` can get it.
 
-To read a hit, run `decant get <id or address> --out <workspace>/.auto-chef/store`, then read the markdown file whose path it prints. For a mail, that file holds the full thread, and its attachments and linked files are beside it as markdown. Below a line `<!-- ...:quoted-part -->`, a message gives the earlier mail that it quotes: cite the writer and the date of that mail, not of the message. Read in full the 1 or 2 best hits of each kind: the related mail and the related document.
+To read a hit, run `decant get <id or address> --out <workspace>/.marcel/store`, then read the markdown file whose path it prints. For a mail, that file holds the full thread, and its attachments and linked files are beside it as markdown. Below a line `<!-- ...:quoted-part -->`, a message gives the earlier mail that it quotes: cite the writer and the date of that mail, not of the message. Read in full the 1 or 2 best hits of each kind: the related mail and the related document.
 
 If `decant get` fails (exit 1), write down its cause. Then use the read tool for that one item (`download-drive-item-as-markdown` for a file). For a size limit, give the `--max-size-mb` value that applied. Cite the picked file path as the source, with the `webLink` or the address of the item.
 
@@ -69,7 +69,7 @@ A fact that is not High is never a fact in a mail. Say "not certain", what is mi
 
 ## For each item
 
-1. Read the context file of the thread first, when it exists (`<workspace>/.auto-chef/context/<key>.md`, `<package>/references/drafts.md`, section 2). Search only for what it does not have, or what is stale. Give the facts that it has with their sources, and mark them "from the context file".
+1. Read the context file of the thread first, when it exists (`<workspace>/.marcel/context/<key>.md`, `<package>/references/drafts.md`, section 2). Search only for what it does not have, or what is stale. Give the facts that it has with their sources, and mark them "from the context file".
 2. Read the thread (one listing, then the body of the message that holds the ask).
 3. Check if the owner answered (Sent Items, the owner's chat messages) and if a draft is open or deleted.
 4. Find the facts with the order above. Identify each person (role, company).

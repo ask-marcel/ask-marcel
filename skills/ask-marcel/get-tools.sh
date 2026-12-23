@@ -5,8 +5,8 @@
 # The version comes from `metadata.version` in SKILL.md, next to this script. The script reads
 # ask-marcel-<version>-<platform>.zip and its .sha256 file from a local folder (--source), compares the
 # SHA-256 of the zip with the .sha256 file, and checks the version in VERSION.json. Then it copies bin and
-# VERSION.json to ~/.local/share/ask-marcel/auto-chef/<version>, outside the skill folder, so that an update of
-# the skill does not delete the program. It marks bin/auto-chef as a program, and on a Mac it removes the
+# VERSION.json to ~/.local/share/ask-marcel/<version>, outside the skill folder, so that an update of
+# the skill does not delete the program. It marks bin/ask-marcel as a program, and on a Mac it removes the
 # quarantine mark of that folder.
 #
 # The Linux and Mac zips have no signature that this script can check. So it downloads nothing from a release:
@@ -17,7 +17,7 @@
 #   bash get-tools.sh --source <folder> [--destination <folder>] [--platform linux-x64|macos-arm64] [--dry-run]
 #
 #   --source        the folder that holds the zip and the .sha256 file
-#   --destination   the folder that gets bin and VERSION.json (default: ~/.local/share/ask-marcel/auto-chef/<version>)
+#   --destination   the folder that gets bin and VERSION.json (default: ~/.local/share/ask-marcel/<version>)
 #   --platform      the zip of this platform (default: this machine, Linux x64 or Mac Apple Silicon)
 #   --dry-run       print what the script will do; read nothing, write nothing
 set -euo pipefail
@@ -60,7 +60,7 @@ version="$(tr -d '\r' < "$here/SKILL.md" | sed -n 's/^[[:space:]]\{1,\}version:[
 [ "$version" != '' ] || fail 'SKILL.md has no metadata version.'
 zip_name="ask-marcel-$version-$platform.zip"
 [ "$source" != '' ] || source="https://github.com/ask-marcel/ask-marcel/releases/download/v$version"
-[ "$destination" != '' ] || destination="$HOME/.local/share/ask-marcel/auto-chef/$version"
+[ "$destination" != '' ] || destination="$HOME/.local/share/ask-marcel/$version"
 
 say "version $version"
 say "source $source/$zip_name"
@@ -73,7 +73,7 @@ if [ "$dry_run" = 1 ]; then
   exit 0
 fi
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/auto-chef-tools-XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/ask-marcel-tools-XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 zip="$source/$zip_name"
 [ -f "$zip" ] || fail "there is no $zip. Nothing is written."
@@ -100,15 +100,15 @@ fi
 package="$unzipped/ask-marcel"
 held="$(tr -d '\r\n' < "$package/VERSION.json" | grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/')"
 [ "$held" = "$version" ] || fail "the zip holds version $held, the skill is version $version. Nothing is written."
-[ -f "$package/bin/auto-chef" ] || fail "the zip has no bin/auto-chef. Nothing is written."
+[ -f "$package/bin/ask-marcel" ] || fail "the zip has no bin/ask-marcel. Nothing is written."
 say 'warning: these zips have no signature, so the program of this local source is not checked.'
 
 mkdir -p "$destination"
 cp -R "$package/bin" "$destination/"
 cp "$package/VERSION.json" "$destination/"
-chmod +x "$destination/bin/auto-chef"
+chmod +x "$destination/bin/ask-marcel"
 # A zip that a browser downloads gives each file the quarantine mark, and Gatekeeper then blocks the program.
 if [ "$platform" = 'macos-arm64' ] && command -v xattr > /dev/null 2>&1; then
   xattr -dr com.apple.quarantine "$destination" 2> /dev/null || true
 fi
-say "done. auto-chef is $destination/bin/auto-chef"
+say "done. ask-marcel is $destination/bin/ask-marcel"

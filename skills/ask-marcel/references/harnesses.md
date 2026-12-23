@@ -6,9 +6,10 @@ Read this file before you make or change a scheduled run, and when the owner ask
 
 A scheduled run needs the program, the store, the work folder and the sign-in of the owner. They are on the owner's computer only. Thus:
 
-- The task must run on this computer, in `<workspace>`. Never make a cloud task for auto-chef: it has none of them.
-- The instruction of the task is "run auto-chef phase 1", with nothing more. Phase 1 asks nothing and writes nothing in Microsoft 365 except unsent mail drafts (`INSTRUCTIONS.md`, "Two phases").
+- The task must run on this computer, in `<workspace>`. Never make a cloud task for Ask Marcel: it has none of them.
+- The instruction of the task is "run Ask Marcel phase 1", with nothing more. Phase 1 asks nothing and writes nothing in Microsoft 365 except unsent mail drafts (`INSTRUCTIONS.md`, "Two phases").
 - The first start is always with the owner.
+- A task that says "run auto-chef phase 1" is from before the change of the name (auto-chef is the old name of this skill). It does not start this skill. Tell the owner to change its sentence to "run Ask Marcel phase 1". Change no task by yourself.
 
 ## 2. The Claude desktop app
 
@@ -25,7 +26,7 @@ From its documentation ("Schedule recurring tasks in Claude Code Desktop", read 
 After you make the task:
 
 1. Ask the owner to set the permission mode of the task to "Accept edits". The run can then write files in `<workspace>` with no prompt. Say this to the owner first: it is their choice.
-2. Ask the owner to click "Run now" one time, to stay at the computer, and to answer each prompt with "always allow": for the auto-chef program, and for each other command that the run starts. Prompts that the owner does not want to allow for each run get a no.
+2. Ask the owner to click "Run now" one time, to stay at the computer, and to answer each prompt with "always allow": for the ask-marcel program, and for each other command that the run starts. Prompts that the owner does not want to allow for each run get a no.
 3. Tell the owner that the app promises to skip most prompts, not all. Look at the first runs on the schedule: a run that waits for an answer has a prompt that needs step 2 again.
 
 ## 3. What was tried

@@ -8,7 +8,7 @@ ask-marcel-<version>-win-x64.zip and its .sha256 file from the release v<version
 github.com/ask-marcel/ask-marcel, compares the SHA-256 of the zip with the .sha256 file, and checks the
 Authenticode signature of the exe against the signer that this script pins ($SignerSubjectSha256 and
 $SignerIssuer): the check reads no value of the zip. Then it copies bin and VERSION.json to
-%LOCALAPPDATA%\ask-marcel\auto-chef\<version>, outside the skill folder, so that an update of the skill does
+%LOCALAPPDATA%\ask-marcel\<version>, outside the skill folder, so that an update of the skill does
 not delete the exe.
 
 With no signer pinned, the script downloads nothing from a release. A local folder (-Source) still works,
@@ -22,7 +22,7 @@ checksum of the zip cannot be inside the zip.
 The folder or the web address that holds the zip and the .sha256 file. Default: the release of the version.
 
 .PARAMETER Destination
-The folder that gets bin and VERSION.json. Default: %LOCALAPPDATA%\ask-marcel\auto-chef\<version>.
+The folder that gets bin and VERSION.json. Default: %LOCALAPPDATA%\ask-marcel\<version>.
 
 .PARAMETER DryRun
 Print what the script will do. Get nothing, write nothing.
@@ -47,8 +47,8 @@ $skillText = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'SKILL.md')
 if ($skillText -notmatch '(?m)^\s+version:\s*"?(\d+\.\d+\.\d+)"?\s*$') { throw 'get-tools: SKILL.md has no metadata version.' }
 $version = $Matches[1]
 $zipName = "ask-marcel-$version-win-x64.zip"
-# The package has one exe: auto-chef.exe also holds decant and the three office tools.
-$tools = @('auto-chef')
+# The package has one exe: ask-marcel.exe also holds decant and the three office tools.
+$tools = @('ask-marcel')
 # The signer of the exe of the releases: the SHA-256 of the subject of its certificate (the DER bytes), and the issuer
 # as the certificate names it. The subject can hold the name of a person, so only its SHA-256 is here, and no message
 # prints it. Both are set in one commit when the certificate is issued. Empty: this script downloads nothing from a
@@ -56,7 +56,7 @@ $tools = @('auto-chef')
 $SignerSubjectSha256 = ''
 $SignerIssuer = ''
 if ($Source -eq '') { $Source = "https://github.com/ask-marcel/ask-marcel/releases/download/v$version" }
-if ($Destination -eq '') { $Destination = Join-Path $env:LOCALAPPDATA "ask-marcel\auto-chef\$version" }
+if ($Destination -eq '') { $Destination = Join-Path $env:LOCALAPPDATA "ask-marcel\$version" }
 
 Write-Output "get-tools: version $version"
 Write-Output "get-tools: source $Source/$zipName"
@@ -76,7 +76,7 @@ function Get-SourceFile([string]$Name, [string]$Target) {
   else { Copy-Item -LiteralPath (Join-Path $Source $Name) -Destination $Target }
 }
 
-$work = Join-Path ([IO.Path]::GetTempPath()) ("auto-chef-tools-" + [Guid]::NewGuid().ToString('N'))
+$work = Join-Path ([IO.Path]::GetTempPath()) ("ask-marcel-tools-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
   $zip = Join-Path $work $zipName
@@ -112,7 +112,7 @@ try {
   New-Item -ItemType Directory -Force -Path $Destination | Out-Null
   Copy-Item -Recurse -Force -LiteralPath (Join-Path $package 'bin') -Destination $Destination
   Copy-Item -Force -LiteralPath (Join-Path $package 'VERSION.json') -Destination $Destination
-  Write-Output "get-tools: done. auto-chef is $(Join-Path $Destination 'bin\auto-chef.exe')"
+  Write-Output "get-tools: done. ask-marcel is $(Join-Path $Destination 'bin\ask-marcel.exe')"
 }
 finally {
   Remove-Item -Recurse -Force -LiteralPath $work -ErrorAction SilentlyContinue
