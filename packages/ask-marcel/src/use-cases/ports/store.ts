@@ -13,6 +13,6 @@ export type Store = {
   readonly readMessageIndex: (path: string) => Promise<Result<MessageIndex, FilesError>>;
   // `not-found` only when the folder is not there. Each other cause is `read-failed`: the folder can hold files.
   readonly listFiles: (folder: string) => Promise<Result<ReadonlyArray<StoreFile>, FilesError>>;
-  // The own text of one message of a thread note: the section at `position` (1 for the first `## ` heading), with no heading, no data line, no line of ids and no quoted part.
-  readonly readMessageText: (note: string, position: number) => Promise<Result<string, FilesError>>;
+  // The own text of one message of a thread note: the section with its Graph id, or at `position` (1 for the first message) when no section has the id, with no heading, no data line, no line of ids and no quoted part.
+  readonly readMessageText: (note: string, position: number, messageId?: string) => Promise<Result<string, FilesError>>;
 };
