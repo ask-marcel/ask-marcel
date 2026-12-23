@@ -20,16 +20,19 @@ import path from 'node:path';
 
 export const NOTICES = 'THIRD-PARTY-NOTICES.txt';
 
-export type Notice = { readonly name: string; readonly license: string; readonly text: string; readonly code?: string };
+export type Notice = { readonly name: string; readonly license: string; readonly text: string; readonly code?: string; readonly inside?: string };
 type PackedInput = { readonly bytesInOutput: number };
 export type BuildReport = { readonly outputs: Readonly<Record<string, { readonly inputs: Readonly<Record<string, PackedInput>> }>> };
 
-// W3C-Document allows copies and no changes: it is for the error messages in domino.
-const LIBRARY_LICENSES = ['MIT', 'MIT-0', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'Zlib', 'W3C-Document'];
+const LIBRARY_LICENSES = ['MIT', 'MIT-0', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'Zlib'];
 // Bun links these too. LGPL: the LICENSE.md of Bun says how to build Bun again with a changed library.
 const RUNTIME_LICENSES = [...LIBRARY_LICENSES, 'LGPL-2.0-or-later', 'LGPL-2.1-or-later', 'IJG', 'Unicode-3.0', 'Apache-2.0 WITH LLVM-exception'];
 
 const bare = (license: string): string => license.replace(/^\(([^()]*)\)$/, '$1');
+
+// Accepted by the owner for the code of others inside one library: the error messages of a W3C draft in domino. This license
+// allows copies with its copyright line and its address, and no changes.
+const isAccepted = ({ license, inside }: Notice): boolean => license === 'W3C-Document' && inside === '@mixmark-io/domino';
 
 // `A OR B` lets us choose, `A AND B` needs both. A form with both is refused: a person must look at it.
 const isAllowed = (license: string, allowed: ReadonlyArray<string>): boolean => {
@@ -79,9 +82,9 @@ package: the sign-in uses the browser of the computer.
 `;
 
 const problemsOf = (notices: ReadonlyArray<Notice>, allowed: ReadonlyArray<string>): ReadonlyArray<string> =>
-  notices.flatMap(({ name, license, text }) => [
-    ...(text === '' ? [`no license text of ${name}`] : []),
-    ...(isAllowed(license, allowed) ? [] : [`the license of ${name} is not on the list: ${license}`]),
+  notices.flatMap((notice) => [
+    ...(notice.text === '' ? [`no license text of ${notice.name}`] : []),
+    ...(isAllowed(notice.license, allowed) || isAccepted(notice) ? [] : [`the license of ${notice.name} is not on the list: ${notice.license}`]),
   ]);
 
 // The file, with the libraries in the order of their names, then Bun with its libraries.

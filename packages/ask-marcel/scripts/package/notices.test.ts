@@ -69,6 +69,15 @@ describe('the notices file', () => {
     }
   );
 
+  it('takes the W3C Document License only for the code inside domino', () => {
+    const w3c = { ...ONE, license: 'W3C-Document' };
+
+    expect(noticesText([{ ...w3c, inside: '@mixmark-io/domino' }], [BUN])).toContain('Copyright one');
+    expect(() => noticesText([{ ...w3c, inside: 'another' }], [BUN])).toThrow('is not on the list: W3C-Document');
+    expect(() => noticesText([w3c], [BUN])).toThrow('is not on the list: W3C-Document');
+    expect(() => noticesText([{ ...ONE, license: 'GPL-3.0-only', inside: '@mixmark-io/domino' }], [BUN])).toThrow('is not on the list: GPL-3.0-only');
+  });
+
   it('takes the LGPL only for a part of Bun, and no other license there', () => {
     expect(noticesText([ONE], [{ ...BUN, license: 'LGPL-2.1-or-later' }])).toContain('Copyright Bun');
     expect(() => noticesText([ONE], [{ ...BUN, license: 'GPL-3.0-only' }])).toThrow('the license of Bun is not on the list');

@@ -77,7 +77,7 @@ const libraryNotices = async (library: Library, sources: Sources): Promise<Reado
     )
   );
   const fromPackages = await Promise.all(reached.map((one) => libraryNotices(one, sources)));
-  const fromPins = await Promise.all((inside ?? []).map((one) => pinned(one, download)));
+  const fromPins = await Promise.all((inside ?? []).map(async (one) => ({ ...(await pinned(one, download)), inside: library.name })));
   return [own, ...fromPackages.flat(), ...fromPins];
 };
 
