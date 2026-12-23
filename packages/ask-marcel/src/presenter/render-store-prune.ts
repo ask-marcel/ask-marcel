@@ -10,5 +10,5 @@ export type StorePruneView = {
   readonly setting: { readonly days: number; readonly keepFolders: ReadonlyArray<string> } | null;
 };
 
-// One JSON document: the skill shows the lines of decant to the owner before the one yes.
+// One JSON document: the skill shows the lines of ask-marcel-office-sync to the owner before the one yes.
 export const renderStorePrune = (summary: StorePruneView): string => toJsonDocument(summary);

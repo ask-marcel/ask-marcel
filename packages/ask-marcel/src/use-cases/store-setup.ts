@@ -15,10 +15,10 @@ import { windowInLimit } from '../domain/store-prune.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 
 const MS_IN_SECOND = 1000;
-// 0: done. 3: done, and some items failed (decant tries them again in the next update).
+// 0: done. 3: done, and some items failed (ask-marcel-office-sync tries them again in the next update).
 const DONE: ReadonlySet<number> = new Set([0, 3]);
 
-// How far back the store reaches, for all its sources (the chats too). decant keeps it for every later update:
+// How far back the store reaches, for all its sources (the chats too). ask-marcel-office-sync keeps it for every later update:
 // a first day (`--since <day|all>`), or a count of days before the day of each run (`--since-days <n>`).
 export type StoreWindow = { readonly since: string } | { readonly sinceDays: number };
 
@@ -27,7 +27,7 @@ export type StoreSetupSummary = StoreWindow & {
   readonly startedAt: string;
   readonly seconds: number;
   readonly sources: ReadonlyArray<string>;
-  // The last line of decant, or the reason that it did not start or end.
+  // The last line of ask-marcel-office-sync, or the reason that it did not start or end.
   readonly lastLine: string;
 };
 
@@ -57,7 +57,7 @@ export type StoreSetupDeps = {
   readonly self: ReadonlyArray<string>;
 };
 
-// `sources` are decant source flags, checked by the command line: `--mailbox`, `--team <name>`, `--sites all`, `--chats all`.
+// `sources` are ask-marcel-office-sync source flags, checked by the command line: `--mailbox`, `--team <name>`, `--sites all`, `--chats all`.
 // `wait` runs the sync and waits for its end. `background` starts it in a new process of this program and returns at
 // once. `child` is that process: it runs the sync and writes its end into the record that `background` wrote.
 export type StoreSetup = {
@@ -77,8 +77,8 @@ const refusal = (running: SyncRead): Result<never, StepError> =>
 
 type Synced = { readonly summary: StoreSetupSummary; readonly end: SyncEnd };
 
-const runDecant = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, started: Date): Promise<Synced> => {
-  const command = ['decant', '--out', deps.store, ...keepRunsFlags, ...windowFlags(window), '--yes', ...sources];
+const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, started: Date): Promise<Synced> => {
+  const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...windowFlags(window), '--yes', ...sources];
   const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
   const ended = deps.clock.now();
   const done = run.ok && DONE.has(run.value.exitCode);
@@ -105,7 +105,7 @@ const startRecord = async (deps: StoreSetupDeps, window: StoreWindow, sources: R
 const wait = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>): Promise<Result<StoreSetupSummary, StepError>> => {
   const sync = await startRecord(deps, window, sources, false);
   if (!sync.ok) return sync;
-  const { summary, end } = await runDecant(deps, window, sources, new Date(sync.value.startedAt));
+  const { summary, end } = await runOfficeSync(deps, window, sources, new Date(sync.value.startedAt));
   const written = await writeStoreSync(deps, { ...sync.value, end });
   if (!written.ok) deps.logger.warn('store-sync.unkept', { cause: written.error.cause });
   return ok(summary);
@@ -127,7 +127,7 @@ const background = async (deps: StoreSetupDeps, window: StoreWindow, sources: Re
 
 // The end goes into the record of this sync only: a record of a later sync stays as it is.
 const child = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, startedAt: string): Promise<Result<StoreSetupSummary, StepError>> => {
-  const { summary, end } = await runDecant(deps, window, sources, deps.clock.now());
+  const { summary, end } = await runOfficeSync(deps, window, sources, deps.clock.now());
   const recorded = await readSyncRecord(deps);
   if (recorded !== undefined && recorded.startedAt !== startedAt) {
     deps.logger.warn('store-sync.replaced', { startedAt });
