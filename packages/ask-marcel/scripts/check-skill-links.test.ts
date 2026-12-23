@@ -28,7 +28,7 @@ const clone = (name: string): string => {
   git(folder, 'init', '-q', '-b', 'main');
   mkdirSync(path.join(folder, '.githooks'));
   cpSync(path.join(ROOT, '.githooks', 'pre-commit'), path.join(folder, '.githooks', 'pre-commit'));
-  const scripts = path.join('packages', 'auto-chef', 'scripts');
+  const scripts = path.join('packages', 'ask-marcel', 'scripts');
   for (const script of ['check-identity.sh', 'check-skill-links.sh']) cpSync(path.join(ROOT, scripts, script), path.join(folder, scripts, script));
   mkdirSync(path.join(folder, '.claude', 'skills'), { recursive: true });
   writeFileSync(path.join(folder, 'notes.txt'), 'one\n');
@@ -77,7 +77,7 @@ describe('a commit in a clone whose skills are links', () => {
     'goes on when the check of the links itself fails',
     () => {
       const folder = clone('broken');
-      writeFileSync(path.join(folder, 'packages', 'auto-chef', 'scripts', 'check-skill-links.sh'), 'echo "the check broke" >&2\nexit 1\n');
+      writeFileSync(path.join(folder, 'packages', 'ask-marcel', 'scripts', 'check-skill-links.sh'), 'echo "the check broke" >&2\nexit 1\n');
 
       const { exitCode, output } = git(folder, 'commit', '-m', 'docs: notes');
 

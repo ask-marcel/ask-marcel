@@ -50,7 +50,7 @@ describe('the size limit of a commit, in the hook and in CI', () => {
   it(
     'does not count a large change of the lock file of auto-chef, nor of the vendored skills',
     () => {
-      expect(verdicts('packages/auto-chef/bun.lock')).toEqual({ hook: 'accepted', ci: 'accepted' });
+      expect(verdicts('packages/ask-marcel/bun.lock')).toEqual({ hook: 'accepted', ci: 'accepted' });
       expect(verdicts('.agents/skills/atelier/SKILL.md')).toEqual({ hook: 'accepted', ci: 'accepted' });
     },
     TEST_LIMIT
@@ -59,8 +59,8 @@ describe('the size limit of a commit, in the hook and in CI', () => {
   it(
     'refuses 400 lines of code, alone or next to a change of the lock file',
     () => {
-      expect(verdicts('packages/auto-chef/src/main.ts')).toEqual({ hook: 'too big', ci: 'too big' });
-      expect(verdicts('packages/auto-chef/bun.lock', 'packages/auto-chef/src/main.ts')).toEqual({ hook: 'too big', ci: 'too big' });
+      expect(verdicts('packages/ask-marcel/src/main.ts')).toEqual({ hook: 'too big', ci: 'too big' });
+      expect(verdicts('packages/ask-marcel/bun.lock', 'packages/ask-marcel/src/main.ts')).toEqual({ hook: 'too big', ci: 'too big' });
     },
     TEST_LIMIT
   );
@@ -68,7 +68,7 @@ describe('the size limit of a commit, in the hook and in CI', () => {
   it(
     'counts a bun.lock in any other folder, and a file whose name only starts like the lock file',
     () => {
-      for (const file of ['bun.lock', 'packages/other/bun.lock', 'packages/auto-chef/src/bun.lock', 'packages/auto-chef/bun.lock.ts'])
+      for (const file of ['bun.lock', 'packages/other/bun.lock', 'packages/ask-marcel/src/bun.lock', 'packages/ask-marcel/bun.lock.ts'])
         expect({ file, ...verdicts(file) }).toEqual({ file, hook: 'too big', ci: 'too big' });
     },
     TEST_LIMIT

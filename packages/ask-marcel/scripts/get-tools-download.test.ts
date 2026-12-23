@@ -4,7 +4,7 @@ import path from 'node:path';
 
 // The download part of get-tools.ps1, read as text. get-tools.test.ts runs the script, on Windows only and with a local
 // folder, so no run there reaches a download.
-const script = readFileSync(path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef', 'get-tools.ps1'), 'utf8');
+const script = readFileSync(path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'get-tools.ps1'), 'utf8');
 const lines = script.split(/\r?\n/).filter((line) => !line.trimStart().startsWith('#'));
 
 describe('the downloads of get-tools.ps1', () => {
