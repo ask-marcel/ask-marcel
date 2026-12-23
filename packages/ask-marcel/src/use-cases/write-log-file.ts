@@ -4,7 +4,7 @@ import { logLinesOf } from '../domain/write-log.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 
-// `.auto-chef/writes.jsonl`: the writes and the undos of the skill, so that `changes` does not read them as changes
+// `.marcel/writes.jsonl`: the writes and the undos of the skill, so that `changes` does not read them as changes
 // of the owner. A log that cannot be read is not written again: its lines would be lost. The batch file says which
 // lines are not in the log, and the next start adds them.
 

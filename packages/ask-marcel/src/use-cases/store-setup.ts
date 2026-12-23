@@ -48,9 +48,9 @@ export type StoreSetupDeps = {
   readonly logger: Logger;
   readonly store: string;
   readonly workspace: string;
-  // The record of the last sync, `.auto-chef/store-sync.json`.
+  // The record of the last sync, `.marcel/store-sync.json`.
   readonly marker: string;
-  // The `.auto-chef` folder: the size limit of the store (`store-prune.json`).
+  // The `.marcel` folder: the size limit of the store (`store-prune.json`).
   readonly home: string;
   // This process, and the command that starts this program again.
   readonly pid: number;
