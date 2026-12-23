@@ -1,7 +1,8 @@
 import type { Change } from './changes.ts';
 import type { PluginChange } from './plugin-receipt.ts';
+import type { NewTaskList } from './todo-rewrite.ts';
 
-export type DigestCounts = { readonly since: string; readonly news: number; readonly owner: number; readonly emptied?: number };
+export type DigestCounts = { readonly since: string; readonly news: number; readonly owner: number; readonly emptied?: number; readonly newLists?: ReadonlyArray<NewTaskList> };
 
 export const BASELINE_DIGEST = '# Changes\n\nFirst run: the store is the baseline. Nothing is news.\n';
 
@@ -31,10 +32,11 @@ const sectionOf = (title: string, changes: ReadonlyArray<Change>): ReadonlyArray
 
 // The digest that the agents read first: the counts, then the changes by day, news first.
 export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change>): string => {
-  const { emptied = 0 } = counts;
+  const { emptied = 0, newLists = [] } = counts;
   const header = [`# Changes since ${counts.since}`, '', `News: ${counts.news}. Owner's changes: ${counts.owner}.`, ''];
   const bin = emptied === 0 ? [] : [`Mails that left Deleted Items for good: ${emptied}. The owner deleted them before, so they are no change to learn from.`, ''];
-  const nothing = counts.news + counts.owner === 0 ? ['Nothing new.', ''] : [];
+  const lists = newLists.flatMap(({ name, open }) => [`New To Do list "${name}", with ${open} open ${open === 1 ? 'task' : 'tasks'}. Its older tasks are no news one by one.`, '']);
+  const nothing = counts.news + counts.owner + newLists.length === 0 ? ['Nothing new.', ''] : [];
   const news = sectionOf(
     'News',
     changes.filter((change) => change.group === 'news')
@@ -43,7 +45,7 @@ export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change
     "Owner's changes",
     changes.filter((change) => change.group === 'owner')
   );
-  return [...header, ...bin, ...nothing, ...news, ...owner].join('\n');
+  return [...header, ...bin, ...lists, ...nothing, ...news, ...owner].join('\n');
 };
 
 // The first section after the title, when a rule or agent plugin changed since the last close: the run reads it again.

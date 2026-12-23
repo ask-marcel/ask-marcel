@@ -6,6 +6,7 @@ import { inboxListOf, inboxListText } from '../domain/inbox-list.ts';
 import { BASELINE_DIGEST, renderDigest, withPluginsChanged } from '../domain/digest.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
 import { parseReceipt, pluginsChangedOf } from '../domain/plugin-receipt.ts';
+import type { NewTaskList } from '../domain/todo-rewrite.ts';
 import { outputFolders } from '../domain/plugin-outputs.ts';
 import type { Plugin } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
@@ -22,6 +23,7 @@ import type { Found } from './find-changes.ts';
 import { findNoAccess, knownWholePath } from './find-no-access.ts';
 import { findChanges, readIndex } from './find-changes.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
+import { newTaskLists } from './new-task-lists.ts';
 import { rewrittenTasks } from './todo-rewrites.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { prunedBefore } from '../domain/store-prune.ts';
@@ -101,7 +103,7 @@ const isAdded = (earlier: Earlier, change: Change): boolean => {
   return change.source === 'file' && isExtensionNote(earlier, change.path);
 };
 
-type Kept = Found & { readonly extensionBaseline: number };
+type Kept = Found & { readonly extensionBaseline: number; readonly newLists?: ReadonlyArray<NewTaskList> };
 
 const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
   if (earlier === undefined) return { ...found, extensionBaseline: 0 };
@@ -115,6 +117,13 @@ const withoutRewrites = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => 
   const rewritten = new Set([...(await rewrittenNotes(deps, kept.changes, cursor)), ...(await rewrittenTasks(deps, kept.changes, cursor))]);
   const changes = kept.changes.filter((change) => change.source !== 'file' || !rewritten.has(change.path));
   return { ...kept, changes, extensionBaseline: kept.extensionBaseline + kept.changes.length - changes.length };
+};
+
+// Without the older tasks of a To Do list that is copied for the first time: the digest names the list in one line.
+const withoutNewLists = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => {
+  const { lists, older } = await newTaskLists(deps, kept.changes, Date.parse(kept.since));
+  const changes = kept.changes.filter((change) => change.source !== 'file' || !older.has(change.path));
+  return { ...kept, changes, newLists: lists, extensionBaseline: kept.extensionBaseline + older.size };
 };
 
 // The Inbox threads of the index, for the folders with the role inbox in `folder-rules.md`.
@@ -140,12 +149,13 @@ const report = async (
 ): Promise<Result<ChangesSummary, StepError>> => {
   const { stamp, at } = when;
   const { badLines } = index;
+  const { newLists = [] } = found;
   const run = `${deps.home}/runs/${stamp}`;
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
   const summary = {
     stamp,
     baseline,
-    nothingNew: !baseline && news + owner === 0,
+    nothingNew: !baseline && news + owner + newLists.length === 0,
     since: found.since,
     news,
     owner,
@@ -163,7 +173,7 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const digest = withPluginsChanged(
-    baseline ? BASELINE_DIGEST : renderDigest({ since: found.since, news, owner, emptied: found.emptied }, found.changes),
+    baseline ? BASELINE_DIGEST : renderDigest({ since: found.since, news, owner, emptied: found.emptied, newLists }, found.changes),
     pluginNews.pluginsChanged
   );
   const full = {
@@ -209,5 +219,6 @@ export const createChanges =
     const found = await findChanges(deps, state.value, index.value, outputFolders(deps.plugins, deps.workspace), limit);
     if (!found.ok) return found;
     const extension = extensionFor(await readSyncRecord(deps), state.value.cursor);
-    return report(deps, when, index.value, await withoutRewrites(deps, withoutExtension(found.value, extension)), false);
+    const kept = await withoutRewrites(deps, withoutExtension(found.value, extension));
+    return report(deps, when, index.value, await withoutNewLists(deps, kept), false);
   };
