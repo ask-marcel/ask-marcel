@@ -99,6 +99,7 @@ describe('a part of a source that fails', () => {
   it.each([
     ['a single file', JSON.stringify({ version: 1, source_kind: 'site', source: 'Garden', list: 'failed', item: 'Budget.xlsx', message: 'transient: timeout' })],
     ['a cause of another kind of source', partOf('site', 'Garden', 'Documents').replace('"site"', '"team"')],
+    ['an item of a source with no parts', partOf('site', 'Garden', 'Documents').replace('"site"', '"mailbox"')],
     ['a part with no name', partOf('site', 'Garden', 'Documents').replace('"Documents"', 'null')],
   ])('is not %s', async (_, row) => {
     expect(await linesOf([row])).toEqual([]);
@@ -108,6 +109,23 @@ describe('a part of a source that fails', () => {
     const rows = [partOf('team', 'Garden', 'General'), partOf('team', 'Garden', 'Tools'), partOf('site', 'Garden', 'Documents')];
 
     expect(await linesOf(rows)).toEqual([`- **Not updated: Garden**, ${SINCE}`, `- **Not updated: Garden, library Documents**, ${SINCE}`]);
+  });
+
+  it('is told by its own name when another source with the same name still has a part that works', async () => {
+    const twin: Kept = { ...TEAM, folder: 'Teams/Garden 2', parts: ['News'] };
+    const rows = [partOf('team', 'Garden', 'General'), partOf('team', 'Garden', 'Tools')];
+
+    expect(await linesOf(rows, [TEAM, twin])).toHaveLength(2);
+    expect(await linesOf([partOf('team', 'Garden', 'General')], [TEAM, { ...twin, name: 'Roof', parts: ['General'] }])).toEqual([
+      `- **Not updated: Garden, channel General**, ${SINCE}`,
+    ]);
+  });
+
+  it('has its raw reason in one line', async () => {
+    const run = newStore();
+    const { digest } = await run({ at: TIMES[1], rows: [partOf('site', 'Garden', 'Documents', 'throttled:\n too  many ')] });
+
+    expect(digest).toContain('Reason: throttled: too many\n');
   });
 
   it('is told by its own name when the store cannot say which parts it has', async () => {
@@ -187,8 +205,14 @@ describe('the line that a source works again', () => {
     expect(await againAfter([PART], { rows: [wholeOf('team', 'Garden')] })).toEqual([]);
   });
 
+  it('comes while a part of another source fails', async () => {
+    expect(await againAfter([wholeOf('calendar', 'Calendar')], { rows: [PART] })).toEqual(['- Calendar does not fail any more.']);
+    expect(await againAfter([wholeOf('team', 'Gard')], { rows: [PART] })).toEqual(['- Gard does not fail any more.']);
+  });
+
   it('does not come for a source or a channel that the owner stopped', async () => {
     expect(await againAfter([wholeOf('team', 'Garden')], { rows: [], sources: [CHATS, SITE] })).toEqual([]);
+    expect(await againAfter([wholeOf('team', 'Garden')], { rows: [], sources: [{ ...TEAM, folder: 'Teams/Roof', name: 'Roof' }] })).toEqual([]);
     expect(await againAfter([wholeOf('chats', 'Chats')], { rows: [], sources: [TEAM] })).toEqual([]);
     expect(await againAfter([PART], { rows: [], sources: [CHATS, { ...TEAM, parts: ['Tools'] }] })).toEqual([]);
   });
