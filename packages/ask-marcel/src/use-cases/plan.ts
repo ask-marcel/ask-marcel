@@ -22,6 +22,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
 import { readCollect } from './read-collect.ts';
 import { writeFiles } from './write-files.ts';
+import { storeSettingsPath } from './store-settings.ts';
 
 // `plan` writes the week file again from the data: the item file, the agenda of the store, the collect summary and
 // the text of the agent. Before it changes a file, it keeps a copy of that file in the folder of the run. It also
@@ -157,7 +158,8 @@ export const createPlan =
     const book = await readItemBook(deps.files, deps.home);
     if (!book.ok) return book;
     const now = deps.clock.now();
-    const zone = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig: `${deps.store}/.decant.json` }, deps.computerZone);
+    const storeConfig = await storeSettingsPath(deps.files, deps.store);
+    const zone = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig }, deps.computerZone);
     const place = placeOf(deps, now, zone.zone, collected.value.record.startedAt);
     const cleanUp = await checkedCleanUp(deps, text.value, place.run, now);
     if (!cleanUp.ok) return cleanUp;

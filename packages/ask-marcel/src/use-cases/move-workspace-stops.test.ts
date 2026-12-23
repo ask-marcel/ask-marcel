@@ -6,12 +6,14 @@ const at = (minutesAgo: number): string => new Date(Date.parse(NOW) - minutesAgo
 
 describe('a move while other work writes in the old folder', () => {
   const sync = { [`${OLD}/store-sync.json`]: JSON.stringify({ pid: OTHER, startedAt: at(5), window: { since: 'all' }, sources: [], background: true, earlier: null, end: null }) };
-  const update = { [`${OLD}/store/.decant.lock`]: JSON.stringify({ pid: OTHER, started: at(5), command: 'update' }) };
+  const update = { [`${OLD}/store/.sync.lock`]: JSON.stringify({ pid: OTHER, started: at(5), command: 'update' }) };
+  const updateOfOldTool = { [`${OLD}/store/.decant.lock`]: JSON.stringify({ pid: OTHER, started: at(5), command: 'update' }) };
   const apply = (minutesAgo: number): Readonly<Record<string, string>> => ({ [`${OLD}/writes/a.json`]: JSON.stringify({ apply: { pid: OTHER, at: at(minutesAgo) } }) });
 
   it.each([
     ['a store sync', sync, 'a store sync since'],
     ['a collect that updates the store', update, 'an update of the store'],
+    ['a collect of the version before', updateOfOldTool, 'an update of the store'],
     ['a write batch', apply(5), 'a write batch'],
   ])('waits for the end of %s: it stops, says so, and nothing moves', async (_, texts, reason) => {
     const disk = diskWith({ texts });

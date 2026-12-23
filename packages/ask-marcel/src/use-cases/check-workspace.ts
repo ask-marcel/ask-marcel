@@ -19,6 +19,7 @@ import { readPruneSetting } from './read-prune-setting.ts';
 import { keptSkipOf } from '../domain/store-prune.ts';
 import type { SyncRead } from './store-sync.ts';
 import { readStoreSync } from './store-sync.ts';
+import { storeSettingsPath } from './store-settings.ts';
 
 // The memory files the owner must give before the first run.
 export const REQUIRED_MEMORY: ReadonlyArray<string> = ['folder-rules.md'];
@@ -30,12 +31,12 @@ export type Readiness = {
   readonly ready: boolean;
   // False when the workspace has no memory folder: a new workspace. The skill then starts its first-run questions.
   readonly setUp: boolean;
-  // False when the decant store has no source yet: the skill runs store-setup before the first collect.
+  // False when the ask-marcel-office-sync store has no source yet: the skill runs store-setup before the first collect.
   readonly storeSetUp: boolean;
   // The last store sync that store-setup started, or null. `running` is true only while its process runs within the limit of 4 hours.
   readonly storeSync: StoreSyncReport | null;
   // The size of the store in MB (null when it cannot be measured; 0 with no store), and the days of its size limit
-  // (`store-prune`, null with no limit). `keptSkip`: the kinds of source that `.decant.json` keeps out of each prune,
+  // (`store-prune`, null with no limit). `keptSkip`: the kinds of source that `.sync-settings.json` keeps out of each prune,
   // so that the limit does not cover them. They do not change `ready`.
   readonly store: { readonly megabytes: number | null; readonly pruneDays: number | null; readonly keptSkip: ReadonlyArray<string> };
   // The old workspace folder `.auto-chef/` when it is there: the move at the start of each command did not take it. `ready`
@@ -119,8 +120,8 @@ const storeSizeOf = async (deps: CheckWorkspaceDeps): Promise<Readiness['store']
   const bytes = await deps.files.folderBytes(deps.storeFolder);
   const setting = await readPruneSetting(deps.files, deps.home);
   const pruneDays = setting.ok ? (setting.value?.days ?? null) : null;
-  const decant = await deps.files.readText(`${deps.storeFolder}/.decant.json`);
-  const keptSkip = keptSkipOf(decant.ok ? decant.value : '');
+  const settings = await deps.files.readText(await storeSettingsPath(deps.files, deps.storeFolder));
+  const keptSkip = keptSkipOf(settings.ok ? settings.value : '');
   if (bytes.ok) return { megabytes: Math.round((bytes.value / BYTES_IN_MB) * 10) / 10, pruneDays, keptSkip };
   return { megabytes: bytes.error.kind === 'not-found' ? 0 : null, pruneDays, keptSkip };
 };
