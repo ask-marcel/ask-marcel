@@ -218,4 +218,5 @@ A morning run can start with no owner, from a scheduled run. Then it has two pha
 | `references/plugins.md` | The owner adds or changes a plugin, or `check` lists an invalid plugin. |
 | `references/receipt.md` | Step 11, and each time `done` refuses the plugin receipt. |
 | `references/harnesses.md` | You make or change a scheduled run, or one did not start. |
+| `references/one-question.md` | One question, with no run (`SKILL.md`). |
 | `agents/*.md` | You start a helper agent: give it the path of its brief. Without helper agents, do the brief yourself. |
