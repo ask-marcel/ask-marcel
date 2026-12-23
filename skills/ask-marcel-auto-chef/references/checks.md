@@ -58,7 +58,7 @@ A refresh ("update the plan") comes after a full run of the same day. Do these s
 5. Each open draft of the plan: read its thread and the draft again. It is still valid, it needs an update, or it is overtaken (mark it "OLD DRAFT – DELETE"). Sent or deleted by the owner (`drafts.md`, section 4): close its item with `done` or `no-answer`. Keep the words that the owner changed in it.
 6. Step 9, only for the new items and the drafts to update.
 7. Step 10. `items` gets the new facts only: the open items stay. The text file must be complete, because `plan` leaves out each field that is missing: start from `plan-text.json` of the newest earlier run folder that has one, also for the first version in step 5, remove what is over, and add the new facts. Write `cleanUp` again from the new `inboxFile`. `plan` writes the same week file again.
-8. Step 11: `snapshot` when the refresh wrote or changed a draft, `done` with the receipt, `tidy`, and a short answer with only what changed. Then items 6 and 7 of step 11: the separate writes, and the one question of the batch, when there is something to write.
+8. Step 11: `snapshot` when the refresh wrote or changed a draft, `done` with the receipt, `tidy`, and a short answer with only what changed. Then items 6 and 7 of step 11: the separate writes, and the one question of the batch, only when there is something new to write or to move. Never propose again a line that the owner took out today (state `left-out` in `<workspace>/.auto-chef/writes/<id>.json`), or a write that he refused today: such a mail move is level 3 in `cleanUp` (`writes.md`, section 8).
 
 ### What to read for a new row
 

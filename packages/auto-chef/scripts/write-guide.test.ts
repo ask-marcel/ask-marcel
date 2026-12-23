@@ -255,7 +255,8 @@ describe('the rules on writes that stand in more than one text', () => {
   });
 
   it('asks for a write that the harness refused in the question of a later run, never in a question of its own', () => {
-    expect(sectionOf(1)).toContain('Put its entry in the `ops.json` of the next run');
+    expect(sectionOf(1)).toContain('"Refused: <write>" until the write is done or the owner says no.');
+    expect(sectionOf(1)).toContain('Put it in the next run: a mail move in `cleanUp`, a separate write in the question of section 6, any other write in `ops.json`.');
     expect(sectionOf(1)).toContain('Ask no other question for it.');
     expect(allTexts).not.toContain('Waits for your yes: a card in');
   });
@@ -267,8 +268,11 @@ describe('the rules on writes that stand in more than one text', () => {
     expect(textOf(path.join('references', 'permissions.md'))).toContain('then `config --disable <names>` at once');
   });
 
-  it('asks in a refresh as in a full run: the separate writes, then the one question of the batch', () => {
-    expect(textOf(path.join('references', 'checks.md'))).toContain('Then items 6 and 7 of step 11: the separate writes, and the one question of the batch');
+  it('asks in a refresh as in a full run, only for what is new, and never again for a line that the owner took out', () => {
+    const refresh = sectionOf(6, textOf(path.join('references', 'checks.md')));
+
+    expect(refresh).toContain('Then items 6 and 7 of step 11: the separate writes, and the one question of the batch, only when there is something new to write or to move.');
+    expect(refresh).toContain('Never propose again a line that the owner took out today (state `left-out`');
   });
 });
 
