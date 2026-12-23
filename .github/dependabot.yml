@@ -1,15 +1,15 @@
 # .github/dependabot.yml - Dependabot proposes, a person lands
 #
-# Each week Dependabot opens pull requests for the Bun packages (packages/auto-chef, where bun.lock
+# Each week Dependabot opens pull requests for the Bun packages (packages/ask-marcel, where bun.lock
 # is) and for the pinned actions of .github/workflows/. The minor and patch updates of an ecosystem
 # come in one grouped pull request; a major update comes alone. land.yml skips a dependabot/ branch:
 # the owner reads each pull request and merges it by hand. branches.yml does not count such a branch
 # as stale while it waits. The prefixes pass the commit-msg hook: Dependabot adds the colon and the
-# subject. packages/auto-chef/scripts/dependabot.test.ts holds this file and both skips.
+# subject. packages/ask-marcel/scripts/dependabot.test.ts holds this file and both skips.
 version: 2
 updates:
   - package-ecosystem: bun
-    directory: /packages/auto-chef
+    directory: /packages/ask-marcel
     schedule:
       interval: weekly
     open-pull-requests-limit: 3

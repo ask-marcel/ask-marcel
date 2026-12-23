@@ -22,7 +22,7 @@ permissions:
 defaults:
   run:
     # The code of each skill is one package; the skill text is in skills/<name>/.
-    working-directory: packages/auto-chef
+    working-directory: packages/ask-marcel
 jobs:
   gates:
     runs-on: ubuntu-latest
@@ -80,7 +80,7 @@ jobs:
         env:
           # the host's own answer: rule 26 blocks in a public repository, warns in a private one
           REPO_VISIBILITY: ${{ github.event.repository.private && 'private' || 'public' }}
-        run: bash packages/auto-chef/scripts/check-identity.sh --all
+        run: bash packages/ask-marcel/scripts/check-identity.sh --all
       - name: discipline tripwires (rules 27, 29, 30, the whole tree)
         run: bash scripts/check-disciplines.sh --all
       - name: word limits of the skill text (the gate, then its self-test that must see it fail)

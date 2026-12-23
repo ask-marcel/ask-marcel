@@ -14,8 +14,8 @@ on:
     branches: [main]
     paths:
       - .github/workflows/signing-rehearsal.yml
-      - packages/auto-chef/scripts/simplysign/**
-      - packages/auto-chef/release-pins.json
+      - packages/ask-marcel/scripts/simplysign/**
+      - packages/ask-marcel/release-pins.json
 permissions:
   contents: read
 concurrency:
@@ -30,7 +30,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,7 +48,7 @@ jobs:
     defaults:
       run:
         shell: powershell
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

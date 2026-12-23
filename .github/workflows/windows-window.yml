@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/windows-window.yml
-      - packages/auto-chef/src/infra/processes-*.ts
+      - packages/ask-marcel/src/infra/processes-*.ts
 permissions:
   contents: read
 concurrency:
@@ -22,7 +22,7 @@ jobs:
     defaults:
       run:
         shell: pwsh
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

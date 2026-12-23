@@ -4,7 +4,7 @@
 #   tag -> gates -> build -> sign -> package -> test-windows, test-linux, test-macos -> publish
 #
 # - The gates are ci.yml itself (workflow_call): one list, no copy.
-# - The tools, Bun and the SimplySign installer are pinned in packages/auto-chef/release-pins.json.
+# - The tools, Bun and the SimplySign installer are pinned in packages/ask-marcel/release-pins.json.
 # - Only the job `sign` has the secrets. It waits for an approval (environment "release"). It installs no package and
 #   builds nothing, and while the certificate is there it starts no program of the build.
 # - The job `package` refuses a signed program that is not the program of the build plus a signature.
@@ -36,7 +36,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     outputs:
       version: ${{ steps.tag.outputs.version }}
       bun: ${{ steps.pins.outputs.bun }}
@@ -109,20 +109,20 @@ jobs:
       - run: bun install --frozen-lockfile --ignore-scripts
         working-directory: ask-marcel-office-cli
       - run: bun install --frozen-lockfile --ignore-scripts
-        working-directory: skills/packages/auto-chef
+        working-directory: skills/packages/ask-marcel
       - name: the Linux and Mac zips, and the Windows package with no signature
-        working-directory: skills/packages/auto-chef
+        working-directory: skills/packages/ask-marcel
         run: |
           $flags = @('--for-signing')
           if ($env:GITHUB_EVENT_NAME -eq 'push') { $flags += '--release-run', "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID" }
           bun run scripts/build-package.ts @flags
       - name: record the SHA-256 of each file for the next jobs
         id: sums
-        working-directory: skills/packages/auto-chef/dist
+        working-directory: skills/packages/ask-marcel/dist
         run: |
-          tar -cf package-win-x64.tar -C to-sign ask-marcel-auto-chef
+          tar -cf package-win-x64.tar -C to-sign ask-marcel
           if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
-          Copy-Item -LiteralPath to-sign/ask-marcel-auto-chef/bin/auto-chef.exe -Destination auto-chef.exe
+          Copy-Item -LiteralPath to-sign/ask-marcel/bin/auto-chef.exe -Destination auto-chef.exe
           $files = @{ exe = 'auto-chef.exe'; folder = 'package-win-x64.tar'; linux = '*-linux-x64.zip'; macos = '*-macos-arm64.zip' }
           foreach ($name in $files.Keys) {
             $file = @(Get-Item -Path $files[$name])
@@ -130,13 +130,13 @@ jobs:
             Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "$name=$((Get-FileHash -Algorithm SHA256 -LiteralPath $file[0].FullName).Hash.ToLowerInvariant())"
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: unsigned-exe, path: skills/packages/auto-chef/dist/auto-chef.exe, if-no-files-found: error, retention-days: 7 }
+        with: { name: unsigned-exe, path: skills/packages/ask-marcel/dist/auto-chef.exe, if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: package-win-x64, path: skills/packages/auto-chef/dist/package-win-x64.tar, if-no-files-found: error, retention-days: 7 }
+        with: { name: package-win-x64, path: skills/packages/ask-marcel/dist/package-win-x64.tar, if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: zip-linux-x64, path: 'skills/packages/auto-chef/dist/*-linux-x64.zip*', if-no-files-found: error, retention-days: 7 }
+        with: { name: zip-linux-x64, path: 'skills/packages/ask-marcel/dist/*-linux-x64.zip*', if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: zip-macos-arm64, path: 'skills/packages/auto-chef/dist/*-macos-arm64.zip*', if-no-files-found: error, retention-days: 7 }
+        with: { name: zip-macos-arm64, path: 'skills/packages/ask-marcel/dist/*-macos-arm64.zip*', if-no-files-found: error, retention-days: 7 }
 
   sign:
     needs: [tag, build]
@@ -147,7 +147,7 @@ jobs:
     defaults:
       run:
         shell: powershell
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     outputs:
       exe: ${{ steps.sum.outputs.exe }}
       thumbprint: ${{ steps.sum.outputs.thumbprint }}
@@ -160,7 +160,7 @@ jobs:
           bun-version: ${{ needs.tag.outputs.bun }}
           no-cache: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: unsigned-exe, path: packages/auto-chef/dist/sign }
+        with: { name: unsigned-exe, path: packages/ask-marcel/dist/sign }
       - name: the program is the one of the build job
         env:
           EXPECTED: ${{ needs.build.outputs.exe }}
@@ -198,7 +198,7 @@ jobs:
           $lines = "exe=$((Get-FileHash -Algorithm SHA256 -LiteralPath dist/sign/auto-chef.exe).Hash.ToLowerInvariant())", "thumbprint=$($record.thumbprint)"
           Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value $lines -Encoding ascii
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: signed-exe, path: packages/auto-chef/dist/sign, if-no-files-found: error, retention-days: 7 }
+        with: { name: signed-exe, path: packages/ask-marcel/dist/sign, if-no-files-found: error, retention-days: 7 }
 
   package:
     needs: [tag, build, sign]
@@ -209,7 +209,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     outputs:
       windows: ${{ steps.sum.outputs.windows }}
     steps:
@@ -221,12 +221,12 @@ jobs:
           bun-version: ${{ needs.tag.outputs.bun }}
           no-cache: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: package-win-x64, path: packages/auto-chef/in }
+        with: { name: package-win-x64, path: packages/ask-marcel/in }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.sign.result == 'success'
-        with: { name: signed-exe, path: packages/auto-chef/in }
+        with: { name: signed-exe, path: packages/ask-marcel/in }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { pattern: 'zip-*', path: packages/auto-chef/dist, merge-multiple: true }
+        with: { pattern: 'zip-*', path: packages/ask-marcel/dist, merge-multiple: true }
       - name: the package is the one of the build job
         env:
           FOLDER: ${{ needs.build.outputs.folder }}
@@ -239,21 +239,21 @@ jobs:
           EXE: ${{ needs.sign.outputs.exe }}
         run: |
           printf '%s  %s\n' "$EXE" in/auto-chef.exe | sha256sum --check --strict
-          bun --no-install scripts/package-windows.ts in/ask-marcel-auto-chef in/auto-chef.exe in/signature.json
+          bun --no-install scripts/package-windows.ts in/ask-marcel in/auto-chef.exe in/signature.json
       - name: the Windows zip of a rehearsal, with no signature
         if: needs.sign.result == 'skipped'
-        run: bun --no-install scripts/package-windows.ts in/ask-marcel-auto-chef --unsigned
+        run: bun --no-install scripts/package-windows.ts in/ask-marcel --unsigned
       - name: the release notes, and the SHA-256 of the Windows zip
         id: sum
         env:
           VERSION: ${{ needs.tag.outputs.version }}
         run: |
           bun --no-install scripts/release-notes.ts "$VERSION" dist > in/notes.md
-          echo "windows=$(sha256sum < "dist/ask-marcel-auto-chef-$VERSION-win-x64.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "windows=$(sha256sum < "dist/ask-marcel-$VERSION-win-x64.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: zip-win-x64, path: 'packages/auto-chef/dist/*-win-x64.zip*', if-no-files-found: error, retention-days: 7 }
+        with: { name: zip-win-x64, path: 'packages/ask-marcel/dist/*-win-x64.zip*', if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: release-notes, path: packages/auto-chef/in/notes.md, if-no-files-found: error, retention-days: 7 }
+        with: { name: release-notes, path: packages/ask-marcel/in/notes.md, if-no-files-found: error, retention-days: 7 }
 
   test-windows:
     needs: [tag, sign, package]
@@ -264,9 +264,9 @@ jobs:
     defaults:
       run:
         shell: powershell
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     env:
-      ZIP: ${{ github.workspace }}\packages\auto-chef\dist\ask-marcel-auto-chef-${{ needs.tag.outputs.version }}-win-x64.zip
+      ZIP: ${{ github.workspace }}\packages\ask-marcel\dist\ask-marcel-${{ needs.tag.outputs.version }}-win-x64.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -276,7 +276,7 @@ jobs:
           bun-version: ${{ needs.tag.outputs.bun }}
           no-cache: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: zip-win-x64, path: packages/auto-chef/dist }
+        with: { name: zip-win-x64, path: packages/ask-marcel/dist }
       - name: the zip is the one of the package job
         env:
           EXPECTED: ${{ needs.package.outputs.windows }}
@@ -289,7 +289,7 @@ jobs:
           THUMBPRINT: ${{ needs.sign.outputs.thumbprint }}
         run: |
           Expand-Archive -LiteralPath $env:ZIP -DestinationPath "$env:RUNNER_TEMP\signed"
-          $signature = Get-AuthenticodeSignature -LiteralPath "$env:RUNNER_TEMP\signed\ask-marcel-auto-chef\bin\auto-chef.exe"
+          $signature = Get-AuthenticodeSignature -LiteralPath "$env:RUNNER_TEMP\signed\ask-marcel\bin\auto-chef.exe"
           if ($signature.Status -ne 'Valid') { throw "the signature is $($signature.Status), not Valid" }
           if ($signature.SignerCertificate.Thumbprint -ne $env:THUMBPRINT) { throw 'the signature has another certificate than the signing job' }
           if ($null -eq $signature.TimeStamperCertificate) { throw 'the signature has no time stamp: it ends with the certificate' }
@@ -306,15 +306,15 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     env:
-      ZIP: ${{ github.workspace }}/packages/auto-chef/dist/ask-marcel-auto-chef-${{ needs.tag.outputs.version }}-linux-x64.zip
+      ZIP: ${{ github.workspace }}/packages/ask-marcel/dist/ask-marcel-${{ needs.tag.outputs.version }}-linux-x64.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: zip-linux-x64, path: packages/auto-chef/dist }
+        with: { name: zip-linux-x64, path: packages/ask-marcel/dist }
       - name: the zip is the one of the build job
         env:
           EXPECTED: ${{ needs.build.outputs.linux }}
@@ -329,15 +329,15 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: packages/auto-chef
+        working-directory: packages/ask-marcel
     env:
-      ZIP: ${{ github.workspace }}/packages/auto-chef/dist/ask-marcel-auto-chef-${{ needs.tag.outputs.version }}-macos-arm64.zip
+      ZIP: ${{ github.workspace }}/packages/ask-marcel/dist/ask-marcel-${{ needs.tag.outputs.version }}-macos-arm64.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: zip-macos-arm64, path: packages/auto-chef/dist }
+        with: { name: zip-macos-arm64, path: packages/ask-marcel/dist }
       - name: the zip is the one of the build job
         env:
           EXPECTED: ${{ needs.build.outputs.macos }}
@@ -372,7 +372,7 @@ jobs:
           MACOS: ${{ needs.build.outputs.macos }}
         working-directory: release
         run: |
-          name="ask-marcel-auto-chef-$VERSION"
+          name="ask-marcel-$VERSION"
           printf '%s  %s\n' "$WINDOWS" "$name-win-x64.zip" "$LINUX" "$name-linux-x64.zip" "$MACOS" "$name-macos-arm64.zip" | sha256sum --check --strict
           sha256sum --check --strict ./*.sha256
           [ "$(ls | wc -l)" = 6 ]
