@@ -6,7 +6,7 @@ import path from 'node:path';
 // workflow and no other one: "v*" is a form that a new workflow could also take.
 const ROOT = path.join(import.meta.dir, '..', '..', '..');
 const WORKFLOWS = path.join(ROOT, '.github', 'workflows');
-const SKILL = path.join(ROOT, 'skills', 'ask-marcel-auto-chef');
+const SKILL = path.join(ROOT, 'skills', 'ask-marcel');
 const textOf = (folder: string, name: string): string => readFileSync(path.join(folder, name), 'utf8');
 
 // A push event with a filter for branches only never starts for a tag. Without that filter, a push of a tag starts it too.

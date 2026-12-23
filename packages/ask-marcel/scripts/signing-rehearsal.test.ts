@@ -43,7 +43,7 @@ describe('the rehearsal of the signing login', () => {
       workflow_dispatch: null,
       pull_request: {
         branches: ['main'],
-        paths: ['.github/workflows/signing-rehearsal.yml', 'packages/auto-chef/scripts/simplysign/**', 'packages/auto-chef/release-pins.json'],
+        paths: ['.github/workflows/signing-rehearsal.yml', 'packages/ask-marcel/scripts/simplysign/**', 'packages/ask-marcel/release-pins.json'],
       },
     });
   });

@@ -4,7 +4,7 @@
 It runs on the system of the zip, Linux x64 or macOS on Apple Silicon (the release workflow uses a runner of each),
 with python3 only. Linux also runs in WSL Ubuntu, from Windows:
 
-    wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/ask-marcel-auto-chef-<version>-linux-x64.zip
+    wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/ask-marcel-<version>-linux-x64.zip
 
 It unzips the zip into a new temporary skills folder and gives each file the mode that the zip holds, as unzip does,
 so that the test shows that the zip marks bin/auto-chef as a program. Then it runs the program with a PATH that has
@@ -39,7 +39,7 @@ skills = os.path.join(root, 'skills')
 for folder in (home, workspace, skills):
     os.makedirs(folder)
 env = {'PATH': '/usr/bin:/bin', 'HOME': home, 'TMPDIR': home}
-skill = os.path.join(skills, 'ask-marcel-auto-chef')
+skill = os.path.join(skills, 'ask-marcel')
 program = os.path.join(skill, 'bin', 'auto-chef')
 passed = True
 
@@ -113,7 +113,7 @@ version = json_of(open(os.path.join(skill, 'VERSION.json'), encoding='utf-8').re
 absent = [name for name in COPY_FILES if not os.path.exists(os.path.join(skill, name))]
 executable = os.access(program, os.X_OK)
 no_tools_on_path = shutil.which('bun', path=env['PATH']) is None and shutil.which('decant', path=env['PATH']) is None
-passed = not absent and executable and no_tools_on_path and os.listdir(skills) == ['ask-marcel-auto-chef']
+passed = not absent and executable and no_tools_on_path and os.listdir(skills) == ['ask-marcel']
 print(f'unzip {zip_path} into the skills folder {skills}: {"ok" if not absent else "FAILED, missing " + ", ".join(absent)}')
 print(f'bin/auto-chef is a program after the unzip (the mode of the zip): {executable}')
 print(f'PATH of the steps: {env["PATH"]} (no bun, no decant: {no_tools_on_path})')
@@ -183,7 +183,7 @@ report(
 )
 
 # The npx install: the text of the skill with no bin folder, then get-tools.sh with the zip as a local source.
-npx_skill = os.path.join(root, 'npx', 'ask-marcel-auto-chef')
+npx_skill = os.path.join(root, 'npx', 'ask-marcel')
 shutil.copytree(skill, npx_skill, ignore=shutil.ignore_patterns('bin', 'VERSION.json', 'CHANGELOG.md'))
 per_user = os.path.join(root, 'local', 'ask-marcel', 'auto-chef', str(version))
 code, output = run(

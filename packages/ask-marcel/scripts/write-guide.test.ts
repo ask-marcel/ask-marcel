@@ -12,7 +12,7 @@ import { createWritePlan } from '../src/use-cases/write-plan.ts';
 
 // The text on writes must not drift from the code of the write batch: its sample is an ops.json that the parser takes,
 // the batch takes each command that section 4 names, and it refuses each write that section 6 keeps out of it.
-const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef');
+const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel');
 const textOf = (name: string): string => readFileSync(path.join(SKILL, name), 'utf8').replaceAll('\r\n', '\n');
 const guide = textOf(path.join('references', 'writes.md'));
 const help = textOf(path.join('references', 'write-help.md'));
