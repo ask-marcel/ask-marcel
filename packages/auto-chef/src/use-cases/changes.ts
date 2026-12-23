@@ -59,6 +59,8 @@ export type ChangesSummary = {
   readonly noAccessFile: string;
   // The mails that decant pruned since the last run (`.auto-chef/store-prune.json`): not news and not owner changes.
   readonly pruned: number;
+  // The mails that left Deleted Items for good: not owner changes. Only when there are some.
+  readonly emptied?: number;
   // The Inbox threads of the store at the end of the collect: the work list of the clean-up, and what `plan` checks
   // the clean-up counts against. `inboxThreads` is null when `folder-rules.md` names no folder with the role inbox.
   readonly inboxFile: string;
@@ -158,7 +160,10 @@ const report = async (
   deps.logger.info('changes.found', { baseline, news, owner, pruned: found.pruned, ...counts, inboxThreads });
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
-  const digest = withPluginsChanged(baseline ? BASELINE_DIGEST : renderDigest({ since: found.since, news, owner }, found.changes), pluginNews.pluginsChanged);
+  const digest = withPluginsChanged(
+    baseline ? BASELINE_DIGEST : renderDigest({ since: found.since, news, owner, emptied: found.emptied }, found.changes),
+    pluginNews.pluginsChanged
+  );
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
@@ -166,6 +171,7 @@ const report = async (
     ...counts,
     noAccessFile: `${run}/no-access.json`,
     pruned: found.pruned,
+    ...(found.emptied > 0 && { emptied: found.emptied }),
     inboxFile: `${run}/inbox.json`,
     inboxThreads,
     ...pluginNews,
@@ -194,7 +200,7 @@ export const createChanges =
     const state = await readRunState(deps.files, deps.home);
     if (!state.ok) return state;
     if (state.value === undefined)
-      return report(deps, when, index.value, { since: dayStart(deps.clock.now(), FIRST_RUN_DAYS), changes: [], ownWrites: 0, extensionBaseline: 0, pruned: 0 }, true);
+      return report(deps, when, index.value, { since: dayStart(deps.clock.now(), FIRST_RUN_DAYS), changes: [], ownWrites: 0, extensionBaseline: 0, pruned: 0, emptied: 0 }, true);
     const setting = await readPruneSetting(deps.files, deps.home);
     if (!setting.ok) return setting;
     const limit = setting.value === undefined ? undefined : prunedBefore(deps.clock.now(), setting.value);

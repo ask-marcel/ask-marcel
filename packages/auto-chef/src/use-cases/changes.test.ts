@@ -231,6 +231,34 @@ describe('finding what changed since the last good run', () => {
     ]);
   });
 
+  it('the mails that leave Deleted Items for good are one count and no owner change; a mail deleted from the Inbox is still one', async () => {
+    const inBin = (key: string): IndexedMessage => message(key, { folder: 'Deleted Items' });
+    const gone = message('<g1@mail>', { subject: 'Offer, deleted for good' });
+    const moved = message('<g2@mail>', { subject: 'Offer, deleted' });
+    const setting = JSON.stringify({ days: 30, keepFolders: [] });
+    const oldInBin = message('<g3@mail>', { folder: 'Deleted Items', utc: '2026-10-10T09:00:00Z' });
+    const now = [old, { ...moved, folder: 'Deleted Items' }, inBin('<b3@mail>')];
+    const texts = { [STATE]: stateOf(CURSOR) };
+
+    const both = await run({ texts }, lastRun([old, gone, moved, inBin('<b1@mail>'), inBin('<b2@mail>'), inBin('<b3@mail>')], now));
+    const onlyBin = await run({ texts }, lastRun([old, inBin('<b1@mail>')], [old]));
+    const alsoPruned = await run({ texts: { ...texts, [PRUNE]: setting } }, lastRun([old, inBin('<b1@mail>'), oldInBin], [old]));
+
+    expect(both.result).toEqual({ ok: true, value: summary({ owner: 2, emptied: 2 }) });
+    expect(rowsOf(both.written)).toMatchObject([
+      { group: 'owner', kind: 'changed', key: '<g2@mail>', changes: [{ field: 'folder', before: 'Inbox', after: 'Deleted Items' }] },
+      { group: 'owner', kind: 'removed', key: '<g1@mail>', folder: 'Inbox' },
+    ]);
+    expect(rowsOf(both.written)).toHaveLength(2);
+    expect(both.written[DIGEST_FILE]).toContain(
+      "Owner's changes: 2.\n\nMails that left Deleted Items for good: 2. The owner deleted them before, so they are no change to learn from.\n\n## Owner's changes\n"
+    );
+    // Emptying Deleted Items alone is nothing new.
+    expect(onlyBin.result).toEqual({ ok: true, value: summary({ nothingNew: true, emptied: 1 }) });
+    // A mail older than the size limit counts one time, as pruned.
+    expect(alsoPruned.result).toEqual({ ok: true, value: summary({ nothingNew: true, pruned: 1, emptied: 1 }) });
+  });
+
   it('a file of the store with a date after the cursor is news with its path and date, and the archive, the indexes, the board of a plan, the report, the dot files and the research items of Picked are not', async () => {
     const after = '2026-11-17T07:00:00Z';
     const files = [
