@@ -82,6 +82,7 @@ describe('a due day that the store read one day early', () => {
     expect(digest).toContain(
       '## Task days corrected\n\nThe store read these To Do days one day early. This is not news and not a change of the owner.\n\n- #1: 2026-12-23 is now 2026-12-24\n'
     );
+    expect(digest).not.toContain('Nothing new.');
   });
 
   it('is corrected one time; when the run stopped before the plan, the next run still makes the plan and names the item', async () => {
