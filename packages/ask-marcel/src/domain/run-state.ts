@@ -10,6 +10,12 @@ export type RunStateError = { readonly message: string };
 // The snapshot path goes to a file read, so only a snapshot file of the state folder passes.
 const SNAPSHOT = /^state\/messages-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z\.jsonl$/;
 
+// The start of the collect that the snapshot is named after, to the second.
+export const collectStartOf = ({ snapshot }: RunState): string => {
+  const [day = '', time = ''] = snapshot.slice('state/messages-'.length, -'Z.jsonl'.length).split('T', 2);
+  return `${day}T${time.replaceAll('-', ':')}Z`;
+};
+
 export const isTime = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 const isSnapshot = (value: unknown): value is string => typeof value === 'string' && SNAPSHOT.test(value);
 

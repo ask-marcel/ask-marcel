@@ -26,6 +26,8 @@ export type FileChange = {
   readonly path: string;
   readonly at: string;
   readonly maybeOwn?: true;
+  // Which messages of a chat day note the run reads (`chat-news.ts`).
+  readonly messages?: string;
 };
 // A file that a script plugin wrote in its output folder after the cursor: news of that plugin. `path` is from the output folder.
 export type PluginChange = { readonly source: 'plugin'; readonly group: 'news'; readonly kind: 'changed'; readonly plugin: string; readonly path: string; readonly at: string };
