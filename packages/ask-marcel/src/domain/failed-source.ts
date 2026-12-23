@@ -91,17 +91,27 @@ const withoutStopped = (state: FailedState, rows: ReadonlyArray<FailedRow>, kept
   return { ...state, told, sources: state.sources.filter((one) => !stopped.has(keyOf(one))) };
 };
 
+// What the program knows of this source from before. A part that had one line with the other parts takes the times of that
+// line, and such a line (`isMerged`) the ones of the part that failed first.
+const firstFailure = (known: ReadonlyArray<FailedSource>, row: FailedRow, isMerged: boolean): FailedSource | undefined => {
+  const key = keyOf(row);
+  const own = known.find((one) => keyOf(one) === key);
+  const near = known.filter((one) => isPartOf(key, keyOf(one)) || (isMerged && isPartOf(keyOf(one), key)));
+  return own ?? near.toSorted((one, other) => Date.parse(one.since) - Date.parse(other.since))[0];
+};
+
 // After the update that started at `at`. A source that failed before keeps its first times. The update before this one
 // (`before.at`) can be earlier than the cursor, and later when its run did not close: the earlier one counts. `kept`: the
 // sources of the store, or nothing when the program cannot tell.
 export const nextState = (last: FailedState | undefined, at: string, found: ReadonlyArray<FailedRow>, cursor: string, kept: ReadonlyArray<SyncedSource> = []): FailedState => {
   const rows = wholeRows(found, kept);
   const before = last === undefined ? undefined : withoutStopped(last, rows, kept);
-  const known = new Map((before?.sources ?? []).map((one) => [keyOf(one), one]));
+  const known = before?.sources ?? [];
+  const failing = new Set(found.map((row) => keyOf(row)));
   const readTo = earliest([cursor, ...(before === undefined ? [] : [before.at])]);
   const sources = rows.map((row) => {
     const first = { since: at, exact: before !== undefined, readTo: isChats(row) ? (before?.chatGap?.readTo ?? readTo) : readTo };
-    const { since, exact, readTo: readBefore } = known.get(keyOf(row)) ?? first;
+    const { since, exact, readTo: readBefore } = firstFailure(known, row, !failing.has(keyOf(row))) ?? first;
     return { ...row, since, exact, readTo: readBefore, ...(isKept(row, kept) && { isKept: true as const }) };
   });
   const isAll = kept.length > 0 && kept.every(({ kind, name }) => rows.some((row) => keyOf(row) === keyOf({ kind, source: name })));
