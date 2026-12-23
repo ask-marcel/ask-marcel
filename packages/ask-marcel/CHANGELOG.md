@@ -17,6 +17,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   corrects the due days that were one day early, and `changes` does not count these notes as news.
 - `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
+- `changes`: a change file of the store with no text counts as damaged. Before, a changed card, task or group thread was then
+  left out of the news.
 - `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
   its open tasks. Its older tasks are not news one by one.
 - A source of the store that fails as a whole (for example the chats) is in the header of each plan while it fails, with its
