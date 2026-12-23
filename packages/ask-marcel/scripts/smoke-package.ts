@@ -18,7 +18,7 @@
  *   - by `npx skills`: the skill text only, with no bin folder, then get-tools.ps1 with the built zip as a local
  *     source (no network), then ask-marcel.exe from the per-user folder must name its tools inside itself.
  *
- * Usage: bun run scripts/smoke-package.ts [dist/ask-marcel-<version>-win-x64.zip]
+ * Usage: bun run scripts/smoke-package.ts [dist/ask-marcel-win-x64.zip]
  *
  * Exit codes: 0 every step gave what it must give, 1 a step did not.
  */
@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const DIST = path.join(process.cwd(), 'dist');
-const zip = process.argv[2] ?? path.join(DIST, readdirSync(DIST).find((name) => /^ask-marcel-.*-win-x64\.zip$/.test(name)) ?? 'no-zip-in-dist');
+const zip = process.argv[2] ?? path.join(DIST, readdirSync(DIST).find((name) => /^ask-marcel-win-x64\.zip$/.test(name)) ?? 'no-zip-in-dist');
 const windows = process.env['SystemRoot'] ?? String.raw`C:\Windows`;
 const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-smoke-'));
 const home = path.join(root, 'home');

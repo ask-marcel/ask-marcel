@@ -1,6 +1,6 @@
 # Install the skill ask-marcel
 
-For the agent that installs this skill. Each platform has one zip: `ask-marcel-<version>-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. Its program is `bin/ask-marcel.exe` on Windows and `bin/ask-marcel` on Linux and Mac.
+For the agent that installs this skill. Each platform has one zip: `ask-marcel-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. Its program is `bin/ask-marcel.exe` on Windows and `bin/ask-marcel` on Linux and Mac.
 
 - Case A: the user gave the zip, or its path.
 - Case B: `npx skills add` or a marketplace copied the skill text, with no `bin/`.

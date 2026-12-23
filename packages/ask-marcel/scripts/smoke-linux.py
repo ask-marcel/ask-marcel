@@ -4,7 +4,7 @@
 It runs on the system of the zip, Linux x64 or macOS on Apple Silicon (the release workflow uses a runner of each),
 with python3 only. Linux also runs in WSL Ubuntu, from Windows:
 
-    wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/ask-marcel-<version>-linux-x64.zip
+    wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/ask-marcel-linux-x64.zip
 
 It unzips the zip into a new temporary skills folder and gives each file the mode that the zip holds, as unzip does,
 so that the test shows that the zip marks bin/ask-marcel as a program. Then it runs the program with a PATH that has
