@@ -2,14 +2,14 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createDecantStore } from './store-decant.ts';
+import { createOfficeStore } from './store-office.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-store-list-'));
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const kindOf = async (folder: string): Promise<string> => {
-  const listed = await createDecantStore().listFiles(folder);
+  const listed = await createOfficeStore().listFiles(folder);
   return listed.ok ? 'listed' : listed.error.kind;
 };
 

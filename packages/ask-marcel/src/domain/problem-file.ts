@@ -1,7 +1,7 @@
-// `<store>/_runs/<stamp>/problems.jsonl` of decant, version 1 (decant `docs/problems-file.md`): one JSON row for each item
+// `<store>/_runs/<stamp>/problems.jsonl` of ask-marcel-office-sync, version 1 (ask-marcel-office-sync `docs/problems-file.md`): one JSON row for each item
 // that a run could not get. ask-marcel reads the `no-access` rows: the files and the places that the owner cannot open.
 
-// decant deletes a run folder after `--keep-runs` days (7 when not given). Each run that ask-marcel starts keeps them 30
+// ask-marcel-office-sync deletes a run folder after `--keep-runs` days (7 when not given). Each run that ask-marcel starts keeps them 30
 // days, so that a pause of the runs loses no problem file.
 export const KEEP_RUNS_DAYS = 30;
 export const keepRunsFlags: ReadonlyArray<string> = ['--keep-runs', String(KEEP_RUNS_DAYS)];
@@ -22,10 +22,10 @@ export type NoAccessFile = {
   readonly url: string | null;
 };
 
-// A full Teams chat or channel that refuses the owner. decant gives it again in each run that reaches it.
+// A full Teams chat or channel that refuses the owner. ask-marcel-office-sync gives it again in each run that reaches it.
 export type WholePlace = { readonly sourceKind: string; readonly source: string; readonly place: string };
 
-// A line that the program could not read: named, not dropped, so that a change of the decant format shows in the plan.
+// A line that the program could not read: named, not dropped, so that a change of the ask-marcel-office-sync format shows in the plan.
 export type UnreadLine = { readonly path: string; readonly line?: string; readonly why: string };
 
 export type ProblemReading = { readonly files: ReadonlyArray<NoAccessFile>; readonly whole: ReadonlyArray<WholePlace>; readonly unread: ReadonlyArray<UnreadLine> };
