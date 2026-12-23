@@ -48,6 +48,11 @@ const listed = (title: string, names: ReadonlyArray<string>): string => {
   return names.length === 0 ? '' : `\n## ${title}\n\n${lines}`;
 };
 
+// The files of the sync tool in the store, and their names before its first release.
+export const STORE_SETTINGS = '.sync-settings.json';
+export const OLD_STORE_SETTINGS = '.decant.json';
+export const STORE_LOCKS: ReadonlyArray<string> = ['.sync.lock', '.decant.lock'];
+
 export const goBackText = ({ changed, look }: MoveReport): string => `# The folder of Ask Marcel has a new name
 
 It was \`${OLD_HOME}\`, and it is \`${NEW_HOME}\`. In the texts, a path into this folder has the new name too. No data was deleted.
@@ -59,11 +64,7 @@ Do not copy the files of this folder back. They are the texts from the day of th
 1. Pause the scheduled runs, and wait for the end of a run or a store sync.
 2. Delete the file \`${OLD_HOME}\`, and rename the folder \`${NEW_HOME}\` to \`${OLD_HOME}\`.
 3. In each \`.md\` and \`.json\` file directly in that folder and in \`context\`, \`memory\`, \`plugins\`, \`plugins-off\` and \`writes\`, replace \`${NEW_HOME}/\` with \`${OLD_HOME}/\` (on Windows also \`${NEW_HOME}\\\` with \`${OLD_HOME}\\\`). Change nothing else there: \`writes\` says which changes are done, and an older text could do them a second time. Files made after the move name \`${NEW_HOME}\` too.
-4. The notes that you wrote in \`ask-marcel-plan-<day>.md\` are not in the old file. Copy them to \`${OLD_PLAN}<day>.md\`.
-5. Approve each changed plugin again.
+4. When \`store/${STORE_SETTINGS}\` is in that folder: delete \`store/${OLD_STORE_SETTINGS}\` (only a notice), and rename \`store/${STORE_SETTINGS}\` to \`${OLD_STORE_SETTINGS}\`. The old version puts the corrected due days of tasks back on the wrong day, and shows these tasks as news one time.
+5. The notes that you wrote in \`ask-marcel-plan-<day>.md\` are not in the old file. Copy them to \`${OLD_PLAN}<day>.md\`.
+6. Approve each changed plugin again.
 `;
-
-// The files of the sync tool in the store, and their names before its first release.
-export const STORE_SETTINGS = '.sync-settings.json';
-export const OLD_STORE_SETTINGS = '.decant.json';
-export const STORE_LOCKS: ReadonlyArray<string> = ['.sync.lock', '.decant.lock'];

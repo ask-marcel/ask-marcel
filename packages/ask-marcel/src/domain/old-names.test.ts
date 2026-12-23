@@ -76,4 +76,12 @@ describe('the page with the way back', () => {
     expect(page).toContain('`writes` says which changes are done, and an older text could do them a second time');
     expect(page).toContain('Copy them to `auto-chef-plan-<day>.md`.');
   });
+
+  it('gives the settings of the store their old name back, in place of the notice, and says what comes back with it', () => {
+    const page = goBackText({ changed: [], look: [] });
+
+    expect(page).toContain('delete `store/.decant.json` (only a notice), and rename `store/.sync-settings.json` to `.decant.json`');
+    expect(page).toContain('back on the wrong day, and shows these tasks as news one time');
+    expect(page.match(/^\d\./gm)).toEqual(['1.', '2.', '3.', '4.', '5.', '6.']);
+  });
 });
