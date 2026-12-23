@@ -1,7 +1,7 @@
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // The store update writes the notes of a group inbox again one time when their form changes (the form that keeps the quoted part
-// of each post). The time of each note changes, and its change file gets no row, because no post changed (decant
+// of each post). The time of each note changes, and its change file gets no row, because no post changed (ask-marcel-office-sync
 // `docs/change-file.md`, "The rows of a group inbox"). Such a note is not news.
 
 const GROUP_FOLDER = 'Group inboxes/';

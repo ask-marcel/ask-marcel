@@ -7,8 +7,8 @@ import { createStoreFake } from '../test-helpers/store-fake.ts';
 import type { StoreFakeSeed } from '../test-helpers/store-fake.ts';
 import { createChanges } from './changes.ts';
 
-// The first run of the decant that keeps the quoted part writes each group thread note again one time, with no row in
-// its change file (decant `docs/change-file.md`, "The rows of a group inbox").
+// The first run of the ask-marcel-office-sync that keeps the quoted part writes each group thread note again one time, with no row in
+// its change file (ask-marcel-office-sync `docs/change-file.md`, "The rows of a group inbox").
 const HOME = 'work/.marcel';
 const STORE = `${HOME}/store`;
 const RUNS = `${STORE}/_runs`;
@@ -57,7 +57,7 @@ const NEWS: Found = { news: 1, extensionBaseline: 0, nothingNew: false, paths: [
 const oldNote = { [`${STORE}/${NOTE}`]: noteOf('2026-11-10T09:00:00Z') };
 const withRuns = (path: string, modifiedAt: string): StoreFakeSeed => ({ outputs: { [RUNS]: [{ path, modifiedAt }] } });
 
-describe('a group thread note that decant wrote again with no change', () => {
+describe('a group thread note that ask-marcel-office-sync wrote again with no change', () => {
   it('is a baseline and not news when the store has no change file for the run', async () => {
     expect(await run({ texts: oldNote }, { missingFolders: [RUNS] })).toEqual(REWRITTEN);
   });
@@ -84,7 +84,7 @@ describe('a group thread note that decant wrote again with no change', () => {
     expect(await run({ texts: { ...oldNote, [`${RUNS}/${problems}`]: `${rowOf(NOTE)}\n` } }, withRuns(problems, AFTER))).toEqual(REWRITTEN);
   });
 
-  it('is news when its last post came at the cursor or after it, also with no row: decant can have deleted the run folder', async () => {
+  it('is news when its last post came at the cursor or after it, also with no row: ask-marcel-office-sync can have deleted the run folder', async () => {
     expect(await run({ texts: { [`${STORE}/${NOTE}`]: noteOf(CURSOR) } }, { missingFolders: [RUNS] })).toEqual(NEWS);
   });
 
