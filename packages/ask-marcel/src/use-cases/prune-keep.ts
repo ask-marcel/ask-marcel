@@ -26,7 +26,7 @@ const contextNames = async (files: Files, folder: string): Promise<Result<Readon
   return ok(new Set(entries.value.filter((entry) => !entry.isFolder).map((entry) => entry.name)));
 };
 
-// Writes `.auto-chef/prune-keep.txt` before each prune: each mail thread with a context file stays.
+// Writes `.marcel/prune-keep.txt` before each prune: each mail thread with a context file stays.
 export const writeKeepList = async (deps: KeepListDeps): Promise<Result<KeepList, StepError>> => {
   const indexPath = `${deps.store}/Mailbox/_meta/threads.jsonl`;
   const index = await readIndex(deps.files, indexPath);

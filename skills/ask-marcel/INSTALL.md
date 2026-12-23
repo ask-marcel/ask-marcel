@@ -1,6 +1,6 @@
 # Install the skill ask-marcel
 
-For the agent that installs this skill. Each platform has one zip: `ask-marcel-<version>-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. Its program is `bin/auto-chef.exe` on Windows and `bin/auto-chef` on Linux and Mac.
+For the agent that installs this skill. Each platform has one zip: `ask-marcel-<version>-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. Its program is `bin/ask-marcel.exe` on Windows and `bin/ask-marcel` on Linux and Mac.
 
 - Case A: the user gave the zip, or its path.
 - Case B: `npx skills add` or a marketplace copied the skill text, with no `bin/`.
@@ -20,7 +20,7 @@ Do not start a program of the zip, download a file or change a setting.
 3. Do step 5 in each other skills folder too, also `~/.copilot/skills/` and `~/.gemini/skills/`.
 4. Compare a given SHA-256: `certutil -hashfile "<zip>" SHA256` (Windows), `sha256sum` (Linux), `shasum -a 256` (Mac). Stop if it differs.
 5. If `<skills folder>/ask-marcel/` exists, look for `INSTRUCTIONS.md` in it. With it, it is this skill: tell the user both versions (`VERSION.json`). Without it, it is another skill, probably the small one of ask-marcel-office-cli: say so. Remove the folder after a yes, before step 6: it holds no user data. On a no in `<skills folder>`, stop.
-   `ask-marcel-auto-chef/` is the old name of this skill: after a yes, pause its scheduled runs and remove it.
+   `ask-marcel-auto-chef/` is the old name of this skill: the user pauses its scheduled tasks, and you remove it after a yes. Each task must then say "run Ask Marcel phase 1".
 6. Extract: `tar -xf "<zip>" -C "<skills folder>"` (Windows), `unzip "<zip>" -d "<skills folder>"` (Linux, Mac).
 7. Check that `SKILL.md`, `VERSION.json`, the program and `bin/node_modules/` exist. If not, stop.
 
@@ -31,15 +31,15 @@ After a yes, run the script with the dry run, then without it:
 - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\get-tools.ps1" -DryRun`.
 - Linux, Mac: `bash "<skill folder>/get-tools.sh" --source <folder> --dry-run`. It downloads nothing: ask the user for the folder of the zip.
 
-The program goes to `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>\` (Windows) or `~/.local/share/ask-marcel/auto-chef/<version>/` (Linux, Mac). If it stops, tell the user its last line. If company policy blocks scripts, use case A.
+The program goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.local/share/ask-marcel/<version>/` (Linux, Mac). If it stops, tell the user its last line. If company policy blocks scripts, use case A.
 
 ## Both cases
 
 | Platform | Check |
 |:---|:---|
 | Windows | `Get-AuthenticodeSignature "<exe>"` must give `Valid`. |
-| Linux, Mac | If the program does not start: `chmod +x <bin>/auto-chef`. |
+| Linux, Mac | If the program does not start: `chmod +x <bin>/ask-marcel`. |
 | Mac | Not tested. Gatekeeper blocks a downloaded program: after a yes, run `xattr -dr com.apple.quarantine "<bin>"`, or the user allows it in Privacy & Security. |
-| Linux | The sign-in needs Edge, Chrome or Chromium, and a screen. Else: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen (Playwright: `bin/node_modules/playwright/package.json`), with `<bin>/auto-chef tool` before `ask-marcel-office-auth`. |
+| Linux | The sign-in needs Edge, Chrome or Chromium, and a screen. Else: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen (Playwright: `bin/node_modules/playwright/package.json`), with `<bin>/ask-marcel tool` before `ask-marcel-office-auth`. |
 
-Then tell the user the version and the folder, and to say "first auto-chef run" in a new session, in the work folder.
+Then tell the user the version, the folder, and to say "first Ask Marcel run" in a new session of the work folder.
