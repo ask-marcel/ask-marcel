@@ -2,6 +2,7 @@ import type { FailedRow } from './failed-part.ts';
 import { cut, isKept, isPartOf, keyOf, nameOf, partRow, refusedPart, shownNameOf, wholeRows } from './failed-part.ts';
 import { plainReason } from './plain-reason.ts';
 import type { WholePlace } from './problem-file.ts';
+import { idIn } from './problem-file.ts';
 import { isTime } from './run-state.ts';
 import type { SyncedSource } from './synced-source.ts';
 import { oneLine } from './synced-source.ts';
@@ -62,7 +63,7 @@ const rowsIn = (text: string, wanted: 'failed' | 'given-up'): ReadonlyArray<Fail
     const isRow = version === VERSION && list === wanted && typeof kind === 'string' && typeof source === 'string' && typeof item === 'string' && typeof message === 'string';
     if (!isRow) return [];
     if (item === source && AT_STEP.test(message)) return { kind, source: oneLine(source), reason: oneLine(message.replace(AT_STEP, '')) };
-    return partRow({ kind, source, part: item, reason: message });
+    return partRow({ kind, source, part: item, reason: message }).map((row) => ({ ...row, ...idIn(jsonFieldsOf(line)) }));
   });
 
 export const failedRowsIn = (text: string): ReadonlyArray<FailedRow> => rowsIn(text, 'failed');

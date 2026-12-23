@@ -23,7 +23,14 @@ export type NoAccessFile = {
 };
 
 // A full Teams chat or channel that refuses the owner. ask-marcel-office-sync gives it again in each run that reaches it.
-export type WholePlace = { readonly sourceKind: string; readonly source: string; readonly place: string };
+// `id`: the one of Microsoft, because two chats can have one name. ask-marcel-office-sync 0.3.0 gives none.
+export type WholePlace = { readonly sourceKind: string; readonly source: string; readonly place: string; readonly id?: string };
+
+// The id of the full chat or channel of a row (`chat_id` or `channel_id`), as a field of its own, or no field.
+export const idIn = (fields: Readonly<Record<string, unknown>>): { readonly id?: string } => {
+  const id = fields['chat_id'] ?? fields['channel_id'];
+  return typeof id === 'string' && id !== '' ? { id } : {};
+};
 
 // A line that the program could not read: named, not dropped, so that a change of the ask-marcel-office-sync format shows in the plan.
 export type UnreadLine = { readonly path: string; readonly line?: string; readonly why: string };
@@ -79,7 +86,7 @@ const readLine = (path: string, line: string): Read => {
   if (row === undefined) return { unread: { path, line, why: NOT_ROW } };
   if (row.list !== 'no-access') return undefined;
   const { sourceKind, source, place, day, item, messageId, url } = row;
-  return place !== null && isWhole(row) ? { whole: { sourceKind, source, place } } : { file: { sourceKind, source, place, day, file: item, messageId, url } };
+  return place !== null && isWhole(row) ? { whole: { sourceKind, source, place, ...idIn(fields) } } : { file: { sourceKind, source, place, day, file: item, messageId, url } };
 };
 
 // The `no-access` rows of one problem file, and the lines that it could not read. The other lists are left out.
