@@ -17,6 +17,7 @@ import type { Processes } from './ports/processes.ts';
 import { isStoreSetUp } from './store-set-up.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { keptSkipOf } from '../domain/store-prune.ts';
+import type { StoreSync } from '../domain/store-sync.ts';
 import type { NotCopied } from './first-copy.ts';
 import { firstCopyNow, isMailMissing, notCopiedOf } from './first-copy.ts';
 import type { Holder } from './store-busy.ts';
@@ -164,6 +165,16 @@ const isThere = async (files: Files, path: string): Promise<boolean> => {
 const oldWorkspaceOf = async (deps: CheckWorkspaceDeps): Promise<string | null> =>
   (await isThere(deps.files, deps.oldHome)) && !(await isThere(deps.files, deps.home)) ? deps.oldHome : null;
 
+type CopyState = { readonly isMailMissing: boolean; readonly names: Pick<Readiness, 'notCopied'> };
+
+const copyStateOf = async (deps: CheckWorkspaceDeps, storeSetUp: boolean, sync: StoreSync | undefined): Promise<CopyState> => {
+  // A store with nothing in it and no list gets the whole set-up: no source of it is missing.
+  if (!storeSetUp) return { isMailMissing: false, names: {} };
+  const copy = await firstCopyNow({ files: deps.files, store: deps.storeFolder, home: deps.home }, sync);
+  const notCopied = notCopiedOf(copy.missing);
+  return { isMailMissing: isMailMissing(copy), names: notCopied.length === 0 ? {} : { notCopied } };
+};
+
 export const createCheckWorkspace =
   (deps: CheckWorkspaceDeps): CheckWorkspace =>
   async (plugins) => {
@@ -173,19 +184,18 @@ export const createCheckWorkspace =
     const storeSetUp = await isStoreSetUp(deps.files, deps.storeFolder);
     const { read, held } = await readBusySync({ ...deps, store: deps.storeFolder }, deps.clock.now());
     const storeSync = reportOf(read, held);
-    const firstCopy = await firstCopyNow({ files: deps.files, store: deps.storeFolder, home: deps.home }, read?.sync);
-    const notCopied = notCopiedOf(firstCopy.missing);
+    const firstCopy = await copyStateOf(deps, storeSetUp, read?.sync);
     const store = await storeSizeOf(deps);
     const oldWorkspace = deps.leftBehind === undefined ? await oldWorkspaceOf(deps) : deps.leftBehind;
     const moved = await readMoveNews(deps.files, deps.home);
-    const ready = storeSetUp && !isMailMissing(firstCopy) && oldWorkspace === null && [missingTools, missingMemory, plugins.invalid].every((list) => list.length === 0);
+    const ready = storeSetUp && !firstCopy.isMailMissing && oldWorkspace === null && [missingTools, missingMemory, plugins.invalid].every((list) => list.length === 0);
     deps.logger.info('workspace.checked', { ready, missingTools: missingTools.length, missingMemory: missingMemory.length, invalidPlugins: plugins.invalid.length });
     return ok({
       ready,
       setUp: await isThere(deps.files, deps.memoryFolder),
       storeSetUp,
       storeSync,
-      ...(notCopied.length > 0 && { notCopied }),
+      ...firstCopy.names,
       store,
       oldWorkspace,
       missingTools,
