@@ -49,8 +49,9 @@ export const canCompareZones = (): boolean => typeof Temporal !== 'undefined';
 
 const zonedAt = (at: number, zone: string): Temporal.ZonedDateTime => Temporal.Instant.fromEpochMilliseconds(at).toZonedDateTimeISO(zone);
 
-// The zone of the profile under the name that the sync tool knows, or undefined. The sync tool refuses an old name
-// (Asia/Calcutta) and small letters, and then its update fails. The clock knows which names are one zone.
+// The zone of the profile under the name that the sync tool knows, or undefined. The sync tool refuses each name that is
+// not in the list of its system, and then its update fails. That list holds one name of a renamed zone: Asia/Kolkata on
+// Windows and Linux, Asia/Calcutta on a Mac. So take the name from the list. The clock knows which names are one zone.
 export const zoneForStore = (profile: string): string | undefined => {
   const { zone } = profileZone(profile);
   if (zone === undefined) return undefined;
