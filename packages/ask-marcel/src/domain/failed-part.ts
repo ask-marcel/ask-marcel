@@ -28,11 +28,11 @@ export const nameOf = ({ source, part }: Named): string => (part === undefined ?
 
 // The name for the plan: its signs are no markdown, and a long one is cut.
 const MAX_NAME = 60;
-const shown = (name: string): string => {
+export const cut = (name: string, max: number): string => {
   const signs = [...name];
-  const short = signs.length > MAX_NAME ? `${signs.slice(0, MAX_NAME).join('')}...` : name;
-  return short.replaceAll(/[\\`*_[\]<>|~]/g, String.raw`\$&`);
+  return signs.length > max ? `${signs.slice(0, max).join('')}...` : name;
 };
+const shown = (name: string): string => cut(name, MAX_NAME).replaceAll(/[\\`*_[\]<>|~]/g, String.raw`\$&`);
 export const shownNameOf = ({ kind, source, part }: Named): string => nameOf({ kind, source: shown(source), ...(part !== undefined && { part: shown(part) }) });
 
 export const keyOf = (one: Named): string => `${one.kind}: ${nameOf(one)}`;

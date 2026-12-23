@@ -210,6 +210,22 @@ describe('a part of a source that fails', () => {
     expect(digest).toContain('- And 1 more are not updated.');
   });
 
+  it('has its long name cut in the digest, and thirty lines at most for what works again', async () => {
+    const run = newStore();
+    const names = Array.from({ length: 31 }, (_, index) => `Chat ${index}`);
+    const first = await run({ at: TIMES[1], rows: [...names.map((name) => wholeOf('site', name)), wholeOf('site', 'y'.repeat(121))] });
+    const { digest } = await run({ at: TIMES[2], rows: [wholeOf('site', 'x'.repeat(120)), wholeOf('site', 'z'.repeat(121))] });
+    const { digest: last } = await run({ at: '2026-12-01T10:00:00.000Z', rows: [] });
+
+    expect(first.isPlanDue).toBe(true);
+    expect(digest).toContain(`- ${'x'.repeat(120)} is not updated, `);
+    expect(digest).toContain(`- ${'z'.repeat(120)}... is not updated, `);
+    expect(digest.split('\n').filter((line) => line.includes('any more.'))).toHaveLength(30);
+    expect(digest).toContain('- And 2 more do not fail now.');
+    expect(last).toContain(`- ${'z'.repeat(120)}... does not fail any more.`);
+    expect(last).not.toContain(' more do not fail now.');
+  });
+
   it('does not make a gap of all chats', async () => {
     const run = newStore();
     await run({ at: TIMES[1], rows: [partOf('chats', 'Chats', 'Budget')] });

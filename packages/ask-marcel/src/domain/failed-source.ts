@@ -1,5 +1,5 @@
 import type { FailedRow } from './failed-part.ts';
-import { isKept, isPartOf, keyOf, nameOf, partRow, shownNameOf, wholeRows } from './failed-part.ts';
+import { cut, isKept, isPartOf, keyOf, nameOf, partRow, shownNameOf, wholeRows } from './failed-part.ts';
 import { plainReason } from './plain-reason.ts';
 import { isTime } from './run-state.ts';
 import type { SyncedSource } from './synced-source.ts';
@@ -48,6 +48,7 @@ const AT_STEP = /^failed at [^:]+: /;
 const CHATS = 'chats';
 // More lines than this say nothing to a person. The digest gives more of them.
 const [PLAN_LINES, DIGEST_LINES] = [5, 30];
+const DIGEST_NAME = 120;
 const TELL_AGAIN_MS = 7 * 86_400_000;
 
 // The rows of whole sources and of whole parts in `_runs/<stamp>/problems.jsonl` (ask-marcel-office-sync `docs/problems-file.md`).
@@ -189,14 +190,16 @@ const gapLine = (gap: ChatGap | null, isChatExact: boolean): ReadonlyArray<strin
 
 // The section of the digest, after its title: a run with nothing new tells the owner too.
 export const withFailedSources = (digest: string, state: FailedState, now: Date, isChatExact: boolean): string => {
-  const again = worksAgain(state).map((source) => `- ${source} does not fail any more.`);
+  const working = worksAgain(state);
+  const again = working.slice(0, DIGEST_LINES).map((source) => `- ${cut(source, DIGEST_NAME)} does not fail any more.`);
+  const moreWork = working.length > DIGEST_LINES ? [`- And ${working.length - DIGEST_LINES} more do not fail now.`] : [];
   const failing = shortList(
     state.sources,
     DIGEST_LINES,
-    (one) => `- ${nameOf(one)} is not updated, ${sentence(one, one.since, one.reason)}`,
+    (one) => `- ${cut(nameOf(one), DIGEST_NAME)} is not updated, ${sentence(one, one.since, one.reason)}`,
     (count) => `- And ${count} more are not updated.`
   );
-  const lines = [...failing, ...again, ...gapLine(state.chatGap, isChatExact)];
+  const lines = [...failing, ...again, ...moreWork, ...gapLine(state.chatGap, isChatExact)];
   if (lines.length === 0) return digest;
   const plan = isPlanBehind(state, now) ? ['', 'Do not stop this run as one with nothing new: make the plan.'] : [];
   const [title = '', ...rest] = digest.split('\n');
