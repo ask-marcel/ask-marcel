@@ -91,10 +91,13 @@ const stopTree = async (pid: number): Promise<void> => {
 // helper of git or ssh): the call then returns after a short wait, and does not stop it.
 // No `timeout` option of Bun.spawn: on Windows it reported a signal for a program that had ended by itself (probe of
 // 17 Nov 2026, Bun 1.4.4), and it stops only the program itself.
+// `env: process.env` in this call and in startProcess: with no `env`, Bun hands over the environment that this program got
+// at its start. The two are the same for a person, since nothing here changes process.env. In a test they are not: the
+// guard of src/test-helpers/no-token-preload.ts takes the sign-in away there, also from a tool that a test starts.
 const runProcess = async (resolve: Resolve, command: ReadonlyArray<string>, options: ProcessOptions): Promise<Result<ProcessRun, ProcessError>> => {
   try {
     const [program = '', ...rest] = command;
-    const child = Bun.spawn([...resolve(program), ...rest], { cwd: options.cwd, stdout: 'pipe', stderr: 'pipe', windowsHide: true });
+    const child = Bun.spawn([...resolve(program), ...rest], { cwd: options.cwd, env: process.env, stdout: 'pipe', stderr: 'pipe', windowsHide: true });
     const pipes = [readingOf(child.stdout), readingOf(child.stderr)];
     const exitCode = await within(child.exited, options.timeoutMs);
     await (exitCode === LATE ? stopTree(child.pid) : within(Promise.all(pipes.map(async (pipe) => pipe.ended)), GRACE_MS));
@@ -117,7 +120,7 @@ export type Resolve = (program: string) => ReadonlyArray<string>;
 // It sets its own time limit (store-setup stops ask-marcel-office-sync after 4 hours), so no timer is set here.
 const startProcess = (command: ReadonlyArray<string>, cwd: string): Result<number, ProcessError> => {
   try {
-    const child = Bun.spawn([...command], { cwd, detached: true, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore'] });
+    const child = Bun.spawn([...command], { cwd, env: process.env, detached: true, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore'] });
     child.unref();
     return ok(child.pid);
   } catch (error) {

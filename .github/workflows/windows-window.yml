@@ -29,4 +29,4 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - name: the start of a program, with the test that needs Windows
-        run: bun test src/infra/processes-window.test.ts src/infra/processes-bun.test.ts
+        run: bun test src/infra/processes-window.test.ts src/infra/processes-bun.test.ts src/infra/processes-env.test.ts
