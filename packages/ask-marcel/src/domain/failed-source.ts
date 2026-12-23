@@ -1,6 +1,7 @@
 import type { FailedRow } from './failed-part.ts';
-import { cut, isKept, isPartOf, keyOf, nameOf, partRow, shownNameOf, wholeRows } from './failed-part.ts';
+import { cut, isKept, isPartOf, keyOf, nameOf, partRow, refusedPart, shownNameOf, wholeRows } from './failed-part.ts';
 import { plainReason } from './plain-reason.ts';
+import type { WholePlace } from './problem-file.ts';
 import { isTime } from './run-state.ts';
 import type { SyncedSource } from './synced-source.ts';
 import { oneLine } from './synced-source.ts';
@@ -63,13 +64,25 @@ const rowsIn = (text: string, wanted: 'failed' | 'given-up'): ReadonlyArray<Fail
 
 export const failedRowsIn = (text: string): ReadonlyArray<FailedRow> => rowsIn(text, 'failed');
 
+export const givenUpKeysIn = (text: string): ReadonlyArray<string> => rowsIn(text, 'given-up').map((row) => keyOf(row));
+
 // The state without what the last plan told of a part that the update gave up. Such a part has no row in the next updates,
 // but it does not "work again", and neither does its source.
 export const withoutGivenUp = (state: FailedState | undefined, text: string): FailedState | undefined => {
   if (state?.told === undefined || state.told === null) return state;
-  const givenUp = rowsIn(text, 'given-up').map((row) => keyOf(row));
+  const givenUp = givenUpKeysIn(text);
   const isLeft = (key: string): boolean => givenUp.every((one) => !(one === key || isPartOf(one, key)));
   return { ...state, told: { ...state.told, keys: state.told.keys.filter((key) => isLeft(key)) } };
+};
+
+// The same for a chat or channel that refuses the owner now, and for a source when each part of it does. The list with no
+// access tells the owner of it.
+export const withoutRefused = (state: FailedState | undefined, places: ReadonlyArray<WholePlace>, kept: ReadonlyArray<SyncedSource> = []): FailedState | undefined => {
+  if (state === undefined || state.told === null) return state;
+  const parts = new Set(places.map((place) => keyOf(refusedPart(place))));
+  const whole = kept.filter(({ kind, name, parts: own }) => own.length > 0 && own.every((part) => parts.has(keyOf({ kind, source: name, part }))));
+  const refused = new Set([...parts, ...whole.map(({ kind, name }) => keyOf({ kind, source: name }))]);
+  return { ...state, told: { ...state.told, keys: state.told.keys.filter((key) => !refused.has(key)) } };
 };
 
 const isChats = (one: FailedRow): boolean => one.kind === CHATS && one.part === undefined;
@@ -117,6 +130,16 @@ export const nextState = (last: FailedState | undefined, at: string, found: Read
   });
   const isAll = kept.length > 0 && kept.every(({ kind, name }) => rows.some((row) => keyOf(row) === keyOf({ kind, source: name })));
   return { at, sources, told: before?.told ?? null, chatGap: gapAfter(before, rows), ...(isAll && { isAll: true }) };
+};
+
+// Does this update name a source for the first time?
+export const isNewlyFailed = ({ at, sources }: FailedState): boolean => sources.some((one) => one.since === at);
+
+// ask-marcel-office-sync 0.3.0 gave up a chat after three failed updates, and the next version asks for it again. So a source
+// whose part an earlier update gave up (`givenUp`) can have failed before the first update that names it now.
+export const withEarlierFailures = (state: FailedState, givenUp: ReadonlyArray<string>): FailedState => {
+  const isEarlier = (one: FailedSource): boolean => one.since === state.at && givenUp.some((key) => key === keyOf(one) || isPartOf(key, keyOf(one)));
+  return { ...state, sources: state.sources.map((one) => (isEarlier(one) ? { ...one, exact: false } : one)) };
 };
 
 // The state without a gap that a run read and closed.

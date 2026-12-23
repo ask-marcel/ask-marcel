@@ -20,6 +20,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
   made no plan and closed, and the chat came again only after 30 days. `.marcel/no-access-untold.json` keeps the ones that
   no plan named yet.
+- A chat or channel that failed and then refuses you is no longer said to work again. One that `ask-marcel-office-sync` 0.3.0
+  gave up, and that the next version cannot read either, has "or earlier" in its line of the plan.
 - `changes`: a change file of the store with no text counts as damaged. Before, a changed card, task or group thread was then
   left out of the news.
 - `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of

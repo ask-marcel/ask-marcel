@@ -1,4 +1,5 @@
 import { plainReason } from './plain-reason.ts';
+import type { WholePlace } from './problem-file.ts';
 import type { SyncedSource } from './synced-source.ts';
 import { oneLine } from './synced-source.ts';
 
@@ -23,6 +24,12 @@ export const partRow = ({ kind, source, part, reason }: Required<FailedRow>): Re
     part: `${word} ${oneLine(part)}`,
     reason: oneLine(reason.slice(start.length)),
   }));
+
+// The part that a full chat or channel is, by the words of the list with no access.
+export const refusedPart = ({ sourceKind, source, place }: WholePlace): Named => {
+  const word = CAUSES.find((cause) => cause.kind === sourceKind)?.word ?? sourceKind;
+  return { kind: sourceKind, source: oneLine(source), part: `${word} ${oneLine(place)}` };
+};
 
 export const nameOf = ({ source, part }: Named): string => (part === undefined ? source : `${source}, ${part}`);
 
