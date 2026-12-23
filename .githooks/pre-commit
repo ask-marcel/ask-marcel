@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The fast gates of the auto-chef package, when the commit touches its code or its skill text.
-# The package keeps its own gates in packages/auto-chef/.githooks/pre-commit; this hook runs them
+# The package keeps its own gates in packages/ask-marcel/.githooks/pre-commit; this hook runs them
 # from inside that folder.
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
@@ -8,11 +8,11 @@ root=$(git rev-parse --show-toplevel)
 # top. After the cd below, `git diff --cached --relative` would give paths from the repository root. The real top
 # keeps the same work tree; GIT_DIR and GIT_INDEX_FILE do not change.
 if [ -n "${GIT_DIR:-}" ] && [ -z "${GIT_WORK_TREE:-}" ]; then export GIT_WORK_TREE="${root}"; fi
-if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^(packages/auto-chef|skills/ask-marcel-auto-chef)/'; then
-  echo "pre-commit: packages/auto-chef"
-  (cd "${root}/packages/auto-chef" && bash .githooks/pre-commit)
+if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^(packages/ask-marcel|skills/ask-marcel)/'; then
+  echo "pre-commit: packages/ask-marcel"
+  (cd "${root}/packages/ask-marcel" && bash .githooks/pre-commit)
 fi
 # Every staged file of the repository, the root files included: the identity check (rule 26).
-(cd "${root}" && bash packages/auto-chef/scripts/check-identity.sh)
+(cd "${root}" && bash packages/ask-marcel/scripts/check-identity.sh)
 # A skill that this clone holds as a text file in place of a link: a warning only, it never stops a commit.
-bash "${root}/packages/auto-chef/scripts/check-skill-links.sh" "${root}" || true
+bash "${root}/packages/ask-marcel/scripts/check-skill-links.sh" "${root}" || true
