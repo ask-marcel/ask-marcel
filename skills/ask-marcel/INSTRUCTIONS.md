@@ -91,7 +91,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
    - `oldWorkspace`: `.auto-chef/` is beside `.marcel/`. Show the owner both. After a yes, move the old one out of the workspace.
    - `missingTools`: stop. Tell the owner how to install it. Never install a tool yourself.
    - Sign-in: run `<ask-marcel> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message asks for a sign-in, run the login command it names (`login`, or `login --renew`) through `<ask-marcel> tool ask-marcel-office-auth` with the owner (a browser opens). One sign-in serves all tools. `collect` renews it near its end: a window opens and closes (type nothing in it). In phase 1, never run `login`.
-   - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first**: the plan, the moves and the clean-up need them. List the real mail folders of the mailbox, and ask the owner what each folder is for (`references/memory.md`, "Folder roles" and "First start").
+   - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first** (first start: during the sync): the plan, the moves and the clean-up need them. List the real mail folders of the mailbox, and ask the owner what each folder is for (`references/memory.md`, "Folder roles" and "First start").
    - `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest.
    - `waitingPlugins`: these plugins are off. Show each one, and ask one yes for each (`references/plugins.md`, section 1). In phase 1, write each one in `questions.md` and in "Need to know", and name it in the closing answer.
    - `missingResearchTools`: one line for each tool in "Need to know".

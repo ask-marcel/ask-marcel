@@ -15,6 +15,11 @@ describe('the text on the time zone of the owner', () => {
     expect(sync).toBeGreaterThan(profile);
   });
 
+  it('both texts ask the folder roles during the first sync', () => {
+    expect(textOf('store-setup.md')).toContain('Ask the folder roles and the other missing files during the sync, not before it.');
+    expect(textOf('../INSTRUCTIONS.md')).toContain('**Folder roles first** (first start: during the sync):');
+  });
+
   it('a trip does not change the zone, and a profile with no zone name is corrected in the run', () => {
     expect(textOf('store-setup.md')).toContain('On a trip, change nothing.');
     expect(textOf('plan-commands.md')).toContain('When the header quotes the line, or the profile has no such line, correct the profile in this run');
