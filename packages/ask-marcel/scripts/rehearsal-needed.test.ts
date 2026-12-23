@@ -65,4 +65,22 @@ describe('the need for a rehearsal of the signing login', () => {
     },
     TEST_LIMIT
   );
+
+  it(
+    'is there when the base has the pins at a different path: nothing shows that the SimplySign pin is the same',
+    () => {
+      const folder = mkdtempSync(path.join(root, 'repository-'));
+      git(folder, 'init', '-q', '-b', 'main');
+      put(folder, 'packages/old-name/release-pins.json', pinsWith('1.0.0', '9.0.0'));
+      git(folder, 'add', '-A');
+      git(folder, 'commit', '-q', '-m', 'base');
+      git(folder, 'mv', 'packages/old-name', 'packages/ask-marcel');
+      git(folder, 'commit', '-q', '-m', 'move');
+
+      const ran = Bun.spawnSync(['bash', SCRIPT, 'HEAD^1'], { cwd: folder, env, stdout: 'pipe', stderr: 'pipe' });
+
+      expect([ran.exitCode, ran.stdout.toString()]).toEqual([0, 'rehearse=true\n']);
+    },
+    TEST_LIMIT
+  );
 });
