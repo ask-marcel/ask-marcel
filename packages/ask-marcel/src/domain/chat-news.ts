@@ -45,8 +45,8 @@ const RUN_FOLDER = /^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2}\.\d{3}Z)\//;
 export const canMissRows = (paths: ReadonlyArray<string>, cursor: number, now: Date): boolean => {
   if (now.getTime() - cursor <= SURELY_KEPT_DAYS * MS_IN_DAY) return false;
   const starts = paths.flatMap((path) => {
-    const [, hour, minute, second] = RUN_FOLDER.exec(path) ?? [];
-    return hour === undefined ? [] : Date.parse(`${hour}:${minute}:${second}`);
+    const start = RUN_FOLDER.exec(path);
+    return start === null ? [] : Date.parse(start.slice(1).join(':'));
   });
   return Math.min(...starts) >= cursor - MS_IN_DAY;
 };
