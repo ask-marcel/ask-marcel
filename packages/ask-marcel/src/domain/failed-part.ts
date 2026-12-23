@@ -1,4 +1,6 @@
+import { plainReason } from './plain-reason.ts';
 import type { SyncedSource } from './synced-source.ts';
+import { oneLine } from './synced-source.ts';
 
 // A source that failed, or with `part` one part of it: `library <name>` of a site or a OneDrive, `channel <name>` of a team,
 // or `chat <name>`.
@@ -17,12 +19,22 @@ const PART_AFTER_SOURCE = /^, (?:library|channel|chat) /;
 export const partRow = ({ kind, source, part, reason }: Required<FailedRow>): ReadonlyArray<FailedRow> =>
   CAUSES.filter((cause) => cause.kind === kind && reason.startsWith(cause.start)).map(({ start, word }) => ({
     kind,
-    source,
-    part: `${word} ${part}`,
-    reason: reason.slice(start.length).replaceAll(/\s+/g, ' ').trim(),
+    source: oneLine(source),
+    part: `${word} ${oneLine(part)}`,
+    reason: oneLine(reason.slice(start.length)),
   }));
 
 export const nameOf = ({ source, part }: Named): string => (part === undefined ? source : `${source}, ${part}`);
+
+// The name for the plan: its signs are no markdown, and a long one is cut.
+const MAX_NAME = 60;
+const shown = (name: string): string => {
+  const signs = [...name];
+  const short = signs.length > MAX_NAME ? `${signs.slice(0, MAX_NAME).join('')}...` : name;
+  return short.replaceAll(/[\\`*_[\]<>|~]/g, String.raw`\$&`);
+};
+export const shownNameOf = ({ kind, source, part }: Named): string => nameOf({ kind, source: shown(source), ...(part !== undefined && { part: shown(part) }) });
+
 export const keyOf = (one: Named): string => `${one.kind}: ${nameOf(one)}`;
 
 // Is the first key a part of the source with the second one?
@@ -34,14 +46,17 @@ const isSame = (one: Named, synced: SyncedSource): boolean => one.kind === synce
 export const isKept = (one: Named, kept: ReadonlyArray<SyncedSource>): boolean =>
   kept.some((source) => isSame(one, source) && (one.part === undefined || source.parts.includes(one.part)));
 
-// The rows with one row for a source whose parts all failed, and each name one time.
-export const wholeRows = (rows: ReadonlyArray<FailedRow>, kept: ReadonlyArray<SyncedSource>): ReadonlyArray<FailedRow> => {
-  const failing = new Set(rows.map((row) => keyOf(row)));
-  const isAllFailed = ({ kind, source }: FailedRow): boolean => {
+const byKey = (rows: ReadonlyArray<FailedRow>): ReadonlyArray<FailedRow> => new Map(rows.map((row) => [keyOf(row), row])).values().toArray();
+
+// The rows with one row for a source whose parts all failed for one reason, and each name one time.
+export const wholeRows = (found: ReadonlyArray<FailedRow>, kept: ReadonlyArray<SyncedSource>): ReadonlyArray<FailedRow> => {
+  const rows = byKey(found);
+  const isWhole = ({ kind, source }: FailedRow): boolean => {
+    const own = rows.filter((row) => row.kind === kind && row.source === source);
+    const parts = new Set(own.map((row) => row.part));
     const same = kept.filter((one) => isSame({ kind, source }, one));
-    return same.length > 0 && same.every((one) => one.parts.every((part) => failing.has(keyOf({ kind, source, part }))));
+    const reasons = new Set(own.map((row) => plainReason(row.reason)));
+    return reasons.size === 1 && same.length > 0 && same.every((one) => one.parts.every((part) => parts.has(part)));
   };
-  const merged = rows.map((row) => (isAllFailed(row) ? { kind: row.kind, source: row.source, reason: row.reason } : row));
-  const named = new Map(merged.map((row) => [keyOf(row), row]));
-  return named.values().toArray();
+  return byKey(rows.map((row) => (isWhole(row) ? { kind: row.kind, source: row.source, reason: row.reason } : row)));
 };

@@ -1,5 +1,5 @@
 import type { AskingRun, FailedState } from '../domain/failed-source.ts';
-import { closedGap, failedRowsIn, failedStateText, nextState, parseFailedState, shownGap, toldState, withoutReadGap } from '../domain/failed-source.ts';
+import { closedGap, failedRowsIn, failedStateText, nextState, parseFailedState, shownGap, toldState, withoutGivenUp, withoutReadGap } from '../domain/failed-source.ts';
 import { isTime } from '../domain/run-state.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
@@ -28,10 +28,11 @@ const currentState = async (files: Files, store: string, before: FailedState | u
   if (at === undefined || at === before?.at) return before;
   const problems = await files.readText(`${store}/_runs/${at.replaceAll(':', '-')}/problems.jsonl`);
   if (!problems.ok && problems.error.kind !== 'not-found') return before;
-  const rows = problems.ok ? failedRowsIn(problems.value) : [];
+  const text = problems.ok ? problems.value : '';
+  const rows = failedRowsIn(text);
   // The state files of the store can be big: read them only when a source fails or failed.
   const kept = rows.length + (before?.sources.length ?? 0) === 0 ? undefined : await syncedSources(files, store);
-  return nextState(before, at, rows, cursor, kept);
+  return nextState(withoutGivenUp(before, text), at, rows, cursor, kept);
 };
 
 const writeState = async (files: Files, home: string, state: FailedState, before: FailedState | undefined): Promise<void> => {

@@ -121,6 +121,41 @@ describe('a part of a source that fails', () => {
     ]);
   });
 
+  it.each([
+    ['a library of a site with the same name', partOf('site', 'Garden', 'Documents', 'accessDenied: no')],
+    ['a channel of another team', partOf('team', 'Roof', 'News', 'accessDenied: no')],
+  ])('is told as its source also when another reason stops %s', async (_, other) => {
+    const lines = await linesOf([partOf('team', 'Garden', 'General'), partOf('team', 'Garden', 'Tools'), other]);
+
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe(`- **Not updated: Garden**, ${SINCE}`);
+  });
+
+  it('is told by its own name when the parts fail for different reasons', async () => {
+    const rows = [partOf('team', 'Garden', 'General', 'itemNotFound: gone'), partOf('team', 'Garden', 'Tools')];
+
+    expect(await linesOf(rows)).toEqual([
+      '- **Not updated: Garden, channel General**, since 2026-12-01 08:00. Reason: Microsoft does not find it any more. It was perhaps moved or deleted.',
+      `- **Not updated: Garden, channel Tools**, ${SINCE}`,
+    ]);
+  });
+
+  it('has its name in one line, with no markdown, and cut when it is long', async () => {
+    expect(await linesOf([partOf('team', 'Gar\nden', 'A\n- [ ] **Pay** now')])).toEqual([String.raw`- **Not updated: Gar den, channel A - \[ \] \*\*Pay\*\* now**, ${SINCE}`]);
+    expect(await linesOf([wholeOf('site', 'Gar\n# den')])).toEqual([`- **Not updated: Gar # den**, ${SINCE}`]);
+    const [fits, long] = ['x'.repeat(60), 'y'.repeat(61)];
+    expect(await linesOf([wholeOf('site', fits), wholeOf('site', long)])).toEqual([
+      `- **Not updated: ${'x'.repeat(60)}**, ${SINCE}`,
+      `- **Not updated: ${'y'.repeat(60)}...**, ${SINCE}`,
+    ]);
+  });
+
+  it('is known in the store by the same name when the name has a line break', async () => {
+    const team: Kept = { ...TEAM, name: 'Gar\nden', parts: ['A\nB'] };
+
+    expect(await linesOf([partOf('team', 'Gar\nden', 'A\nB')], [CHATS, team])).toEqual([`- **Not updated: Gar den**, ${SINCE}`]);
+  });
+
   it('has its raw reason in one line', async () => {
     const run = newStore();
     const { digest } = await run({ at: TIMES[1], rows: [partOf('site', 'Garden', 'Documents', 'throttled:\n too  many ')] });
@@ -208,6 +243,22 @@ describe('the line that a source works again', () => {
   it('comes while a part of another source fails', async () => {
     expect(await againAfter([wholeOf('calendar', 'Calendar')], { rows: [PART] })).toEqual(['- Calendar does not fail any more.']);
     expect(await againAfter([wholeOf('team', 'Gard')], { rows: [PART] })).toEqual(['- Gard does not fail any more.']);
+  });
+
+  it('does not come for a chat that the update gave up, in that update and in the next ones', async () => {
+    const [budget, lunch] = [partOf('chats', 'Chats', 'Budget'), partOf('chats', 'Chats', 'Lunch')];
+    const givenUp = budget.replace('"failed"', '"given-up"');
+
+    expect(await againAfter([budget], { rows: [givenUp] })).toEqual([]);
+    expect(await againAfter([budget, lunch], { rows: [givenUp] })).not.toContain('- Chats does not fail any more.');
+    expect(await againAfter([budget, wholeOf('calendar', 'Calendar')], { rows: [givenUp] })).toEqual(['- Calendar does not fail any more.']);
+
+    const run = newStore();
+    await run({ at: TIMES[0], rows: [budget] });
+    await run({ at: TIMES[1], rows: [givenUp] });
+    const later = await run({ at: TIMES[2], rows: [] });
+    expect(later).toMatchObject({ lines: [], isPlanDue: false });
+    expect(later.digest).not.toContain('any more');
   });
 
   it('does not come for a source or a channel that the owner stopped', async () => {

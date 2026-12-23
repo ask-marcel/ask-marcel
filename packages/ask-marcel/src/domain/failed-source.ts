@@ -1,8 +1,9 @@
 import type { FailedRow } from './failed-part.ts';
-import { isKept, isPartOf, keyOf, nameOf, partRow, wholeRows } from './failed-part.ts';
+import { isKept, isPartOf, keyOf, nameOf, partRow, shownNameOf, wholeRows } from './failed-part.ts';
 import { plainReason } from './plain-reason.ts';
 import { isTime } from './run-state.ts';
 import type { SyncedSource } from './synced-source.ts';
+import { oneLine } from './synced-source.ts';
 import type { Told } from './told.ts';
 import { asClosed, asShown, isDue, toldIn } from './told.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
@@ -50,14 +51,25 @@ const [PLAN_LINES, DIGEST_LINES] = [5, 30];
 const TELL_AGAIN_MS = 7 * 86_400_000;
 
 // The rows of whole sources and of whole parts in `_runs/<stamp>/problems.jsonl` (ask-marcel-office-sync `docs/problems-file.md`).
-export const failedRowsIn = (text: string): ReadonlyArray<FailedRow> =>
+const rowsIn = (text: string, wanted: 'failed' | 'given-up'): ReadonlyArray<FailedRow> =>
   text.split('\n').flatMap((line) => {
     const { version, source_kind: kind, source, list, item, message } = jsonFieldsOf(line);
-    const isRow = version === VERSION && list === 'failed' && typeof kind === 'string' && typeof source === 'string' && typeof item === 'string' && typeof message === 'string';
+    const isRow = version === VERSION && list === wanted && typeof kind === 'string' && typeof source === 'string' && typeof item === 'string' && typeof message === 'string';
     if (!isRow) return [];
-    if (item === source && AT_STEP.test(message)) return { kind, source, reason: message.replace(AT_STEP, '').replaceAll(/\s+/g, ' ').trim() };
+    if (item === source && AT_STEP.test(message)) return { kind, source: oneLine(source), reason: oneLine(message.replace(AT_STEP, '')) };
     return partRow({ kind, source, part: item, reason: message });
   });
+
+export const failedRowsIn = (text: string): ReadonlyArray<FailedRow> => rowsIn(text, 'failed');
+
+// The state without what the last plan told of a part that the update gave up. Such a part has no row in the next updates,
+// but it does not "work again", and neither does its source.
+export const withoutGivenUp = (state: FailedState | undefined, text: string): FailedState | undefined => {
+  if (state?.told === undefined || state.told === null) return state;
+  const givenUp = rowsIn(text, 'given-up').map((row) => keyOf(row));
+  const isLeft = (key: string): boolean => givenUp.every((one) => !(one === key || isPartOf(one, key)));
+  return { ...state, told: { ...state.told, keys: state.told.keys.filter((key) => isLeft(key)) } };
+};
 
 const isChats = (one: FailedRow): boolean => one.kind === CHATS && one.part === undefined;
 
@@ -153,7 +165,7 @@ export const failedLines = (failed: Failed, zone: string): ReadonlyArray<string>
   return shortList(
     failed.sources,
     PLAN_LINES,
-    (one) => `- **Not updated: ${nameOf(one)}**, ${told(one)}`,
+    (one) => `- **Not updated: ${shownNameOf(one)}**, ${told(one)}`,
     (count) => `- **Not updated:** and ${count} more.`
   );
 };

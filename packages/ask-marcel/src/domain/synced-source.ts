@@ -15,10 +15,13 @@ const PART_LISTS = [
 
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Record<string, unknown>;
 
+// A name of Microsoft in one line: a line break in it would make a line of its own in the plan.
+export const oneLine = (text: string): string => text.replaceAll(/\s+/g, ' ').trim();
+
 export const syncedSourceIn = (text: string): SyncedSource | undefined => {
   const state = jsonFieldsOf(text);
   const { kind, name } = fieldsOf(state['source']);
   if (typeof kind !== 'string' || typeof name !== 'string') return undefined;
-  const parts = PART_LISTS.flatMap(([list, word]) => Object.values(fieldsOf(state[list])).map((part) => `${word} ${String(fieldsOf(part)['name'])}`));
-  return { kind, name: `${name}${LABEL_SUFFIX[kind] ?? ''}`, parts };
+  const parts = PART_LISTS.flatMap(([list, word]) => Object.values(fieldsOf(state[list])).map((part) => `${word} ${oneLine(String(fieldsOf(part)['name']))}`));
+  return { kind, name: `${oneLine(name)}${LABEL_SUFFIX[kind] ?? ''}`, parts };
 };
