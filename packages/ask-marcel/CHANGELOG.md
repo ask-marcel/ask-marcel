@@ -20,6 +20,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - A source of the store that fails as a whole (for example the chats) is in the header of each plan while it fails, with its
   reason and since when. `changes` gives it in `failedSources` and in the digest, and `nothingNew` is false when the last
   plan does not say it, or says it for more than a week. The program keeps this in `.marcel/failed-sources.json`.
+- A library, a Teams channel or a chat that fails as a whole is named in the same way, or its source when all its parts fail.
+  The plan gives the reason in plain words, at most five lines and then a count, or one line when nothing was updated.
   When the chats work again, the digest gives the time up to which they were read, until a run that had it closed, so the
   messages of the time in between are triaged. A gap from before this version is not known, so it is not repaired.
 - `changes` gives for each changed chat note which messages are new, by the ids that the change files of the store name: the
