@@ -5,7 +5,7 @@ import path from 'node:path';
 // The rules of the mode "one question", and what starts it. The rename changes NAME and SKILL, and nothing else here.
 const NAME = 'auto-chef';
 const ROOT = path.join(import.meta.dir, '..', '..', '..');
-const SKILL = path.join(ROOT, 'skills', 'ask-marcel-auto-chef');
+const SKILL = path.join(ROOT, 'skills', 'ask-marcel');
 const textOf = (...file: ReadonlyArray<string>): string => readFileSync(path.join(...file), 'utf8').replaceAll('\r\n', '\n');
 const entry = textOf(SKILL, 'SKILL.md');
 const lineOf = (text: string, start: string): string => text.split('\n').find((line) => line.trimStart().startsWith(start)) ?? '';

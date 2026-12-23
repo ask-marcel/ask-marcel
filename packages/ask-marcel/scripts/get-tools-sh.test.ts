@@ -6,9 +6,9 @@ import { zipFolder } from './package/zip.ts';
 
 // The download script of the skill folder for Linux and Mac, run by bash with a local source: no network. The zips
 // come from the zip writer of the build, so the test also covers the program mode that the zip carries.
-const SCRIPT = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel-auto-chef', 'get-tools.sh');
+const SCRIPT = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'get-tools.sh');
 const VERSION = '9.8.7';
-const zipName = (platform: string): string => `ask-marcel-auto-chef-${VERSION}-${platform}.zip`;
+const zipName = (platform: string): string => `ask-marcel-${VERSION}-${platform}.zip`;
 const TEST_LIMIT = 60_000;
 const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-get-tools-sh-'));
 const NO_RELEASE = 'these zips have no signature that this script can check, so it downloads nothing from a release';
@@ -19,9 +19,9 @@ afterAll(() => {
 
 // A skill folder of the version, as `npx skills` gives it: the text and the script, no bin folder.
 const skillFolder = (name: string): string => {
-  const folder = path.join(root, name, 'ask-marcel-auto-chef');
+  const folder = path.join(root, name, 'ask-marcel');
   mkdirSync(folder, { recursive: true });
-  writeFileSync(path.join(folder, 'SKILL.md'), `---\nname: ask-marcel-auto-chef\ndescription: A test.\nmetadata:\n  version: "${VERSION}"\n---\n`);
+  writeFileSync(path.join(folder, 'SKILL.md'), `---\nname: ask-marcel\ndescription: A test.\nmetadata:\n  version: "${VERSION}"\n---\n`);
   copyFileSync(SCRIPT, path.join(folder, 'get-tools.sh'));
   return folder;
 };
@@ -33,15 +33,15 @@ const release = (name: string, options: Release = {}): string => {
   const platform = options.platform ?? 'linux-x64';
   const program = options.program ?? 'auto-chef';
   const stage = path.join(root, name, 'stage');
-  mkdirSync(path.join(stage, 'ask-marcel-auto-chef', 'bin'), { recursive: true });
-  writeFileSync(path.join(stage, 'ask-marcel-auto-chef', 'bin', program), '#!/bin/sh\necho not a real auto-chef\n');
+  mkdirSync(path.join(stage, 'ask-marcel', 'bin'), { recursive: true });
+  writeFileSync(path.join(stage, 'ask-marcel', 'bin', program), '#!/bin/sh\necho not a real auto-chef\n');
   writeFileSync(
-    path.join(stage, 'ask-marcel-auto-chef', 'VERSION.json'),
-    JSON.stringify({ name: 'ask-marcel-auto-chef', version: options.version ?? VERSION, tools: { decant: { version: '1.0.0' } } })
+    path.join(stage, 'ask-marcel', 'VERSION.json'),
+    JSON.stringify({ name: 'ask-marcel', version: options.version ?? VERSION, tools: { decant: { version: '1.0.0' } } })
   );
   const source = path.join(root, name, 'release');
   mkdirSync(source);
-  const zip = zipFolder({ parent: stage, top: 'ask-marcel-auto-chef', zip: path.join(source, zipName(platform)), executables: [`bin/${program}`], at: new Date() });
+  const zip = zipFolder({ parent: stage, top: 'ask-marcel', zip: path.join(source, zipName(platform)), executables: [`bin/${program}`], at: new Date() });
   const hash = new Bun.CryptoHasher('sha256').update(readFileSync(zip)).digest('hex');
   writeFileSync(`${zip}.sha256`, `${options.sum ?? hash}  ${zipName(platform)}\n`);
   return source;

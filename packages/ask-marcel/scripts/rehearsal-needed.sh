@@ -8,11 +8,11 @@
 set -euo pipefail
 
 base="${1:-}"
-pins=packages/auto-chef/release-pins.json
+pins=packages/ask-marcel/release-pins.json
 cd "$(git rev-parse --show-toplevel)"
 if [ -z "$base" ]; then echo 'rehearse=true'; exit 0; fi
 
-changed=$(git diff --name-only "$base" HEAD -- .github/workflows/signing-rehearsal.yml packages/auto-chef/scripts/simplysign)
+changed=$(git diff --name-only "$base" HEAD -- .github/workflows/signing-rehearsal.yml packages/ask-marcel/scripts/simplysign)
 before=$(git show "$base:$pins" | jq -S .simplySign)
 after=$(jq -S .simplySign "$pins")
 if [ -n "$changed" ] || [ "$before" != "$after" ]; then echo 'rehearse=true'; else echo 'rehearse=false'; fi
