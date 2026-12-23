@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "ask-marcel-auto-chef",
+      "name": "ask-marcel",
       "dependencies": {
         "winston": "^3.19.0",
       },
