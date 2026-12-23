@@ -1,4 +1,4 @@
-import type { Change } from '../domain/changes.ts';
+import type { Change, FileChange } from '../domain/changes.ts';
 import { dayStart } from '../domain/calendar-day.ts';
 import { inboxFoldersOf, parseFolderRules } from '../domain/folder-rules.ts';
 import type { InboxList } from '../domain/inbox-list.ts';
@@ -119,7 +119,7 @@ type Kept = Found & {
   readonly extensionBaseline: number;
   readonly newLists?: ReadonlyArray<NewTaskList>;
   readonly isChatExact?: boolean;
-  readonly newChats?: ReadonlyArray<Change>;
+  readonly newChats?: ReadonlyArray<FileChange>;
 };
 // `newChats`: the chat day notes that the extension added. `days`: the due days of To Do tasks that the store update corrected.
 type Judged = Kept & { readonly days: ReadonlyArray<DayFix> };
@@ -127,7 +127,7 @@ type Judged = Kept & { readonly days: ReadonlyArray<DayFix> };
 const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
   if (earlier === undefined) return { ...found, extensionBaseline: 0 };
   const changes = found.changes.filter((change) => !isAdded(earlier, change));
-  const newChats = found.changes.filter((change) => change.source === 'file' && isChatNote(change.path) && isAdded(earlier, change));
+  const newChats = found.changes.flatMap((change) => (change.source === 'file' && isChatNote(change.path) && isAdded(earlier, change) ? [change] : []));
   return { ...found, changes, newChats, extensionBaseline: found.changes.length - changes.length };
 };
 
