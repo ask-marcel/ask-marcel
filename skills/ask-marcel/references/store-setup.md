@@ -1,6 +1,6 @@
 # Store set-up
 
-The first start copies the last 3 days of the small sources to the store. Each later `collect` adds the new items, and `decant` deletes nothing, so the store grows by itself (a size limit: section 5). Older items come from the live search and `decant get` (`agents/researcher.md`). Only one sync runs at a time. Never start `store-setup` or a second `decant` while `check` gives `storeSync.running: true`.
+The first start copies the last 3 days of the small sources to the store. Each later `collect` adds the new items, and `ask-marcel-office-sync` deletes nothing, so the store grows by itself (a size limit: section 5). Older items come from the live search and `ask-marcel-office-sync get` (`agents/researcher.md`). Only one sync runs at a time. Never start `store-setup` or a second `ask-marcel-office-sync` while `check` gives `storeSync.running: true`.
 
 Give one of `--days` and `--since` only: `store-setup` refuses two in one command.
 
@@ -8,9 +8,9 @@ Give one of `--days` and `--since` only: `store-setup` refuses two in one comman
 
 Do it when `check` gives `storeSetUp: false`: the store has no source, so `collect` cannot update it. It is always with the owner, at the first start, never in phase 1.
 
-1. Check the sign-in (`INSTRUCTIONS.md`, step 1, "Sign-in"). `decant` never opens a browser: with no sign-in, `store-setup` stops (`not_authenticated`).
+1. Check the sign-in (`INSTRUCTIONS.md`, step 1, "Sign-in"). `ask-marcel-office-sync` never opens a browser: with no sign-in, `store-setup` stops (`not_authenticated`).
 2. Ask no question about the sync. Run this command as a background command: `<ask-marcel> store-setup --workspace <workspace> --days 3 --mailbox --calendar --todo-lists all --people --chats all`
-3. When the sync starts, the first line of the answer to the owner says three things in plain words. The run now waits for the first sync (the first copy of the last 3 days of your mail, calendar, tasks and chats to this computer). The owner has nothing to do, and can do other work. The run continues by itself when the sync ends: `check`, then the first plan. The summary of the set-up comes after this line. Do not give "decant" or "background" alone as the status: say that the run waits. The time limit is 4 hours.
+3. When the sync starts, the first line of the answer to the owner says three things in plain words. The run now waits for the first sync (the first copy of the last 3 days of your mail, calendar, tasks and chats to this computer). The owner has nothing to do, and can do other work. The run continues by itself when the sync ends: `check`, then the first plan. The summary of the set-up comes after this line. Do not give "ask-marcel-office-sync" or "background" alone as the status: say that the run waits. The time limit is 4 hours.
 4. While the sync runs, start each answer with one status line: the run still waits for the first sync, since <time>. When the owner asks for the progress, give three facts only. Give the time since the start and the last line of the sync output. Give the count of files in each source folder of the store. Never guess the time that stays.
 5. If `ok` is false, show the owner `lastLine`, and stop the set-up. When the sync ends, say so in the first line of the answer. Then run `check` again and continue the run. The first run after the set-up is the baseline (`INSTRUCTIONS.md`, step 3).
 
@@ -38,7 +38,7 @@ The run does not offer more history. If the owner asks for it ("go back 30 days"
 
 | `status` | What the run does |
 |:---|:---|
-| `running` | `collect` starts no second sync. It gives `storeBusy: true` and `ok: false`, the `decant` source has `status: "busy"`, and the exit code is 3: the run goes on. Make the plan from the store as it is. Write in "Need to know" that the copy of the added sources still runs, since `startedAt`. Run `done` as usual: it gives `moved: false` with a `reason`, and the cursor stays. |
+| `running` | `collect` starts no second sync. It gives `storeBusy: true` and `ok: false`, the `ask-marcel-office-sync` source has `status: "busy"`, and the exit code is 3: the run goes on. Make the plan from the store as it is. Write in "Need to know" that the copy of the added sources still runs, since `startedAt`. Run `done` as usual: it gives `moved: false` with a `reason`, and the cursor stays. |
 | `done` | Continue as usual. `changes` gives `extensionBaseline`: the count of the items that the sync added, left out of news one time. |
 | `failed` | The sync failed, or its process stopped with no result. Tell the owner `lastLine`. Ask the owner if the run starts the sync again, with the same command. |
 
@@ -50,13 +50,13 @@ At the first run only (`baseline` is true), the store holds 3 days, `changes` gi
 
 `list-mail-folder-messages --mail-folder-id <folder> --filter "receivedDateTime ge <date>T00:00:00Z" --select id,subject,from,receivedDateTime,conversationId,bodyPreview --orderby "receivedDateTime desc" --top 200`
 
-Use `next-page` when the result has more. Give a thread to the triage when its newest message asks the owner something. Skip it when Sent Items has a mail of the owner with the same `conversationId`. Read such a thread with `decant get`.
+Use `next-page` when the result has more. Give a thread to the triage when its newest message asks the owner something. Skip it when Sent Items has a mail of the owner with the same `conversationId`. Read such a thread with `ask-marcel-office-sync get`.
 
 ## 5. The size of the store
 
 A size limit keeps only the items of the last `<n>` days in the store, in each source: mail threads, events, tasks, chat days, channel posts, group inbox threads, OneNote pages and library files. A prune never removes people or SharePoint lists.
 
-A prune changes only the copy on this computer: it changes nothing in Microsoft 365. `decant get "<key>"` brings back a pruned mail thread or file. A pruned chat day, post or page does not come back by itself.
+A prune changes only the copy on this computer: it changes nothing in Microsoft 365. `ask-marcel-office-sync get "<key>"` brings back a pruned mail thread or file. A pruned chat day, post or page does not come back by itself.
 
 What stays after a prune:
 
@@ -65,7 +65,7 @@ What stays after a prune:
 - Each thread with an open flag or an unsent draft, and each open task.
 - An open follow-up or decision stays only with a context file, or with a mail in a kept folder.
 - A OneNote page and a channel post stay only when they changed in the last `<n>` days: nothing else keeps them. A library file stays while a kept thread or chat day links to it.
-- A prune also removes the old items of `Picked/`. Each source of a context file names the mail key (`drafts.md`, section 2), so `decant get "<key>"` gets it again.
+- A prune also removes the old items of `Picked/`. Each source of a context file names the mail key (`drafts.md`, section 2), so `ask-marcel-office-sync get "<key>"` gets it again.
 
 The steps:
 
@@ -83,10 +83,10 @@ The steps:
 At each run, read `store` of `check`:
 
 - `pruneDays` is `null`, and `megabytes` is over 1024: write one line in "Need to know": the size, and the offer of a size limit.
-- `keptSkip` is not empty: `.decant.json` keeps these kinds of source out of each prune (a setting from a run of `decant` by hand). So the limit does not cover them. Tell the owner the kinds, and write them in "Need to know".
+- `keptSkip` is not empty: `.sync-settings.json` keeps these kinds of source out of each prune (a setting from a run of `ask-marcel-office-sync` by hand). So the limit does not cover them. Tell the owner the kinds, and write them in "Need to know".
 
 ## 6. The first run after a package update
 
-After the update that keeps the quoted part of each mail, the store update writes each mail thread and each group thread again one time. They are not news: `changes` counts the group threads in `extensionBaseline`. This store update can take long on a large store. If it stops at the time limit of `collect`, the source `decant` is failed and the cursor stays. Tell the owner that the next `collect` continues where this one stopped, and that nothing is lost.
+After the update that keeps the quoted part of each mail, the store update writes each mail thread and each group thread again one time. They are not news: `changes` counts the group threads in `extensionBaseline`. This store update can take long on a large store. If it stops at the time limit of `collect`, the source `ask-marcel-office-sync` is failed and the cursor stays. Tell the owner that the next `collect` continues where this one stopped, and that nothing is lost.
 
-The `version` of `paths` differs from the header of the last plan. Then `changes` can give many changed To Do, Planner and calendar notes: `decant` writes ids into them one time. Treat these three sources as a baseline in that run: they give no news.
+The `version` of `paths` differs from the header of the last plan. Then `changes` can give many changed To Do, Planner and calendar notes: `ask-marcel-office-sync` writes ids into them one time. Treat these three sources as a baseline in that run: they give no news.
