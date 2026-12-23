@@ -17,8 +17,9 @@ import type { Processes } from './ports/processes.ts';
 import { isStoreSetUp } from './store-set-up.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { keptSkipOf } from '../domain/store-prune.ts';
+import type { Holder } from './store-busy.ts';
+import { readBusySync } from './store-busy.ts';
 import type { SyncRead } from './store-sync.ts';
-import { readStoreSync } from './store-sync.ts';
 import { storeSettingsPath } from './store-settings.ts';
 
 // The memory files the owner must give before the first run.
@@ -72,7 +73,14 @@ export type StoreSyncReport = {
   readonly lastLine: string;
 };
 
-const reportOf = (read: SyncRead | undefined): StoreSyncReport | null => {
+// A sync that no running `store-setup` knows. It has the sources of the record only when the record has no end: that sync goes on.
+const heldReport = (read: SyncRead | undefined, { since }: Holder): StoreSyncReport => {
+  const open = read?.sync.end === null ? read.sync : { background: false, sources: [] };
+  return { status: 'running', running: true, background: open.background, startedAt: since, sources: open.sources, endedAt: null, exitCode: null, lastLine: '' };
+};
+
+const reportOf = (read: SyncRead | undefined, held: Holder | undefined): StoreSyncReport | null => {
+  if (held !== undefined) return heldReport(read, held);
   if (read === undefined) return null;
   const { sync, status, lastLine } = read;
   const end = sync.end;
@@ -159,7 +167,8 @@ export const createCheckWorkspace =
     const memory = await deps.files.exists(deps.memoryFolder);
     const overLimit = await overLimitIn(deps.files, deps.memoryFolder, deps.pluginsFolder);
     const storeSetUp = await isStoreSetUp(deps.files, deps.storeFolder);
-    const storeSync = reportOf(await readStoreSync(deps, deps.clock.now()));
+    const { read, held } = await readBusySync({ ...deps, store: deps.storeFolder }, deps.clock.now());
+    const storeSync = reportOf(read, held);
     const store = await storeSizeOf(deps);
     const oldWorkspace = deps.leftBehind === undefined ? await oldWorkspaceOf(deps) : deps.leftBehind;
     const moved = await readMoveNews(deps.files, deps.home);
