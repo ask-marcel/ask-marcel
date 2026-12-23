@@ -133,7 +133,7 @@ describe('reading the record of the last store sync', () => {
 });
 
 describe('what the store holds before a new sync', () => {
-  it('the sources are the top folders and the folders inside a category folder; decant folders, Picked and a folder that cannot be listed give none', async () => {
+  it('the sources are the top folders and the folders inside a category folder; ask-marcel-office-sync folders, Picked and a folder that cannot be listed give none', async () => {
     const entries = {
       [STORE]: [folder('Mailbox'), folder('Teams'), folder('OneDrive'), folder('Picked'), folder('_archive'), folder('.cache'), { name: 'a.md', isFolder: false, modifiedAt: '' }],
       [`${STORE}/Teams`]: [folder('Operations'), folder('_meta')],

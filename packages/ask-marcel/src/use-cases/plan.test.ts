@@ -27,7 +27,7 @@ const COLLECT_TEXT = JSON.stringify({
   endedAt: '2026-12-08T01:58:00.000Z',
   storeBusy: false,
   sources: [
-    { source: 'decant', status: 'done', seconds: 40 },
+    { source: 'ask-marcel-office-sync', status: 'done', seconds: 40 },
     { source: 'tickets', status: 'failed', seconds: 1, reason: 'exit code 1' },
   ],
   agentPlugins: [],
@@ -62,7 +62,7 @@ const SEED: Readonly<Record<string, string>> = {
   [TEXT]: JSON.stringify({ summary: 'A day of reviews.' }),
   [`${HOME}/items.json`]: BOOK,
   [`${HOME}/memory/profile.md`]: PROFILE,
-  [`${STORE}/.decant.json`]: JSON.stringify({ timezone: 'Asia/Singapore' }),
+  [`${STORE}/.sync-settings.json`]: JSON.stringify({ timezone: 'Asia/Singapore' }),
   [`${STORE}/Calendar/_agenda.jsonl`]: AGENDA,
   [`${RUN}/no-access.json`]: JSON.stringify({ files: [{ path: 'a' }], unread: [] }),
 };
@@ -143,7 +143,7 @@ describe('the plan command: the week file as a view of the data', () => {
     const plan = files.written[PLAN] ?? '';
     expect(plan).toContain('- Made: 2026-12-08 10:00 · Updated: **2026-12-08 10:00**');
     expect(plan).toContain('- Time zone: Asia/Singapore (from the store; the profile line "Singapore Standard Time, Singapore, UTC+8 (owner, 2026-12-03)" is not a zone name)');
-    expect(plan).toContain('- Sources: decant done · tickets failed (exit code 1)');
+    expect(plan).toContain('- Sources: ask-marcel-office-sync done · tickets failed (exit code 1)');
     expect(plan).toContain('- No access: 1 files');
     expect(plan).toContain('A day of reviews.');
     expect(plan).toContain('| 16:00–16:30 | Meeting | Weekly review |');
@@ -188,7 +188,7 @@ describe('the plan command: the week file as a view of the data', () => {
   it('with no profile line, no store zone, no agenda and no access report: the zone of this computer and empty tables', async () => {
     const { result, files } = await run({
       [`${HOME}/memory/profile.md`]: undefined,
-      [`${STORE}/.decant.json`]: undefined,
+      [`${STORE}/.sync-settings.json`]: undefined,
       [`${STORE}/Calendar/_agenda.jsonl`]: undefined,
       [`${RUN}/no-access.json`]: undefined,
       [COLLECT]: JSON.stringify({ ok: false, startedAt: '2026-12-08T01:55:00.000Z' }),

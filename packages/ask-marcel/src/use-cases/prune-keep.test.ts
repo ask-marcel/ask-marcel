@@ -24,7 +24,7 @@ const write = async (seed: FilesFakeSeed): Promise<{ readonly result: Awaited<Re
 };
 
 describe('the keep list of the prune', () => {
-  it('names each mail thread that has a context file, as decant reads it: mailbox, Mailbox and the thread id, one line each', async () => {
+  it('names each mail thread that has a context file, as ask-marcel-office-sync reads it: mailbox, Mailbox and the thread id, one line each', async () => {
     // A line of spaces only is no thread.
     const threads = [
       threadRow('thread-1', [KEPT_CONVERSATION]),
