@@ -58,15 +58,31 @@ describe('a plugin', () => {
 // draft stays in the mailbox: a second create command makes a second draft.
 describe('an error of a command that creates a mail draft', () => {
   const rule = lineOf(drafter, '**After an error of a create command');
+  const update = lineOf(drafter, '- A draft is there:');
+  const blocked = lineOf(drafter, '- It fails again:');
 
   it('makes no second draft: the drafter updates the one that is there', () => {
     expect(rule).toContain('never run it again at once.** The draft can be there already');
-    expect(rule).toContain('Update that draft with `update-mail-draft --comment`');
+    expect(rule).toContain('Take the draft id from the error.');
+    expect(update).toContain('A reply or a forward: with `update-mail-draft --comment`, and for a forward give `--cc-recipients` and `--subject` again.');
+    expect(update).toContain('A new mail: with `--body-file`.');
   });
 
-  it('for a thread in plain text gives plain text, and the draft is in the drafts file', () => {
-    expect(rule).toContain('for a Text body with `--body-content-type Text`');
-    expect(rule).toContain('do not apply to it');
-    expect(rule).toContain('In each case, write the draft into the drafts file.');
+  it('never takes an older draft of the owner for the new one', () => {
+    expect(rule).toContain('Only a draft that was not there in step 1 counts, of the same kind (reply, forward, new mail) and with the same recipients');
+  });
+
+  it('with no draft there, tries one more time after the cause is corrected', () => {
+    expect(lineOf(drafter, '- No draft is there:')).toContain('correct the cause and run the command one more time');
+  });
+
+  it('for a thread in plain text gives plain text, with no check of the layout', () => {
+    expect(update).toContain('For a Text body, use `--body-content-type Text`');
+    expect(update).toContain('in step 4 and in `drafts.md` do not apply to it');
+  });
+
+  it('keeps an empty draft out of the drafts file, which the learn loop compares, and tells the owner', () => {
+    expect(blocked).toContain('report the item under "Blocked", with the text and the id of a draft that stays');
+    expect(blocked).toContain('Never write an empty draft into the drafts file');
   });
 });
