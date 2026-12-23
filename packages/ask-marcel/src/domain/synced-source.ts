@@ -1,0 +1,19 @@
+import { jsonFieldsOf } from './utilities/json-fields.ts';
+
+// A source that ask-marcel-office-sync keeps in the store, from its `.sync-state.json`. When the owner stops the copy of a
+// source, its folder goes, and this file with it. `parts`: the names of its libraries, channels or chats.
+export type SyncedSource = { readonly kind: string; readonly name: string; readonly parts: ReadonlyArray<string> };
+
+// The update gives a group and the lists of a site a longer name, because a site can have the same one.
+const LABEL_SUFFIX: Readonly<Partial<Record<string, string>>> = { group: ' (group inbox)', lists: ' (lists)' };
+const PART_LISTS = ['drives', 'channels', 'chats'];
+
+const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Record<string, unknown>;
+
+export const syncedSourceIn = (text: string): SyncedSource | undefined => {
+  const state = jsonFieldsOf(text) as Readonly<Record<string, unknown>>;
+  const { kind, name } = fieldsOf(state['source']);
+  if (typeof kind !== 'string' || typeof name !== 'string') return undefined;
+  const parts = PART_LISTS.flatMap((list) => Object.values(fieldsOf(state[list]))).map((part) => fieldsOf(part)['name']);
+  return { kind, name: `${name}${LABEL_SUFFIX[kind] ?? ''}`, parts: parts.filter((part) => typeof part === 'string') };
+};

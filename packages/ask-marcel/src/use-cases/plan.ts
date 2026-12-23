@@ -180,7 +180,7 @@ export const createPlan =
       made: parts.made,
       version: deps.version,
       sources: sourcesOf(collected.value.text),
-      failed: failed?.sources,
+      failed,
       signIn: signInOf(collected.value.text),
       noAccess,
       cleanUp: cleanUp.value.state,
