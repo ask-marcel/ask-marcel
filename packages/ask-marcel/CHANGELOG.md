@@ -18,6 +18,11 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - A sync of the store that goes on after its `store-setup` was stopped, or that somebody started by hand, is seen by its lock:
   `check` gives `storeSync.running: true`, and no second sync starts. Before, `check` said that its process is gone, and the
   next sync ended with a text that tells the owner to delete a file.
+- A first copy that Microsoft refused in part is completed by the next runs, and nothing of it is forgotten. `store-setup` and
+  `check` give `notCopied`: each source that is not there yet, with its reason in plain words. `check` is not ready while the
+  mail is missing, and a run with no mail yet makes its plan from the other sources. Before, the first refusal ended the
+  set-up, and a second one replaced the list of what you asked for. A store that already has such holes gets them with the
+  next `collect`, one time.
 - `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
