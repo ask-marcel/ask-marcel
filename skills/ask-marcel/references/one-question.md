@@ -8,7 +8,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 
 - **No run.** Of the program, use only `paths` and `tool`. Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
 - **No setup.** The mode needs no work folder, no local store, no memory and no plugin.
-- **No change in `.marcel/`.** Read it when it is there. Write nothing in it.
+- **No change in `.marcel/`** (before its move `.auto-chef/`, also below). Read it when there. Write nothing in it.
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or ask for a run by name.
 - **Nothing goes out.** Never send, post, share or invite.
 - **Never start a run from here.** Answer a large question ("what must I do this week?") as a question.
@@ -25,7 +25,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 1. Find the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, say so, and obey `INSTALL.md`. After the install, answer the question, or give it to the owner to say again in the new session.
 2. Run its command `paths` one time. It prints the `command` array of each tool. A command in this text, such as `search-mail-messages`, means the array of `ask-marcel-office-read`, then the command.
 3. Run `my-quick-context` one time in the conversation. It gives the owner's name and job, `tenantTimeZone`, and the ids of the Inbox, the calendar and the drive.
-4. When the current folder has `.marcel/memory/`, or still the old `.auto-chef/memory/`, read `profile.md` and `feedback.md` there. Their rules win over this file, except sections 1 and 2.
+4. When the current folder has `.marcel/memory/`, read `profile.md` and `feedback.md` there. Their rules win over this file, except sections 1 and 2.
 
 ### Not signed in
 
