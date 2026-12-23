@@ -9,14 +9,14 @@ on:
   pull_request:
     paths:                      # PR run fires only when deps actually change
       - '**/package.json'       # every workspace manifest, the root included
-      - packages/auto-chef/bun.lock
-      - packages/auto-chef/.claude/skills/**        # a re-sync of the standard is a dependency change
+      - packages/ask-marcel/bun.lock
+      - packages/ask-marcel/.claude/skills/**        # a re-sync of the standard is a dependency change
 permissions:
   contents: read
 defaults:
   run:
     # The code of each skill is one package; the skill text is in skills/<name>/.
-    working-directory: packages/auto-chef
+    working-directory: packages/ask-marcel
 jobs:
   audit:
     runs-on: ubuntu-latest

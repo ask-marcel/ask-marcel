@@ -20,7 +20,7 @@ permissions:
 defaults:
   run:
     # The code of each skill is one package; the skill text is in skills/<name>/.
-    working-directory: packages/auto-chef
+    working-directory: packages/ask-marcel
 jobs:
   land:
     if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && vars.LAND_ON_GREEN != 'off' && !startsWith(github.event.workflow_run.head_branch, 'dependabot/')
