@@ -16,7 +16,10 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/[nN]otFound\b|HTTP 404\b/, 'Microsoft does not find it any more. It was perhaps moved or deleted.'],
   [/\b(?:ENOTFOUND|EAI_AGAIN|ECONN[A-Z]+|ENETUNREACH)\b/, NO_NETWORK],
   [/fetch failed|unable to connect|network request failed|socket (?:hang up|connection)/i, NO_NETWORK],
-  [/access ?denied|forbidden|unauthorized|HTTP 40[13]\b|missing scope|insufficient privileges|RequestDenied/i, 'Microsoft refused the access. Ask its owner to give you access.'],
+  [
+    /access ?denied|forbidden|unauthorized|notAllowed|HTTP 40[13]\b|missing scope|insufficient privileges|RequestDenied/i,
+    'Microsoft refused the access. Ask its owner to give you access.',
+  ],
   [/throttl|too ?many|HTTP (?:429|50\d)\b|limit ?reached|unavailable|busy|bad gateway/i, `Microsoft is busy. ${AGAIN}`],
   [/timed? ?out|no answer|request aborted|serviceNotAvailable|generalException|InternalServerError/i, `Microsoft did not answer. ${AGAIN}`],
 ];
