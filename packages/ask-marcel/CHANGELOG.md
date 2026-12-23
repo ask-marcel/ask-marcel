@@ -26,6 +26,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   field `messages` of the row, and the same words in the digest. Before, a run read the messages after `since`, the end of
   the last collect. A message that came while that collect ran, or in a chat that failed alone for some runs, was then in the
   store, but no run triaged it. A task of a new To Do list that changed while the last collect ran is now shown by itself.
+- `diff`: a mail with a heading in its text is compared in full. Before, its text ended at the heading, and a later mail of
+  the thread was compared with the text of another one, so the learn loop could give you an edit that you did not make.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.
