@@ -23,8 +23,8 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/throttl|too ?many|HTTP (?:429|50\d)\b|limit ?reached|unavailable|busy|bad gateway/i, `Microsoft is busy. ${AGAIN}`],
   [/timed? ?out|no answer|request aborted|serviceNotAvailable|generalException|InternalServerError/i, `Microsoft did not answer. ${AGAIN}`],
 ];
-// A request or a path in the raw text can hold a name too.
-const REQUEST = /\([^()]*\)|\/\S+/g;
+// A request or a path in the raw text can hold a name too. `(HTTP 403)` holds none, and it can be the only cause.
+const REQUEST = /\((?!HTTP \d{3}\))[^()]*\)|\/\S+/g;
 
 export const plainReason = (raw: string): string => {
   const cause = raw.replaceAll(REQUEST, ' ');
