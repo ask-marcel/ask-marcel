@@ -27,7 +27,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   gave up, and that the next version cannot read either, has "or earlier" in its line of the plan,
   unless a later update read it.
 - `changes`: a change file of the store with no text counts as damaged. Before, a changed card, task or group thread was then
-  left out of the news.
+  left out of the news. The same is true for a file with a damaged line, except a cut end of the last line: the next update
+  gives that row again.
 - `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
   its open tasks. Its older tasks are not news one by one.
 - A source of the store that fails as a whole (for example the chats) is in the header of each plan while it fails, with its

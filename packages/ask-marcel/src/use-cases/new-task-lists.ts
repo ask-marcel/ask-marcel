@@ -3,7 +3,7 @@ import type { NewTaskList } from '../domain/todo-rewrite.ts';
 import { addedTasksIn, isOpenTask, isTaskNote, taskListOf } from '../domain/todo-rewrite.ts';
 import { changedItemOf } from '../domain/write-log.ts';
 import type { RewriteDeps } from './group-rewrites.ts';
-import { changeFilesAfter } from './group-rewrites.ts';
+import { changeTextsAfter } from './group-rewrites.ts';
 
 // `older`: the notes of these lists that the run shows no one by one, because the task changed before the last collect.
 export type NewTaskLists = { readonly lists: ReadonlyArray<NewTaskList>; readonly older: ReadonlySet<string> };
@@ -26,10 +26,11 @@ const notesOf = async (deps: RewriteDeps, name: string): Promise<ReadonlyArray<T
 
 // `lastStart`: the start of the last collect. A task that changed after it can be newer than what that collect read.
 // The To Do lists that the store update copied for the first time: the change files after the cursor give each task of
-// them as new. Their older tasks would flood the plan. When the program cannot tell, each note stays news.
+// them as new. Their older tasks would flood the plan. When the program cannot tell, each note stays news. A row that is there
+// proves enough: a file that lost a row can only make a list look older.
 export const newTaskLists = async (deps: RewriteDeps, changes: ReadonlyArray<Change>, cursor: number, lastStart = cursor): Promise<NewTaskLists> => {
   const changed = new Set(changes.flatMap((change) => (change.source === 'file' && isTaskNote(change.path) ? change.path : [])));
-  const texts = changed.size === 0 ? undefined : await changeFilesAfter(deps, cursor);
+  const texts = changed.size === 0 ? undefined : await changeTextsAfter(deps, cursor);
   if (texts === undefined) return NONE;
   const added = new Set(texts.flatMap((text) => addedTasksIn(text)));
   const names = [...new Set([...changed].map((path) => taskListOf(path)))].toSorted((left, right) => left.localeCompare(right));

@@ -12,6 +12,18 @@ export const isGroupNote = (path: string): boolean => path.startsWith(GROUP_FOLD
 // A path from the folder `_runs` of the store: `<stamp>/changes.jsonl`.
 export const isChangeFile = (path: string): boolean => path.endsWith('/changes.jsonl');
 
+const isBroken = (line: string): boolean => line.trim() !== '' && Object.keys(jsonFieldsOf(line)).length === 0;
+
+// Can the file prove that an item did not change? Not when it lost its text, and not with a line that is no row: in
+// ask-marcel-office-sync 0.3.0 a full disk could put a lost row on such a line. Only a cut end with no line break after it is harmless:
+// that run was stopped, and the next one gives the row again (`docs/change-file.md`, "A line that is not valid JSON").
+export const hasEachRow = (changeFile: string): boolean =>
+  changeFile.trim() !== '' &&
+  changeFile
+    .split('\n')
+    .slice(0, -1)
+    .every((line) => !isBroken(line));
+
 // The notes that the rows of a change file name. The last line of a run that was stopped can be cut: it names none.
 export const notesNamedIn = (changeFile: string): ReadonlyArray<unknown> => changeFile.split('\n').map((line) => jsonFieldsOf(line).path);
 
