@@ -99,7 +99,7 @@ read list-conversation-messages --conversation-id --top --skip --select --expand
 read list-document-comments --drive-id --item-id --tenant-id
 read list-drive-item-permissions --drive-id --item-id --top --select --filter --orderby --expand --tenant-id
 read list-drive-item-thumbnails --drive-id --item-id --top --select --filter --orderby --expand --tenant-id
-read list-drive-item-versions
+read list-drive-item-versions --drive-id --item-id --top --select --filter --orderby --expand --tenant-id
 read list-drives --top --skip --select --filter --orderby --expand
 read list-excel-comments --drive-id --item-id --top --skip --select --filter --orderby --expand
 read list-excel-defined-names --drive-id --item-id --top --skip --select --filter --orderby --expand

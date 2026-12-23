@@ -66,9 +66,9 @@ describe.each(['one-question.md', 'question-routes.md'])('the commands of %s', (
 });
 
 describe('the question mode', () => {
-  it('writes only with the three commands that make a draft and the one that changes it', () => {
+  it('writes only with the commands that make a draft, change it, or attach a file to it', () => {
     const writes = ['one-question.md', 'question-routes.md'].flatMap((file) => namesIn(file)).filter((name) => commands.get(name)?.tool === 'write');
 
-    expect(new Set(writes)).toEqual(new Set(['create-forward-draft', 'create-mail-draft', 'create-reply-draft', 'update-mail-draft']));
+    expect(new Set(writes)).toEqual(new Set(['add-mail-draft-attachment', 'create-forward-draft', 'create-mail-draft', 'create-reply-draft', 'update-mail-draft']));
   });
 });

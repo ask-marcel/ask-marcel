@@ -9,7 +9,8 @@ read is a major change.
 The input of `items` and of `done` changed: an older skill text does not work with this program.
 
 - The skill answers one question about mail, files, calendar, tasks, people or Teams, or makes one mail draft, with no
-  name, no work folder and no run. A run starts only when the name comes with an order to run or to plan.
+  name, no work folder and no run. A run starts only when the name comes with an order to run or to make the
+  daily plan.
 - `plugins approve <name>`: a plugin is on only after the owner's yes. The yes covers the plugin file and each file that
   its command names. A new plugin, or one with a change, waits: `plugins` gives it in `waiting`, `check` in
   `waitingPlugins`, and no command reads or starts it. After this update, each plugin that is there waits one time.
