@@ -123,7 +123,9 @@ describe('the mode one question', () => {
 
     expect(never).toContain('use only `paths` and `tool`');
     for (const command of ['check', 'collect', 'changes', 'items', 'plan', 'done', 'snapshot', 'store-setup', 'write']) expect(never).toContain(`\`${command}\``);
-    expect(never).toContain('Never make or change a plan file. Read one only when the owner asks what is in it.');
+    expect(never).toContain(
+      'Never make or change a plan file. Read one (`auto-chef-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date'
+    );
     expect(never).toContain('Write nothing in it.');
     expect(never).toContain('**Never start a run from here.**');
     expect(never).toContain('**No write but the draft that the owner asks for**');
@@ -194,7 +196,7 @@ describe('the mode one question', () => {
     const search = lineOf(mode, '5. **Look for a draft that is there:**');
 
     expect(search).toContain('only when it is of the same kind (reply, forward, new mail) and has the same recipients. Then make no second one.');
-    expect(search).toContain('When the owner wrote text in it, ask first.');
+    expect(search).toContain('When it has text that you did not write in this conversation, ask first.');
   });
 
   // The pinned tool makes the draft first. For a thread in plain text it then refuses the HTML, and the empty draft stays.
@@ -202,8 +204,16 @@ describe('the mode one question', () => {
     const error = lineOf(mode, '**After an error of a create command');
 
     expect(error).toContain('never run it again at once.** The draft can be there already');
-    expect(error).toContain('Take its id from the error, or do step 5 again, and update that draft.');
+    expect(error).toContain('Take its id from the error, or do step 5 again: only a draft that was not there before counts. Update that draft');
+    expect(error).toContain('for a forward also with `--cc-recipients` and `--subject`');
+    expect(error).toContain('When no draft is there, correct the cause and run the command one more time.');
+    expect(error).toContain('give the owner the text, and the link of a draft that stays');
+    expect(mode).toContain('and each other draft that stays on the thread.');
     expect(error).toContain('update it with `--comment` and `--body-content-type Text`');
+  });
+
+  it('attaches only a file that the owner asks for', () => {
+    expect(lineOf(mode, '| File |')).toContain('only for a file that the owner asks to attach');
   });
 
   it('is also the way to answer a question in a run', () => {
