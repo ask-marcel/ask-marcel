@@ -156,11 +156,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `diff`: the text of a message ends where its quoted part starts, for a store that keeps the quoted part. The line of
   ids of a message is no longer an added line of the owner, so `draft-sent-as-drafted` can occur again.
 - `store-setup` and `collect` give the time zone of the profile to the store, so an existing store on a server in UTC files
-  new items under the owner's days. A store never gets a zone that is west of its own for a part of the year or all year:
-  `zoneKept` in the output says so one time, also in a folder that a Mac and a Windows computer use in turn. This guard can go when the pinned sync tool holds the repair of the chat notes (a version
-  after 0.3.0), and only for a store that names its zone. A store that names none gets no other zone, to the east or to the
-  west, before one update in its old zone. When a store gets another zone, `zoneChanged` in the output says one time that
-  some evening chat messages can stand in the notes of two days. The header of the plan gives these lines to the owner.
+  new items under the owner's days, to the east and to the west. A store that names no zone gets no other one before one
+  update in its old zone: `zoneKept` in the output says so one time, also in a folder that a Mac and a Windows computer use
+  in turn. When a store gets another zone, `zoneChanged` says one time that older notes can keep the day of the old zone.
+  The header of the plan gives these lines to the owner.
   They wait there until a run with an updated store wrote its plan and closed, so a collect that fails, a run that stops
   and a run with nothing new lose none.
 - `changes` corrects one time the due days in `items.json` that the store read one day early. An item that somebody changed
