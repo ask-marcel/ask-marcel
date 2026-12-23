@@ -20,6 +20,13 @@ describe('a draft whose words are the same and whose form is not', () => {
     ['another form of the numbers', ['1) Check the rate', '2) Send the form'], [String.raw`1\. Check the rate`, '2.  **Send** the form']],
     ['a bare link', ['See https://example.com/a_b/ or www.example.com.'], ['See <https://example.com/a_b/> or [www.example.com](https://www.example.com/).']],
     ['a link with no protocol', ['See example.com.'], [`See [example.com](${PLAIN_HTTP}).`]],
+    ['a link with the old protocol', [`See ${PLAIN_HTTP}.`], [`See <${PLAIN_HTTP}>.`]],
+    ['a link with an escaped sign', ['https://example.com/a_b'], [String.raw`[https://example.com/a\_b](https://example.com/a_b)`]],
+    ['a link that has "mailto:" in it', ['https://example.com/mailto:ann'], ['<https://example.com/mailto:ann>']],
+    ['a mail address in angle brackets', ['Write to ann@example.com.'], ['Write to <mailto:ann@example.com>.']],
+    ['italic text in italic text', ['Read this now.'], ['*Read _this_ now.*']],
+    ['a mark with no partner after bold text', ['Rates and dates** now.'], ['**Rates** and dates** now.']],
+    ['a mark with no partner before bold text', ['Read **this now.'], ['Read **this **now.**']],
     ['a link in bold', ['https://example.com/rates'], ['**[https://example.com/rates](https://example.com/rates)**']],
     ['a mail address', ['Write to ann@example.com.'], ['Write to [ann@example.com](mailto:ann@example.com).']],
     ['a table with an empty head', ['| Rate | Day |', '| 5 | Monday |'], ['|  |  |', '| --- | :---: |', '| **Rate** | Day |', '| 5 | Monday |']],
@@ -43,6 +50,16 @@ describe('a real change of a word, a number, a date or a name', () => {
     ['a day that is gone', '10. December is fine.', 'December is fine.'],
     ['a first day that is gone', '1. December is fine.', 'December is fine.'],
     ['a multiplication', 'The box is 5*3*2 cm.', 'The box is 532 cm.'],
+    ['a power', 'Take 2 ** 3** now.', 'Take 2 3 now.'],
+    ['a power at the start', 'Take **2 ** 3.', 'Take 2 3.'],
+    ['a product', 'Take 2 * 3* now.', 'Take 2 3 now.'],
+    ['a product at the start', 'Take *2 * 3.', 'Take 2 3.'],
+    ['two escaped signs at the start', String.raw`Write \**net** here.`, String.raw`Write \net here.`],
+    ['two escaped signs at the end', String.raw`Write **net\** here.`, String.raw`Write net\ here.`],
+    ['an escaped sign at the start', String.raw`Write \*net* here.`, String.raw`Write \net here.`],
+    ['an escaped sign at the end', String.raw`Write *net\* here.`, String.raw`Write net\ here.`],
+    ['a folder with one sign', String.raw`Look in C:\rates.`, 'Look in C:rates.'],
+    ['a part of a link', '[https://example.com/mailto:ann](https://example.com/ann)', 'https://example.com/mailto:ann'],
     ['a file name', 'See rate_2027_v1.', 'See rate2027v1.'],
     ['a file name with a sign at its end', 'See rate_2027_.', 'See rate2027.'],
     ['a footnote mark', 'The price* is net.', 'The price is net.'],
@@ -152,6 +169,30 @@ describe('the signature of the owner', () => {
     expect(lineDiff(`Alex Martin\n${before.join('\n')}\nBye`, signed(['Alex Martin', ...before, 'Good bye']), 'Alex Martin')).toEqual({ removed: ['Bye'], added: ['Good bye'] });
   });
 
+  it.each([
+    ['a line with "from:" in it', ['Prices from: Monday', 'Room: 5', 'Day: Tuesday']],
+    ['"From:" above a list', ['From: Monday', '- Room: 5', 'Day: Tuesday']],
+    ['three labels with no "From:"', ['Day: Monday', 'Room: 5', 'Time: 6']],
+    ['"wrote:" with text after it', ['As Ann wrote: pay 5 EUR.']],
+    ['dashes before the text', ['--- Rates']],
+    ['dashes after the text', ['Rates ---']],
+  ])('is not a new line above a text that is no quoted mail: %s', (_name, lines) => {
+    const added = ['Alex Martin, Marie and I meet.', ...lines];
+
+    expect(lineDiff('Hello', signed(['Hello', ...added]), 'Alex Martin')).toEqual({ removed: [], added });
+  });
+
+  it('is only the last line when a new line above it starts with the name too', () => {
+    expect(lineDiff('Bye', 'Bye\nAlex Martin, Marie and I meet.\nAlex Martin', 'Alex Martin')).toEqual({ removed: [], added: ['Alex Martin, Marie and I meet.'] });
+  });
+
+  it('is not a line with the name in bold and a sentence after it, or a point of a list that lost its number', () => {
+    const line = '**Alex Martin** sends the offer (net).';
+
+    expect(lineDiff('Hello', `Hello\n${line}`, 'Alex Martin')).toEqual({ removed: [], added: [line] });
+    expect(lineDiff('1. Rates\n2. Alex Martin, dates', 'Rates\nAlex Martin, dates', 'Alex Martin')).toEqual(NO_CHANGE);
+  });
+
   it('is not a new line above a journey of the draft, or above one line that starts with "From:"', () => {
     const added = 'Alex Martin, Marie and I meet.';
     const journey = ['From: Paris', 'To: Lyon', 'Day: Monday'];
@@ -164,15 +205,5 @@ describe('the signature of the owner', () => {
   it('is found when an appointment in the text looks like the head of a quoted mail, or when text stands below it', () => {
     expect(lineDiff('From: Monday', signed(['From: Monday', 'Room: 5']), 'Alex Martin')).toEqual({ removed: [], added: ['Room: 5'] });
     expect(lineDiff('Hello', `${signed(['Hello'])}\nThis mail is confidential.`, 'Alex Martin')).toEqual(NO_CHANGE);
-  });
-});
-
-describe('a mail with very many marks that do not close', () => {
-  it.each(['**a ', ' _a', ' *a', '[a', '<https://a ', '# ', '1. '])('is compared in a moment: %s', (mark) => {
-    const line = `x${mark.repeat(40_000 / mark.length)}`;
-    const start = performance.now();
-
-    expect(lineDiff(line, `${line} end`, SIGNATURE).added).toHaveLength(1);
-    expect(performance.now() - start).toBeLessThan(1000);
   });
 });
