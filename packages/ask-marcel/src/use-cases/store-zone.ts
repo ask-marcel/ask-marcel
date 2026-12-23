@@ -1,4 +1,4 @@
-import { canCompareZones, isWestAtSomeTime, isZoneName, zoneForStore, zoneNamedIn } from '../domain/zone-time.ts';
+import { canCompareZones, isOtherTime, isZoneName, zoneForStore, zoneNamedIn } from '../domain/zone-time.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import { storeSettingsPath } from './store-settings.ts';
@@ -41,24 +41,20 @@ const withoutReason = async ({ files, home }: Places, given: StoreZone): Promise
   return given;
 };
 
-// The guard for a zone more to the west: in ask-marcel-office-sync 0.3.0, the chat messages of the first hours of a day go in
-// no note after such a change. The guard can go when the pinned version holds the repair (its pull request 114) AND the store
-// says which zone its chats have: `timezone` in its settings, or `zone` in `Chats/.sync-state.json`. The check that the store
-// names a zone stays for good: with none, a change to the east loses messages too. One update in the old zone names it.
+// A store that does not name its zone gets no other one: ask-marcel-office-sync counts the days of its chats in the zone of
+// its settings (`timezone`), so with none, a change can lose chat messages from the notes. One update in the old zone names it.
 const zoneOfStore = async (deps: Places, { zone, named }: ProfileZone, now: Date): Promise<StoreZone> => {
   const passed: StoreZone = { flags: ['--timezone', zone], said: {} };
   if (!(await isStoreSetUp(deps.files, deps.store))) return passed;
   const settings = await deps.files.readText(await storeSettingsPath(deps.files, deps.store));
   const { timezone: kept } = jsonFieldsOf(settings.ok ? settings.value : '');
   if (typeof kept !== 'string' || !isZoneName(kept)) return heldBack(deps, `the store does not say yet which zone it keeps, so ${named} of the profile waits for a later update`);
-  if (isWestAtSomeTime(zone, kept, now))
-    return heldBack(deps, `the store keeps the zone ${kept}, not ${named} of the profile: a move to the west can lose chat messages from the notes`);
-  if (!isWestAtSomeTime(kept, zone, now)) return withoutReason(deps, passed);
-  const line = `the zone of the store changes from ${kept} to ${zone}: in this run or a later one, some evening chat messages can stand in the notes of two days`;
+  if (!isOtherTime(zone, kept, now)) return withoutReason(deps, passed);
+  const line = `the zone of the store changes from ${kept} to ${zone}: notes that are there already can keep the day of the old zone`;
   // Nothing says the old zone after the update, so with no line for the owner the zone waits for a later update.
   if (!(await keepZoneLine(deps.files, deps.home, 'zoneChanged', { line, zone })))
     return { flags: [], said: { zoneKept: `the store keeps the zone ${kept}, not ${named} of the profile: the file .marcel/zone-news.json cannot be written` } };
-  return withoutReason(deps, { ...passed, said: { zoneChanged: `${line}. Count each one time, and not as news` } });
+  return withoutReason(deps, { ...passed, said: { zoneChanged: line } });
 };
 
 export const storeZone = async (deps: Places, now: Date): Promise<StoreZone> => {

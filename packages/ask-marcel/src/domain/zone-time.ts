@@ -66,10 +66,9 @@ export const isSameZone = (zone: string, other: string): boolean =>
 
 const DAYS_IN_YEAR = 366;
 
-// True when `zone` is west of `other` on one day or more of the year after `now`: with daylight saving, the zone in the west
-// can change with the season.
-export const isWestAtSomeTime = (zone: string, other: string, now: Date): boolean =>
-  Array.from({ length: DAYS_IN_YEAR }, (_, day) => now.getTime() + day * MS_IN_DAY).some((at) => zonedAt(at, zone).offsetNanoseconds < zonedAt(at, other).offsetNanoseconds);
+// True when two zones have another time on one day or more of the year after `now`: with daylight saving, the season counts.
+export const isOtherTime = (zone: string, other: string, now: Date): boolean =>
+  Array.from({ length: DAYS_IN_YEAR }, (_, day) => now.getTime() + day * MS_IN_DAY).some((at) => zonedAt(at, zone).offsetNanoseconds !== zonedAt(at, other).offsetNanoseconds);
 
 export const chooseZone = (sources: { readonly profile: string; readonly store: string | undefined; readonly computer: string }): ZoneChoice => {
   const fromProfile = profileZone(sources.profile);
