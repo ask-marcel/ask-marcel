@@ -11,6 +11,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
 import type { SyncRead } from './store-sync.ts';
 import { earlierNow, readStoreSync, readSyncRecord, writeStoreSync } from './store-sync.ts';
+import { keepGiven, namesAllLists } from './all-todo-lists.ts';
 import { windowInLimit } from '../domain/store-prune.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 
@@ -82,6 +83,8 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
   const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
   const ended = deps.clock.now();
   const done = run.ok && DONE.has(run.value.exitCode);
+  // The sync keeps the choice of every To Do list in its settings, so no later collect gives it again.
+  if (done && namesAllLists(sources)) await keepGiven(deps);
   const lastLine = run.ok ? (run.value.output.trim().split('\n').at(-1) ?? '') : run.error.message;
   deps.logger.info('store.setup', { ok: done, sources: sources.length });
   const seconds = Math.round((ended.getTime() - started.getTime()) / MS_IN_SECOND);

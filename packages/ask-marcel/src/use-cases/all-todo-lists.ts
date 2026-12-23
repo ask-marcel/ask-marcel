@@ -13,6 +13,8 @@ export type TodoListsDeps = { readonly files: Files; readonly store: string; rea
 const ALL = ['--todo-lists', 'all'] as const;
 const ONE = '--todo-list';
 
+export const namesAllLists = (sources: ReadonlyArray<string>): boolean => sources.includes(ALL[0]);
+
 const givenPath = (home: string): string => `${home}/todo-lists.json`;
 
 // The set-up of the skill takes every list. A later sync for more sources replaces the record of it and does not name To
@@ -20,14 +22,14 @@ const givenPath = (home: string): string => `${home}/todo-lists.json`;
 // store with no record was not made by the skill.
 const meantAll = async (deps: TodoListsDeps, sync: StoreSync | undefined): Promise<boolean> => {
   if (sync === undefined || sync.sources.includes(ONE)) return false;
-  if (sync.sources.includes(ALL[0])) return true;
+  if (namesAllLists(sync.sources)) return true;
   const lists = await deps.files.listEntries(`${deps.store}/To Do`);
   return lists.ok && hasSource(lists.value);
 };
 
 // The choice is in the settings of the store now, or was there. A mark that cannot be written is tried again by the next
 // collect.
-export const keepGiven = async (deps: TodoListsDeps): Promise<void> => {
+export const keepGiven = async (deps: Pick<TodoListsDeps, 'files' | 'home'>): Promise<void> => {
   await deps.files.writeText(givenPath(deps.home), `${JSON.stringify({ todoLists: 'all' })}\n`);
 };
 
