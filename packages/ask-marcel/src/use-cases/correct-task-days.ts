@@ -8,8 +8,8 @@ import { changeFilesAfter } from './group-rewrites.ts';
 import { itemsPath, readItemBook } from './items.ts';
 import type { StepError } from './ports/step-error.ts';
 
-// Gives the items the due days that the store update corrected after the cursor. A second look at the same rows finds
-// no item with the wrong day. An item file that cannot be read or written stops the run: the cursor stays, and the next
+// Gives the items the due days that the store update corrected after the cursor. A second look at the same rows gives
+// the same fixes and writes nothing. An item file that cannot be read or written stops the run: the cursor stays, and the next
 // run corrects the days.
 export const correctTaskDays = async (deps: RewriteDeps & { readonly home: string }, cursor: number): Promise<Result<ReadonlyArray<DayFix>, StepError>> => {
   const days = ((await changeFilesAfter(deps, cursor)) ?? []).flatMap((text) => correctedDaysIn(text));
@@ -17,7 +17,8 @@ export const correctTaskDays = async (deps: RewriteDeps & { readonly home: strin
   const book = await readItemBook(deps.files, deps.home);
   if (!book.ok) return book;
   const fixed = fixDays(book.value, days);
-  if (fixed.fixes.every((fix) => fix.kept)) return ok(fixed.fixes);
-  const written = await deps.files.writeText(itemsPath(deps.home), renderItemBook(fixed.book));
+  const text = renderItemBook(fixed.book);
+  if (text === renderItemBook(book.value)) return ok(fixed.fixes);
+  const written = await deps.files.writeText(itemsPath(deps.home), text);
   return written.ok ? ok(fixed.fixes) : err({ step: 'items', cause: written.error.kind, message: written.error.message });
 };

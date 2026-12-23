@@ -26,12 +26,14 @@ export const correctedDaysIn = (changeFile: string): ReadonlyArray<TaskDay> =>
     return Date.parse(to) - Date.parse(from) === MS_IN_DAY ? { task, from, to } : [];
   });
 
-// Only an item that still has the wrong day changes, and it keeps its times: this is no change of the owner.
+// Only an item that still has the wrong day changes, and it keeps its times: this is no change of the owner. An item that a
+// stopped run corrected before is a fix again, so that the plan is made with its day.
 export const fixDays = (book: ItemBook, days: ReadonlyArray<TaskDay>): { readonly book: ItemBook; readonly fixes: ReadonlyArray<DayFix> } => {
   const fixes = book.items.flatMap((item) => {
-    const day = days.find(({ task, from }) => item.keys.task === task && item.due === from);
+    const isSame = item.updated === item.since;
+    const day = days.find(({ task, from, to }) => item.keys.task === task && (item.due === from || (isSame && item.due === to)));
     const isLive = item.state === 'open' || item.state === 'no-answer';
-    return day === undefined || !isLive ? [] : { id: item.id, from: day.from, to: day.to, kept: item.updated !== item.since };
+    return day === undefined || !isLive ? [] : { id: item.id, from: day.from, to: day.to, kept: !isSame };
   });
   const right = new Map(fixes.flatMap((fix) => (fix.kept ? [] : [[fix.id, fix.to] as const])));
   return { book: { ...book, items: book.items.map((item) => ({ ...item, due: right.get(item.id) ?? item.due })) }, fixes };

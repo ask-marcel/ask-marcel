@@ -7,6 +7,7 @@ import { createProcessesFake } from '../test-helpers/processes-fake.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { createCollect } from './collect.ts';
 import { createStoreSetup } from './store-setup.ts';
+import { storeZone } from './store-zone.ts';
 
 const START = '2026-12-23T08:00:00.000Z';
 const [WORKSPACE, HOME, STORE] = ['work', 'work/.marcel', 'work/.marcel/store'];
@@ -27,8 +28,8 @@ const newStore = (profile: string): FilesFakeSeed => ({ ...seedOf(profile), text
 type Started = { readonly command: ReadonlyArray<string> | undefined; readonly zoneKept: string | undefined; readonly zoneChanged?: string };
 
 // The command of the sync tool that one update, or one set-up, starts, and the line on the zone in its output.
-const update = async (seed: FilesFakeSeed): Promise<Started> => {
-  const processes = createProcessesFake();
+const update = async (seed: FilesFakeSeed, running: ReadonlyArray<number> = []): Promise<Started> => {
+  const processes = createProcessesFake({}, { running });
   const places = { store: STORE, workspace: WORKSPACE, marker: MARKER, home: HOME };
   const done = await createCollect({ files: createFilesFake(seed), processes, clock: createClockFake(START, 1), logger: createLoggerFake(), ...places })([]);
   return {
@@ -73,6 +74,7 @@ const setupWith = async (seed: FilesFakeSeed, start: 'wait' | 'child'): Promise<
   return command;
 };
 
+const reasonOf = (zone: string): string => `the store keeps the zone UTC, not ${zone} of the profile: a move to the west can lose chat messages from the notes`;
 const UPDATE = ['ask-marcel-office-sync', 'update', '--out', STORE, '--keep-runs', '30'];
 const SETUP = ['ask-marcel-office-sync', '--out', STORE, '--keep-runs', '30', '--since-days', '3'];
 
@@ -174,6 +176,42 @@ describe('the time zone of the owner, for the sync tool', () => {
       const zoneKept = 'the store does not say yet which zone it keeps, so Asia/Singapore of the profile waits for a later update';
       const texts = kept === undefined ? { [PROFILE]: '- Time zone: Asia/Singapore' } : (seed.texts ?? {});
       expect(await update({ ...seed, texts })).toEqual({ command: UPDATE, zoneKept });
+    }
+  });
+
+  it('the reason that the store keeps its zone comes one time, and again only when it changes or cannot be written down', async () => {
+    const west = seedOf('Time zone: America/New_York');
+    const said = (zone: string): string => `${JSON.stringify({ zoneKept: reasonOf(zone) })}\n`;
+    const after = (zone: string): FilesFakeSeed => ({ ...west, texts: { ...west.texts, [`${HOME}/zone-kept.json`]: said(zone) } });
+
+    expect(await update(after('America/New_York'))).toEqual({ command: UPDATE, zoneKept: undefined });
+    expect(await update(after('America/Chicago'))).toEqual({ command: UPDATE, zoneKept: reasonOf('America/New_York') });
+    expect(await update({ ...west, failWriteAt: [`${HOME}/zone-kept.json`] })).toEqual({ command: UPDATE, zoneKept: reasonOf('America/New_York') });
+
+    const files = createFilesFake(west);
+    const places = { files, store: STORE, home: HOME };
+    const [first, second] = [await storeZone(places, new Date(START)), await storeZone(places, new Date(START))];
+    expect([first.said, second]).toEqual([{ zoneKept: reasonOf('America/New_York') }, { flags: [], said: {} }]);
+  });
+
+  it('while a store sync runs, a collect gives no line on the zone: it starts no update', async () => {
+    const sync = { pid: 7, startedAt: START, window: { sinceDays: 3 }, sources: ['--mailbox'], background: true, earlier: null, end: null };
+    for (const zone of ['Asia/Singapore', 'America/New_York']) {
+      const seed = seedOf(`Time zone: ${zone}`);
+      expect(await update({ ...seed, texts: { ...seed.texts, [MARKER]: JSON.stringify(sync) } }, [7])).toEqual({ command: undefined, zoneKept: undefined });
+    }
+  });
+
+  it('a runtime with no clock for zones passes no zone and says so, also for a new store', async () => {
+    const clock = Object.getOwnPropertyDescriptor(globalThis, 'Temporal') ?? {};
+    const zoneKept = 'this program cannot compare time zones, so the store does not get the zone of the profile';
+    Reflect.deleteProperty(globalThis, 'Temporal');
+    try {
+      expect(await update(seedOf('Time zone: Asia/Singapore'))).toEqual({ command: UPDATE, zoneKept });
+      expect(await setup(newStore('Time zone: Asia/Singapore'), 'wait')).toEqual({ command: [...SETUP, '--yes', '--mailbox'], zoneKept });
+      expect(await update(seedOf('Name: Test Owner'))).toEqual({ command: UPDATE, zoneKept: undefined });
+    } finally {
+      Object.defineProperty(globalThis, 'Temporal', clock);
     }
   });
 });
