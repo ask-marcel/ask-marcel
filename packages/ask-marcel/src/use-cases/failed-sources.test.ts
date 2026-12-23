@@ -136,7 +136,7 @@ describe('a source that fails as a whole', () => {
         '',
         `- Chats is not updated, since ${FIRST}. Reason: ${REASON}`,
         '',
-        'The last plan does not say this: make the plan in this run, also with no other news.',
+        'Do not stop this run as one with nothing new: make the plan.',
         '',
         "News: 0. Owner's changes: 0.",
       ].join('\n')
@@ -171,7 +171,7 @@ describe('a source that fails as a whole', () => {
     expect(again.summary).toMatchObject({ nothingNew: false });
     expect(again.summary).not.toHaveProperty('failedSources');
     expect(again.lines).toEqual([]);
-    expect(again.digest).toContain('- Chats does not fail any more.\n\nThe last plan does not say this');
+    expect(again.digest).toContain('- Chats does not fail any more.\n- The chats work again.');
 
     const quiet = await runAt(files, '2026-12-20T09:00:00.123Z', []);
     expect(quiet.summary).toMatchObject({ nothingNew: true });
@@ -213,6 +213,26 @@ describe('when the last update does not say it', () => {
     expect(await summaryAt(files, THIRD, [])).not.toHaveProperty('failedSources');
   });
 
+  it('keeps the state as it is, and does not write it again, when the time of the last update is damaged', async () => {
+    const files = await failingDisk();
+    const kept = files.written[FAILED];
+    await files.writeText(`${STORE}/.last-update.json`, '{}');
+    const paths: string[] = [];
+    const watched: FilesFake = {
+      ...files,
+      writeText: async (path, text) => {
+        paths.push(path);
+        return files.writeText(path, text);
+      },
+    };
+
+    const { summary } = await stepsAt(watched, SECOND).changes();
+
+    expect(summary).toMatchObject({ nothingNew: true, failedSources: ['Chats'] });
+    expect(paths).not.toContain(FAILED);
+    expect(files.written[FAILED]).toBe(kept);
+  });
+
   it.each([
     ['no full update yet', '{}'],
     ['a damaged file', '{"at":"soon"}'],
@@ -227,7 +247,7 @@ describe('when the last update does not say it', () => {
 });
 
 describe('a state file that is damaged', () => {
-  const chats = { kind: 'chats', source: 'Chats', reason: REASON, since: GOOD, exact: true };
+  const chats = { kind: 'chats', source: 'Chats', reason: REASON, since: GOOD, exact: true, readTo: GOOD };
 
   it.each(['no JSON', '{"at":"soon","sources":[]}', `{"at":"${GOOD}"}`])('is made again: %s', async (text) => {
     const files = newDisk({ texts: { [FAILED]: text } });
@@ -236,7 +256,7 @@ describe('a state file that is damaged', () => {
   });
 
   it('loses only its damaged parts', async () => {
-    const bad = [null, { ...chats, kind: 1 }, { ...chats, source: 1 }, { ...chats, reason: 1 }, { ...chats, since: 'soon' }];
+    const bad = [null, { ...chats, kind: 1 }, { ...chats, source: 1 }, { ...chats, reason: 1 }, { ...chats, since: 'soon' }, { ...chats, readTo: 'soon' }];
     const told = { at: GOOD, keys: [1, 'chats: Chats'] };
     const files = newDisk({ texts: { [FAILED]: JSON.stringify({ at: FIRST, sources: [chats, ...bad], told }) } });
 
@@ -304,10 +324,126 @@ describe('when the source works again', () => {
 
     expect(rowsOf(files, summary)).toEqual([chat, event, thread, task].map((path) => expect.objectContaining({ path, group: 'news' })));
   });
+});
 
-  it('gives `since` as the last run, which is later than the messages that a chat note brings', async () => {
-    const { summary } = await afterGap(await failingDisk(), { files: [{ path: 'Chats/Garden/2026-12-01.md', modifiedAt: THIRD }] });
+const lineOf = (readTo: string): string => `- The chats work again. Read their messages after ${readTo} in the day notes of \`Chats/\`, not only those after \`since\`.`;
+// The digest of the run at `at`, which stops after its change gate.
+const stoppedAt = async (files: FilesFake, at: string, rows: ReadonlyArray<string>): Promise<string> => {
+  await update(files, at, rows);
+  const { digest } = await stepsAt(files, at).changes();
+  return digest;
+};
 
-    expect(summary).toMatchObject({ news: 1, since: SECOND });
+// A run reads only the messages of a chat note after `since`, its last run. So the digest gives the time up to which the
+// chats were read, until a run that had it closed.
+describe('the chats that work again', () => {
+  const [ROW, PENDING] = [[rowOf('Chats')], `${HOME}/pending-run.json`];
+  const FOURTH = '2026-12-01T11:00:00.123Z';
+
+  it('are read from the last good run, after two runs in which they failed, and one time only', async () => {
+    const files = await failingDisk();
+    await runAt(files, SECOND, ROW);
+
+    const again = await runAt(files, THIRD, [], { files: [{ path: 'Chats/Garden/2026-12-01.md', modifiedAt: THIRD }] });
+    expect(again.summary).toMatchObject({ since: SECOND, nothingNew: false });
+    expect(again.digest).toContain(lineOf(GOOD));
+
+    const later = await runAt(files, FOURTH, []);
+    expect(later.summary).toMatchObject({ nothingNew: true });
+    expect(later.digest).not.toContain('Tell the owner');
+  });
+
+  it('are read from the last run that closed, when a good run after it stopped', async () => {
+    const files = newDisk();
+    await runAt(files, GOOD, []);
+    await stoppedAt(files, FIRST, []);
+    await runAt(files, SECOND, ROW);
+
+    expect(await digestAt(files, THIRD, [])).toContain(lineOf(GOOD));
+  });
+
+  it('are read from the start of the last good update, which is before the end of its run', async () => {
+    const files = newDisk();
+    await update(files, GOOD, []);
+    await stepsAt(files, FIRST).changes();
+    await stepsAt(files, FIRST).done();
+    await runAt(files, SECOND, ROW);
+
+    expect(await digestAt(files, THIRD, [])).toContain(lineOf(GOOD));
+  });
+
+  it('keep that time over a run that stopped while they failed', async () => {
+    const files = await failingDisk();
+    await stoppedAt(files, SECOND, ROW);
+
+    expect(await digestAt(files, THIRD, [])).toContain(lineOf(GOOD));
+  });
+
+  it('come in each run until one closes, also with nothing new and when a run asks two times', async () => {
+    const files = await failingDisk();
+    expect([await stoppedAt(files, SECOND, []), await stoppedAt(files, SECOND, [])]).toEqual([expect.stringContaining(lineOf(GOOD)), expect.stringContaining(lineOf(GOOD))]);
+
+    const next = await runAt(files, THIRD, []);
+    expect(next.summary).toMatchObject({ news: 0, nothingNew: false });
+    expect(next.digest).toContain(lineOf(GOOD));
+    expect(await stoppedAt(files, THIRD, [])).toContain(lineOf(GOOD));
+    await stepsAt(files, THIRD).done();
+    expect(await digestAt(files, FOURTH, [])).not.toContain('The chats work again');
+  });
+
+  it('come again after a scheduled run that the owner did not continue', async () => {
+    const files = await failingDisk();
+    await runAt(files, SECOND, []);
+    await files.writeText(PENDING, JSON.stringify({ run: `${HOME}/runs/2026-12-01T09-00-00Z` }));
+
+    const next = await runAt(files, THIRD, []);
+    expect(next.summary).toMatchObject({ news: 0, nothingNew: false });
+    expect(next.digest).toContain(lineOf(GOOD));
+    expect(await digestAt(files, FOURTH, [])).not.toContain('The chats work again');
+  });
+
+  it('keep the first time when they fail again before a run read them', async () => {
+    const files = await failingDisk();
+    await stoppedAt(files, SECOND, []);
+    const failed = await stoppedAt(files, THIRD, ROW);
+    expect(failed).not.toContain('The chats work again');
+
+    expect(await digestAt(files, FOURTH, [])).toContain(lineOf(GOOD));
+  });
+
+  it('have a new time when they fail again after a run read them', async () => {
+    const files = await failingDisk();
+    await runAt(files, SECOND, []);
+    await runAt(files, THIRD, ROW);
+
+    expect(await digestAt(files, FOURTH, [])).toContain(lineOf(SECOND));
+  });
+
+  it('are read from the last run in an old workspace, in which nobody knows when the failure started', async () => {
+    const files = newDisk({ texts: { [STATE]: JSON.stringify({ cursor: GOOD, snapshot: SNAPSHOT }) } });
+    await runAt(files, FIRST, ROW);
+
+    expect(await digestAt(files, SECOND, [])).toContain(lineOf(GOOD));
+  });
+
+  it('are read from the first time after some runs of an older program, which leaves the file as it is', async () => {
+    const files = await failingDisk();
+    await files.writeText(STATE, JSON.stringify({ cursor: '2026-12-05T08:00:00.000Z', snapshot: SNAPSHOT }));
+
+    expect(await digestAt(files, '2026-12-05T09:00:00.123Z', [])).toContain(lineOf(GOOD));
+  });
+
+  it.each([{ readTo: 'soon' }, 'soon', null])('have no line after a damaged mark: %j', async (chatGap) => {
+    const files = newDisk({ texts: { [FAILED]: JSON.stringify({ at: GOOD, sources: [], told: null, chatGap }) } });
+
+    expect(await summaryAt(files, FIRST, [])).toMatchObject({ nothingNew: true });
+  });
+
+  it('are the only ones: another source brings its items as news', async () => {
+    const files = newDisk();
+    await runAt(files, GOOD, []);
+    await runAt(files, FIRST, [rowOf('Garden', { source_kind: 'site' })]);
+
+    expect(await digestAt(files, SECOND, [])).toContain('- Garden does not fail any more.\n\nDo not stop');
   });
 });

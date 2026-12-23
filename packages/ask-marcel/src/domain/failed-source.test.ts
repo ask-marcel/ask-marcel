@@ -18,6 +18,7 @@ describe('the sources of a problem file that failed as a whole', () => {
   it.each([
     ['one item that failed', { item: 'Budget.xlsx' }],
     ['an item with the name of its source', { message: 'transient: timeout' }],
+    ['an item that names a step later in its cause', { message: 'transient: failed at listChats: timeout' }],
     ['a refused place', { list: 'no-access' }],
     ['a row of another version', { version: 2 }],
     ['a row with no kind of source', { source_kind: null }],

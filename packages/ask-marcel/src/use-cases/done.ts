@@ -13,6 +13,7 @@ import type { Collected } from './read-collect.ts';
 import { readCollect } from './read-collect.ts';
 import { readRunState } from './read-run-state.ts';
 import { writeFiles } from './write-files.ts';
+import { closeChatGap } from './failed-sources.ts';
 import { closeZoneLines } from './zone-news.ts';
 
 // `moved`: the cursor moved to the end of the collect. Not moved: a store sync was running at collect, the cursor
@@ -130,6 +131,7 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
   ]);
   if (!written.ok) return written;
   await closeZoneLines(deps.files, deps.home, collected.record);
+  await closeChatGap(deps.files, deps.home, collected.record.startedAt);
   deps.logger.info('run.done', { firstRun: state === undefined, entries: receipt.entries.length, noReceipt: receipt.noReceipt !== null });
   return ok({ ...summary, ...paths });
 };
