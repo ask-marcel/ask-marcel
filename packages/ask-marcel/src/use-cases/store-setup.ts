@@ -120,8 +120,10 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
 // `before`: the record that the new one replaced.
 type Started = { readonly sync: StoreSync; readonly before: StoreSync | undefined };
 
-// The sync tool knows each source of the set-up when it ended well, or when it keeps a list.
-const keepKnown = async (deps: StoreSetupDeps, { ok: done }: SyncEnd): Promise<void> => {
+// The sync tool knows each source of the set-up when it ended well, or when it keeps a list. A sync that
+// the store refused told it nothing.
+const keepKnown = async (deps: StoreSetupDeps, { ok: done, exitCode }: SyncEnd): Promise<void> => {
+  if (exitCode === HELD_EXIT) return;
   if (done || (await chosenSources(deps)) !== undefined) await keepAsked(deps);
 };
 
