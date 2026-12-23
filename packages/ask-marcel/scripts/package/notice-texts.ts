@@ -4,15 +4,21 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { missingHolders } from './copyright-lines.ts';
 import type { BuildReport, Notice } from './notices.ts';
 import { cleanText, packedLibraries, publishedText } from './notices.ts';
 
 export type Pin = { readonly name: string; readonly license: string; readonly url: string; readonly sha256: string; readonly note?: string; readonly code?: string };
+// A holder in the spelling of the message of the build, and why it is a holder that the texts name. The key is the library.
+type Spelling = { readonly holder: string; readonly reason: string };
+type Spellings = Readonly<Record<string, ReadonlyArray<Spelling>>>;
+
 export type Pins = {
   readonly bun: string;
   readonly runtime: ReadonlyArray<Pin>;
   readonly libraries: Readonly<Record<string, Pin>>;
   readonly inside: Readonly<Record<string, ReadonlyArray<Pin>>>;
+  readonly spellings?: Spellings;
 };
 
 // `prebuilt`: a library folder, and the way through the dependencies to each library inside its bundled file.
@@ -112,30 +118,22 @@ const officeNotices = (library: Library, syncTexts: string): ReadonlyArray<Notic
   return [{ name: `${library.name} ${library.version}`, license: library.license, text: publishedText(library.folder) }, ...inside];
 };
 
-// A copyright line of a file: "Copyright" starts the line, or a year follows the sign.
-const LINE_START = /^[\s/*#!]*Copyright (?=[A-Z(©\d])/;
-const WITH_YEAR = /(?:\([Cc]\)|©|Copyright) ?(?=\d{4})/;
-const NO_HOLDER = /\([^()]{0,80}\)|<[^<>]{0,80}>|https?:\S+|\b\d{4}\b|all rights reserved/gi;
-
-// Words with one space around each, so that a short name is not found inside a longer word.
-const wordsOf = (text: string): string =>
-  ` ${text
-    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-    .toLowerCase()} `;
-const holderIn = (line: string): string | undefined => {
-  const sign = LINE_START.exec(line) ?? WITH_YEAR.exec(line);
-  return sign === null ? undefined : wordsOf(line.slice(sign.index + sign[0].length).replaceAll(NO_HOLDER, ' '));
+// A holder that the texts of the library do not name stops the build: the code of others needs its text, and another
+// spelling of a known holder needs an entry for this library, with a reason. A library with no text at all is left to noticesText.
+const checkHolders = ({ name, version, files }: Library, notices: ReadonlyArray<Notice>, spellings: ReadonlyArray<Spelling>): void => {
+  if (notices[0]?.text === '') return;
+  const code = files.map((file) => readFileSync(file, 'utf8')).join('\n');
+  const texts = notices.map(({ text }) => text).join('\n');
+  const missing = missingHolders(code, texts).filter((holder) => spellings.every((one) => one.holder !== holder));
+  if (missing.length > 0)
+    throw new Error(
+      `${name} ${version} holds code of ${missing.join(', ')}, and no text names them. Is it code of another library? Add its text to "inside" of notice-pins.json. Is it a holder of the texts in another spelling? Add the spelling to "spellings", with the reason`
+    );
 };
 
-// Code that an author copied by hand has the name of its first author, and the texts of the library must have it too.
-const checkHolders = ({ name, version, files }: Library, notices: ReadonlyArray<Notice>): void => {
-  const known = wordsOf(notices.map(({ text }) => text).join('\n'));
-  const lines = files.flatMap((file) => readFileSync(file, 'utf8').split('\n'));
-  const holders = lines.map((line) => holderIn(line)).filter((holder) => holder !== undefined);
-  const missing = new Set(holders.filter((holder) => !known.includes(holder)));
-  if (missing.size > 0)
-    throw new Error(`${name} ${version} holds code of ${[...missing].map((holder) => holder.trim()).join(', ')}, and no text names them: add them to "inside" of notice-pins.json`);
+const checkReasons = (spellings: Spellings): void => {
+  const silent = Object.entries(spellings).flatMap(([name, list]) => list.filter(({ reason }) => reason.trim() === '').map(({ holder }) => `${holder} of ${name}`));
+  if (silent.length > 0) throw new Error(`"spellings" of notice-pins.json gives no reason for ${silent.join(', ')}`);
 };
 
 // Where the code of a part of Bun is: the repository, and the commit or the tag.
@@ -146,11 +144,12 @@ export type Found = { readonly libraries: ReadonlyArray<Notice>; readonly runtim
 export const findNotices = async (report: BuildReport, from: string, sources: Sources): Promise<Found> => {
   const { pins, bun, syncTexts, download } = sources;
   if (pins.bun !== bun) throw new Error(`notice-pins.json has the texts for Bun ${pins.bun}, and this is Bun ${bun}: look at its LICENSE.md, then change the pins`);
+  checkReasons(pins.spellings ?? {});
   const packed = [...packedLibraries(report, from)].map(([folder, files]) => libraryAt(folder, files));
   const found = await Promise.all(
     packed.map(async (library) => {
       const notices = OFFICE_PACKAGE.test(library.name) ? officeNotices(library, syncTexts) : await libraryNotices(library, sources);
-      checkHolders(library, notices);
+      checkHolders(library, notices, pins.spellings?.[library.name] ?? []);
       return notices;
     })
   );

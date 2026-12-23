@@ -7,6 +7,7 @@
  *   runtime     Bun, which is in the program, and the libraries inside Bun, for one version of Bun
  *   libraries   a package that publishes no text
  *   inside      the code of others in a file of a package, bundled or copied by hand
+ *   spellings   a holder of a copyright line that the texts of one library name in another spelling, with the reason
  *
  * The office CLI has a list of the same kind (PREBUILT of its scripts/third-party-notices.ts), and
  * ask-marcel-office-sync has the texts for its two bundled office packages (vendor/licenses/): the build reads both
