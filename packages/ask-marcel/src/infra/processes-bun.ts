@@ -114,7 +114,7 @@ const runProcess = async (resolve: Resolve, command: ReadonlyArray<string>, opti
 export type Resolve = (program: string) => ReadonlyArray<string>;
 
 // A program that goes on after this one: detached, with no window, and no pipe that would keep this program alive.
-// It sets its own time limit (store-setup stops decant after 4 hours), so no timer is set here.
+// It sets its own time limit (store-setup stops ask-marcel-office-sync after 4 hours), so no timer is set here.
 const startProcess = (command: ReadonlyArray<string>, cwd: string): Result<number, ProcessError> => {
   try {
     const child = Bun.spawn([...command], { cwd, detached: true, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore'] });

@@ -2,7 +2,7 @@ import { idKey } from './id-key.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 
-// One line of `Mailbox/_meta/threads.jsonl` of decant: the thread id (the key of the thread in the change file) and the
+// One line of `Mailbox/_meta/threads.jsonl` of ask-marcel-office-sync: the thread id (the key of the thread in the change file) and the
 // conversations of the thread.
 export type ThreadRow = { readonly threadId: string; readonly conversationIds: ReadonlyArray<string> };
 
@@ -32,7 +32,7 @@ export const threadRowsOf = (text: string): Result<ReadonlyArray<ThreadRow>, { r
   return ok(rows);
 };
 
-// The keep list that decant reads at each prune: one line `mailbox<TAB>Mailbox<TAB><thread id>` for each thread with a
+// The keep list that ask-marcel-office-sync reads at each prune: one line `mailbox<TAB>Mailbox<TAB><thread id>` for each thread with a
 // context file (`<idKey(conversationId)>.md`).
 export const keepListOf = (rows: ReadonlyArray<ThreadRow>, contextFiles: ReadonlySet<string>): { readonly text: string; readonly threads: number } => {
   const kept = rows.filter((row) => row.conversationIds.some((id) => contextFiles.has(`${idKey(id)}.md`)));

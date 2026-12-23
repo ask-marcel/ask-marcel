@@ -4,8 +4,8 @@ import { err, ok } from './result.ts';
 import { isTime } from './run-state.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
-// `.marcel/store-sync.json`: the last decant sync that store-setup started. One sync at a time: while it
-// runs, collect starts no decant and a second store-setup is refused.
+// `.marcel/store-sync.json`: the last ask-marcel-office-sync sync that store-setup started. One sync at a time: while it
+// runs, collect starts no ask-marcel-office-sync and a second store-setup is refused.
 
 // How far back the store reaches: a first day (`since`, a day or `all`), or a count of days before each run.
 export type SyncWindow = { readonly since: string } | { readonly sinceDays: number };
@@ -28,7 +28,7 @@ export type StoreSync = {
 
 export type SyncStatus = 'running' | 'done' | 'failed';
 
-// store-setup stops decant after 4 hours. A sync with no end after that time and a margin is not running,
+// store-setup stops ask-marcel-office-sync after 4 hours. A sync with no end after that time and a margin is not running,
 // also when its process id now names another program.
 export const SYNC_LIMIT_MS = 14_400_000;
 const SYNC_MARGIN_MS = 600_000;
@@ -69,7 +69,7 @@ export const earlierOf = (
   return { firstDay: oldestDay, sources: roots };
 };
 
-// The folders of decant that hold one source in each subfolder (the `CATEGORY_FOLDER` of decant).
+// The folders of ask-marcel-office-sync that hold one source in each subfolder (the `CATEGORY_FOLDER` of ask-marcel-office-sync).
 export const CATEGORY_FOLDERS: ReadonlySet<string> = new Set([
   'SharePoint sites',
   'Loop workspaces',

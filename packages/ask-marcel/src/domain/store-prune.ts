@@ -5,11 +5,11 @@ import { err, ok } from './result.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 import { keepRunsFlags } from './problem-file.ts';
 
-// `.marcel/store-prune.json`: the size limit of the store. decant deletes each unit of the store that stopped being
+// `.marcel/store-prune.json`: the size limit of the store. ask-marcel-office-sync deletes each unit of the store that stopped being
 // live more than `days` days ago, and keeps each thread with a mail in a folder of `keepFolders`.
 export type PruneSetting = { readonly days: number; readonly keepFolders: ReadonlyArray<string> };
 
-// The range of decant for a number of days.
+// The range of ask-marcel-office-sync for a number of days.
 export const MOST_PRUNE_DAYS = 36_500;
 const MS_IN_DAY = 86_400_000;
 
@@ -24,19 +24,19 @@ export const parsePruneSetting = (text: string): Result<PruneSetting, { readonly
   return ok({ days: fields.days, keepFolders });
 };
 
-// The kinds of source of `--prune-skip` (decant `src/domain/prune-settings.ts`).
+// The kinds of source of `--prune-skip` (ask-marcel-office-sync `src/domain/prune-settings.ts`).
 const PRUNE_KINDS: ReadonlySet<string> = new Set(['mailbox', 'calendar', 'todo', 'plan', 'site', 'loop', 'notebook', 'team', 'group', 'chats', 'archive', 'picked']);
 
-// The kinds that `<store>/.decant.json` keeps out of each prune, as decant reads them: only with a kept number of days,
-// and only known kinds. ask-marcel gives no skip, so a kept one (from a hand run of decant) takes sources out of the limit.
-export const keptSkipOf = (decantSettings: string): ReadonlyArray<string> => {
-  const fields = jsonFieldsOf(decantSettings);
+// The kinds that `<store>/.sync-settings.json` keeps out of each prune, as ask-marcel-office-sync reads them: only with a kept number of days,
+// and only known kinds. ask-marcel gives no skip, so a kept one (from a hand run of ask-marcel-office-sync) takes sources out of the limit.
+export const keptSkipOf = (syncSettings: string): ReadonlyArray<string> => {
+  const fields = jsonFieldsOf(syncSettings);
   const skip = fields['pruneSkip'];
   if (!isDays(fields['pruneDays']) || !Array.isArray(skip)) return [];
   return skip.filter((kind): kind is string => typeof kind === 'string' && PRUNE_KINDS.has(kind));
 };
 
-// A mail older than this time that left the message index was pruned. decant counts whole days in the time zone of the
+// A mail older than this time that left the message index was pruned. ask-marcel-office-sync counts whole days in the time zone of the
 // store, so the limit has one day of margin: a removal by the owner in that day is counted as pruned, never the reverse.
 export const prunedBefore = (now: Date, setting: PruneSetting): number => now.getTime() - (setting.days - 1) * MS_IN_DAY;
 
@@ -48,10 +48,10 @@ export const windowInLimit = (window: SyncWindow, setting: PruneSetting, now: Da
   return window.since === 'all' || window.since < limitDay ? { since: limitDay } : window;
 };
 
-// The command of one prune: `decant prune` with the number, the keep folders and the keep list. decant keeps none of
+// The command of one prune: `ask-marcel-office-sync prune` with the number, the keep folders and the keep list. ask-marcel-office-sync keeps none of
 // them, so no sync prunes with no keep list. A prune also deletes old run folders: it keeps them 30 days, as each sync.
 export const pruneCommand = (setting: PruneSetting, keepList: string, store: string, dryRun: boolean): ReadonlyArray<string> => [
-  'decant',
+  'ask-marcel-office-sync',
   'prune',
   '--older-than',
   String(setting.days),

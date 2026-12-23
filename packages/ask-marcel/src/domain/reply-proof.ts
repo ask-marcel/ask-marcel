@@ -3,13 +3,13 @@ import type { IndexedMessage } from './message-index.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // The proof of a reply by mail: a close that says "the owner replied" needs a sent mail of the owner after the ask.
-// A draft is no proof. decant writes one note for each thread, so the note of a message names its thread.
+// A draft is no proof. ask-marcel-office-sync writes one note for each thread, so the note of a message names its thread.
 
 // The messages of the store, and the note of the thread of each conversation id.
 export type MailIndex = { readonly messages: ReadonlyArray<IndexedMessage>; readonly notes: ReadonlyMap<string, string> };
 
-// The note of the thread of each conversation id, from the thread list of decant (`Mailbox/_meta/threads.jsonl`, see
-// `ThreadRow` in decant `src/domain/mail-meta.ts`). One thread can hold more than one conversation.
+// The note of the thread of each conversation id, from the thread list of ask-marcel-office-sync (`Mailbox/_meta/threads.jsonl`, see
+// `ThreadRow` in ask-marcel-office-sync `src/domain/mail-meta.ts`). One thread can hold more than one conversation.
 export const notesByConversation = (text: string): ReadonlyMap<string, string> =>
   new Map(
     text.split('\n').flatMap((line): ReadonlyArray<readonly [string, string]> => {

@@ -1,7 +1,7 @@
 // The times of the plan. The store and the item file keep UTC; the plan shows each time one time, in one zone.
 //
 // The zone comes from the "Time zone:" line of the profile when it holds a zone name (an IANA name such as
-// Europe/Paris), else from the store (`.decant.json`), else from this computer. A line that is not a zone name
+// Europe/Paris), else from the store (`.sync-settings.json`), else from this computer. A line that is not a zone name
 // ("Singapore Standard Time, Singapore, UTC+8") never gives a zone: the header quotes it, so that the owner can correct it.
 
 export type ZoneSource = 'profile' | 'store' | 'computer';
