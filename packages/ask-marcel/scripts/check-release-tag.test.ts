@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const SCRIPT = path.join(import.meta.dir, 'check-release-tag.sh').replaceAll('\\', '/');
 const TEST_LIMIT = 120_000;
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-release-tag-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-release-tag-'));
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
@@ -110,8 +110,8 @@ describe('the tag of a release', () => {
       expect(ran[2]?.stderr).toContain('there is no tag v1.2.3 here');
       expect(ran[3]?.stderr).toContain('give the tag');
 
-      git(other, 'tag', 'auto-chef-v1.2.3');
-      expect(check(other, 'auto-chef-v1.2.3')).toMatchObject({ exitCode: 1, stdout: '' });
+      git(other, 'tag', 'ask-marcel-v1.2.3');
+      expect(check(other, 'ask-marcel-v1.2.3')).toMatchObject({ exitCode: 1, stdout: '' });
     },
     TEST_LIMIT
   );

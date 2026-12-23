@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The fast gates of the auto-chef package, when the commit touches its code or its skill text.
+# The fast gates of the ask-marcel package, when the commit touches its code or its skill text.
 # The package keeps its own gates in packages/ask-marcel/.githooks/pre-commit; this hook runs them
 # from inside that folder.
 set -euo pipefail

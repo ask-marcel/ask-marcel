@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-The text of each skill is in `skills/<name>/` and its code is in `packages/`. For work on auto-chef,
+The text of each skill is in `skills/<name>/` and its code is in `packages/`. For work on ask-marcel,
 also read `packages/ask-marcel/CLAUDE.md`: it names the coding standard. The approvals below hold
 there too.
 
