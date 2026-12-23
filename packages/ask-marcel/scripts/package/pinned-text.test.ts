@@ -36,6 +36,17 @@ describe('a pinned text', () => {
     await expect(pinnedTexts(never.get)(PIN)).rejects.toThrow('cannot get https://example.com/one');
   });
 
+  it('waits only a limited time for each answer', async () => {
+    const signals: AbortSignal[] = [];
+    const get = async (_url: string, { signal }: { readonly signal: AbortSignal }): Promise<Response> => {
+      signals.push(signal);
+      return new Response('the text');
+    };
+    await pinnedTexts(get)(PIN);
+
+    expect(signals.map((signal) => signal instanceof AbortSignal)).toEqual([true]);
+  });
+
   it('is refused when it is not the text that was pinned', async () => {
     const { get } = network([new Response('another text')]);
 

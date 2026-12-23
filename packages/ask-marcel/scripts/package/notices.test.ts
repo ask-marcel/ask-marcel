@@ -54,6 +54,10 @@ describe('the notices file', () => {
     expect(text).toContain(`one 1.0.0 (MIT)\n${'-'.repeat(80)}\n\nCopyright one\n`);
   });
 
+  it('gives the address of the code under the name of a part of Bun', () => {
+    expect(noticesText([ONE], [{ ...BUN, code: 'https://example.com/bun' }])).toContain(`Bun (MIT)\n${'-'.repeat(80)}\n\nIts code: https://example.com/bun\n\nCopyright Bun`);
+  });
+
   it.each(['MIT', 'ISC', '(MIT AND Zlib)', 'GPL-3.0-only OR Apache-2.0'])('takes a library under %s', (license) => {
     expect(noticesText([{ ...ONE, license }], [BUN])).toContain('Copyright one');
   });

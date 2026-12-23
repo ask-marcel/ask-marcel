@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { BuildReport, Notice } from './notices.ts';
 import { cleanText, packedLibraries, publishedText } from './notices.ts';
 
-export type Pin = { readonly name: string; readonly license: string; readonly url: string; readonly sha256: string; readonly note?: string };
+export type Pin = { readonly name: string; readonly license: string; readonly url: string; readonly sha256: string; readonly note?: string; readonly code?: string };
 export type Pins = {
   readonly bun: string;
   readonly runtime: ReadonlyArray<Pin>;
@@ -112,12 +112,50 @@ const officeNotices = (library: Library, syncTexts: string): ReadonlyArray<Notic
   return [{ name: `${library.name} ${library.version}`, license: library.license, text: publishedText(library.folder) }, ...inside];
 };
 
+// A copyright line of a file: "Copyright" starts the line, or a year follows the sign.
+const LINE_START = /^[\s/*#!]*Copyright (?=[A-Z(©\d])/;
+const WITH_YEAR = /(?:\([Cc]\)|©|Copyright) ?(?=\d{4})/;
+const NO_HOLDER = /\([^()]{0,80}\)|<[^<>]{0,80}>|https?:\S+|\b\d{4}\b|all rights reserved/gi;
+
+// Words with one space around each, so that a short name is not found inside a longer word.
+const wordsOf = (text: string): string =>
+  ` ${text
+    .replaceAll(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .toLowerCase()} `;
+const holderIn = (line: string): string | undefined => {
+  const sign = LINE_START.exec(line) ?? WITH_YEAR.exec(line);
+  return sign === null ? undefined : wordsOf(line.slice(sign.index + sign[0].length).replaceAll(NO_HOLDER, ' '));
+};
+
+// Code that an author copied by hand has the name of its first author, and the texts of the library must have it too.
+const checkHolders = ({ name, version, files }: Library, notices: ReadonlyArray<Notice>): void => {
+  const known = wordsOf(notices.map(({ text }) => text).join('\n'));
+  const lines = files.flatMap((file) => readFileSync(file, 'utf8').split('\n'));
+  const holders = lines.map((line) => holderIn(line)).filter((holder) => holder !== undefined);
+  const missing = new Set(holders.filter((holder) => !known.includes(holder)));
+  if (missing.size > 0)
+    throw new Error(`${name} ${version} holds code of ${[...missing].map((holder) => holder.trim()).join(', ')}, and no text names them: add them to "inside" of notice-pins.json`);
+};
+
+// Where the code of a part of Bun is: the repository, and the commit or the tag.
+const codeOf = ({ url, code }: Pin): string => code ?? url.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/([^/]+)\/.*$/, 'https://github.com/$1/tree/$2');
+
 export type Found = { readonly libraries: ReadonlyArray<Notice>; readonly runtime: ReadonlyArray<Notice> };
 
 export const findNotices = async (report: BuildReport, from: string, sources: Sources): Promise<Found> => {
   const { pins, bun, syncTexts, download } = sources;
   if (pins.bun !== bun) throw new Error(`notice-pins.json has the texts for Bun ${pins.bun}, and this is Bun ${bun}: look at its LICENSE.md, then change the pins`);
   const packed = [...packedLibraries(report, from)].map(([folder, files]) => libraryAt(folder, files));
-  const found = await Promise.all(packed.map(async (library) => (OFFICE_PACKAGE.test(library.name) ? officeNotices(library, syncTexts) : libraryNotices(library, sources))));
-  return { libraries: found.flat(), runtime: await Promise.all(pins.runtime.map((pin) => pinned(pin, download))) };
+  const found = await Promise.all(
+    packed.map(async (library) => {
+      const notices = OFFICE_PACKAGE.test(library.name) ? officeNotices(library, syncTexts) : await libraryNotices(library, sources);
+      checkHolders(library, notices);
+      return notices;
+    })
+  );
+  return {
+    libraries: found.flat(),
+    runtime: await Promise.all(pins.runtime.map(async (pin) => ({ ...(await pinned(pin, download, pin.name === 'Bun' ? `Bun ${bun}` : pin.name)), code: codeOf(pin) }))),
+  };
 };
