@@ -8,6 +8,7 @@ import { nameOf } from '../domain/failed-part.ts';
 import { isPlanBehind, withFailedSources } from '../domain/failed-source.ts';
 import { withNoAccess } from '../domain/no-access-whole.ts';
 import type { WholePlace } from '../domain/problem-file.ts';
+import { withFirstCopy } from '../domain/first-copy-view.ts';
 import type { DayFix } from '../domain/task-days.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
 import { parseReceipt, pluginsChangedOf } from '../domain/plugin-receipt.ts';
@@ -27,6 +28,7 @@ import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { MessageIndex, Store } from './ports/store.ts';
 import { failedSources } from './failed-sources.ts';
+import { firstCopyNews } from './first-copy-news.ts';
 import { withChatMessages } from './chat-news.ts';
 import { withNewChats } from './new-chats.ts';
 import type { Found } from './find-changes.ts';
@@ -88,6 +90,8 @@ export type ChangesSummary = {
   readonly alwaysDue: ReadonlyArray<string>;
   // The sources that the last update of the store could not read. Only when there are some. The digest gives the reasons.
   readonly failedSources?: ReadonlyArray<string>;
+  // The sources of the first copy that are not in the store yet. Only when there are some.
+  readonly notCopied?: ReadonlyArray<string>;
 };
 
 export type ChangesDeps = {
@@ -206,12 +210,14 @@ const report = async (
   const failed = await failedOf(deps, now, { startedAt, cursor: found.since });
   // At the first run, each problem file counts. After it, each one written after the cursor (`since`).
   const { list, writes } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, startedAt, at, now });
+  const copy = await firstCopyNews({ files: deps.files, store: deps.storeFolder, home: deps.home }, startedAt);
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
+  const isBehind = [failed.isPlanBehind, copy.isBehind].includes(true);
   const summary = {
     stamp,
     baseline,
     // A corrected day makes the plan again, and so does a new chat or channel that refuses the owner.
-    nothingNew: !baseline && news + owner + newLists.length + found.days.length + list.whole.length === 0 && !failed.isPlanBehind,
+    nothingNew: !baseline && news + owner + newLists.length + found.days.length + list.whole.length === 0 && !isBehind,
     since: found.since,
     news,
     owner,
@@ -226,7 +232,7 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const base = withPluginsChanged(baseline ? BASELINE_DIGEST : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
-  const digest = failed.inDigest(base, isChatExact);
+  const digest = withFirstCopy(failed.inDigest(base, isChatExact), copy.news, copy.isBehind);
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
@@ -239,6 +245,7 @@ const report = async (
     inboxThreads,
     ...pluginNews,
     ...failed.names,
+    ...copy.names,
   };
   // `done` reads `nothingNew` in the summary: with nothing new, only the `always` plugins need a receipt entry.
   const written = await writeFiles(deps.files, 'writeChanges', [

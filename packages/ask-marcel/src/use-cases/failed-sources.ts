@@ -17,8 +17,10 @@ import {
 } from '../domain/failed-source.ts';
 import { readProblemFile } from '../domain/problem-file.ts';
 import { chatIdsIn, readChatsIn } from '../domain/read-chat.ts';
+import { isInFirstCopy } from '../domain/first-copy.ts';
 import { isTime } from '../domain/run-state.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
+import { chosenSources } from './first-copy.ts';
 import type { Files } from './ports/files.ts';
 import { syncedSources } from './synced-sources.ts';
 
@@ -92,7 +94,9 @@ type Update = { readonly at: string; readonly text: string; readonly cursor: str
 
 // `text`: the problem file of the update that started at `at`.
 const stateAfter = async (files: Files, store: string, before: FailedState | undefined, { at, text, cursor }: Update): Promise<FailedState> => {
-  const rows = failedRowsIn(text);
+  // The plan names a source of the first copy that is not there yet by itself (`first-copy-view.ts`).
+  const chosen = await chosenSources({ files, store });
+  const rows = failedRowsIn(text).filter((row) => !isInFirstCopy(chosen, row));
   // The state files of the store can be big: read them only when a source fails or failed.
   const isNeeded = rows.length + (before?.sources.length ?? 0) > 0 || before?.chatGap?.waiting === true;
   const kept = isNeeded ? await syncedSources(files, store) : [];
