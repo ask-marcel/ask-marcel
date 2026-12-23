@@ -14,15 +14,16 @@ import { createPlan } from './plan.ts';
 // The owner reads the plan. A line on the zone of the store waits until a run that updated the store wrote it there and
 // closed, and then it comes no more.
 const [WORKSPACE, HOME, STORE] = ['work', 'work/.marcel', 'work/.marcel/store'];
-const [PROFILE, SETTINGS] = [`${HOME}/memory/profile.md`, `${STORE}/.sync-settings.json`];
+const [PROFILE, SETTINGS, NEWS] = [`${HOME}/memory/profile.md`, `${STORE}/.sync-settings.json`, `${HOME}/zone-news.json`];
 const [TEXT, PLAN, PENDING] = [`${HOME}/plan-text.json`, 'work/ask-marcel-plan-2026-12-21.md', `${HOME}/pending-run.json`];
 const CHANGED = 'the zone of the store changes from UTC to Asia/Singapore: in this run or a later one, some evening chat messages can stand in the notes of two days';
 const KEPT = 'the store keeps the zone UTC, not America/New_York of the profile: a move to the west can lose chat messages from the notes';
 
-const seedOf = (zone: string): FilesFakeSeed => ({
+const seedOf = (zone: string, more: FilesFakeSeed = {}): FilesFakeSeed => ({
   texts: { [PROFILE]: `- Time zone: ${zone}\n`, [SETTINGS]: JSON.stringify({ timezone: 'UTC' }), [TEXT]: '{}', [`${STORE}/Mailbox/_meta/messages.jsonl`]: '' },
   folders: { [WORKSPACE]: [] },
   entries: { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: '2026-12-23T00:00:00.000Z' }] },
+  ...more,
 });
 
 type Steps = {
@@ -130,5 +131,77 @@ describe.each([
     // The owner continues the run, with a new collect. The file of the first part goes at the end only.
     expect(await fullRun(files, 6)).toEqual([lineOf(text)]);
     expect(await fullRun(files, 7)).toEqual([]);
+  });
+});
+
+describe('the lines on the zone of the store', () => {
+  it('a reason that is no longer true does not come any more, and comes when it is true again', async () => {
+    const files = createFilesFake(seedOf('America/New_York'));
+    await runAt(files, 1).collect();
+    await files.writeText(PROFILE, '- Time zone: UTC\n');
+    expect(await fullRun(files, 2)).toEqual([]);
+
+    await files.writeText(PROFILE, '- Time zone: America/New_York\n');
+    expect([await fullRun(files, 3), await fullRun(files, 4)]).toEqual([[lineOf(KEPT)], []]);
+  });
+
+  it('a change of the zone waits too when the profile then names a zone more to the west', async () => {
+    const files = createFilesFake(seedOf('Asia/Singapore'));
+    await runAt(files, 1).collect();
+    await files.writeText(PROFILE, '- Time zone: Europe/Paris\n');
+
+    const kept = 'the store keeps the zone Asia/Singapore, not Europe/Paris of the profile: a move to the west can lose chat messages from the notes';
+    expect([await fullRun(files, 2), await fullRun(files, 3)]).toEqual([[lineOf(CHANGED), lineOf(kept)], []]);
+  });
+
+  it('a reason that the owner knows does not come again after a time when it was not true', async () => {
+    const files = createFilesFake(seedOf('America/New_York'));
+    expect(await fullRun(files, 1)).toEqual([lineOf(KEPT)]);
+    await files.writeText(PROFILE, '- Time zone: UTC\n');
+    await fullRun(files, 2);
+    await files.writeText(PROFILE, '- Time zone: America/New_York\n');
+
+    expect(await fullRun(files, 3)).toEqual([]);
+  });
+
+  it('the same change of the zone comes again when it happens again', async () => {
+    const files = createFilesFake(seedOf('Asia/Singapore'));
+    expect([await fullRun(files, 1), await fullRun(files, 2)]).toEqual([[lineOf(CHANGED)], []]);
+    await files.writeText(SETTINGS, JSON.stringify({ timezone: 'UTC' }));
+
+    expect([await fullRun(files, 3), await fullRun(files, 4)]).toEqual([[lineOf(CHANGED)], []]);
+  });
+
+  it('a run that closed with nothing new and then makes a plan of the same collect tells the owner', async () => {
+    const files = createFilesFake(seedOf('Asia/Singapore'));
+    const run = runAt(files, 1);
+    await run.collect();
+    await run.done();
+    expect(await run.plan()).toEqual([lineOf(CHANGED)]);
+    await run.done();
+
+    expect(await fullRun(files, 2)).toEqual([]);
+  });
+
+  it('a reason that cannot be written down for the plan is new again in the next update', async () => {
+    const files = createFilesFake(seedOf('America/New_York', { failWriteAt: [NEWS] }));
+    await runAt(files, 1).collect();
+    await runAt(files, 2).collect();
+
+    expect(JSON.parse(files.written[`${HOME}/collect-2.json`] ?? '{}')).toMatchObject({ zoneKept: KEPT });
+  });
+
+  it('a store does not get another zone while the line for the owner cannot be written down', async () => {
+    const files = createFilesFake(seedOf('Asia/Singapore', { failWriteAt: [NEWS] }));
+    await runAt(files, 1).collect();
+
+    expect(files.written[SETTINGS]).toBeUndefined();
+  });
+
+  it('a file of the lines that is damaged gives none', async () => {
+    const seed = seedOf('UTC');
+    const files = createFilesFake({ ...seed, texts: { ...seed.texts, [NEWS]: '{ "zoneKept": 8, "zoneChanged": { "line": 1 } }' } });
+
+    expect(await fullRun(files, 1)).toEqual([]);
   });
 });

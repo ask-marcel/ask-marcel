@@ -31,7 +31,7 @@ Do it when `check` gives `storeSetUp: false`: the store has no source, so `colle
 3. On one or more choices, run `<ask-marcel> store-setup --workspace <workspace> --since <the first day of the store> <the flags of the chosen options> --background`. The store has one first day for all its sources. The command returns at once with `background`, `pid`, `startedAt`, `sources` and `marker`. Tell the owner in one line: the copy of these sources runs by itself, and the owner can close the session.
 4. With no choice, start nothing.
 
-**The time zone.** `store-setup` and each `collect` give the zone of the profile to the store. The zone is an IANA name, never "India Standard Time": with such a name, the store keeps the zone that it has. When the output has `zoneKept`, the store did not take the zone: write it in "Need to know". On a trip, change nothing. Change the line only when the owner says that the zone changed.
+**The time zone.** `store-setup` and each `collect` give the zone of the profile to the store. The zone is an IANA name, never "India Standard Time": with such a name, the store keeps the zone that it has. When the output has `zoneKept`, the store did not take the zone: the plan header tells the owner. On a trip, change nothing. Change the line only when the owner says that the zone changed.
 
 The run does not offer more history. If the owner asks for it ("go back 30 days"), run `store-setup --workspace <workspace> --days <n>` with the flags of each source of the store, and `--background`. With a size limit, change the limit first (section 5).
 
