@@ -12,6 +12,9 @@ export type IndexedMessage = {
   readonly from: string;
   readonly subject: string;
   readonly folder: string;
+  // `deleted` or `junk`, also for a folder inside one of them, in each language of the mailbox. '' for another folder.
+  // Absent when the store does not give it (ask-marcel-office-sync 0.3.0 and older).
+  readonly folderRole?: string;
   readonly flag: string;
   readonly categories: ReadonlyArray<string>;
   readonly importance: string;

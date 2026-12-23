@@ -44,6 +44,7 @@ const toMessage = (raw: Raw): IndexedMessage | undefined => {
     from,
     subject,
     folder,
+    ...(typeof raw['folder_role'] === 'string' && { folderRole: raw['folder_role'] }),
     flag,
     categories,
     importance,

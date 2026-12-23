@@ -1,3 +1,4 @@
+import { isInDeletedItems } from './deleted-folder.ts';
 import type { IndexedMessage } from './message-index.ts';
 
 export type ChangeGroup = 'news' | 'owner';
@@ -31,7 +32,6 @@ export type PluginChange = { readonly source: 'plugin'; readonly group: 'news'; 
 export type Change = MailChange | FileChange | PluginChange;
 
 const WATCHED = ['folder', 'flag', 'categories', 'importance'] as const;
-const DELETED_FOLDER = 'Deleted Items';
 const OWNER_DIRECTIONS: ReadonlySet<string> = new Set(['sent', 'draft']);
 
 const valueOf = (message: IndexedMessage, field: (typeof WATCHED)[number]): string => [message[field]].flat().join(', ');
@@ -87,7 +87,7 @@ const removedOf = (
 ): { readonly removed: ReadonlyArray<IndexedMessage>; readonly pruned: number; readonly emptied: number } => {
   const gone = snapshot.filter((message) => !found.has(message));
   const kept = prunedBefore === undefined ? gone : gone.filter((message) => Date.parse(message.utc) >= prunedBefore);
-  const removed = kept.filter((message) => message.folder !== DELETED_FOLDER);
+  const removed = kept.filter((message) => !isInDeletedItems(message));
   return { removed, pruned: gone.length - kept.length, emptied: kept.length - removed.length };
 };
 
