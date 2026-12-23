@@ -115,7 +115,14 @@ describe('the sources of the first copy that are not there yet', () => {
   });
 
   it('a whole copy, a list that cannot be read and an entry with no name give nothing to name', async () => {
-    const wanted = [chosenText({}), '{"version":1', '{"sources":"none"}', chosenText({ sources: [{ kind: 'mailbox' }, { name: 'Mailbox' }, null] }), '{"sources":[],"asked":7}'];
+    const wanted = [
+      chosenText({}),
+      '{"version":1',
+      '{"sources":"none"}',
+      chosenText({ sources: [{ kind: 'mailbox' }, { name: 'Mailbox' }, null] }),
+      '{"sources":[],"asked":7}',
+      chosenText({ asked: [{ kind: 'plan', name: 'every plan', of: [] }] }),
+    ];
 
     const found = await Promise.all(wanted.map(async (chosen) => setUp(diskOf({ chosen, folders: ['Mailbox', 'Calendar', 'To Do', 'People', 'Chats'] }), 0, 'done')));
 
