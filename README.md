@@ -10,12 +10,19 @@ Skills for coding agents that work with Microsoft 365. Each skill has its text i
 
 ## Install
 
-There are two ways. Both put the folder `ask-marcel` into the user skills folder of your agent. Your data stays in the workspace folder `.auto-chef/`, outside the skill folder.
+There are two ways. Both put the folder `ask-marcel` into the user skills folder of your agent. Your data stays in the workspace folder `.marcel/`, outside the skill folder.
 
 | Way | What you do |
 |:---|:---|
-| The zip | Download `ask-marcel-win-x64.zip` from the release, drop it into your agent, and ask it to install this skill locally. The agent follows `INSTALL.md` of the zip: it copies the folder, and starts no program. The zip has one exe, `bin/auto-chef.exe`, which also holds decant and the three office tools, so the machine needs nothing else: no Bun, no Node, no npm. |
-| `npx skills` | `npx skills add ask-marcel/ask-marcel` copies the text of the skill, with no exes. At the first run, the agent asks you, then runs `get-tools.ps1` of the skill: it gets the zip of the same version from the release, checks its SHA-256 and the signature, and puts the exe in `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>`. |
+| The zip | Download `ask-marcel-win-x64.zip` from the release, drop it into your agent, and ask it to install this skill locally. The agent follows `INSTALL.md` of the zip: it copies the folder, and starts no program. The zip has one exe, `bin/ask-marcel.exe`, which also holds decant and the three office tools, so the machine needs nothing else: no Bun, no Node, no npm. |
+| `npx skills` | `npx skills add ask-marcel/ask-marcel` copies the text of the skill, with no exes. At the first run, the agent asks you, then runs `get-tools.ps1` of the skill: it gets the zip of the same version from the release, checks its SHA-256 and the signature, and puts the exe in `%LOCALAPPDATA%\ask-marcel\<version>`. |
+
+If you have the version with the old name, auto-chef:
+
+1. Pause each scheduled task of the old version, and wait for the end of a run in progress.
+2. Install this version. Your agent removes the old skill folder `ask-marcel-auto-chef` after your yes.
+3. Change the sentence of each task to "run Ask Marcel phase 1". The old sentence, "run auto-chef phase 1", starts nothing any more.
+4. Say "run Ask Marcel" one time, and answer its questions. Then start the tasks again.
 
 A third way is in test: `.claude-plugin/marketplace.json` offers the skill as a plugin, so an app that reads marketplaces installs and updates it. The app copies this whole repository into its cache, and loads only the one skill of it. The program comes as with `npx skills`. If your app has the plugin `ask-marcel-auto-chef` from it, that is the old name of this skill: remove it, so that not both are there. Do not use it before the first release: `get-tools.ps1` downloads nothing before then.
 
@@ -30,17 +37,17 @@ The program keeps your data on your computer. Treat that computer and its backup
 | `~/.ask-marcel/token-cache.json` | The keys of your Microsoft 365 sign-in. A person or a program that copies this file can use them until they end, with no password. |
 | `~/.ask-marcel/browser-profile/` | The browser session of the sign-in. It can stay signed in for about 90 days. |
 | `~/.ask-marcel/runs/` | What each write changed, so that you can undo it: ids, subjects, the text that a draft had before, and files that were removed. A run stays for 30 days, and the next write after that deletes it. |
-| `<work folder>/.auto-chef/store/` | A copy of your mail, calendar, tasks, chats and people as text files, with no encryption of its own. If you choose them: files, Teams channels, group inboxes, notes and plans too. |
-| `<work folder>/.auto-chef/` | The memory, your open items, the research, the drafts of the last runs and the log of the writes. |
-| `<work folder>/` | The plan of each week (`auto-chef-plan-<day>.md`), and the files with the clean-up, the alerts and the texts for Teams. |
+| `<work folder>/.marcel/store/` | A copy of your mail, calendar, tasks, chats and people as text files, with no encryption of its own. If you choose them: files, Teams channels, group inboxes, notes and plans too. |
+| `<work folder>/.marcel/` | The memory, your open items, the research, the drafts of the last runs and the log of the writes. |
+| `<work folder>/` | The plan of each week (`ask-marcel-plan-<day>.md`), and the files with the clean-up, the alerts and the texts for Teams. |
 
 **One sign-in reads and writes.** You sign in through two web pages of Microsoft: the Teams web client, then the Microsoft 365 web page. Each page gives its own keys, with the rights that Microsoft gave to that page, and the program cannot ask for fewer. These rights include changes to your mail, and they can include more than the program uses.
 
 **What the program does not do.** It has no command that sends a mail, posts in Teams or invites a person, and each write command is off until you turn it on. These are limits of the program, not of the keys: another program with a copy of the keys does not have them.
 
-To see the rights, run `auto-chef.exe tool ask-marcel-office-auth status`: it prints the names of the rights (`scopes`) of each key, and never a key. Do not open the token file, and do not give it to an agent.
+To see the rights, run `ask-marcel.exe tool ask-marcel-office-auth status`: it prints the names of the rights (`scopes`) of each key, and never a key. Do not open the token file, and do not give it to an agent.
 
-To end the sign-in on this computer, run `auto-chef.exe tool ask-marcel-office-auth logout`: it deletes the token file and the browser profile. It does not delete `~/.ask-marcel/runs/` or the work folder: delete them yourself when you do not need them. With no `runs` folder, no earlier write can be undone. If you think that a person copied the keys, also sign out of all sessions in your Microsoft account, or ask your IT team to do it.
+To end the sign-in on this computer, run `ask-marcel.exe tool ask-marcel-office-auth logout`: it deletes the token file and the browser profile. It does not delete `~/.ask-marcel/runs/` or the work folder: delete them yourself when you do not need them. With no `runs` folder, no earlier write can be undone. If you think that a person copied the keys, also sign out of all sessions in your Microsoft account, or ask your IT team to do it.
 
 ## Plugins
 
@@ -60,7 +67,7 @@ Each release has the tag `v<version>`, for example `v0.1.0`, and holds two files
 
 | File | Content |
 |:---|:---|
-| `ask-marcel-win-x64.zip` | The skill for Windows x64: the text, `VERSION.json` and `bin/auto-chef.exe` |
+| `ask-marcel-win-x64.zip` | The skill for Windows x64: the text, `VERSION.json` and `bin/ask-marcel.exe` |
 | `ask-marcel-win-x64.zip.sha256` | The SHA-256 checksum of the zip |
 
 ```bash
@@ -79,16 +86,16 @@ gh release download v0.1.0 --repo ask-marcel/ask-marcel
 3. Check the signature of the exe, then run it:
 
    ```powershell
-   Get-AuthenticodeSignature .\ask-marcel\bin\auto-chef.exe
-   .\ask-marcel\bin\auto-chef.exe --version
-   .\ask-marcel\bin\auto-chef.exe paths
+   Get-AuthenticodeSignature .\ask-marcel\bin\ask-marcel.exe
+   .\ask-marcel\bin\ask-marcel.exe --version
+   .\ask-marcel\bin\ask-marcel.exe paths
    ```
 
-   `paths` must name each tool with `"place": "package"` and the command `["<path of auto-chef.exe>", "tool", "<tool>"]`.
+   `paths` must name each tool with `"place": "package"` and the command `["<path of ask-marcel.exe>", "tool", "<tool>"]`.
 
 ## Build from the source
 
-The code, the tests, the gates and the build of each skill are in its package. For auto-chef: [`packages/ask-marcel/README.md`](packages/ask-marcel/README.md), section Package. The hooks of the repository are in `.githooks/`:
+The code, the tests, the gates and the build of each skill are in its package. For ask-marcel: [`packages/ask-marcel/README.md`](packages/ask-marcel/README.md), section Package. The hooks of the repository are in `.githooks/`:
 
 ```bash
 git config core.hooksPath .githooks
