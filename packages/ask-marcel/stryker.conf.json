@@ -4,9 +4,9 @@
   "_packageManager_comment": "Stryker doesn't fully understand Bun yet; tell it npm so it doesn't probe for yarn/pnpm lockfiles.",
   "packageManager": "npm",
   "testRunner": "command",
-  "_commandRunner_comment": "The command runs once per mutant, so its cost is the whole run's. --bail stops at the first failing test, which is all a kill needs, and only the core's tests run because mutants live only there. A core with no test fails the dry run instead of passing.",
+  "_commandRunner_comment": "The command runs once per mutant, so its cost is the whole run's. --bail stops at the first failing test, which is all a kill needs, and only the core's tests run because mutants live only there. A core with no test fails the dry run instead of passing. --preload keeps each test away from a real sign-in: the sandbox has no bunfig.toml, which gives it to the other test runs.",
   "commandRunner": {
-    "command": "bun test --randomize --bail src/domain src/use-cases"
+    "command": "bun test --preload ./src/test-helpers/no-token-preload.ts --randomize --bail src/domain src/use-cases"
   },
   "_mutate_comment": "Core only: src/domain + src/use-cases. Test files have no logic to mutate; ports/ files are type-only (zero mutable code).",
   "mutate": [

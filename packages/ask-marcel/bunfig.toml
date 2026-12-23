@@ -1,4 +1,6 @@
 [test]
+# No test can come to a real sign-in. See src/test-helpers/no-token-preload.ts.
+preload = ["./src/test-helpers/no-token-preload.ts"]
 coverage = true
 coverageSkipTestFiles = true
 coverageReporter = ["text"]
