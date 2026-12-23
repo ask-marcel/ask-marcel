@@ -23,6 +23,9 @@ import { oneLine } from '../domain/synced-source.ts';
 import { asClosed } from '../domain/told.ts';
 import { lastUpdateOf } from './failed-sources.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
+import { knownWholeText, parseKnownWhole, withSeen } from '../domain/no-access-whole.ts';
+import { isInFirstCopy } from '../domain/first-copy.ts';
+import { chosenSources } from './first-copy.ts';
 import type { Files } from './ports/files.ts';
 import type { Store, StoreFile } from './ports/store.ts';
 
@@ -104,6 +107,10 @@ export const findNoAccess = async (deps: NoAccessDeps, when: NoAccessWhen): Prom
   const paths = problemFilesOf(listed.value, after);
   const readings = await Array.fromAsync(paths, async (path) => readingOf(deps, path));
   const merged = mergeReadings(readings);
+  const chosen = await chosenSources({ files: deps.files, store: deps.storeFolder });
+  // The row of a whole source has its name as the place and as the item. The plan tells it from the list of the first copy.
+  const isWhole = ({ sourceKind: kind, source, place, day, file }: NoAccessFile): boolean =>
+    place === file && day === null && isInFirstCopy(chosen, { kind, source, ...(file !== source && { part: file }) });
   const look = await lastLookOf(deps);
   const later = readings.flatMap(({ whole }, index) => (look !== undefined && (paths[index] ?? '') > problemFileAt(look.at) ? whole : []));
   const shut = withoutOpen(known, merged.whole, later, look);
@@ -114,7 +121,7 @@ export const findNoAccess = async (deps: NoAccessDeps, when: NoAccessWhen): Prom
   const run = { startedAt: when.startedAt ?? when.at, pending: await textAt(deps.files, `${deps.home}/${PENDING_FILE}`) };
   const { fresh, untold } = withUntold(seen, places, keptWithIds(parseUntold(before), places, failed), run);
   const knownText = knownWholeText(seen.known);
-  const list = { files: merged.files, whole: fresh, unread: merged.unread, gap };
+  const list = { files: merged.files.filter((file) => !isWhole(file)), whole: fresh, unread: merged.unread, gap };
   // First the places that wait: with a stop between the two writes, a place is named two times, and never lost.
   const waiting = before === '' && untold.length === 0 ? [] : [[untoldPath, untoldText(untold)] as const];
   return { list, knownText, writes: [...waiting, [knownPath, knownText]] };
