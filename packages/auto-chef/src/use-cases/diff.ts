@@ -1,5 +1,7 @@
 import type { DraftFact, DraftMatch, MoveFact } from '../domain/learn-diff.ts';
 import { matchDraft, missingFact, moveFacts, textFact } from '../domain/learn-diff.ts';
+import type { RecipientFact } from '../domain/recipients.ts';
+import { recipientFact } from '../domain/recipients.ts';
 import type { IndexedMessage } from '../domain/message-index.ts';
 import type { OpenDraft } from '../domain/open-drafts.ts';
 import { openDraftsOf } from '../domain/open-drafts.ts';
@@ -29,7 +31,7 @@ export type DiffDeps = { readonly files: Files; readonly store: Store; readonly 
 // Takes the JSON that `collect` printed: diff runs after the collect, before any draft of this run is touched.
 export type Diff = (collectFile: string) => Promise<Result<DiffSummary, StepError>>;
 
-type Judged = { readonly draft: OpenDraft; readonly fact: DraftFact | undefined; readonly why?: NotCompared['why'] };
+type Judged = { readonly draft: OpenDraft; readonly fact: DraftFact | undefined; readonly recipients?: RecipientFact; readonly why?: NotCompared['why'] };
 type Found = { readonly index: ReadonlyArray<IndexedMessage>; readonly limit: number };
 
 // A sent or a deleted draft is closed: tidy deletes its snapshot file 14 days after this time.
@@ -44,9 +46,10 @@ const factOf = async (deps: DiffDeps, draft: DraftShot, match: DraftMatch, signa
 
 // A note that cannot be read stops the command for a draft of the last run. For an older draft it would stop each run
 // until its snapshot is gone, so that draft is passed over and named.
-const judgeOne = async (deps: DiffDeps, draft: OpenDraft, match: DraftMatch): Promise<Result<Judged, StepError>> => {
+const judgeOne = async (deps: DiffDeps, draft: OpenDraft, match: DraftMatch, index: ReadonlyArray<IndexedMessage>): Promise<Result<Judged, StepError>> => {
   const fact = await factOf(deps, draft.shot, match, draft.signature);
-  if (fact.ok) return ok({ draft, fact: fact.value });
+  const recipients = recipientFact(draft.shot, match, index);
+  if (fact.ok) return ok({ draft, fact: fact.value, ...(recipients !== undefined && { recipients }) });
   return draft.isOfLastRun ? fact : ok({ draft, fact: undefined, why: 'unread' });
 };
 
@@ -62,7 +65,7 @@ const judge = async (deps: DiffDeps, open: ReadonlyArray<OpenDraft>, { index, li
     const match = matchDraft(draft.shot, shots, index, draft);
     if (isQuiet(draft, match)) continue;
     const isPruned = match.kind === 'missing' && draft.takenAt < limit;
-    const one = isPruned ? ok({ draft, fact: undefined, why: 'pruned' as const }) : await judgeOne(deps, draft, match);
+    const one = isPruned ? ok({ draft, fact: undefined, why: 'pruned' as const }) : await judgeOne(deps, draft, match, index);
     if (!one.ok) return one;
     judged.push(one.value);
   }
@@ -87,7 +90,7 @@ const report = async (
   deps: DiffDeps,
   stamp: string,
   snapshot: string | null,
-  facts: ReadonlyArray<DraftFact | MoveFact>,
+  facts: ReadonlyArray<DraftFact | RecipientFact | MoveFact>,
   judged: ReadonlyArray<Judged>
 ): Promise<Result<DiffSummary, StepError>> => {
   const factsFile = `${deps.home}/runs/${stamp}/learn-facts.jsonl`;
@@ -118,6 +121,6 @@ export const createDiff =
     const open = openDraftsOf(snapshots.value, Date.parse(collected.value.record.startedAt));
     const judged = await judge(deps, open, { index: index.value.messages, limit });
     if (!judged.ok) return judged;
-    const facts = [...judged.value.flatMap(({ fact }) => fact ?? []), ...moveFacts(last.moves, index.value.messages)];
+    const facts = [...judged.value.flatMap(({ fact, recipients }) => [fact ?? [], recipients ?? []].flat()), ...moveFacts(last.moves, index.value.messages)];
     return report(deps, stamp, last.stamp, facts, judged.value);
   };
