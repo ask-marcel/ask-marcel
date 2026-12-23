@@ -1,6 +1,6 @@
 # Memory files
 
-Plain Markdown files in `<workspace>/.auto-chef/memory/`. They hold only what Microsoft 365 does not hold. The run writes them, the owner can edit them, and scripts check them.
+Plain Markdown files in `<workspace>/.marcel/memory/`. They hold only what Microsoft 365 does not hold. The run writes them, the owner can edit them, and scripts check them.
 
 No file can grow with no stop: each file has a limit, and `tidy` moves the old part to the archive.
 
@@ -20,7 +20,7 @@ No file can grow with no stop: each file has a limit, and `tidy` moves the old p
 
 The owner's knowledge is in three places: `profile.md` (facts and settings), `feedback.md` (bans and tastes), and the optional rule plugin `plugins/delegate.md` (who owns which topic). With no `delegate` plugin, the owner of each area is in `profile.md`. A rule that says who owns a topic goes to the plugin, not to `feedback.md`.
 
-Other data in `.auto-chef/`:
+Other data in `.marcel/`:
 
 | Data | Kept |
 |:---|:---|
@@ -30,8 +30,8 @@ Other data in `.auto-chef/`:
 | `learn/snapshots/` | 14 days after `diff` found the draft sent or deleted. A snapshot folder older than 60 days, also with open drafts |
 | `learn/candidates.md` | 30 days after `Last seen` |
 | `writes.jsonl` | the lines after the cursor. `tidy` deletes the older lines |
-| plan files, clean-up files, ops alerts files and Teams text files in the workspace root | 4 weeks, then `.auto-chef/archive/plans/` (planned) |
-| `.auto-chef/archive/plans/` | 12 months, then deleted with the owner's yes (planned) |
+| plan files, clean-up files, ops alerts files and Teams text files in the workspace root | 4 weeks, then `.marcel/archive/plans/` (planned) |
+| `.marcel/archive/plans/` | 12 months, then deleted with the owner's yes (planned) |
 | plugin data (the `output` folder of the plugin) | the `keep_days` of the plugin. With no `keep_days`, the data stays |
 | `memory/archive/YYYY-MM/` | 12 months, then deleted with the owner's yes |
 

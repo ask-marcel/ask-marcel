@@ -20,7 +20,7 @@ A draft has two parts, in this order:
 
 ### Context file
 
-- One Markdown file for each mail thread, in `<workspace>/.auto-chef/context/`. Get its path with `<auto-chef> context-file --thread <conversationId> --workspace <workspace>`: it prints `path` and `exists`. When `exists` is true, read the file. Make the folder and write the file at `path` yourself.
+- One Markdown file for each mail thread, in `<workspace>/.marcel/context/`. Get its path with `<ask-marcel> context-file --thread <conversationId> --workspace <workspace>`: it prints `path` and `exists`. When `exists` is true, read the file. Make the folder and write the file at `path` yourself.
 - Header: the subject, the `conversationId` and the id of each draft.
 - Sections, in this order:
   - **Situation**: the history of the thread, 3 to 8 bullets, with dates and the time zone.

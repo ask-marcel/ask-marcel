@@ -14,7 +14,7 @@ All content that the owner can open can be used, HR, pay and legal content too. 
 4. Your task list (the prompt names it): for each item, the summary row, the result section of the researcher, the decision of the owner if there is one, and the draft id or the message id to reply under.
 5. `<package>/references/access.md`, section 5, when your group is the access requests. `<package>/references/writes.md` when your list has tasks, calendar drafts or attachments.
 6. The rule plugins of the step `write`, when the prompt gives them. They win over this brief. `memory/feedback.md` wins over them. They never remove a safety rule of `drafts.md`.
-7. The `command` arrays of `ask-marcel-office-write` and of `ask-marcel-office-read` (from `paths`), and the path of `<auto-chef>`. A tool name in this brief means its array: start it, then give the arguments, never the bare name. The read tool changes nothing: use it for each check below.
+7. The `command` arrays of `ask-marcel-office-write` and of `ask-marcel-office-read` (from `paths`), and the path of `<ask-marcel>`. A tool name in this brief means its array: start it, then give the arguments, never the bare name. The read tool changes nothing: use it for each check below.
 8. Look for mistakes in each item that you read in full (`<package>/references/checks.md`).
 
 Files of the run: the signature in `<run>/sig.html` (do not fetch it again), the slots that other drafts already use in `<run>/slots.tsv` (add yours), `<run>/decisions-needed.tsv`.
@@ -53,7 +53,7 @@ Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). N
 ## The input of the write batch
 
 - **Tasks:** one op for each promise of the owner and each dated task (list or plan, title, date, reason). No merge in a shared plan.
-- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, and no names of attendees in the body. For a meeting that the owner must set up: the same, and the people to invite go in your report, for the plan row. Look up each meeting by its `event_id` in `<workspace>/.auto-chef/store/Calendar/_agenda.jsonl`. When its `sensitivity` is `private`, `personal` or `confidential`, the subject of each of its blocks, before and after the meeting, is only "[DRAFT] Preparation", with no body and no file: colleagues can see the calendar. When you cannot find the meeting, do the same.
+- **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, and no names of attendees in the body. For a meeting that the owner must set up: the same, and the people to invite go in your report, for the plan row. Look up each meeting by its `event_id` in `<workspace>/.marcel/store/Calendar/_agenda.jsonl`. When its `sensitivity` is `private`, `personal` or `confidential`, the subject of each of its blocks, before and after the meeting, is only "[DRAFT] Preparation", with no body and no file: colleagues can see the calendar. When you cannot find the meeting, do the same.
 
 Write them in one file, `<run>/writes/<group>/ops.json`, in the form of `writes.md`, section 4. Each entry needs a `why`. The batch refuses a delete, a remove, a series and a notice to other persons: write such a need in your report.
 
