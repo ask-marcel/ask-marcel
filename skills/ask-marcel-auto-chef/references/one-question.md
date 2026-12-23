@@ -53,7 +53,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 ## 5. The answer
 
-- Write in the language of the question, short. Start with the newest state.
+- Write in the language of the question, short. Start with the newest state or the direct answer.
 - Say who owns the next action, and what the owner can do now.
 - Say who each person is who matters for the answer: role and company.
 - Give each time in the owner's time zone. The tools give UTC: change it with `tenantTimeZone`.
