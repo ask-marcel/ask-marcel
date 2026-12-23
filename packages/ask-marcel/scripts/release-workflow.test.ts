@@ -154,12 +154,12 @@ describe('the release workflow', () => {
   it('names only scripts that exist, and the pins are full commits and a SHA-256', () => {
     const scripts = new Set(Array.from(textOf('release.yml').matchAll(/scripts\/[\w/-]+\.(?:ts|sh|py|ps1)/g), (match) => match[0]));
     const files = new Set(readdirSync(path.join(PACKAGE, 'scripts'), { recursive: true, encoding: 'utf8' }).map((file) => `scripts/${file.replaceAll('\\', '/')}`));
-    const pins = JSON.parse(readFileSync(path.join(PACKAGE, 'release-pins.json'), 'utf8')) as Record<'decant' | 'office', { commit: string }> & {
+    const pins = JSON.parse(readFileSync(path.join(PACKAGE, 'release-pins.json'), 'utf8')) as Record<'sync' | 'office', { commit: string }> & {
       simplySign: { version: string; url: string; sha256: string };
     };
 
     expect([...scripts].filter((script) => !files.has(script))).toEqual([]);
-    for (const { commit } of [pins.decant, pins.office]) expect(commit).toMatch(/^[0-9a-f]{40}$/);
+    for (const { commit } of [pins.sync, pins.office]) expect(commit).toMatch(/^[0-9a-f]{40}$/);
     expect(pins.simplySign.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(pins.simplySign.url).toBe(
       `https://files.certum.eu/software/SimplySignDesktop/Windows/${pins.simplySign.version}/SimplySignDesktop-${pins.simplySign.version}-64-bit-en.msi`

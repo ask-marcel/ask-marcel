@@ -37,7 +37,7 @@ const release = (name: string, options: Release = {}): string => {
   writeFileSync(path.join(stage, 'ask-marcel', 'bin', program), '#!/bin/sh\necho not a real ask-marcel\n');
   writeFileSync(
     path.join(stage, 'ask-marcel', 'VERSION.json'),
-    JSON.stringify({ name: 'ask-marcel', version: options.version ?? VERSION, tools: { decant: { version: '1.0.0' } } })
+    JSON.stringify({ name: 'ask-marcel', version: options.version ?? VERSION, tools: { 'ask-marcel-office-sync': { version: '1.0.0' } } })
   );
   const source = path.join(root, name, 'release');
   mkdirSync(source);

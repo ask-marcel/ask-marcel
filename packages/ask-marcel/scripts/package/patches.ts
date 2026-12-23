@@ -3,23 +3,23 @@
  * text in the bundle that `bun build --compile` makes, and the build stops when that text is not found
  * exactly once, because then the tool changed and the patch needs a new review.
  *
- * The package is one exe, ask-marcel.exe, that also holds decant and the three office tools
+ * The package is one exe, ask-marcel.exe, that also holds ask-marcel-office-sync and the three office tools
  * (`ask-marcel.exe tool <name> ...`, see one-exe.ts):
  *
  *   playwright-auth
  *                auth loads Playwright with `import('playwright')` for the sign-in. An exe cannot hold
  *                Playwright, so the exe loads it from bin/node_modules, next to the exe. The same patch
- *                as the build script of the ask-marcel skill. decant opens no browser: it gets its token
+ *                as the build script of the ask-marcel skill. ask-marcel-office-sync opens no browser: it gets its token
  *                from the token helper, as read and write do.
- *   locator, locator-decant
+ *   locator, locator-sync
  *                read and write find the token helper (ask-marcel-office-auth token) in a locator file
- *                or on the PATH. decant holds its own copy of read and write, built to JavaScript. The
+ *                or on the PATH. ask-marcel-office-sync holds its own copy of read and write, built to JavaScript. The
  *                locator file is shared with each other program that signs in, so inside the one exe the
  *                two patches make all of them start the same exe:
  *                `ask-marcel.exe tool ask-marcel-office-auth token ...`. ASKMARCEL_TOKEN_COMMAND still wins.
- *   child        decant converts each file in a child process that it starts as
+ *   child        ask-marcel-office-sync converts each file in a child process that it starts as
  *                `<runtime> <folder>/convert-child.ts`. An exe has no such file, so the child is the
- *                same exe with the flag --decant-convert-child (see one-exe.ts).
+ *                same exe with the flag --sync-convert-child (see one-exe.ts).
  */
 import type { BunPlugin } from 'bun';
 
@@ -40,7 +40,7 @@ export const LOCATOR: Patch = {
   ].join('\n'),
 };
 export const LOCATOR_BUNDLE: Patch = {
-  name: 'locator-decant',
+  name: 'locator-sync',
   file: /@ask-marcel[\\/]office-(?:read|write)[\\/]dist[\\/]index\.js$/,
   from: 'const recorded = await fromLocatorFile(deps, paths);',
   to: [
@@ -54,7 +54,7 @@ export const CHILD: Patch = {
   name: 'child',
   file: /convert-in-child\.ts$/,
   from: 'options.spawn([process.execPath, CHILD_SCRIPT],',
-  to: "options.spawn([process.execPath, '--decant-convert-child'],",
+  to: "options.spawn([process.execPath, '--sync-convert-child'],",
 };
 
 // The loader of a file: TypeScript for the sources, JavaScript for a built package.

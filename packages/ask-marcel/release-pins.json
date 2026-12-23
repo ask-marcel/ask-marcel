@@ -1,8 +1,8 @@
 {
   "bun": "1.4.5",
-  "decant": {
-    "repository": "ask-marcel/ask-marcel-office-decant-cli",
-    "commit": "5a0bd20458b2fa2fe5165f2cc7ff2400416c874d"
+  "sync": {
+    "repository": "ask-marcel/ask-marcel-office-sync",
+    "commit": "a5276a9d726d02ac613d0d88cfb764363f52b588"
   },
   "office": {
     "repository": "ask-marcel/ask-marcel-office-cli",
