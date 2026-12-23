@@ -12,6 +12,8 @@ export type CollectView = {
   // The check of the sign-in before the sources.
   readonly signIn?:
     { readonly status: 'ok'; readonly renewed: boolean; readonly endsAt: string | null } | { readonly status: 'needs-owner' | 'not-checked'; readonly reason: string };
+  readonly zoneKept?: string;
+  readonly zoneChanged?: string;
 };
 
 export const renderCollect = (summary: CollectView): string => toJsonDocument(summary);

@@ -13,6 +13,7 @@ import { pruneCommand } from '../domain/store-prune.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { isStoreSetUp } from './store-set-up.ts';
+import { storeZone } from './store-zone.ts';
 import { readStoreSync } from './store-sync.ts';
 import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
@@ -42,6 +43,9 @@ export type CollectSummary = {
   readonly sources: ReadonlyArray<SourceRun>;
   // The plugins that no script collects: the agent of the skill obeys their rules.
   readonly agentPlugins: ReadonlyArray<string>;
+  // Only when the store did not get the zone of the profile, or gets another zone than it had: the line for the agent.
+  readonly zoneKept?: string;
+  readonly zoneChanged?: string;
 };
 
 export type CollectDeps = {
@@ -64,9 +68,9 @@ const NOT_SET_UP: SourceRun = { source: 'ask-marcel-office-sync', status: 'faile
 
 type Source = { readonly source: string; readonly command: ReadonlyArray<string>; readonly timeoutMs: number; readonly done: ReadonlySet<number> };
 
-const storeOf = (deps: CollectDeps, choice: ReadonlyArray<string>): Source => ({
+const storeOf = (deps: CollectDeps, added: ReadonlyArray<string>): Source => ({
   source: 'ask-marcel-office-sync',
-  command: ['ask-marcel-office-sync', 'update', '--out', deps.store, ...keepRunsFlags, ...choice],
+  command: ['ask-marcel-office-sync', 'update', '--out', deps.store, ...keepRunsFlags, ...added],
   timeoutMs: SYNC_LIMIT_MS,
   done: SYNC_DONE,
 });
@@ -110,10 +114,10 @@ const busy = (since: string): SourceRun => ({
   reason: `a store sync runs since ${since}: the plan uses the store as it is`,
 });
 
-const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined): Promise<SourceRun> => {
+const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>): Promise<SourceRun> => {
   if (!(await isStoreSetUp(deps.files, deps.store))) return NOT_SET_UP;
   const choice = await todoListsFlags(deps, sync);
-  const run = await runSource(deps, storeOf(deps, choice));
+  const run = await runSource(deps, storeOf(deps, [...choice, ...zone]));
   if (choice.length > 0 && run.status === 'done') await keepGiven(deps);
   return run;
 };
@@ -151,11 +155,12 @@ export const createCollect =
     // While a store sync runs, a second ask-marcel-office-sync on the same store is not started.
     const sync = await readStoreSync(deps, now);
     const storeBusy = sync?.status === 'running';
-    const store = storeBusy ? busy(sync.sync.startedAt) : await storeRun(deps, sync?.sync);
+    const zone = await storeZone(deps, now);
+    const store = storeBusy ? busy(sync.sync.startedAt) : await storeRun(deps, sync?.sync, zone.flags);
     const sources = [store, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
     const endedAt = deps.clock.now().toISOString();
     const failed = sources.filter((source) => source.status === 'failed').length;
     const stored = store.status === 'done';
     deps.logger.info('collect.done', { ok: stored, done: sources.length - failed, failed });
-    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins: plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name) });
+    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins: plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name), ...zone.said });
   };

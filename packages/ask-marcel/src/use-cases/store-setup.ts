@@ -14,6 +14,8 @@ import { earlierNow, readStoreSync, readSyncRecord, writeStoreSync } from './sto
 import { keepGiven, namesAllLists } from './all-todo-lists.ts';
 import { windowInLimit } from '../domain/store-prune.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
+import type { StoreZone } from './store-zone.ts';
+import { storeZone } from './store-zone.ts';
 
 const MS_IN_SECOND = 1000;
 // 0: done. 3: done, and some items failed (ask-marcel-office-sync tries them again in the next update).
@@ -23,23 +25,25 @@ const DONE: ReadonlySet<number> = new Set([0, 3]);
 // a first day (`--since <day|all>`), or a count of days before the day of each run (`--since-days <n>`).
 export type StoreWindow = { readonly since: string } | { readonly sinceDays: number };
 
-export type StoreSetupSummary = StoreWindow & {
-  readonly ok: boolean;
-  readonly startedAt: string;
-  readonly seconds: number;
-  readonly sources: ReadonlyArray<string>;
-  // The last line of ask-marcel-office-sync, or the reason that it did not start or end.
-  readonly lastLine: string;
-};
+export type StoreSetupSummary = StoreWindow &
+  StoreZone['said'] & {
+    readonly ok: boolean;
+    readonly startedAt: string;
+    readonly seconds: number;
+    readonly sources: ReadonlyArray<string>;
+    // The last line of ask-marcel-office-sync, or the reason that it did not start or end.
+    readonly lastLine: string;
+  };
 
 // What `store-setup --background` gives at once: the process of the sync and its record.
-export type BackgroundSummary = StoreWindow & {
-  readonly background: true;
-  readonly pid: number;
-  readonly startedAt: string;
-  readonly sources: ReadonlyArray<string>;
-  readonly marker: string;
-};
+export type BackgroundSummary = StoreWindow &
+  StoreZone['said'] & {
+    readonly background: true;
+    readonly pid: number;
+    readonly startedAt: string;
+    readonly sources: ReadonlyArray<string>;
+    readonly marker: string;
+  };
 
 export type StoreSetupDeps = {
   readonly processes: Processes;
@@ -79,7 +83,8 @@ const refusal = (running: SyncRead): Result<never, StepError> =>
 type Synced = { readonly summary: StoreSetupSummary; readonly end: SyncEnd };
 
 const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, started: Date): Promise<Synced> => {
-  const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...windowFlags(window), '--yes', ...sources];
+  const zone = await storeZone(deps, started);
+  const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...windowFlags(window), ...zone.flags, '--yes', ...sources];
   const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
   const ended = deps.clock.now();
   const done = run.ok && DONE.has(run.value.exitCode);
@@ -89,7 +94,7 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
   deps.logger.info('store.setup', { ok: done, sources: sources.length });
   const seconds = Math.round((ended.getTime() - started.getTime()) / MS_IN_SECOND);
   return {
-    summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine },
+    summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine, ...zone.said },
     end: { endedAt: ended.toISOString(), ok: done, exitCode: run.ok ? run.value.exitCode : null, lastLine },
   };
 };
@@ -119,13 +124,15 @@ const background = async (deps: StoreSetupDeps, window: StoreWindow, sources: Re
   if (!sync.ok) return sync;
   const { startedAt } = sync.value;
   const child = [...deps.self, 'store-setup', '--workspace', deps.workspace, '--store', deps.store, ...windowFlags(window), ...sources, '--sync-child', startedAt];
+  // For the line of the output. The child reads the zone again and can change the store at once, so this comes first.
+  const { said } = await storeZone(deps, new Date(startedAt));
   const pid = deps.processes.start(child, { cwd: deps.workspace });
   if (!pid.ok) {
     await writeStoreSync(deps, { ...sync.value, end: { endedAt: deps.clock.now().toISOString(), ok: false, exitCode: null, lastLine: pid.error.message } });
     return err({ step: 'startSync', cause: pid.error.kind, message: pid.error.message });
   }
   const written = await writeStoreSync(deps, { ...sync.value, pid: pid.value });
-  return written.ok ? ok({ background: true, pid: pid.value, startedAt, ...window, sources, marker: deps.marker }) : written;
+  return written.ok ? ok({ background: true, pid: pid.value, startedAt, ...window, sources, marker: deps.marker, ...said }) : written;
 };
 
 // The end goes into the record of this sync only: a record of a later sync stays as it is.
