@@ -6,7 +6,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 2. Write `<run>/plan-text.json` (below).
 3. Run `plan --collect <collect-file> --text <run>/plan-text.json`. Then read the plan file.
 
-- One file for each week: `<workspace>/auto-chef-plan-<first day>.md`. `plan` keeps a copy of the old file in `<run>/plan-before.md`. At a new week, it adds a "Next week:" line to the old file. It takes the owner's notes to the new file. Never write or edit an `action-plan-*.md` file: another planning tool of the owner can own those files.
+- One file for each week: `<workspace>/ask-marcel-plan-<first day>.md`. `plan` keeps a copy of the old file in `<run>/plan-before.md`. At a new week, it adds a "Next week:" line to the old file. It takes the owner's notes to the new file. Never write or edit an `action-plan-*.md` file: another planning tool of the owner can own those files.
 - The code makes the header, the counts, the meeting rows, the tables of the items and "Later this week". Do not type them.
 - `plan` shows each time in one zone: the "Time zone:" line of `profile.md` (an IANA name), else the zone of the store, else this computer. Never convert a time yourself.
 - Write that line with an IANA name: `- Time zone: Asia/Singapore (owner, <date>)`. A Windows name ("China Standard Time") or "UTC+8" gives no zone: the header quotes it, and `plan` uses the zone of the store.

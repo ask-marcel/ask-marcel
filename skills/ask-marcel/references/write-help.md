@@ -10,12 +10,12 @@ Read this file when a write command is off, or when a `write` command does not e
 
 | When | Question to the owner | The command names of the row |
 |:---|:---|:---|
-| Start check: a mail draft command is off | "Can auto-chef create unsent mail drafts in your mailbox? It never sends." | `create-mail-draft`, `create-reply-draft`, `create-forward-draft`, `update-mail-draft`, `add-mail-draft-attachment` |
-| The batch has a mail move | "Can auto-chef move mails? It deletes nothing." | `move-mail-message` |
-| The batch has a To Do task | "Can auto-chef add, update, close and move your To Do tasks?" | `apply-todo-ops` |
-| The batch has a Planner task | "Can auto-chef add and update Planner tasks?" | `create-planner-task`, `update-planner-task`, `update-planner-task-details` |
-| The batch has a calendar draft | "Can auto-chef create calendar drafts with no attendees? They invite nobody." | `create-calendar-draft`, `update-calendar-draft` |
-| A separate write (`writes.md`, section 6) | "Can auto-chef mark these mails unread?", or "Can auto-chef attach files to your calendar drafts?" | `mark-mail-message`, or `add-calendar-draft-attachment` |
+| Start check: a mail draft command is off | "Can Ask Marcel create unsent mail drafts in your mailbox? It never sends." | `create-mail-draft`, `create-reply-draft`, `create-forward-draft`, `update-mail-draft`, `add-mail-draft-attachment` |
+| The batch has a mail move | "Can Ask Marcel move mails? It deletes nothing." | `move-mail-message` |
+| The batch has a To Do task | "Can Ask Marcel add, update, close and move your To Do tasks?" | `apply-todo-ops` |
+| The batch has a Planner task | "Can Ask Marcel add and update Planner tasks?" | `create-planner-task`, `update-planner-task`, `update-planner-task-details` |
+| The batch has a calendar draft | "Can Ask Marcel create calendar drafts with no attendees? They invite nobody." | `create-calendar-draft`, `update-calendar-draft` |
+| A separate write (`writes.md`, section 6) | "Can Ask Marcel mark these mails unread?", or "Can Ask Marcel attach files to your calendar drafts?" | `mark-mail-message`, or `add-calendar-draft-attachment` |
 
 The first row is a question of its own. In phase 1, write it in `questions.md` and change nothing. Each other row is one line in the question of the batch, or of the separate writes: never a second question.
 

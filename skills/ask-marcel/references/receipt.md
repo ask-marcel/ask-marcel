@@ -17,7 +17,7 @@ Write `<run>/plugins-input.json`, then run `done --collect <collect-file> --plug
 { "plugins": [
   { "name": "plan-copy", "hash": "3f9a0c11b2de", "result": "applied", "proof": "file \"2026-12-08 plan 1254.md\" on the task" },
   { "name": "meeting-notes", "hash": "5d20b7c4e1f8", "result": "applied", "proof": "a plan row for each follow-up",
-    "files": [".auto-chef/data/meeting-notes/2026-12-08-review.md"] },
+    "files": [".marcel/data/meeting-notes/2026-12-08-review.md"] },
   { "name": "team-goals", "hash": "a81c44e09f72", "result": "not-due", "why": "no 1:1 in the next 24 hours" }
 ] }
 ```
