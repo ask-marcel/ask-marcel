@@ -132,6 +132,37 @@ describe('a library with a copyright line of others in its file', () => {
   });
 });
 
+const withSpelling = (name: string, holder = 'contoso inc', reason = 'the license leaves out the legal form'): Pins => ({ ...PINS, spellings: { [name]: [{ holder, reason }] } });
+
+describe('a holder in another spelling', () => {
+  const files = withLine('// Copyright 2020 Contoso, Inc.');
+
+  it('is accepted for the library that the entry names', async () => {
+    const found = await find('spelling-own', files, { pins: withSpelling('one') });
+
+    expect(found.libraries.map(({ name }) => name)).toEqual(['one 1.0.0']);
+  });
+
+  it('stops the build when the entry is for another library or another holder, and the message gives both ways out', async () => {
+    const message = /holds code of contoso inc, and no text names them\. .*"inside" of notice-pins\.json\. .*"spellings", with the reason/;
+
+    await expect(find('spelling-other', { ...files, ...library('two'), 'two/a.js': 'x' }, { pins: withSpelling('two') })).rejects.toThrow(message);
+    await expect(find('spelling-holder', files, { pins: withSpelling('one', 'fabrikam') })).rejects.toThrow(message);
+  });
+
+  it('stops the build when an entry has no reason, for any library', async () => {
+    await expect(find('spelling-silent', { ...library('one'), 'one/a.js': 'x' }, { pins: withSpelling('two', 'contoso inc', ' ') })).rejects.toThrow(
+      'gives no reason for contoso inc of two'
+    );
+  });
+
+  it('is not looked for in a library with no text: the check of the texts names that library', async () => {
+    const found = await find('spelling-no-text', { 'one/package.json': manifest('one'), 'one/a.js': '// Copyright 2020 Contoso' });
+
+    expect(found.libraries).toEqual([{ name: 'one 1.0.0', license: 'MIT', text: '' }]);
+  });
+});
+
 describe('a pin for another version', () => {
   const files = { ...library('one'), 'one/a.js': 'x' };
 
