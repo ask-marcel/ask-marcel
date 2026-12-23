@@ -21,14 +21,14 @@ const KEEP = `${HOME}/prune-keep.txt`;
 const PRUNE_LIMIT = 1_800_000;
 const STORE_ENTRIES = {
   [STORE]: [
-    { name: '.decant.json', isFolder: false, modifiedAt: NOW },
+    { name: '.sync-settings.json', isFolder: false, modifiedAt: NOW },
     { name: 'Mailbox', isFolder: true, modifiedAt: NOW },
   ],
 };
-const DRY_RUN = `decant prune --older-than 30 --dry-run --prune-keep-folder Waiting --prune-keep-list ${KEEP} --out ${STORE} --keep-runs 30`;
-const APPLY = `decant prune --older-than 30 --prune-keep-folder Waiting --prune-keep-list ${KEEP} --out ${STORE} --keep-runs 30`;
-// What decant prints: a line for each unit of a dry run (with two spaces first), a line for each source, a log line, the total.
-const DECANT_OUTPUT = [
+const DRY_RUN = `ask-marcel-office-sync prune --older-than 30 --dry-run --prune-keep-folder Waiting --prune-keep-list ${KEEP} --out ${STORE} --keep-runs 30`;
+const APPLY = `ask-marcel-office-sync prune --older-than 30 --prune-keep-folder Waiting --prune-keep-list ${KEEP} --out ${STORE} --keep-runs 30`;
+// What ask-marcel-office-sync prints: a line for each unit of a dry run (with two spaces first), a line for each source, a log line, the total.
+const SYNC_OUTPUT = [
   '  prune  Mailbox/threads/old-offer.md (last mail 2026-10-01)',
   '  keep   Mailbox/threads/open-task.md (an open flag)',
   'Mailbox: 12 pruned, 3 kept by a rule, 4.2 MB freed',
@@ -51,7 +51,7 @@ type Ran = {
 const prune = async (
   asked: StorePruneRequest,
   seed: FilesFakeSeed = {},
-  processes: ProcessesFake = createProcessesFake({ [DRY_RUN]: ok({ exitCode: 0, output: DECANT_OUTPUT }), [APPLY]: ok({ exitCode: 0, output: DECANT_OUTPUT }) })
+  processes: ProcessesFake = createProcessesFake({ [DRY_RUN]: ok({ exitCode: 0, output: SYNC_OUTPUT }), [APPLY]: ok({ exitCode: 0, output: SYNC_OUTPUT }) })
 ): Promise<Ran> => {
   const files = createFilesFake({ entries: STORE_ENTRIES, ...seed });
   const logger = createLoggerFake();
@@ -60,7 +60,7 @@ const prune = async (
 };
 
 describe('setting the size limit of the store', () => {
-  it('a dry run writes the keep list, runs decant prune with --dry-run, gives the lines of each source and the total, and keeps no setting', async () => {
+  it('a dry run writes the keep list, runs ask-marcel-office-sync prune with --dry-run, gives the lines of each source and the total, and keeps no setting', async () => {
     const { result, files, processes, logger } = await prune(request('dry-run'));
 
     expect(result).toEqual({ ok: true, value: { mode: 'dry-run', days: 30, keepFolders: ['Waiting'], keptThreads: 0, summary: SUMMARY, setting: null } });
@@ -95,12 +95,12 @@ describe('setting the size limit of the store', () => {
     const failed = await prune(
       request('apply'),
       {},
-      createProcessesFake({ [APPLY]: ok({ exitCode: 4, output: 'decant: the store is locked\nlocked by process 1234 since 08:00\n' }) })
+      createProcessesFake({ [APPLY]: ok({ exitCode: 4, output: 'ask-marcel-office-sync: the store is locked\nlocked by process 1234 since 08:00\n' }) })
     );
-    const notStarted = await prune(request('apply'), {}, createProcessesFake({ [APPLY]: err({ kind: 'not-started', message: 'no decant on the PATH' }) }));
+    const notStarted = await prune(request('apply'), {}, createProcessesFake({ [APPLY]: err({ kind: 'not-started', message: 'no ask-marcel-office-sync on the PATH' }) }));
 
-    expect(failed.result).toEqual({ ok: false, error: { step: 'storePrune', cause: 'decant-failed', message: 'exit code 4: locked by process 1234 since 08:00' } });
-    expect(notStarted.result).toEqual({ ok: false, error: { step: 'storePrune', cause: 'not-started', message: 'no decant on the PATH' } });
+    expect(failed.result).toEqual({ ok: false, error: { step: 'storePrune', cause: 'sync-failed', message: 'exit code 4: locked by process 1234 since 08:00' } });
+    expect(notStarted.result).toEqual({ ok: false, error: { step: 'storePrune', cause: 'not-started', message: 'no ask-marcel-office-sync on the PATH' } });
     expect(failed.files.written[SETTING]).toBeUndefined();
     expect(notStarted.files.written[SETTING]).toBeUndefined();
   });
@@ -131,7 +131,7 @@ describe('setting the size limit of the store', () => {
       end: null,
     };
     const busy = await prune(request('apply'), { texts: { [MARKER]: JSON.stringify(running) } }, createProcessesFake({}, { running: [4242] }));
-    const notSetUp = await prune(request('dry-run'), { entries: { [STORE]: [{ name: '.decant.json', isFolder: false, modifiedAt: NOW }] } });
+    const notSetUp = await prune(request('dry-run'), { entries: { [STORE]: [{ name: '.sync-settings.json', isFolder: false, modifiedAt: NOW }] } });
     const noList = await prune(request('dry-run'), { failWriteAt: [KEEP] });
 
     expect(busy.result).toEqual({

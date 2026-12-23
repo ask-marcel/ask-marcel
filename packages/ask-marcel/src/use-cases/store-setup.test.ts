@@ -22,7 +22,7 @@ const HOME = 'work/.marcel';
 const SELF = ['C:/pkg/bin/ask-marcel.exe'];
 const OWN_PID = 100;
 const SOURCES = ['--mailbox', '--calendar', '--team', 'Operations', '--sites', 'all'];
-const COMMAND = ['decant', '--out', STORE, '--keep-runs', '30', '--since', '2026-11-01', '--yes', ...SOURCES];
+const COMMAND = ['ask-marcel-office-sync', '--out', STORE, '--keep-runs', '30', '--since', '2026-11-01', '--yes', ...SOURCES];
 const LIMIT = 14_400_000;
 
 const folder = (name: string): FolderEntry => ({ name, isFolder: true, modifiedAt: START });
@@ -56,7 +56,7 @@ const record = (files: { readonly written: Readonly<Record<string, string>> }): 
 
 // A store set up by the first sync: mail, calendar, chats and one To Do list.
 const SET_UP: FilesFakeSeed['entries'] = {
-  [STORE]: [folder('Mailbox'), folder('Calendar'), folder('Chats'), folder('To Do'), folder('_archive'), { name: '.decant.json', isFolder: false, modifiedAt: START }],
+  [STORE]: [folder('Mailbox'), folder('Calendar'), folder('Chats'), folder('To Do'), folder('_archive'), { name: '.sync-settings.json', isFolder: false, modifiedAt: START }],
   [`${STORE}/To Do`]: [folder('Tasks'), folder('_meta')],
 };
 
@@ -85,8 +85,8 @@ const setupOf = (
   return { setup, files, logger };
 };
 
-describe('setting up the decant store at the first start', () => {
-  it('store-setup starts the first decant sync of the sources and from the day that the owner chose, and reports its end', async () => {
+describe('setting up the ask-marcel-office-sync store at the first start', () => {
+  it('store-setup starts the first ask-marcel-office-sync sync of the sources and from the day that the owner chose, and reports its end', async () => {
     const processes = createProcessesFake({
       [COMMAND.join(' ')]: ok({ exitCode: 3, output: 'Mailbox: 120 converted, 2 failed.\nCalendar: 40 converted.\nThe run left 2 items behind.\n' }),
     });
@@ -97,7 +97,7 @@ describe('setting up the decant store at the first start', () => {
     expect(summary).toEqual({ ok: true, value: { ok: true, startedAt: START, seconds: 600, since: '2026-11-01', sources: SOURCES, lastLine: 'The run left 2 items behind.' } });
     expect(processes.started).toEqual([{ command: COMMAND, cwd: WORKSPACE, timeoutMs: LIMIT }]);
     expect(logger.calls).toEqual([{ level: 'info', event: 'store.setup', meta: { ok: true, sources: 6 } }]);
-    // The record names this process while decant runs, and the end of the sync after it.
+    // The record names this process while ask-marcel-office-sync runs, and the end of the sync after it.
     expect(record(files)).toEqual({
       pid: OWN_PID,
       startedAt: START,
@@ -115,9 +115,9 @@ describe('setting up the decant store at the first start', () => {
     expect(failed.ok && failed.value.lastLine).toBe('failed at sync: the sign-in is no longer valid, sign in again');
   });
 
-  it('with a window of n days, store-setup gives decant --since-days and reports the count, not a day', async () => {
+  it('with a window of n days, store-setup gives ask-marcel-office-sync --since-days and reports the count, not a day', async () => {
     const sources = ['--mailbox', '--chats', 'all'];
-    const command = ['decant', '--out', STORE, '--keep-runs', '30', '--since-days', '14', '--yes', ...sources];
+    const command = ['ask-marcel-office-sync', '--out', STORE, '--keep-runs', '30', '--since-days', '14', '--yes', ...sources];
     const processes = createProcessesFake({ [command.join(' ')]: ok({ exitCode: 0, output: 'Chats: 12 converted.\n' }) });
 
     const setup = await setupOf(processes, {}, [], 60).setup.wait({ sinceDays: 14 }, sources);
@@ -159,7 +159,7 @@ describe('setting up the decant store at the first start', () => {
     expect(setup).toBeDefined();
   });
 
-  it('a record that cannot be written stops store-setup before decant starts', async () => {
+  it('a record that cannot be written stops store-setup before ask-marcel-office-sync starts', async () => {
     const processes = createProcessesFake();
 
     const setup = await setupOf(processes, { failWriteAt: [MARKER] }).setup.wait({ since: '2026-11-01' }, SOURCES);
@@ -290,7 +290,7 @@ describe('one store sync at a time', () => {
 
 describe('the background process of a sync', () => {
   const sources = ['--mailbox', '--teams', 'all'];
-  const command = ['decant', '--out', STORE, '--keep-runs', '30', '--since', '2026-11-16', '--yes', ...sources];
+  const command = ['ask-marcel-office-sync', '--out', STORE, '--keep-runs', '30', '--since', '2026-11-16', '--yes', ...sources];
   const started: StoreSync = {
     pid: 4242,
     startedAt: START,
@@ -301,7 +301,7 @@ describe('the background process of a sync', () => {
     end: null,
   };
 
-  it('runs decant with the limit of 4 hours and writes the end into the record of its sync', async () => {
+  it('runs ask-marcel-office-sync with the limit of 4 hours and writes the end into the record of its sync', async () => {
     const processes = createProcessesFake({ [command.join(' ')]: ok({ exitCode: 0, output: 'Teams: 300 converted.\n' }) });
     const files = createFilesFake({ texts: { [MARKER]: json(started) } });
     const setup = createStoreSetup({
@@ -325,7 +325,7 @@ describe('the background process of a sync', () => {
     expect(record(files)).toEqual({ ...started, end: { endedAt: '2026-11-30T09:00:01.000Z', ok: true, exitCode: 0, lastLine: 'Teams: 300 converted.' } });
   });
 
-  it('a decant stopped at the limit ends the sync as failed, with no exit code', async () => {
+  it('an ask-marcel-office-sync stopped at the limit ends the sync as failed, with no exit code', async () => {
     const processes = createProcessesFake({ [command.join(' ')]: err({ kind: 'timed-out', message: 'stopped after 14400 seconds' }) });
     const { setup, files } = setupOf(processes, { texts: { [MARKER]: json(started) } }, [], 0);
 
