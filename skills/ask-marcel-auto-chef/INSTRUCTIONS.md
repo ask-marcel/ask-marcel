@@ -89,7 +89,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 1. Run `paths`, then `check`. Then act on each list of the result:
    - `oldWorkspace`: the data is in an old folder. Stop, and give the owner one command: `Rename-Item -LiteralPath "<oldWorkspace>" -NewName ".auto-chef"`. Copy nothing, move nothing, ask nothing more.
    - `missingTools`: stop. Tell the owner the tool and how to install it. Never install a tool for the owner.
-   - Sign-in: run `<auto-chef> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message asks for a sign-in, run the login command that it names (`login`, or `login --renew`) through `<auto-chef> tool ask-marcel-office-auth` with the owner (a browser opens). One sign-in serves all tools. `collect` renews the sign-in near its end: a browser window opens and closes (type nothing in it). In phase 1, never run `login`.
+   - Sign-in: run `<auto-chef> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message asks for a sign-in, run the login command it names (`login`, or `login --renew`) through `<auto-chef> tool ask-marcel-office-auth` with the owner (a browser opens). One sign-in serves all tools. `collect` renews it near its end: a window opens and closes (type nothing in it). In phase 1, never run `login`.
    - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first**: the plan, the moves and the clean-up need them. List the real mail folders of the mailbox, and ask the owner what each folder is for (`references/memory.md`, "Folder roles" and "First start"). The first start is always with the owner.
    - `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest.
    - `waitingPlugins`: these plugins are off. Show each one, and ask one yes for each (`references/plugins.md`, section 1). In phase 1, write each one in `questions.md` and in "Need to know", and name it in the closing answer.
@@ -107,14 +107,14 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 1. Run `collect` as a background command: `<auto-chef> collect --workspace <workspace> --out <collect-file>`. Never use `>`: it can damage the text.
 2. For each `agent` plugin, do its `## Collect` section now.
-3. Read `signIn` of `<collect-file>`. `needs-owner`: Microsoft wants the owner. With the owner, run `login --renew`, then `collect` again. In phase 1, "Ask Marcel needs you to sign in" is the first line of the plan and of `questions.md`, with the last good collect.
+3. When `signIn` of `<collect-file>` is `needs-owner`: with the owner, run `login --renew`, then `collect` again. In phase 1, "Ask Marcel needs you to sign in" is the first line of the plan and of `questions.md`, with the last good collect.
 4. `plan` names each failed source of the collect. Write a failed `agent` plugin in "Need to know". If `ok` is false and `storeBusy` is false, the store is not updated: tell the owner, do not move the cursor, and continue with the old store and live reads.
 
 ### 3. Change gate
 
 1. Run `changes --collect <collect-file>`. Read `<run>/digest.md`, not the full `changes.jsonl`. Read again each plugin that `pluginsChanged` names. It gives two groups: **news** (changes from other people: to triage) and **owner's changes** (to the learn loop, and to close plan rows).
 2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news. Do not read the chats live. A note holds the messages of the owner and of other persons: the triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
-3. Stop only when `nothingNew` is true, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.auto-chef/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
+3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.auto-chef/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
 4. `extensionBaseline` counts the items that a store sync added, and `pruned` the mails that a prune removed: they are not news. When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
 5. The first run after a package update: `references/store-setup.md`, section 6.
 

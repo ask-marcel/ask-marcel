@@ -45,6 +45,17 @@ describe('a draft that is not in the store', () => {
   });
 });
 
+// A sign-in that ended gives no news, so a run that stops there would tell nobody. The condition works in both
+// directions: the plan gets the request one time, not in each hourly run, and loses it after the sign-in.
+describe('a run with nothing new', () => {
+  it('stops only when the plan asks for a sign-in exactly when the owner is needed', () => {
+    const stop = lineOf(main, '3. Stop only when `nothingNew` is true');
+
+    expect(stop).toContain('the plan asks for a sign-in exactly when `signIn` is `needs-owner`');
+    expect(lineOf(main, '3. When `signIn` of `<collect-file>` is `needs-owner`')).toContain('"Ask Marcel needs you to sign in" is the first line of the plan');
+  });
+});
+
 describe('a plugin', () => {
   it('is on only after the yes of the owner, one for each plugin', () => {
     expect(plugins).toContain("It is on after the owner's yes.");
