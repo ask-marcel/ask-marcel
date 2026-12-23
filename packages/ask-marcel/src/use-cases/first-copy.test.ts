@@ -167,6 +167,20 @@ describe('the sources of the first copy that are not there yet', () => {
   });
 });
 
+// Each source of a set-up: its flag, its folder, its kind and its words.
+const EVERY = [
+  ['--mailbox', 'Mailbox', 'mailbox', 'Mailbox'],
+  ['--calendar', 'Calendar', 'calendar', 'Calendar'],
+  ['--todo-lists all', 'To Do', 'todo', 'every To Do list'],
+  ['--people', 'People', 'people', 'People'],
+  ['--chats all', 'Chats', 'chats', 'Chats'],
+  ['--teams all', 'Teams', 'team', 'every team'],
+  ['--groups all', 'Group inboxes', 'group', 'every group inbox'],
+  ['--onedrive', 'OneDrive', 'library', 'OneDrive'],
+  ['--sites all', 'SharePoint sites', 'site', 'every SharePoint site'],
+  ['--notebooks all', 'OneNote', 'notebook', 'every notebook'],
+  ['--plans all', 'Planner', 'plan', 'every plan'],
+] as const;
 const REST = '--calendar --people --chats all';
 const askOf = (flags: string): string => `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --yes ${flags}`;
 
@@ -222,6 +236,26 @@ describe('a store whose first copy an older sync tool did not finish', () => {
     expect(read?.notCopied).toEqual([{ source: 'every group inbox', reason: NEXT }]);
     expect(await collectOn(files)).toEqual([UPDATE, askOf('--groups all')]);
     expect(files.written[ASKED]).toBe('{"asked":true}\n');
+  });
+
+  it('each source that a set-up can name is compared with its folder', async () => {
+    const seed: Seed = { sync: { ...first, sources: EVERY.flatMap(([flag]) => flag.split(' ')) }, folders: ['Mailbox'], missing: [INDEX] };
+    const empty = diskOf(seed);
+
+    const read = await checked(empty);
+
+    expect(read?.notCopied).toEqual(EVERY.map((one) => ({ source: one[3], reason: NEXT })));
+    expect(await collectOn(empty)).toEqual([UPDATE, askOf(EVERY.map(([flag]) => flag).join(' '))]);
+    const whole = await checked(diskOf({ ...seed, folders: EVERY.map(([, folder]) => folder), texts: { [INDEX]: '' }, missing: [] }));
+    expect(whole).toEqual({ ready: true, storeSetUp: true });
+  });
+
+  it.each(EVERY)('%s in the list of the sync tool is not asked for a second time', async (_flag, _folder, kind, source) => {
+    const chosen = chosenText({ sources: [{ kind, name: 'One', parts: [{ id: 'no-name' }] }] });
+
+    const read = await checked(diskOf({ sync: { ...first, sources: EVERY.flatMap(([flag]) => flag.split(' ')) }, folders: ['Mailbox'], missing: [INDEX], chosen }));
+
+    expect(read?.notCopied?.map((one) => one.source)).toEqual(['One', ...EVERY.map((one) => one[3]).filter((name) => name !== source)]);
   });
 
   it('a whole store, a store that the skill did not make and one whose update failed get no question', async () => {
