@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { IndexedMessage } from '../domain/message-index.ts';
+import { err } from '../domain/result.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
 import type { FilesFake } from '../test-helpers/files-fake.ts';
@@ -9,6 +10,7 @@ import type { ChangesSummary } from './changes.ts';
 import { createChanges } from './changes.ts';
 import { createDiff } from './diff.ts';
 import { createDone } from './done.ts';
+import type { Store } from './ports/store.ts';
 
 const HOME = 'work/.marcel';
 const STORE = `${HOME}/store`;
@@ -102,6 +104,23 @@ describe('a store whose mail is not there yet', () => {
     expect(await outcomeOf({ [CHOSEN]: calendar })).toBe('readMessageIndex');
     expect(await outcomeOf({ [RECORD]: sync(['--calendar']) })).toBe('readMessageIndex');
     expect(await outcomeOf({ [RECORD]: 'no record' })).toBe('readMessageIndex');
+  });
+
+  it('it stops when the list of the messages is there and cannot be read, also while more mail is awaited', async () => {
+    const store: Store = { ...createStoreFake(), readMessageIndex: async (path) => err({ kind: 'read-failed', path, message: 'disk error' }) };
+    const places = { home: HOME, storeFolder: STORE, workspace: 'work', marker: RECORD };
+
+    const run = await createChanges({
+      files: diskOf({ [CHOSEN]: mailbox() }),
+      store,
+      clock: createClockFake(NOW, 0),
+      logger: createLoggerFake(),
+      plugins: [],
+      accounted: [],
+      ...places,
+    })(COLLECT);
+
+    expect(!run.ok && [run.error.step, run.error.cause]).toEqual(['readMessageIndex', 'read-failed']);
   });
 
   it('diff compares the drafts with an empty mailbox, and does not stop', async () => {
