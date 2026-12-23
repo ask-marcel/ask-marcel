@@ -17,6 +17,7 @@ export type ReadinessView = {
     readonly exitCode: number | null;
     readonly lastLine: string;
   } | null;
+  readonly notCopied?: ReadonlyArray<{ readonly source: string; readonly reason: string }>;
   readonly store: { readonly megabytes: number | null; readonly pruneDays: number | null; readonly keptSkip: ReadonlyArray<string> };
   readonly oldWorkspace: string | null;
   readonly missingTools: ReadonlyArray<string>;

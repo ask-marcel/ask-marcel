@@ -9,6 +9,8 @@ import type { Logger } from './ports/logger.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
+import type { NotCopied } from './first-copy.ts';
+import { chosenSources, keepAsked, notCopiedOf } from './first-copy.ts';
 import type { Holder } from './store-busy.ts';
 import { HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
 import { earlierNow, readSyncRecord, writeStoreSync } from './store-sync.ts';
@@ -34,6 +36,9 @@ export type StoreSetupSummary = StoreWindow &
     readonly sources: ReadonlyArray<string>;
     // The last line of ask-marcel-office-sync, or the reason that it did not start or end.
     readonly lastLine: string;
+    // The sources that are not in the store yet, each with its reason in plain words. Only when there are some: the next runs
+    // bring them.
+    readonly notCopied?: ReadonlyArray<NotCopied>;
   };
 
 // What `store-setup --background` gives at once: the process of the sync and its record.
@@ -86,6 +91,13 @@ const lastLineOfRun = (run: Awaited<ReturnType<Processes['run']>>): string => {
   return run.value.exitCode === HELD_EXIT ? HELD_REASON : (run.value.output.trim().split('\n').at(-1) ?? '');
 };
 
+// What the first copy still misses, by the list of the sync tool.
+const leftOut = async (deps: StoreSetupDeps): Promise<Pick<StoreSetupSummary, 'notCopied'>> => {
+  const chosen = await chosenSources(deps);
+  const missing = notCopiedOf(chosen?.missing ?? []);
+  return missing.length === 0 ? {} : { notCopied: missing };
+};
+
 type Synced = { readonly summary: StoreSetupSummary; readonly end: SyncEnd };
 
 const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, started: Date): Promise<Synced> => {
@@ -100,13 +112,18 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
   deps.logger.info('store.setup', { ok: done, sources: sources.length });
   const seconds = Math.round((ended.getTime() - started.getTime()) / MS_IN_SECOND);
   return {
-    summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine, ...zone.said },
+    summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine, ...(await leftOut(deps)), ...zone.said },
     end: { endedAt: ended.toISOString(), ok: done, exitCode: run.ok ? run.value.exitCode : null, lastLine },
   };
 };
 
 // `before`: the record that the new one replaced.
 type Started = { readonly sync: StoreSync; readonly before: StoreSync | undefined };
+
+// The sync tool knows each source of the set-up when it ended well, or when it keeps a list.
+const keepKnown = async (deps: StoreSetupDeps, { ok: done }: SyncEnd): Promise<void> => {
+  if (done || (await chosenSources(deps)) !== undefined) await keepAsked(deps);
+};
 
 // The record of a new sync, after the refusal of a second one. It names `pid` while the sync runs.
 const startRecord = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, background: boolean): Promise<Result<Started, StepError>> => {
@@ -127,6 +144,7 @@ const wait = async (deps: StoreSetupDeps, window: StoreWindow, sources: Readonly
   // A sync that the store refused did nothing: the record of the sync before it stays.
   const written = await writeStoreSync(deps, before !== undefined && end.exitCode === HELD_EXIT ? before : { ...sync, end });
   if (!written.ok) deps.logger.warn('store-sync.unkept', { cause: written.error.cause });
+  await keepKnown(deps, end);
   return ok(summary);
 };
 
@@ -157,6 +175,7 @@ const child = async (deps: StoreSetupDeps, window: StoreWindow, sources: Readonl
   }
   const sync: StoreSync = recorded ?? { pid: deps.pid, startedAt, window, sources, background: true, earlier: null, end: null };
   const written = await writeStoreSync(deps, { ...sync, pid: deps.pid, end });
+  await keepKnown(deps, end);
   return written.ok ? ok(summary) : written;
 };
 

@@ -7,6 +7,7 @@ export type StoreSetupView = ({ readonly since: string } | { readonly sinceDays:
   readonly seconds: number;
   readonly sources: ReadonlyArray<string>;
   readonly lastLine: string;
+  readonly notCopied?: ReadonlyArray<{ readonly source: string; readonly reason: string }>;
   readonly zoneKept?: string;
   readonly zoneChanged?: string;
 };
