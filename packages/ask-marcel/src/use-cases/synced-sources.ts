@@ -8,25 +8,23 @@ const sourceAt = async (files: Files, folder: string): Promise<SyncedSource | un
 };
 
 // The folders that can hold a source: not `_runs`, `_archive` and the like.
-const foldersIn = async (files: Files, folder: string): Promise<ReadonlyArray<string> | undefined> => {
+const foldersIn = async (files: Files, folder: string): Promise<ReadonlyArray<string>> => {
   const listed = await files.listEntries(folder);
-  if (!listed.ok) return undefined;
-  return listed.value.filter((entry) => !/^[._]/.test(entry.name)).map((entry) => `${folder}/${entry.name}`);
+  return listed.ok ? listed.value.filter((entry) => !/^[._]/.test(entry.name)).map((entry) => `${folder}/${entry.name}`) : [];
 };
 
 // A folder of the store is a source (`Chats`), or it holds sources (`Teams/<team>`).
 const sourcesUnder = async (files: Files, folder: string): Promise<ReadonlyArray<SyncedSource>> => {
   const own = await sourceAt(files, folder);
   if (own !== undefined) return [own];
-  const inside = (await foldersIn(files, folder)) ?? [];
+  const inside = await foldersIn(files, folder);
   const found = await Promise.all(inside.map(async (one) => sourceAt(files, one)));
-  return found.filter((one) => one !== undefined);
+  return found.flatMap((one) => one ?? []);
 };
 
-// The sources that the store keeps now, or nothing when the store cannot be listed.
-export const syncedSources = async (files: Files, store: string): Promise<ReadonlyArray<SyncedSource> | undefined> => {
+// The sources that the store keeps now. None when the store cannot be listed.
+export const syncedSources = async (files: Files, store: string): Promise<ReadonlyArray<SyncedSource>> => {
   const folders = await foldersIn(files, store);
-  if (folders === undefined) return undefined;
   const found = await Promise.all(folders.map(async (folder) => sourcesUnder(files, folder)));
   return found.flat();
 };
