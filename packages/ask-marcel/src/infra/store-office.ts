@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { IndexedMessage, Recipient } from '../domain/message-index.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
+import { ownTextOf } from '../domain/thread-note.ts';
 import { formatError } from '../domain/utilities/format-error.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { FilesError } from '../use-cases/ports/files.ts';
@@ -90,39 +91,11 @@ const listFilesAt = async (folder: string): Promise<Result<ReadonlyArray<StoreFi
   }
 };
 
-// The line that stands alone between the own text of a message and its quoted part (ask-marcel-office-sync README, "The quoted part of a
-// message"). A message with no quoted part, and a note of an older version, has none. The name in the line is the name
-// of the program that wrote the note: a store can hold notes from before and after a change of that name.
-const QUOTED_PART_MARKER = /^<!-- [a-z-]+:quoted-part -->$/;
-
-// The lines with no blank line at their start, and with no first line that `isHead` names.
-const withoutHead = (lines: ReadonlyArray<string>, isHead: (line: string) => boolean): ReadonlyArray<string> => {
-  const start = lines.findIndex((line) => line.trim() !== '');
-  return isHead(lines[start] ?? '') ? lines.slice(start + 1) : lines;
-};
-
-// A thread note of ask-marcel-office-sync: front matter, a `# ` title, then one `## ` section for each message, oldest first. Below its
-// heading, a section has the data line (`from ... · to ... · folder ...`), the line of ids, the own text of the
-// message, and then the marker with the quoted part.
-const ownText = (note: string, position: number): string | undefined => {
-  const sections: ReadonlyArray<string | undefined> = note.split(/^## /m).slice(1);
-  const section = sections[position - 1];
-  if (section === undefined) return undefined;
-  const lines = section.split('\n').slice(1);
-  const quoted = lines.findIndex((line) => QUOTED_PART_MARKER.test(line.trim()));
-  const own = quoted === -1 ? lines : lines.slice(0, quoted);
-  const body = withoutHead(
-    withoutHead(own, (line) => line.startsWith('from ')),
-    (line) => line.startsWith('message_id `')
-  );
-  return body.join('\n').trim();
-};
-
-const readMessageTextAt = async (file: string, position: number): Promise<Result<string, FilesError>> => {
+const readMessageTextAt = async (file: string, position: number, messageId?: string): Promise<Result<string, FilesError>> => {
   const note = Bun.file(file);
   if (!(await note.exists())) return err({ kind: 'not-found', path: file, message: `no such file: ${file}` });
   try {
-    const text = ownText(await note.text(), position);
+    const text = ownTextOf(await note.text(), position, messageId);
     return text === undefined ? err({ kind: 'not-found', path: file, message: `no message ${position} in ${file}` }) : ok(text);
   } catch (error) {
     return err({ kind: 'read-failed', path: file, message: formatError(error) });
