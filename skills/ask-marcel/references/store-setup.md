@@ -12,8 +12,8 @@ Do it when `check` gives `storeSetUp: false`: the store has no source, so `colle
 2. If `check` names `profile.md` in `missingMemory`, make the whole file now, before the sync (`memory.md`, section 4, "`profile.md`"). The store files each item under a day of its "Time zone:" line. Ask the folder roles and the other missing files during the sync, not before it.
 3. Ask no question about the sync. Run this command as a background command: `<ask-marcel> store-setup --workspace <workspace> --days 3 --mailbox --calendar --todo-lists all --people --chats all`
 4. When the sync starts, the first line of the answer to the owner says three things in plain words. The run now waits for the first sync (the first copy of the last 3 days of your mail, calendar, tasks and chats to this computer). The owner has nothing to do, and can do other work. The run continues by itself when the sync ends: `check`, then the first plan. The summary of the set-up comes after this line. Do not give "ask-marcel-office-sync" or "background" alone as the status: say that the run waits. The time limit is 4 hours.
-5. While the sync runs, start each answer with one status line: the run still waits for the first sync, since <time>. When the owner asks for the progress, give three facts only. Give the time since the start and the last line of the sync output. Give the count of files in each source folder of the store. Never guess the time that stays.
-6. If `ok` is false, show the owner `lastLine`, and stop the set-up. When the sync ends, say so in the first line of the answer. Then run `check` again and continue the run. The first run after the set-up is the baseline (`INSTRUCTIONS.md`, step 3).
+5. While the sync runs, start each answer with one status line: the run still waits for the first sync, since <time>. When the owner asks for the progress, give three facts only: the time since the start, the last line of the sync output, and the count of files in each source folder. Never guess the time that stays.
+6. When the sync ends, say so in the first line, and name each source of `notCopied` with its reason: the next runs bring it. With `ok` false and no `notCopied`, show `lastLine` and stop. Else run `check` again and continue the run. The first run after the set-up is the baseline (`INSTRUCTIONS.md`, step 3).
 
 ## 2. More sources, at the end of the first run
 
@@ -28,7 +28,7 @@ Do it when `check` gives `storeSetUp: false`: the store has no source, so `colle
    | "Plans" | The Planner plans | `--plans all` |
 
    With no choice tool, write the four lines as a numbered list. The owner gives the numbers, or "none".
-3. On one or more choices, run `<ask-marcel> store-setup --workspace <workspace> --since <the first day of the store> <the flags of the chosen options> --background`. The store has one first day for all its sources. The command returns at once with `background`, `pid`, `startedAt`, `sources` and `marker`. Tell the owner in one line: the copy of these sources runs by itself, and the owner can close the session.
+3. On one or more choices, run `<ask-marcel> store-setup --workspace <workspace> --since <the first day of the store> <the flags of the chosen options> --background`. The store has one first day for all its sources. It returns at once with `background`, `pid`, `startedAt`, `sources` and `marker`. Tell the owner in one line: the copy of these sources runs by itself, and the owner can close the session.
 4. With no choice, start nothing.
 
 **The time zone.** `store-setup` and each `collect` give the zone of the profile to the store. The zone is an IANA name, never "India Standard Time": with such a name, the store keeps the zone that it has. When the output has `zoneKept`, the store did not take the zone: the plan header tells the owner. On a trip, change nothing. Change the line only when the owner says that the zone changed.
@@ -43,7 +43,7 @@ The run does not offer more history. If the owner asks for it ("go back 30 days"
 |:---|:---|
 | `running` | `collect` starts no second sync. It gives `storeBusy: true` and `ok: false`, the `ask-marcel-office-sync` source has `status: "busy"`, and the exit code is 3: the run goes on. Make the plan from the store as it is. Write in "Need to know" that the copy of the added sources still runs, since `startedAt`. Run `done` as usual: it gives `moved: false` with a `reason`, and the cursor stays. |
 | `done` | Continue as usual. `changes` gives `extensionBaseline`: the count of the items that the sync added, left out of news one time. |
-| `failed` | The sync failed, or its process stopped with no result. Tell the owner `lastLine`. Ask the owner if the run starts the sync again, with the same command. |
+| `failed` | The sync failed or stopped with no result. Tell the owner `notCopied` of `check`, or else `lastLine`. `collect` asks for these sources again by itself. |
 
 While a sync runs, `store-setup` refuses a second sync with exit code 1: "a store sync runs since <time> (process <pid>): wait for its end (check gives storeSync), then run store-setup again".
 
