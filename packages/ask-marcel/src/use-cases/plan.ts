@@ -14,7 +14,7 @@ import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
-import { keepPlacesTold } from './find-no-access.ts';
+import { keepPlacesShown } from './find-no-access.ts';
 import { readItemBook } from './items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
 import type { Clock } from './ports/clock.ts';
@@ -194,7 +194,7 @@ export const createPlan =
     if (!written.ok) return written;
     await storeZone.markShown();
     await keepTold(deps.files, deps.home, failed, now);
-    await keepPlacesTold(deps.files, deps.home, `${place.run}/no-access.json`);
+    await keepPlacesShown(deps.files, deps.home, `${place.run}/no-access.json`, collected.value.record.startedAt);
     const counts = { open: book.value.items.filter((item) => item.state === 'open').length, agendaRows: agenda.rows.length, agendaBadLines: agenda.badLines };
     const checked = { cleanUp: cleanUpStatus(cleanUp.value.state), inboxThreads: cleanUp.value.inboxThreads };
     deps.logger.info('plan.written', { zoneSource: zone.source, ...counts, ...checked, pastDays: parts.pastDays.length, newWeek: carried.value.previous !== null });

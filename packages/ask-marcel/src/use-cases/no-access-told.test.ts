@@ -43,7 +43,7 @@ const runAt = async (files: FilesFake, hour: number, rows: ReadonlyArray<string>
   await files.writeText(`${STORE}/${problems}`, rows.join('\n'));
   const listed = rows.length === 0 ? [] : [{ path: problems, modifiedAt: time('05') }];
   const store = createStoreFake({
-    indexes: { [INDEX]: [], [`${HOME}/state/messages-2026-12-23T${String(hour - 1).padStart(2, '0')}-00-00Z.jsonl`]: [] },
+    indexes: { [INDEX]: [], ...Object.fromEntries([1, 2].map((ago) => [`${HOME}/state/messages-2026-12-23T${String(hour - ago).padStart(2, '0')}-00-00Z.jsonl`, []])) },
     files: listed,
     outputs: { [`${STORE}/_runs`]: [] },
   });
@@ -174,5 +174,111 @@ describe('a full chat or channel that refuses the owner', () => {
 
     const next = await runAt(files, 2, [BUDGET]);
     expect(await next.changes()).toMatchObject(NOTHING);
+  });
+});
+
+const PENDING = `${HOME}/pending-run.json`;
+const LAST = `${STORE}/.last-update.json`;
+// The whole run at an hour, whose update got to its end: the places that it names.
+const fullRun = async (files: FilesFake, hour: number, rows: ReadonlyArray<string>): Promise<ReadonlyArray<string>> => {
+  await files.writeText(LAST, JSON.stringify({ at: `2026-12-23T${String(hour).padStart(2, '0')}:00:00.000Z` }));
+  const run = await runAt(files, hour, rows);
+  const { places } = await run.changes();
+  await run.plan();
+  await run.done();
+  return places;
+};
+
+describe('a full chat that a scheduled run named', () => {
+  it('comes again in the next run when nobody continued that one, and then no more', async () => {
+    const files = await started();
+    expect(await fullRun(files, 2, [BUDGET])).toEqual(['Budget']);
+    await files.writeText(PENDING, JSON.stringify({ run: `${HOME}/runs/2026-12-23T02-00-00Z` }));
+
+    // The next scheduled run writes its own record.
+    expect(await fullRun(files, 3, [BUDGET])).toEqual(['Budget']);
+    await files.writeText(PENDING, JSON.stringify({ run: `${HOME}/runs/2026-12-23T03-00-00Z` }));
+    expect(await fullRun(files, 4, [BUDGET])).toEqual(['Budget']);
+
+    await files.writeText(PENDING, '');
+    expect(await fullRun(files, 5, [BUDGET])).toEqual([]);
+  });
+
+  it('comes no more when the plan came after the close, and the run then closed again', async () => {
+    const files = await started();
+    const run = await runAt(files, 2, [BUDGET]);
+    await run.changes();
+    await run.done();
+    await run.plan();
+    await run.done();
+
+    expect(await fullRun(files, 3, [BUDGET])).toEqual([]);
+  });
+
+  it('comes again after a run that made its plan and did not close', async () => {
+    const files = await started();
+    const run = await runAt(files, 2, [BUDGET]);
+    await run.changes();
+    await run.plan();
+
+    expect(await fullRun(files, 3, [BUDGET])).toEqual(['Budget']);
+    expect(await fullRun(files, 4, [BUDGET])).toEqual([]);
+  });
+});
+
+const failedRow = (item: string, message: string): string => JSON.stringify({ ...(JSON.parse(BUDGET) as object), list: 'failed', place: null, item, message });
+describe('a full chat that gave its access back', () => {
+  it('is told again when it refuses again', async () => {
+    const files = await started();
+    expect(await fullRun(files, 2, [BUDGET, GENERAL])).toEqual(['Budget', 'General']);
+    expect(await fullRun(files, 3, [GENERAL])).toEqual([]);
+
+    expect(await fullRun(files, 4, [BUDGET, GENERAL])).toEqual(['Budget']);
+  });
+
+  it('is not told when it works again before the run', async () => {
+    const files = await started();
+    await files.writeText(LAST, JSON.stringify({ at: '2026-12-23T02:30:00.000Z' }));
+    const run = await runAt(files, 2, [BUDGET]);
+
+    expect(await run.changes()).toMatchObject(NOTHING);
+  });
+
+  it.each([
+    ['the chat failed', [failedRow('Budget', 'its messages could not be read: TooManyRequests')]],
+    ['all chats failed', [failedRow('Chats', 'failed at sync: TooManyRequests')]],
+  ])('did not when %s', async (_, rows) => {
+    const files = await started();
+    await fullRun(files, 2, [BUDGET]);
+    await fullRun(files, 3, rows);
+
+    expect(await fullRun(files, 4, [BUDGET])).toEqual([]);
+  });
+
+  it('did not when the update stopped before its end, or when its problem file cannot be read', async () => {
+    const files = await started({ failReadAt: [`${STORE}/_runs/2026-12-23T04-00-00.000Z/problems.jsonl`] });
+    await fullRun(files, 2, [BUDGET]);
+    const stopped = await runAt(files, 3, []);
+    await stopped.changes();
+    await stopped.done();
+    expect(await fullRun(files, 4, [])).toEqual([]);
+
+    expect(await fullRun(files, 5, [BUDGET])).toEqual([]);
+  });
+
+  it('did not when an update after the last full one stopped after it asked the chat', async () => {
+    const files = await started();
+    await files.writeText(LAST, JSON.stringify({ at: '2026-12-23T01:30:00.000Z' }));
+    const run = await runAt(files, 2, [BUDGET]);
+
+    expect(await run.changes()).toMatchObject({ places: ['Budget'] });
+    await run.plan();
+    await run.done();
+
+    // This run has no update.
+    const later = await runAt(files, 3, []);
+    await later.changes();
+    await later.done();
+    expect(await fullRun(files, 4, [BUDGET])).toEqual([]);
   });
 });

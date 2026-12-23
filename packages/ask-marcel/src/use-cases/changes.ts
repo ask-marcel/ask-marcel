@@ -205,7 +205,7 @@ const report = async (
   const now = deps.clock.now();
   const failed = await failedOf(deps, now, { startedAt, cursor: found.since });
   // At the first run, each problem file counts. After it, each one written after the cursor (`since`).
-  const { list, writes } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, at, now });
+  const { list, writes } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, startedAt, at, now });
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
   const summary = {
     stamp,
