@@ -11,7 +11,7 @@ Write in the primary language of `memory/profile.md`.
 ## Inputs (the prompt gives the paths)
 
 - The change gate result: the news and the owner's changes (or, by hand, `<run>/changes.jsonl` and `<run>/digest.md`).
-- The chats: the change rows give the changed chat day notes (`Chats/<chat>/<day>.md`). With no `Chats/` folder in the store, the main run gives `<run>/chats.json` (a live read).
+- The chats: the change rows give the changed chat day notes (`Chats/<chat>/<day>.md`) and which messages to read (`messages`). With no `Chats/` folder in the store, the main run gives `<run>/chats.json` (a live read).
 - The `command` array of `ask-marcel-office-read` (from `paths`). A tool name in this brief means that array: start it, then give the arguments, never the bare name.
 - Look for mistakes in each item that you read in full (`<package>/references/checks.md`).
 - `pluginsChanged` of the change gate, when the prompt gives it.
@@ -26,7 +26,7 @@ Read the memory files and the open items (`<run>/items-open.json`) before you so
 
 In a mail or group thread note, a line `<!-- ...:quoted-part -->` ends the own text of a message. What follows, up to the next `## ` heading, is the earlier mail that the sender quotes. It is not a new message, and an ask in it is not a new ask, unless the own text refers to it or is empty (a forward).
 
-A chat day note holds the messages of the owner and of other persons. Its change row does not tell them apart. Read the messages of the note after the `since` time of the change gate, or after the earlier time that the digest gives for the chats, and sort each one by its sender. A message of another person is news. A message of the owner is an owner's change. Read each message of the owner too: an ask to a person, with no later answer in the chat, is a Waiting item (`references/plan.md`, section 1). Give who, what, a chase date, the name of the chat and the `message_id` of the note.
+A chat day note holds the messages of the owner and of other persons. Its change row does not tell them apart. Read the messages of the note that the field `messages` of its row gives, or from the earlier time that the digest gives for all chats, and sort each one by its sender. A message of another person is news. A message of the owner is an owner's change. Read each message of the owner too: an ask to a person, with no later answer in the chat, is a Waiting item (`references/plan.md`, section 1). Give who, what, a chase date, the name of the chat and the `message_id` of the note.
 
 In the owner's own chat (the day note has an empty `members`, and each message is from the owner), each message is a note-to-self, also when it asks nobody by name. Never drop it as "no ask".
 

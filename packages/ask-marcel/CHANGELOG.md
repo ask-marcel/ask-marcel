@@ -22,6 +22,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   plan does not say it, or says it for more than a week. The program keeps this in `.marcel/failed-sources.json`.
   When the chats work again, the digest gives the time up to which they were read, until a run that had it closed, so the
   messages of the time in between are triaged. A gap from before this version is not known, so it is not repaired.
+- `changes` gives for each changed chat note which messages are new, by the ids that the change files of the store name: the
+  field `messages` of the row, and the same words in the digest. Before, a run read the messages after `since`, the end of
+  the last collect. A message that came while that collect ran, or in a chat that failed alone for some runs, was then in the
+  store, but no run triaged it. A task of a new To Do list that changed while the last collect ran is now shown by itself.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.
