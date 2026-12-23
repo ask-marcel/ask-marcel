@@ -9,7 +9,7 @@ Give one of `--days` and `--since` only: `store-setup` refuses two in one comman
 Do it when `check` gives `storeSetUp: false`: the store has no source, so `collect` cannot update it. It is always with the owner, at the first start, never in phase 1.
 
 1. Check the sign-in (`INSTRUCTIONS.md`, step 1, "Sign-in"). `decant` never opens a browser: with no sign-in, `store-setup` stops (`not_authenticated`).
-2. Ask no question about the sync. Run this command as a background command: `<auto-chef> store-setup --workspace <workspace> --days 3 --mailbox --calendar --todo-lists all --people --chats all`
+2. Ask no question about the sync. Run this command as a background command: `<ask-marcel> store-setup --workspace <workspace> --days 3 --mailbox --calendar --todo-lists all --people --chats all`
 3. When the sync starts, the first line of the answer to the owner says three things in plain words. The run now waits for the first sync (the first copy of the last 3 days of your mail, calendar, tasks and chats to this computer). The owner has nothing to do, and can do other work. The run continues by itself when the sync ends: `check`, then the first plan. The summary of the set-up comes after this line. Do not give "decant" or "background" alone as the status: say that the run waits. The time limit is 4 hours.
 4. While the sync runs, start each answer with one status line: the run still waits for the first sync, since <time>. When the owner asks for the progress, give three facts only. Give the time since the start and the last line of the sync output. Give the count of files in each source folder of the store. Never guess the time that stays.
 5. If `ok` is false, show the owner `lastLine`, and stop the set-up. When the sync ends, say so in the first line of the answer. Then run `check` again and continue the run. The first run after the set-up is the baseline (`INSTRUCTIONS.md`, step 3).
@@ -27,7 +27,7 @@ Do it when `check` gives `storeSetUp: false`: the store has no source, so `colle
    | "Plans" | The Planner plans | `--plans all` |
 
    With no choice tool, write the four lines as a numbered list. The owner gives the numbers, or "none".
-3. On one or more choices, run `<auto-chef> store-setup --workspace <workspace> --since <the first day of the store> <the flags of the chosen options> --background`. The store has one first day for all its sources. The command returns at once with `background`, `pid`, `startedAt`, `sources` and `marker`. Tell the owner in one line: the copy of these sources runs by itself, and the owner can close the session.
+3. On one or more choices, run `<ask-marcel> store-setup --workspace <workspace> --since <the first day of the store> <the flags of the chosen options> --background`. The store has one first day for all its sources. The command returns at once with `background`, `pid`, `startedAt`, `sources` and `marker`. Tell the owner in one line: the copy of these sources runs by itself, and the owner can close the session.
 4. With no choice, start nothing.
 
 The run does not offer more history. If the owner asks for it ("go back 30 days"), run `store-setup --workspace <workspace> --days <n>` with the flags of each source of the store, and `--background`. With a size limit, change the limit first (section 5).
@@ -70,11 +70,11 @@ What stays after a prune:
 The steps:
 
 1. Offer the limit at the end of the first run, after section 2, and when the owner asks. Never in phase 1: write the question in `questions.md`.
-2. Run the dry run: `<auto-chef> store-prune --workspace <workspace> --days 30 --keep-folder "<own action folder>" --keep-folder "<waiting for others folder>"`. It deletes nothing and keeps no setting. For each source, `summary` gives the counts to prune and to keep, and the size to free.
+2. Run the dry run: `<ask-marcel> store-prune --workspace <workspace> --days 30 --keep-folder "<own action folder>" --keep-folder "<waiting for others folder>"`. It deletes nothing and keeps no setting. For each source, `summary` gives the counts to prune and to keep, and the size to free.
 3. Tell the owner in plain words what the limit does, what stays, and the lines of `summary`. Name each source that it covers. Say that a OneNote page that nobody edited for `<n>` days leaves the store. Then ask one choice question: "Keep only the last 30 days on this computer, in each source: mail, calendar, tasks, chats, team posts, group inboxes, OneNote pages and files? The older items stay in Microsoft 365." Options: "30 days (Recommended)", "90 days", "No limit". For a number other than 30, do the dry run again with that number, and ask again.
-4. On a yes, run the same command with `--apply`. It prunes, and keeps the setting in `.auto-chef/store-prune.json`. Tell the owner the lines "pruned" and "freed" of `summary`. Then each `collect` prunes after each store update that is done: its result has the row `{ "source": "prune", "status": "done" }`.
+4. On a yes, run the same command with `--apply`. It prunes, and keeps the setting in `.marcel/store-prune.json`. Tell the owner the lines "pruned" and "freed" of `summary`. Then each `collect` prunes after each store update that is done: its result has the row `{ "source": "prune", "status": "done" }`.
 5. The yes holds for that number and those folders. A new number or a new kept folder (for example a new folder for a role) needs a new dry run and a new yes.
-6. When the owner asks for no limit, run `<auto-chef> store-prune --off --workspace <workspace>`. It removes the limit and deletes nothing.
+6. When the owner asks for no limit, run `<ask-marcel> store-prune --off --workspace <workspace>`. It removes the limit and deletes nothing.
 
 `store-prune` refuses while a store sync runs, and on a store with no source: offer it again at the next run. A prune that fails keeps no setting. With a limit, a later `store-setup` copies no item older than the limit.
 

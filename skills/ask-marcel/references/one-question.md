@@ -6,9 +6,9 @@ Read this file and `question-routes.md`, and another file only when this text na
 
 ## 1. What this mode never does
 
-- **No run.** Of the program, use only `paths` and `tool`. Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`auto-chef-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
+- **No run.** Of the program, use only `paths` and `tool`. Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
 - **No setup.** The mode needs no work folder, no local store, no memory and no plugin.
-- **No change in `.auto-chef/`.** Read it when it is there. Write nothing in it.
+- **No change in `.marcel/`.** Read it when it is there. Write nothing in it.
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or ask for a run by name.
 - **Nothing goes out.** Never send, post, share or invite.
 - **Never start a run from here.** Answer a large question ("what must I do this week?") as a question.
@@ -22,10 +22,10 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## 3. Start
 
-1. Find the program: `bin/auto-chef.exe` (Windows) or `bin/auto-chef` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, say so, and obey `INSTALL.md`. After the install, answer the question, or give it to the owner to say again in the new session.
+1. Find the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, say so, and obey `INSTALL.md`. After the install, answer the question, or give it to the owner to say again in the new session.
 2. Run its command `paths` one time. It prints the `command` array of each tool. A command in this text, such as `search-mail-messages`, means the array of `ask-marcel-office-read`, then the command.
 3. Run `my-quick-context` one time in the conversation. It gives the owner's name and job, `tenantTimeZone`, and the ids of the Inbox, the calendar and the drive.
-4. When the current folder has `.auto-chef/memory/`, read `profile.md` and `feedback.md` there. Their rules win over this file, except sections 1 and 2.
+4. When the current folder has `.marcel/memory/`, or still the old `.auto-chef/memory/`, read `profile.md` and `feedback.md` there. Their rules win over this file, except sections 1 and 2.
 
 ### Not signed in
 
@@ -40,12 +40,12 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 ## 4. Find the answer
 
 1. Choose the first command from `question-routes.md`, section 1. If not sure, search the mail and the files. Start independent searches at the same time.
-2. For a status or a decision, always search the topic in the mail and in the files, not only the first hit. When `.auto-chef/memory/decisions.md` is there, look in it too.
+2. For a status or a decision, always search the topic in the mail and in the files, not only the first hit. When `.marcel/memory/decisions.md` is there, look in it too.
 3. Open the few best hits in full, the newest first. A preview is not enough for a fact.
 4. When the answer is missing, or a hit gives a lead (a name, a project, a document), search again from another side: another word, a person, a file type, a date. Stop after 4 rounds.
 5. When two sources do not agree, the newest wins. Say that they do not agree.
 
-**The local store.** `.auto-chef/store/` in the current folder is a copy of mails, chats and files, as text. It can be old, so it never tells what is newest: ask the live search first. Then you can read a thread in the store, when it has the newest message that the live search gave. If not, read it live. Do the same for a chat.
+**The local store.** `.marcel/store/` in the current folder is a copy of mails, chats and files, as text. It can be old, so it never tells what is newest: ask the live search first. Then you can read a thread in the store, when it has the newest message that the live search gave. If not, read it live. Do the same for a chat.
 
 **Files for the work.** Put a download or a long output in a new folder in the temporary folder of the system. Delete that folder after the answer.
 
@@ -85,7 +85,7 @@ End with the sources that you used:
 1. **Read `drafts.md`**, sections 2 (HTML and signature), 3, 4 and 5. Its context file and plan rows are only for a run.
 2. **Find the thread and read it** (`question-routes.md`, section 2). With more than one possible thread or person, ask which one.
 3. **Ask before the draft, only when a position is missing.** "Answer this mail" gives no position when the mail wants a decision. Then ask one choice question. Never write a position that the owner did not give.
-4. **Take the voice** from `.auto-chef/memory/mail-style.md` when it is there. If not, read two or three mails that the owner sent to this person (`from:me to:<address>`), else to a person with the same relation. Check the sender: this search also finds mails that the owner only received. Leave out invitations and automatic answers (`eventMessageRequest`, `eventMessageResponse`).
+4. **Take the voice** from `.marcel/memory/mail-style.md` when it is there. If not, read two or three mails that the owner sent to this person (`from:me to:<address>`), else to a person with the same relation. Check the sender: this search also finds mails that the owner only received. Leave out invitations and automatic answers (`eventMessageRequest`, `eventMessageResponse`).
 5. **Look for a draft that is there:** `isDraft` in the thread list, then `find-mail-drafts --subject <subject> --to-recipients <address>`. The prefix of the subject shows a reply or a forward. Update a draft only when it is of the same kind (reply, forward, new mail) and has the same recipients. Then make no second one. When it has text that you did not write in this conversation, ask first.
 6. **Write it** with `ask-marcel-office-write`, always with `--body-content-type HTML`. Use the language of the newest message from the other side, and the font of `profile.md`, else of the owner's sent mails:
 

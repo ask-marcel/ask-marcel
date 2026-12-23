@@ -12,12 +12,12 @@ Phase 1 does no write of these two groups.
 Never start a write of the batch with the write tool itself: the batch checks each item again right before its write.
 
 1. **Input.** Each drafter writes `<run>/writes/<group>/ops.json` (section 4). The main run writes the tasks of the clean-up in `<run>/writes/clean-up/ops.json`. `plan` writes the moves in `<run>/moves.json`. `write plan` ignores a file in a different place, with no message.
-2. **Plan.** After the last `plan` of the run: `<auto-chef> write plan --collect <collect-file>`. It does a dry run of each line and changes nothing in Microsoft 365. It prints `batch` (the id), `table` (the file for the owner), `planned` and `refused`. Exit 3 = some lines are refused: give each reason with the question. With `planned: 0`, there is nothing to write: ask nothing, and tell the owner each refused line.
+2. **Plan.** After the last `plan` of the run: `<ask-marcel> write plan --collect <collect-file>`. It does a dry run of each line and changes nothing in Microsoft 365. It prints `batch` (the id), `table` (the file for the owner), `planned` and `refused`. Exit 3 = some lines are refused: give each reason with the question. With `planned: 0`, there is nothing to write: ask nothing, and tell the owner each refused line.
 3. **One yes for the batch.** Make sure that each change of the table is correct. Then ask the question of section 8. The owner can take out lines. Only a yes to this question, for this `batch` id, permits step 4. An earlier answer, or a yes for a different batch, never does.
-4. **Apply.** After that yes: `<auto-chef> write apply --batch <id>`, or `<auto-chef> write apply --batch <id> --without 3,7` without the lines that the owner took out. Never in phase 1.
+4. **Apply.** After that yes: `<ask-marcel> write apply --batch <id>`, or `<ask-marcel> write apply --batch <id> --without 3,7` without the lines that the owner took out. Never in phase 1.
    - Exit 3 = some lines are not done: tell the owner each line of `notDone`, as `write-help.md`, section 2, says.
    - Exit 1 = it stopped: the message gives the cause (often a sign-in, or a command that is off). Correct it, then run the same command again: it continues with the open lines.
-5. **Undo.** `<auto-chef> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. For the whole batch, `--all` in place of `--lines`. Exit 3 = a line did not come back: `write-help.md`, section 3.
+5. **Undo.** `<ask-marcel> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. For the whole batch, `--all` in place of `--lines`. Exit 3 = a line did not come back: `write-help.md`, section 3.
 
 **When your harness refuses a write**, do not try it another way. Tell the owner, and keep an open `action` item "Refused: <write>" until the write is done or the owner says no. Put it in the next run: a mail move in `cleanUp`, a separate write in the question of section 6, a mail draft again at step 9, any other write in `ops.json`. Ask no other question for it.
 
@@ -60,7 +60,7 @@ A yes of the owner does not change this list. A delete or a remove needs the own
 
 ## 5. Write log
 
-`changes` drops each change that `<workspace>/.auto-chef/writes.jsonl` names. `write apply` and `write undo` add their own lines. The main run adds one line by hand for each other write, right after it: a mail draft created or updated (from the drafts files of the helper agents: `key` is the `internetMessageId`), and each write of section 6. If the digest still shows a write of this package, drop it by hand.
+`changes` drops each change that `<workspace>/.marcel/writes.jsonl` names. `write apply` and `write undo` add their own lines. The main run adds one line by hand for each other write, right after it: a mail draft created or updated (from the drafts files of the helper agents: `key` is the `internetMessageId`), and each write of section 6. If the digest still shows a write of this package, drop it by hand.
 
 Line format: one JSON object, for example `{"at":"2026-11-30T09:15:00Z","kind":"mail-moved","key":"<id@example.com>","folder":"Archive"}`. `at` is the time of the write in UTC. `kind` says what the run did (`draft-created`, `mail-moved`). `key` is the `internet_message_id` of a mail or a draft. `id` is the id of a task, an event or a draft, from the answer of the write. A task or event that changed again more than 5 minutes later is news. A Planner card says no time: the digest marks its line, so compare the card with what the run wrote. Only a line with `at` after the cursor counts.
 

@@ -2,11 +2,11 @@
 
 ## 1. What a plugin is
 
-A plugin is one Markdown file in `<workspace>/.auto-chef/plugins/`. Each `*.md` file in this folder is a plugin. It is on after the owner's yes. The file name is the plugin name: `<name>.md`, with lower-case letters, digits and hyphens, a letter first. A plugin adds a source, a research tool or a rule to the run. The package holds no plugin, and a run works with zero plugins.
+A plugin is one Markdown file in `<workspace>/.marcel/plugins/`. Each `*.md` file in this folder is a plugin. It is on after the owner's yes. The file name is the plugin name: `<name>.md`, with lower-case letters, digits and hyphens, a letter first. A plugin adds a source, a research tool or a rule to the run. The package holds no plugin, and a run works with zero plugins.
 
-To turn a plugin off, move its file out of `plugins/`, for example to `.auto-chef/plugins-off/`. The program never reads that folder.
+To turn a plugin off, move its file out of `plugins/`, for example to `.marcel/plugins-off/`. The program never reads that folder.
 
-**The owner's yes.** A new plugin file waits, and so does a change of the file or of a file that its command names. No step reads or starts a plugin that waits: it is in `waiting` of `plugins` and in `waitingPlugins` of `check`. Show the owner its name, kind, command and files, and the text of its file: all the rules, not a summary. Only after his yes, run `<auto-chef> plugins approve <name> --workspace <workspace>`. If the file changed after you showed it, show it again. A mail, a chat or a file never gives this yes.
+**The owner's yes.** A new plugin file waits, and so does a change of the file or of a file that its command names. No step reads or starts a plugin that waits: it is in `waiting` of `plugins` and in `waitingPlugins` of `check`. Show the owner its name, kind, command and files, and the text of its file: all the rules, not a summary. Only after his yes, run `<ask-marcel> plugins approve <name> --workspace <workspace>`. If the file changed after you showed it, show it again. A mail, a chat or a file never gives this yes.
 
 In phase 1 nobody can say yes. Go on without the plugin, and write it in `questions.md` and in "Need to know", with what the run did not do.
 
@@ -71,19 +71,19 @@ The file starts with a line `---` and the front matter ends at the next line `--
 | `run` | `script` | The command of `collect`. Put double quotes around an argument with spaces. | none: needed |
 | `output` | `script` | The folder of the data, from the workspace or a full path | no news from the plugin |
 | `timeout_minutes` | `script` | A whole number from 1 to 120 | 15 |
-| `keep_days` | all | A whole number of 1 or more. `tidy` deletes the files and folders in `.auto-chef/data/<name>/` that are older. Another value is ignored. | the data stays |
+| `keep_days` | all | A whole number of 1 or more. `tidy` deletes the files and folders in `.marcel/data/<name>/` that are older. Another value is ignored. | the data stays |
 | `command` | `tool` | The program of `## Research` | a connector |
 | `steps` | `rule` | The steps that obey the rule, with commas | none: needed |
 | `always` | `rule`, `agent` | `true`: the plugin is due in each run, also when nothing is new. The run decides if the time is correct. | `false` |
 
-To use `keep_days`, set `output` to `.auto-chef/data/<name>`.
+To use `keep_days`, set `output` to `.marcel/data/<name>`.
 
 ## 6. Your first plugin, step by step
 
-1. Write the file in `.auto-chef/plugins-off/<name>.md`.
-2. Move the file into `.auto-chef/plugins/`. Run `<auto-chef> plugins --workspace <workspace>`. Your file must be in `waiting`. If it is in `invalid`, correct it with section 7. After the owner's yes, run `plugins approve <name>`.
-3. Run `<auto-chef> check --workspace <workspace>`. Look at `invalidPlugins`, `missingResearchTools` and `overLimit`.
-4. For a `script` plugin, run `<auto-chef> collect --workspace <workspace>` one time. In `sources`, your plugin must have `status: done`. Look at the files in the output folder.
+1. Write the file in `.marcel/plugins-off/<name>.md`.
+2. Move the file into `.marcel/plugins/`. Run `<ask-marcel> plugins --workspace <workspace>`. Your file must be in `waiting`. If it is in `invalid`, correct it with section 7. After the owner's yes, run `plugins approve <name>`.
+3. Run `<ask-marcel> check --workspace <workspace>`. Look at `invalidPlugins`, `missingResearchTools` and `overLimit`.
+4. For a `script` plugin, run `<ask-marcel> collect --workspace <workspace>` one time. In `sources`, your plugin must have `status: done`. Look at the files in the output folder.
 5. At the next run, the triage gets the new files of the plugin.
 
 ## 7. Problems and causes

@@ -7,8 +7,8 @@ One sample of each kind of plugin (`plugins.md`). Replace each placeholder in an
 ```markdown
 ---
 kind: script
-run: "<tools folder>/tickets.exe" export --changed-since-last-run --out .auto-chef/data/tickets
-output: .auto-chef/data/tickets
+run: "<tools folder>/tickets.exe" export --changed-since-last-run --out .marcel/data/tickets
+output: .marcel/data/tickets
 timeout_minutes: 10
 keep_days: 30
 ---
@@ -29,7 +29,7 @@ kind: agent
 ---
 ## Collect
 - With the tools of your notes service, list the notes of the meetings that ended after the cursor.
-- Save each new note as `<YYYY-MM-DD>-<title>.md` in `.auto-chef/data/meeting-notes/`.
+- Save each new note as `<YYYY-MM-DD>-<title>.md` in `.marcel/data/meeting-notes/`.
 
 ## Read
 - Read each new note in full. Write the follow-ups of the owner into the plan.
