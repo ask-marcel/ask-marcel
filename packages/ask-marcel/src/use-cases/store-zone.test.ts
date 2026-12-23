@@ -127,6 +127,22 @@ describe('the time zone of the owner, for the sync tool', () => {
     expect(await setup(seed, 'background')).toEqual({ command: undefined, zoneKept });
   });
 
+  // A Mac knows Asia/Calcutta, Windows knows Asia/Kolkata: with the name of the system in it, the reason changes with each system.
+  it.each([
+    [
+      'is west of the zone of the store',
+      'Asia/Shanghai',
+      'the store keeps the zone Asia/Shanghai, not Asia/Calcutta of the profile: a move to the west can lose chat messages from the notes',
+    ],
+    ['waits for a store that names no zone', '', 'the store does not say yet which zone it keeps, so Asia/Calcutta of the profile waits for a later update'],
+  ])('a zone that %s has its name of the profile in the output, so two systems on one folder say it one time', async (_, kept, zoneKept) => {
+    const seed = seedOf('Time zone: Asia/Calcutta', kept);
+    const said = { ...seed, texts: { ...seed.texts, [`${HOME}/zone-kept.json`]: `${JSON.stringify({ zoneKept })}\n` } };
+
+    expect(await update(seed)).toEqual({ command: UPDATE, zoneKept });
+    expect(await update(said)).toEqual({ command: UPDATE, zoneKept: undefined });
+  });
+
   it('a zone with the same time all year, or one that is never west, is passed with no line in the output', async () => {
     expect(await update(seedOf('Time zone: Africa/Abidjan'))).toEqual({ command: [...UPDATE, '--timezone', 'Africa/Abidjan'], zoneKept: undefined });
     expect(await update(seedOf('Time zone: Asia/Singapore', 'Asia/Singapore'))).toEqual({ command: [...UPDATE, '--timezone', 'Asia/Singapore'], zoneKept: undefined });

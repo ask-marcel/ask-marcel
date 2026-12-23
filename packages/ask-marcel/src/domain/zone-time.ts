@@ -43,8 +43,9 @@ const profileZone = (profile: string): { readonly zone: string | undefined; read
   return isZoneName(name) ? { zone: name, note: null } : { zone: undefined, note: (value.split('. ', 1)[0] ?? value).trim() };
 };
 
-// Has the profile a zone name, and has this runtime the clock that compares two zones? Bun has it from some version on.
-export const namesZone = (profile: string): boolean => profileZone(profile).zone !== undefined;
+// The zone name in the profile, as it stands there. And: has this runtime the clock that compares two zones? Bun has it from
+// some version on.
+export const zoneNamedIn = (profile: string): string | undefined => profileZone(profile).zone;
 export const canCompareZones = (): boolean => typeof Temporal !== 'undefined';
 
 const zonedAt = (at: number, zone: string): Temporal.ZonedDateTime => Temporal.Instant.fromEpochMilliseconds(at).toZonedDateTimeISO(zone);
