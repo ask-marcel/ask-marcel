@@ -57,7 +57,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - A source of the set-up that comes some days late is news from two days before the set-up on, and its older items are
   counted. Before, a second set-up made all of it a silent baseline, so a mail or a meeting of these days was in no plan.
   An item that can be older, and that nothing proves, is shown with a mark.
-- `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
+- `changes`: a Planner card whose note `ask-marcel-office-sync` 0.4.0 writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
   made no plan and closed, and the chat was then never told. `.marcel/no-access-untold.json` keeps the ones that you did not
@@ -129,6 +129,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   person up live when it needs one. The pages of an older copy stay on the disk, and Ask Marcel does not use them.
 - `write apply`: after an error, the reason of the line also gives the next step of the tool, for example where to look for an item
   that Microsoft possibly made.
+- The sync tool of the package is version 0.4.0 of ask-marcel-office-sync. It asks again in each update for a chat that Teams
+  refuses for some time, so its messages are not lost, and it gives the role of each mail folder (`folder_role`). The first
+  update adds these roles and corrects the completed day of some Planner cards.
 - `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
   owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
   `other` need `why`. The command takes `--store`.
