@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const TEST_LIMIT = 60_000;
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-commit-size-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-commit-size-'));
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
@@ -48,7 +48,7 @@ const verdicts = (...files: ReadonlyArray<string>): { readonly hook: string; rea
 
 describe('the size limit of a commit, in the hook and in CI', () => {
   it(
-    'does not count a large change of the lock file of auto-chef, nor of the vendored skills',
+    'does not count a large change of the lock file of ask-marcel, nor of the vendored skills',
     () => {
       expect(verdicts('packages/ask-marcel/bun.lock')).toEqual({ hook: 'accepted', ci: 'accepted' });
       expect(verdicts('.agents/skills/atelier/SKILL.md')).toEqual({ hook: 'accepted', ci: 'accepted' });

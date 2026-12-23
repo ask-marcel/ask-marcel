@@ -10,7 +10,7 @@ const SCRIPT = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marce
 const VERSION = '9.8.7';
 const zipName = (platform: string): string => `ask-marcel-${VERSION}-${platform}.zip`;
 const TEST_LIMIT = 60_000;
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-get-tools-sh-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-get-tools-sh-'));
 const NO_RELEASE = 'these zips have no signature that this script can check, so it downloads nothing from a release';
 
 afterAll(() => {
@@ -31,10 +31,10 @@ type Release = { readonly platform?: string; readonly version?: string; readonly
 // A release folder with the zip of a platform and its .sha256 file. `sum` replaces the true checksum.
 const release = (name: string, options: Release = {}): string => {
   const platform = options.platform ?? 'linux-x64';
-  const program = options.program ?? 'auto-chef';
+  const program = options.program ?? 'ask-marcel';
   const stage = path.join(root, name, 'stage');
   mkdirSync(path.join(stage, 'ask-marcel', 'bin'), { recursive: true });
-  writeFileSync(path.join(stage, 'ask-marcel', 'bin', program), '#!/bin/sh\necho not a real auto-chef\n');
+  writeFileSync(path.join(stage, 'ask-marcel', 'bin', program), '#!/bin/sh\necho not a real ask-marcel\n');
   writeFileSync(
     path.join(stage, 'ask-marcel', 'VERSION.json'),
     JSON.stringify({ name: 'ask-marcel', version: options.version ?? VERSION, tools: { decant: { version: '1.0.0' } } })
@@ -64,12 +64,12 @@ describe('getting the program for a skill folder with no bin folder, on Linux an
       expect(ran.exitCode).toBe(0);
       expect(ran.output).toContain('SHA-256 ok');
       expect(ran.output).toContain('warning: these zips have no signature, so the program of this local source is not checked.');
-      expect(ran.output).toContain(`get-tools: done. auto-chef is ${destination}/bin/auto-chef`);
-      expect(readdirSync(path.join(destination, 'bin'))).toEqual(['auto-chef']);
+      expect(ran.output).toContain(`get-tools: done. ask-marcel is ${destination}/bin/ask-marcel`);
+      expect(readdirSync(path.join(destination, 'bin'))).toEqual(['ask-marcel']);
       expect(existsSync(path.join(destination, 'VERSION.json'))).toBe(true);
       expect(existsSync(path.join(folder, 'bin'))).toBe(false);
       // Windows has no executable mark: the mode is checked on Linux and Mac only.
-      if (process.platform !== 'win32') expect(statSync(path.join(destination, 'bin', 'auto-chef')).mode & 0o111).toBe(0o111);
+      if (process.platform !== 'win32') expect(statSync(path.join(destination, 'bin', 'ask-marcel')).mode & 0o111).toBe(0o111);
     },
     TEST_LIMIT
   );
@@ -83,19 +83,19 @@ describe('getting the program for a skill folder with no bin folder, on Linux an
 
       expect(ran.exitCode).toBe(0);
       expect(ran.output).toContain(`/${zipName('macos-arm64')}`);
-      expect(readdirSync(path.join(destination, 'bin'))).toEqual(['auto-chef']);
+      expect(readdirSync(path.join(destination, 'bin'))).toEqual(['ask-marcel']);
     },
     TEST_LIMIT
   );
 
   it(
-    'a zip whose checksum does not match, a zip of another version, or a zip with no bin/auto-chef writes nothing',
+    'a zip whose checksum does not match, a zip of another version, or a zip with no bin/ask-marcel writes nothing',
     () => {
       const cases = [
         { name: 'bad-sum', options: { sum: '0'.repeat(64) }, says: 'the .sha256 file says' },
         { name: 'other-version', options: { version: '1.0.0' }, says: 'the zip holds version 1.0.0' },
-        // Not auto-chef.exe: the bash of Git for Windows finds `auto-chef` when only `auto-chef.exe` is there.
-        { name: 'no-program', options: { program: 'other-program' }, says: 'the zip has no bin/auto-chef' },
+        // Not ask-marcel.exe: the bash of Git for Windows finds `ask-marcel` when only `ask-marcel.exe` is there.
+        { name: 'no-program', options: { program: 'other-program' }, says: 'the zip has no bin/ask-marcel' },
       ];
       for (const { name, options, says } of cases) {
         const destination = path.join(root, name, 'tools');

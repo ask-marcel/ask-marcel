@@ -3,8 +3,8 @@
  * text in the bundle that `bun build --compile` makes, and the build stops when that text is not found
  * exactly once, because then the tool changed and the patch needs a new review.
  *
- * The package is one exe, auto-chef.exe, that also holds decant and the three office tools
- * (`auto-chef.exe tool <name> ...`, see one-exe.ts):
+ * The package is one exe, ask-marcel.exe, that also holds decant and the three office tools
+ * (`ask-marcel.exe tool <name> ...`, see one-exe.ts):
  *
  *   playwright-auth
  *                auth loads Playwright with `import('playwright')` for the sign-in. An exe cannot hold
@@ -16,7 +16,7 @@
  *                or on the PATH. decant holds its own copy of read and write, built to JavaScript. The
  *                locator file is shared with each other program that signs in, so inside the one exe the
  *                two patches make all of them start the same exe:
- *                `auto-chef.exe tool ask-marcel-office-auth token ...`. ASKMARCEL_TOKEN_COMMAND still wins.
+ *                `ask-marcel.exe tool ask-marcel-office-auth token ...`. ASKMARCEL_TOKEN_COMMAND still wins.
  *   child        decant converts each file in a child process that it starts as
  *                `<runtime> <folder>/convert-child.ts`. An exe has no such file, so the child is the
  *                same exe with the flag --decant-convert-child (see one-exe.ts).
@@ -33,7 +33,7 @@ export const LOCATOR: Patch = {
   file: /token-helper-locator\.ts$/,
   from: 'const recorded = await fromLocatorFile(deps, paths);',
   to: [
-    "if ((globalThis as { autoChefInsideTools?: ReadonlyArray<string> }).autoChefInsideTools?.includes('ask-marcel-office-auth') === true) {",
+    "if ((globalThis as { askMarcelInsideTools?: ReadonlyArray<string> }).askMarcelInsideTools?.includes('ask-marcel-office-auth') === true) {",
     "    return ok({ command: deps.execPath, args: ['tool', 'ask-marcel-office-auth', 'token'] });",
     '  }',
     '  const recorded = await fromLocatorFile(deps, paths);',
@@ -44,7 +44,7 @@ export const LOCATOR_BUNDLE: Patch = {
   file: /@ask-marcel[\\/]office-(?:read|write)[\\/]dist[\\/]index\.js$/,
   from: 'const recorded = await fromLocatorFile(deps, paths);',
   to: [
-    'if (globalThis.autoChefInsideTools?.includes("ask-marcel-office-auth") === true) {',
+    'if (globalThis.askMarcelInsideTools?.includes("ask-marcel-office-auth") === true) {',
     '    return { ok: true, value: { command: deps.execPath, args: ["tool", "ask-marcel-office-auth", "token"] } };',
     '  }',
     '  const recorded = await fromLocatorFile(deps, paths);',
@@ -62,7 +62,7 @@ const loaderOf = (path: string): 'ts' | 'js' => (path.endsWith('.ts') ? 'ts' : '
 
 // A Bun plugin that applies the patches and records each one it applied.
 export const patchPlugin = (patches: ReadonlyArray<Patch>, applied: Set<string>): BunPlugin => ({
-  name: 'auto-chef-package-patches',
+  name: 'ask-marcel-package-patches',
   setup: (build) => {
     for (const patch of patches) {
       build.onLoad({ filter: patch.file }, async (args) => {
