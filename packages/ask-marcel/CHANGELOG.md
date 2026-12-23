@@ -15,6 +15,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   names the old folder waits for a new yes. The way back is in `.marcel/archive/rename-<time>/GO-BACK.md`.
 - `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update
   corrects the due days that were one day early, and `changes` does not count these notes as news.
+- A sync of the store that goes on after its `store-setup` was stopped, or that somebody started by hand, is seen by its lock:
+  `check` gives `storeSync.running: true`, and no second sync starts. Before, `check` said that its process is gone, and the
+  next sync ended with a text that tells the owner to delete a file.
 - `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run

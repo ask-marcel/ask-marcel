@@ -15,7 +15,7 @@ import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { isStoreSetUp } from './store-set-up.ts';
 import { NO_ZONE, storeZone } from './store-zone.ts';
-import { readStoreSync } from './store-sync.ts';
+import { HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
 import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 
@@ -67,13 +67,14 @@ export type Collect = (plugins: ReadonlyArray<Plugin>) => Promise<Result<Collect
 // `ask-marcel-office-sync update` syncs only the sources already in the store: on a store with no source it does nothing and ends with 0.
 const NOT_SET_UP: SourceRun = { source: 'ask-marcel-office-sync', status: 'failed', seconds: 0, reason: 'the store is not set up: run store-setup first' };
 
-type Source = { readonly source: string; readonly command: ReadonlyArray<string>; readonly timeoutMs: number; readonly done: ReadonlySet<number> };
+type Source = { readonly source: string; readonly command: ReadonlyArray<string>; readonly timeoutMs: number; readonly done: ReadonlySet<number>; readonly heldExit?: number };
 
 const storeOf = (deps: CollectDeps, added: ReadonlyArray<string>): Source => ({
   source: 'ask-marcel-office-sync',
   command: ['ask-marcel-office-sync', 'update', '--out', deps.store, ...keepRunsFlags, ...added],
   timeoutMs: SYNC_LIMIT_MS,
   done: SYNC_DONE,
+  heldExit: HELD_EXIT,
 });
 
 // A run line that cannot be split (a quote that is not closed) gives no source to start, only its failure.
@@ -86,19 +87,22 @@ const scriptOf = (plugin: ScriptPlugin): Source | SourceRun => {
 
 const scriptsOf = (plugins: ReadonlyArray<Plugin>): ReadonlyArray<Source | SourceRun> => plugins.flatMap((plugin) => (plugin.kind === 'script' ? scriptOf(plugin) : []));
 
+type Failure = { readonly status: 'failed' | 'busy'; readonly reason: string };
+
 // Why a source failed, in the words of the program: its last line says more than its exit code.
-const failureOf = async (deps: CollectDeps, source: Source): Promise<string | undefined> => {
+const failureOf = async (deps: CollectDeps, source: Source): Promise<Failure | undefined> => {
   const run = await deps.processes.run(source.command, { cwd: deps.workspace, timeoutMs: source.timeoutMs });
-  if (!run.ok) return run.error.message;
+  if (!run.ok) return { status: 'failed', reason: run.error.message };
   if (source.done.has(run.value.exitCode)) return undefined;
-  return `exit code ${run.value.exitCode}: ${run.value.output.trim().split('\n').at(-1)}`;
+  if (run.value.exitCode === source.heldExit) return { status: 'busy', reason: HELD_REASON };
+  return { status: 'failed', reason: `exit code ${run.value.exitCode}: ${run.value.output.trim().split('\n').at(-1)}` };
 };
 
 const runSource = async (deps: CollectDeps, source: Source): Promise<SourceRun> => {
   const started = deps.clock.now().getTime();
-  const reason = await failureOf(deps, source);
+  const failure = await failureOf(deps, source);
   const seconds = Math.round((deps.clock.now().getTime() - started) / MS_IN_SECOND);
-  return reason === undefined ? { source: source.source, status: 'done', seconds } : { source: source.source, status: 'failed', seconds, reason };
+  return failure === undefined ? { source: source.source, status: 'done', seconds } : { source: source.source, seconds, ...failure };
 };
 
 // One source after the other: the sources share the network and some of them refuse parallel connections.
@@ -130,6 +134,7 @@ const pruneOf = (deps: CollectDeps, setting: PruneSetting, keepList: string): So
   command: pruneCommand(setting, keepList, deps.store, false),
   timeoutMs: PLUGIN_LIMIT_MS,
   done: SYNC_DONE,
+  heldExit: HELD_EXIT,
 });
 
 const notPruned = (reason: string): SourceRun => ({ source: PRUNE, status: 'failed', seconds: 0, reason });
@@ -155,10 +160,10 @@ export const createCollect =
     await startUntold(deps.files, deps.home);
     // The store first: the plan cannot be made without it, and a failure there is the one that stops the run.
     // While a store sync runs, a second ask-marcel-office-sync on the same store is not started.
-    const sync = await readStoreSync(deps, now);
-    const storeBusy = sync?.status === 'running';
-    const zone = storeBusy ? NO_ZONE : await storeZone(deps, now);
-    const store = storeBusy ? busy(sync.sync.startedAt) : await storeRun(deps, sync?.sync, zone.flags);
+    const { read, held } = await readBusySync(deps, now);
+    const zone = held === undefined ? await storeZone(deps, now) : NO_ZONE;
+    const store = held === undefined ? await storeRun(deps, read?.sync, zone.flags) : busy(held.since);
+    const storeBusy = store.status === 'busy';
     const sources = [store, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
     const endedAt = deps.clock.now().toISOString();
     const failed = sources.filter((source) => source.status === 'failed').length;

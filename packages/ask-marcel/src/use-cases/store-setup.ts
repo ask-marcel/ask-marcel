@@ -9,8 +9,9 @@ import type { Logger } from './ports/logger.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
-import type { SyncRead } from './store-sync.ts';
-import { earlierNow, readStoreSync, readSyncRecord, writeStoreSync } from './store-sync.ts';
+import type { Holder } from './store-busy.ts';
+import { HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
+import { earlierNow, readSyncRecord, writeStoreSync } from './store-sync.ts';
 import { keepGiven, namesAllLists } from './all-todo-lists.ts';
 import { windowInLimit } from '../domain/store-prune.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
@@ -73,12 +74,17 @@ export type StoreSetup = {
 
 const windowFlags = (window: StoreWindow): ReadonlyArray<string> => ('since' in window ? ['--since', window.since] : ['--since-days', String(window.sinceDays)]);
 
-const refusal = (running: SyncRead): Result<never, StepError> =>
+const refusal = (held: Holder): Result<never, StepError> =>
   err({
     step: 'store-setup',
     cause: 'sync-running',
-    message: `a store sync runs since ${running.sync.startedAt} (process ${running.sync.pid}): wait for its end (check gives storeSync), then run store-setup again`,
+    message: `a store sync runs since ${held.since} (process ${held.pid}): wait for its end (check gives storeSync), then run store-setup again`,
   });
+
+const lastLineOfRun = (run: Awaited<ReturnType<Processes['run']>>): string => {
+  if (!run.ok) return run.error.message;
+  return run.value.exitCode === HELD_EXIT ? HELD_REASON : (run.value.output.trim().split('\n').at(-1) ?? '');
+};
 
 type Synced = { readonly summary: StoreSetupSummary; readonly end: SyncEnd };
 
@@ -90,7 +96,7 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
   const done = run.ok && DONE.has(run.value.exitCode);
   // The sync keeps the choice of every To Do list in its settings, so no later collect gives it again.
   if (done && namesAllLists(sources)) await keepGiven(deps);
-  const lastLine = run.ok ? (run.value.output.trim().split('\n').at(-1) ?? '') : run.error.message;
+  const lastLine = lastLineOfRun(run);
   deps.logger.info('store.setup', { ok: done, sources: sources.length });
   const seconds = Math.round((ended.getTime() - started.getTime()) / MS_IN_SECOND);
   return {
@@ -99,39 +105,45 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
   };
 };
 
+// `before`: the record that the new one replaced.
+type Started = { readonly sync: StoreSync; readonly before: StoreSync | undefined };
+
 // The record of a new sync, after the refusal of a second one. It names `pid` while the sync runs.
-const startRecord = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, background: boolean): Promise<Result<StoreSync, StepError>> => {
+const startRecord = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, background: boolean): Promise<Result<Started, StepError>> => {
   const now = deps.clock.now();
-  const previous = await readStoreSync(deps, now);
-  if (previous?.status === 'running') return refusal(previous);
+  const { read: previous, held } = await readBusySync(deps, now);
+  if (held !== undefined) return refusal(held);
   const earlier = await earlierNow({ files: deps.files, reader: deps.reader, store: deps.store, now }, previous);
   const sync: StoreSync = { pid: deps.pid, startedAt: now.toISOString(), window, sources, background, earlier, end: null };
   const written = await writeStoreSync(deps, sync);
-  return written.ok ? ok(sync) : written;
+  return written.ok ? ok({ sync, before: previous?.sync }) : written;
 };
 
 const wait = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>): Promise<Result<StoreSetupSummary, StepError>> => {
-  const sync = await startRecord(deps, window, sources, false);
-  if (!sync.ok) return sync;
-  const { summary, end } = await runOfficeSync(deps, window, sources, new Date(sync.value.startedAt));
-  const written = await writeStoreSync(deps, { ...sync.value, end });
+  const started = await startRecord(deps, window, sources, false);
+  if (!started.ok) return started;
+  const { sync, before } = started.value;
+  const { summary, end } = await runOfficeSync(deps, window, sources, new Date(sync.startedAt));
+  // A sync that the store refused did nothing: the record of the sync before it stays.
+  const written = await writeStoreSync(deps, before !== undefined && end.exitCode === HELD_EXIT ? before : { ...sync, end });
   if (!written.ok) deps.logger.warn('store-sync.unkept', { cause: written.error.cause });
   return ok(summary);
 };
 
 const background = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>): Promise<Result<BackgroundSummary, StepError>> => {
-  const sync = await startRecord(deps, window, sources, true);
-  if (!sync.ok) return sync;
-  const { startedAt } = sync.value;
+  const started = await startRecord(deps, window, sources, true);
+  if (!started.ok) return started;
+  const { sync } = started.value;
+  const { startedAt } = sync;
   const child = [...deps.self, 'store-setup', '--workspace', deps.workspace, '--store', deps.store, ...windowFlags(window), ...sources, '--sync-child', startedAt];
   // For the line of the output. The child reads the zone again and can change the store at once, so this comes first.
   const { said } = await storeZone(deps, new Date(startedAt));
   const pid = deps.processes.start(child, { cwd: deps.workspace });
   if (!pid.ok) {
-    await writeStoreSync(deps, { ...sync.value, end: { endedAt: deps.clock.now().toISOString(), ok: false, exitCode: null, lastLine: pid.error.message } });
+    await writeStoreSync(deps, { ...sync, end: { endedAt: deps.clock.now().toISOString(), ok: false, exitCode: null, lastLine: pid.error.message } });
     return err({ step: 'startSync', cause: pid.error.kind, message: pid.error.message });
   }
-  const written = await writeStoreSync(deps, { ...sync.value, pid: pid.value });
+  const written = await writeStoreSync(deps, { ...sync, pid: pid.value });
   return written.ok ? ok({ background: true, pid: pid.value, startedAt, ...window, sources, marker: deps.marker, ...said }) : written;
 };
 
