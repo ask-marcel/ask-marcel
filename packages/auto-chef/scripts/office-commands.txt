@@ -1,0 +1,260 @@
+8fcb043ff26bae5dd3f8365e43cbf133ef30f033
+read convert-calendar-event-attachment-to-markdown --event-id --attachment-id --include-metadata --keep-quoted --max-cells
+read convert-drive-item-zip-to-markdown --drive-id --item-id --tenant-id --include-metadata --keep-quoted --max-cells
+read convert-group-post-attachment-to-markdown --group-id --thread-id --post-id --attachment-id --include-metadata --keep-quoted --max-cells
+read convert-group-post-to-markdown --group-id --thread-id --post-id --inline-images --keep-quoted
+read convert-local-file-to-markdown --path --include-metadata --keep-quoted --inline-images --include-images --max-cells --sheet
+read convert-mail-attachment-to-markdown --message-id --attachment-id --include-metadata --keep-quoted --sheet --max-cells
+read convert-mail-attachment-zip-to-markdown --message-id --attachment-id --include-metadata --keep-quoted --max-cells
+read convert-mail-to-markdown --message-id --inline-images --keep-quoted
+read convert-team-channel-message-to-markdown --team-id --channel-id --message-id --inline-images
+read convert-team-channel-messages-to-markdown --team-id --channel-id --since --top --max-pages --inline-images
+read diff-drive-item-versions --drive-id --item-id --version-id --before --include-metadata --max-cells --sheet
+read diff-drive-items --drive-id --item-id --other-drive-id --other-item-id --include-metadata --max-cells --sheet
+read download-drive-item-as-markdown --drive-id --item-id --tenant-id --include-metadata --keep-quoted --inline-images --max-cells --sheet
+read download-drive-item-as-pdf --drive-id --item-id --tenant-id
+read download-drive-item-content --drive-id --item-id --tenant-id
+read download-drive-item-version --drive-id --item-id --version-id --before --format --include-metadata --max-cells
+read extract-drive-item-images --drive-id --item-id --pages --tenant-id
+read extract-group-post-attachment-images --group-id --thread-id --post-id --attachment-id
+read extract-local-file-images --path
+read extract-mail-attachment-images --message-id --attachment-id --pages
+read extract-sharepoint-links-in-documents --drive-id --item-id
+read extract-sharepoint-links-in-group-post --group-id --thread-id --post-id
+read extract-sharepoint-links-in-mail --message-id
+read extract-teams-chat-message-images --chat-id --message-id
+read find-chats-with-user --name --max-pages --page-size
+read find-mail-drafts --subject --to-recipients
+read get-calendar-event --event-id --select --expand
+read get-channel-files-folder --team-id --channel-id --select --expand
+read get-chat --chat-id --select --expand
+read get-current-user --select --expand
+read get-drive-delta --drive-id --item-id --top --select --expand
+read get-drive-item --drive-id --item-id --tenant-id --select --expand
+read get-drive-item-analytics --drive-id --item-id
+read get-drive-item-created-by-user --drive-id --item-id --select --expand
+read get-drive-item-last-modified-by-user --drive-id --item-id --select --expand
+read get-drive-item-list-item --drive-id --item-id --select --expand --tenant-id
+read get-drive-root-delta --top --select --expand
+read get-drive-root-item --drive-id --select --expand
+read get-drive-special-folder --folder-name --select --expand
+read get-excel-chart-image --drive-id --item-id --worksheet-id --chart-id
+read get-excel-range --drive-id --item-id --worksheet-id --address
+read get-excel-table --drive-id --item-id --table-id
+read get-excel-used-range --drive-id --item-id --worksheet-id --full --max-cells
+read get-group --group-id --select --expand
+read get-group-post --group-id --thread-id --post-id --select --expand
+read get-group-post-attachment --group-id --thread-id --post-id --attachment-id --select --expand
+read get-mail-attachment --message-id --attachment-id --select --expand
+read get-mail-message --message-id --select --expand
+read get-mail-message-mime --message-id
+read get-mail-rule --mail-folder-id --message-rule-id
+read get-mail-signature --message-id
+read get-mailbox-settings
+read get-my-calendar --select --expand
+read get-my-manager --select --expand
+read get-my-profile-photo
+read get-onenote-page-as-markdown --onenote-page-id --inline-images --include-metadata
+read get-onenote-page-content --onenote-page-id
+read get-organization --select --expand
+read get-planner-bucket --planner-bucket-id
+read get-planner-plan --planner-plan-id
+read get-planner-plan-details --planner-plan-id
+read get-planner-task --planner-task-id
+read get-planner-task-details --planner-task-id
+read get-schedule --schedules --start-date-time --end-date-time --availability-view-interval
+read get-shared-mailbox-message --user-id --message-id --select --expand
+read get-sharepoint-list-column --site-id --list-id --column-id --select --expand
+read get-sharepoint-site --site-id --select --expand
+read get-sharepoint-site-by-path --hostname --path
+read get-sharepoint-site-drive-by-id --site-id --drive-id --select --expand
+read get-sharepoint-site-list --site-id --list-id --select --expand
+read get-sharepoint-site-list-item --site-id --list-id --list-item-id --select --expand
+read get-sharepoint-site-onenote-page-content --site-id --onenote-page-id
+read get-site-analytics --site-id
+read get-specific-calendar-event --calendar-id --event-id --select --expand
+read get-team --team-id --select --expand
+read get-team-channel --team-id --channel-id --select --expand
+read get-team-channel-message --team-id --channel-id --message-id --select
+read get-team-primary-channel --team-id --select --expand
+read get-teams-chat-message --chat-id --message-id
+read get-todo-task --todo-task-list-id --todo-task-id --select --expand
+read get-user --user-id --select --expand
+read get-user-manager --user-id --select --expand
+read list-accessible-drives --max-groups --count-files
+read list-all-onenote-sections --top --skip --select --filter --orderby --expand
+read list-calendar-event-attachments --event-id --top --skip --select --filter --orderby --expand
+read list-calendar-event-instances --calendar-id --event-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-calendar-events --top --skip --select --filter --orderby --expand
+read list-calendar-events-delta --top
+read list-calendar-group-calendars --calendar-group-id --top --skip --select --filter --orderby --expand
+read list-calendar-groups --top --skip --select --filter --orderby --expand
+read list-calendar-view --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-calendar-view-delta --start-date-time --end-date-time --top
+read list-calendars --top --skip --select --filter --orderby --expand
+read list-changed-files --since --query
+read list-chat-members --chat-id --skip --select --filter
+read list-chats --top --skip --select --filter
+read list-conversation-messages --conversation-id --top --skip --select --expand
+read list-document-comments --drive-id --item-id --tenant-id
+read list-drive-item-permissions --drive-id --item-id --top --select --filter --orderby --expand --tenant-id
+read list-drive-item-thumbnails --drive-id --item-id --top --select --filter --orderby --expand --tenant-id
+read list-drive-item-versions
+read list-drives --top --skip --select --filter --orderby --expand
+read list-excel-comments --drive-id --item-id --top --skip --select --filter --orderby --expand
+read list-excel-defined-names --drive-id --item-id --top --skip --select --filter --orderby --expand
+read list-excel-table-rows --drive-id --item-id --table-id --top --skip --select --expand
+read list-excel-tables --drive-id --item-id --top --skip --select --expand
+read list-excel-worksheet-charts --drive-id --item-id --worksheet-id --top --skip --select --filter --orderby --expand
+read list-excel-worksheet-pivot-tables --drive-id --item-id --worksheet-id --top --skip --select --filter --orderby --expand
+read list-excel-worksheets --drive-id --item-id --skip --select --expand
+read list-focused-inbox-overrides --top --skip --select --filter --orderby --expand
+read list-folder-files --drive-id --item-id --top --select --filter --orderby --expand --tenant-id
+read list-followed-drive-items --top --select --filter --orderby --expand
+read list-group-calendar-view --group-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-group-conversations --group-id --top --skip --select --orderby --expand
+read list-group-events --group-id --top --skip --select --filter --orderby --expand
+read list-group-members --group-id --top --skip --select --filter --orderby --expand
+read list-group-owners --group-id --top --skip --select --filter --orderby --expand
+read list-group-planner-plans --group-id --select
+read list-group-post-attachments --group-id --thread-id --post-id --select --expand
+read list-group-thread-posts --group-id --thread-id --select --expand
+read list-group-threads --group-id --top --skip --select --orderby --expand
+read list-groups --top --select --filter --orderby --expand
+read list-incomplete-planner-tasks --top --skip --select --filter --orderby --expand
+read list-incomplete-todo-tasks --todo-task-list-id --due-before --top --skip --select --filter --orderby --expand
+read list-joined-teams
+read list-mail-attachments --message-id --top --skip --select --filter --orderby --expand
+read list-mail-child-folders --mail-folder-id --include-hidden-folders --top --skip --select --filter --orderby --expand
+read list-mail-folder-messages --mail-folder-id --top --skip --select --filter --orderby --expand --exclude-meeting-responses
+read list-mail-folder-messages-delta --mail-folder-id --top --select --filter --expand
+read list-mail-folders --include-hidden-folders --top --skip --select --filter --orderby --expand
+read list-mail-folders-delta
+read list-mail-messages --top --skip --select --filter --orderby --expand --exclude-meeting-responses
+read list-mail-rules --mail-folder-id
+read list-my-direct-reports --top --skip --select --filter --orderby --expand
+read list-my-memberships --top --skip --select --filter --orderby --expand
+read list-my-transitive-memberships --top --skip --select --filter --orderby --expand
+read list-onenote-notebook-sections --notebook-id --top --skip --select --filter --orderby --expand
+read list-onenote-notebooks --top --skip --select --filter --orderby --expand
+read list-onenote-section-pages --onenote-section-id --top --skip --select --filter --orderby --expand
+read list-outlook-categories
+read list-plan-buckets --planner-plan-id --select
+read list-plan-tasks --planner-plan-id
+read list-planner-plans --select
+read list-planner-tasks --top --skip --select --filter --orderby --expand
+read list-recent-files --top --select --filter --orderby --expand --with-item
+read list-recently-used-insights --top --skip --select --filter --orderby --expand --with-item
+read list-relevant-people --top --skip --select --filter --orderby --expand
+read list-room-lists --top --skip --select --filter --orderby --expand
+read list-rooms --top --skip --select --filter --orderby --expand
+read list-sensitivity-labels --top --skip --select --filter --orderby --expand
+read list-shared-calendar-events --user-id --top --skip --select --filter --orderby --expand
+read list-shared-calendar-view --user-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-shared-insights --top --skip --select --filter --orderby --expand --with-item
+read list-shared-mailbox-child-folders --user-id --mail-folder-id --include-hidden-folders --top --skip --select --filter --orderby --expand
+read list-shared-mailbox-folder-messages --user-id --mail-folder-id --top --skip --select --filter --orderby --expand
+read list-shared-mailbox-folders --user-id --include-hidden-folders --top --skip --select --filter --orderby --expand
+read list-shared-mailbox-messages --user-id --top --skip --select --filter --orderby --expand
+read list-shared-with-me
+read list-sharepoint-list-columns --site-id --list-id --select --expand
+read list-sharepoint-list-item-versions --site-id --list-id --list-item-id --top --select --filter --orderby --expand
+read list-sharepoint-site-drives --site-id --top --select --filter --orderby --expand
+read list-sharepoint-site-list-items --site-id --list-id --top --select --filter --orderby --expand
+read list-sharepoint-site-lists --site-id --top --select --filter --orderby --expand
+read list-sharepoint-site-members --site-id
+read list-sharepoint-site-onenote-notebook-sections --site-id --notebook-id --top --skip --select --filter --orderby --expand
+read list-sharepoint-site-onenote-notebooks --site-id --top --skip --select --filter --orderby --expand
+read list-sharepoint-site-onenote-section-pages --site-id --onenote-section-id --top --skip --select --filter --orderby --expand
+read list-sharepoint-site-pages --site-id --top --select --filter --orderby --expand
+read list-site-columns --site-id --select --expand
+read list-site-content-types --site-id --top --select --filter --orderby --expand
+read list-specific-calendar-events --calendar-id --top --skip --select --filter --orderby --expand
+read list-specific-calendar-view --calendar-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-team-channel-members --team-id --channel-id --select --filter
+read list-team-channel-message-replies --team-id --channel-id --message-id --top --select
+read list-team-channel-messages --team-id --channel-id --top --select --expand
+read list-team-channel-messages-delta --team-id --channel-id --since --top --expand
+read list-team-channel-tabs --team-id --channel-id --select --filter
+read list-team-channels --team-id --select --filter
+read list-team-installed-apps --team-id
+read list-team-members --team-id --select --filter
+read list-teams-chat-history --chat-id --sync-state --page-size --max-pages --full --max-content-chars --since --skip-system --mentions-me
+read list-teams-chat-messages --chat-id --skip-system --mentions-me
+read list-teams-chats-with-messages --page-size --continuation-token
+read list-todo-linked-resources --todo-task-list-id --todo-task-id --top --skip --select --filter --orderby --expand
+read list-todo-task-attachments --todo-task-list-id --todo-task-id
+read list-todo-task-lists --top --skip --filter --expand
+read list-todo-tasks --todo-task-list-id --due-before --top --skip --select --filter --orderby --expand
+read list-todo-tasks-delta --todo-task-list-id
+read list-trending-insights --top --skip --select --filter --orderby --expand --with-item
+read list-user-direct-reports --user-id --top --skip --select --filter --orderby --expand
+read microsoft-search-query --query --top
+read my-quick-context
+read next-page --url --tenant-id --top
+read read-mail-attachment --message-id --attachment-id --include-metadata --keep-quoted --sheet --max-cells
+read resolve-calendar-link --url
+read resolve-drive-share-link --url
+read resolve-mail-link --url
+read resolve-teams-link --url
+read search-all-accessible-sites --query --count-files
+read search-all-files --query --top
+read search-mail-messages --query --top --skip --select --filter --orderby --expand
+read search-my-documents --query --top --select --filter --orderby --expand
+read search-onedrive-files --drive-id --query --top --select --filter --orderby --expand
+read search-onenote-pages --query --top --skip --select --orderby --expand
+read search-sharepoint-sites-by-name --query --top --skip --select --filter --orderby --expand
+write add-calendar-draft-attachment --event-id --file
+write add-mail-draft-attachment --message-id --file
+write add-planner-checklist-item --task-id --title --checked
+write add-planner-task-file --task-id --file --alias
+write add-planner-task-link --task-id --url --alias
+write add-todo-linked-resource --list --task-id --display-name --application-name --web-url --external-id
+write add-todo-task-attachment --list --task-id --file
+write add-todo-task-step --list --task-id --title --checked
+write apply-todo-ops --file
+write complete-todo-task --list --task-id
+write convert-calendar-event-attachment-to-pdf --event-id --attachment-id
+write convert-group-post-attachment-to-pdf --group-id --thread-id --post-id --attachment-id
+write convert-mail-attachment-to-pdf --message-id --attachment-id
+write copy-drive-item --item-id --to-folder-id --to-drive-id --name --drive-id
+write create-calendar-draft --subject --start --end --all-day --location --body --body-file --planned-attendees --show-as --categories --reminder --repeat --interval --days --until --count --teams
+write create-drive-folder --name --drive-id --parent-id
+write create-forward-draft --forward-message-id --to-recipients --cc-recipients --comment --subject --body-content-type --body-file
+write create-mail-draft --subject --body-content --body-file --body-content-type --to-recipients --cc-recipients --bcc-recipients --importance --mail-folder-id
+write create-mail-folder --name --parent
+write create-planner-bucket --plan --name
+write create-planner-task --plan --bucket --title --due --start --status --percent --priority --labels --assign --notify-others
+write create-reply-draft --reply-to-message-id --comment --body-content-type --subject --reply-all --body-file
+write create-todo-list --name
+write create-todo-task --list --title --body --status --importance --due --start --reminder --categories
+write delete-calendar-draft --event-id
+write delete-mail-draft --message-id
+write delete-planner-bucket --bucket-id
+write delete-planner-task --task-id --notify-others
+write delete-todo-task --list --task-id
+write delete-todo-task-step --list --task-id --step-id
+write mark-mail-message --message-id --ids-file --read
+write move-drive-item --item-id --to-folder-id --drive-id
+write move-mail-message --message-id --ids-file --to
+write move-mail-thread --conversation-id --from --to
+write move-todo-task --list --task-id --to
+write remove-calendar-draft-attachment --event-id --attachment-id
+write remove-mail-draft-attachment --message-id --attachment-id
+write remove-planner-checklist-item --task-id --item
+write remove-planner-task-link --task-id --url
+write remove-todo-task-attachment --list --task-id --attachment-id
+write rename-drive-item --item-id --name --drive-id
+write set-mail-categories --message-id --categories
+write set-mail-flag --message-id --status --due
+write update-calendar-draft --event-id --subject --start --end --all-day --location --body --body-file --planned-attendees --show-as --categories --reminder --repeat --interval --days --until --count
+write update-mail-draft --message-id --subject --body-content --body-file --comment --replace-quoted-history --body-content-type --to-recipients --cc-recipients --bcc-recipients --importance
+write update-planner-bucket --bucket-id --name --after --first
+write update-planner-checklist-item --task-id --item --title --checked
+write update-planner-plan --plan --name --label-names
+write update-planner-task --task-id --title --due --start --status --percent --priority --labels --bucket --assign --unassign --notify-others
+write update-planner-task-details --task-id --description --notes-html --checklist-file --preview
+write update-todo-list --list --name
+write update-todo-task --list --task-id --title --body --status --importance --due --start --reminder --categories
+write update-todo-task-step --list --task-id --step-id --title --checked
+write upload-drive-file --file --drive-id --folder-id --name --replace
