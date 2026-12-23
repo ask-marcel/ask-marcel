@@ -17,6 +17,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   corrects the due days that were one day early, and `changes` does not count these notes as news.
 - `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
   its open tasks. Its older tasks are not news one by one.
+- A source of the store that fails as a whole (for example the chats) is in the header of each plan while it fails, with its
+  reason and since when. `changes` gives it in `failedSources` and in the digest, and `nothingNew` is false when the last
+  plan does not say it, or says it for more than a week. The program keeps this in `.marcel/failed-sources.json`.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.

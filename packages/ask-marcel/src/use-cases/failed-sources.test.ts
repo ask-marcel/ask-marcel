@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { IndexedMessage } from '../domain/message-index.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
-import type { FilesFake } from '../test-helpers/files-fake.ts';
+import type { FilesFake, FilesFakeSeed } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
 import type { ChangesSummary } from './changes.ts';
@@ -14,7 +14,7 @@ import type { StoreFile } from './ports/store.ts';
 // A source that fails as a whole costs only itself: the update of the store ends well. The owner hears it in the plan and
 // in the digest, for as long as it fails.
 const [WORKSPACE, HOME, STORE] = ['work', 'work/.marcel', 'work/.marcel/store'];
-const [INDEX, STATE] = [`${STORE}/Mailbox/_meta/messages.jsonl`, `${HOME}/state.json`];
+const [INDEX, STATE, FAILED] = [`${STORE}/Mailbox/_meta/messages.jsonl`, `${HOME}/state.json`, `${HOME}/failed-sources.json`];
 const [TEXT, COLLECT] = [`${HOME}/plan-text.json`, `${HOME}/collect.json`];
 const SNAPSHOT = 'state/messages-2026-12-01T00-00-00Z.jsonl';
 const REASON = 'transient: the server gave no answer';
@@ -37,10 +37,11 @@ const rowOf = (source: string, more: Readonly<Record<string, unknown>> = {}): st
     ...more,
   });
 
-const newDisk = (): FilesFake =>
+const newDisk = (more: FilesFakeSeed = {}): FilesFake =>
   createFilesFake({
     folders: { [WORKSPACE]: [] },
-    texts: { [TEXT]: '{}', [INDEX]: '', [STATE]: JSON.stringify({ cursor: '2026-12-01T00:00:00.000Z', snapshot: SNAPSHOT }) },
+    ...more,
+    texts: { [TEXT]: '{}', [INDEX]: '', [STATE]: JSON.stringify({ cursor: '2026-12-01T00:00:00.000Z', snapshot: SNAPSHOT }), ...more.texts },
   });
 
 type Store = { readonly files?: ReadonlyArray<StoreFile>; readonly now?: ReadonlyArray<IndexedMessage> };
@@ -111,8 +112,8 @@ const [GOOD, FIRST, SECOND, THIRD] = ['2026-12-01T07:00:00.123Z', '2026-12-01T08
 const LINE = `- **Not updated: Chats**, since 2026-12-01 16:00. Reason: ${REASON}`;
 
 // A store that worked, and then its chats failed for the first time.
-const failingDisk = async (): Promise<FilesFake> => {
-  const files = newDisk();
+const failingDisk = async (more: FilesFakeSeed = {}): Promise<FilesFake> => {
+  const files = newDisk(more);
   await runAt(files, GOOD, []);
   await runAt(files, FIRST, [rowOf('Chats')]);
   return files;
@@ -193,5 +194,120 @@ describe('a source that fails as a whole', () => {
 
     expect(await linesAt(files, FIRST, [rowOf('Chats')])).toEqual([`- **Not updated: Chats**, since 2026-12-01 16:00 or earlier. Reason: ${REASON}`]);
     expect(await digestAt(files, SECOND, [rowOf('Chats')])).toContain(`since ${FIRST} or earlier`);
+  });
+});
+
+describe('when the last update does not say it', () => {
+  it('keeps the line while the update stops before its end, as with no sign-in', async () => {
+    const steps = stepsAt(await failingDisk(), SECOND);
+
+    const { summary } = await steps.changes();
+    expect(summary).toMatchObject({ failedSources: ['Chats'] });
+    expect(await steps.plan()).toEqual([LINE]);
+  });
+
+  it('keeps the line when the problem file cannot be read, until an update that can be read', async () => {
+    const files = await failingDisk({ failReadAt: [problemFileOf(SECOND)] });
+
+    expect(await summaryAt(files, SECOND, [rowOf('Chats')])).toMatchObject({ failedSources: ['Chats'] });
+    expect(await summaryAt(files, THIRD, [])).not.toHaveProperty('failedSources');
+  });
+
+  it.each([
+    ['no full update yet', '{}'],
+    ['a damaged file', '{"at":"soon"}'],
+  ])('writes no state: %s', async (_, text) => {
+    const files = newDisk({ texts: { [`${STORE}/.last-update.json`]: text } });
+    const steps = stepsAt(files, FIRST);
+    await steps.changes();
+
+    expect(await steps.plan()).toEqual([]);
+    expect(files.written).not.toHaveProperty([FAILED]);
+  });
+});
+
+describe('a state file that is damaged', () => {
+  const chats = { kind: 'chats', source: 'Chats', reason: REASON, since: GOOD, exact: true };
+
+  it.each(['no JSON', '{"at":"soon","sources":[]}', `{"at":"${GOOD}"}`])('is made again: %s', async (text) => {
+    const files = newDisk({ texts: { [FAILED]: text } });
+
+    expect(await linesAt(files, FIRST, [rowOf('Chats')])).toEqual([expect.stringContaining('or earlier')]);
+  });
+
+  it('loses only its damaged parts', async () => {
+    const bad = [null, { ...chats, kind: 1 }, { ...chats, source: 1 }, { ...chats, reason: 1 }, { ...chats, since: 'soon' }];
+    const told = { at: GOOD, keys: [1, 'chats: Chats'] };
+    const files = newDisk({ texts: { [FAILED]: JSON.stringify({ at: FIRST, sources: [chats, ...bad], told }) } });
+
+    const { summary, digest } = await runAt(files, FIRST, []);
+
+    expect(summary).toMatchObject({ nothingNew: true, failedSources: ['Chats'] });
+    expect(digest).toContain(`since ${GOOD}. Reason`);
+  });
+
+  it.each([{ keys: ['chats: Chats'] }, { at: GOOD }, { at: GOOD, keys: 'chats: Chats' }])('with no good mark of the plan makes the plan again: %j', async (told) => {
+    const files = newDisk({ texts: { [FAILED]: JSON.stringify({ at: GOOD, sources: [chats], told }) } });
+
+    expect(await summaryAt(files, FIRST, [rowOf('Chats')])).toMatchObject({ nothingNew: false });
+  });
+});
+
+const rowsOf = (files: FilesFake, { changesFile }: ChangesSummary): ReadonlyArray<unknown> =>
+  (files.written[changesFile] ?? '').split('\n').flatMap((line) => (line === '' ? [] : [JSON.parse(line)]));
+// The chats, or each other source, failed in two runs, and the cursor went on.
+const afterGap = async (files: FilesFake, store: Store): Promise<Ran> => {
+  await runAt(files, SECOND, [rowOf('Chats')]);
+  return runAt(files, THIRD, [], store);
+};
+
+// The cursor goes on while a source fails. What the source brings when it works again is written then, so it is after the
+// cursor, however old the item is.
+describe('when the source works again', () => {
+  const mail: IndexedMessage = {
+    key: 'in-the-gap',
+    utc: '2026-12-01T08:30:00Z',
+    direction: 'received',
+    from: 'Sam Lee',
+    subject: 'Seeds',
+    folder: 'Inbox',
+    flag: '',
+    categories: [],
+    importance: 'normal',
+    note: 'Mailbox/threads/seeds.md',
+    to: [],
+    position: '1/1',
+  };
+
+  it('gives each mail that came in between as news', async () => {
+    const files = await failingDisk();
+    const { summary } = await afterGap(files, { now: [mail] });
+
+    expect(rowsOf(files, summary)).toEqual([expect.objectContaining({ key: 'in-the-gap', group: 'news', kind: 'new' })]);
+  });
+
+  it('gives each note of the time in between as news, also a group thread and a task', async () => {
+    const [chat, event, thread, task] = ['Chats/Garden/2026-12-01.md', 'Calendar/2026-12-01/a.md', 'Group inboxes/Garden/a.md', 'To Do/Garden/undated/b.md'];
+    const rows = [
+      { source_kind: 'group', kind: 'changed', path: thread },
+      { source_kind: 'todo', kind: 'changed', what: ['title'], key: 'T1', path: task },
+    ];
+    const files = await failingDisk({
+      texts: {
+        [`${STORE}/${thread}`]: '---\nlast_message: "2026-12-01T08:30:00Z"\n---\n',
+        [`${STORE}/${task}`]: '---\ntask_id: T1\nlast_modified: "2026-12-01T08:30:00Z"\n---\n',
+        [`${STORE}/_runs/third/changes.jsonl`]: rows.map((row) => JSON.stringify(row)).join('\n'),
+      },
+    });
+
+    const { summary } = await afterGap(files, { files: [chat, event, thread, task, 'third/changes.jsonl'].map((path) => ({ path, modifiedAt: THIRD })) });
+
+    expect(rowsOf(files, summary)).toEqual([chat, event, thread, task].map((path) => expect.objectContaining({ path, group: 'news' })));
+  });
+
+  it('gives `since` as the last run, which is later than the messages that a chat note brings', async () => {
+    const { summary } = await afterGap(await failingDisk(), { files: [{ path: 'Chats/Garden/2026-12-01.md', modifiedAt: THIRD }] });
+
+    expect(summary).toMatchObject({ news: 1, since: SECOND });
   });
 });
