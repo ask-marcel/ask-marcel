@@ -143,7 +143,7 @@ describe('the problem file of a decant run', () => {
     expect(isProblemFile(`${PATH}.old`)).toBe(false);
   });
 
-  it('each run of decant that auto-chef starts keeps its run folders for 30 days', () => {
+  it('each run of decant that ask-marcel starts keeps its run folders for 30 days', () => {
     expect(keepRunsFlags).toEqual(['--keep-runs', '30']);
   });
 });

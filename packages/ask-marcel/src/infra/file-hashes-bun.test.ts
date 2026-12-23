@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createBunFileHashes } from './file-hashes-bun.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-hashes-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-hashes-'));
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });

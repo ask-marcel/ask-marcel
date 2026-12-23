@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createBunProcesses } from './processes-bun.ts';
 
-// A scheduled run on Windows can start auto-chef with no console. Each console program that it then starts opens a
+// A scheduled run on Windows can start ask-marcel with no console. Each console program that it then starts opens a
 // console window of its own, unless its start asks for none.
 const SOURCE = path.join(import.meta.dir, '..');
 const TEST_LIMIT = 120_000;
@@ -42,7 +42,7 @@ if ($window -eq [IntPtr]::Zero) { 'none' } else { "visible: $([Ask.Win32]::IsWin
   it.skipIf(process.platform !== 'win32')(
     'on Windows, a program that a background process with no console starts has no visible window',
     async () => {
-      const folder = mkdtempSync(path.join(tmpdir(), 'auto-chef-window-'));
+      const folder = mkdtempSync(path.join(tmpdir(), 'ask-marcel-window-'));
       const [ask, starter, answer] = ['ask.ps1', 'starter.ts', 'answer.txt'].map((name) => path.join(folder, name)) as [string, string, string];
       writeFileSync(ask, ASK);
       writeFileSync(

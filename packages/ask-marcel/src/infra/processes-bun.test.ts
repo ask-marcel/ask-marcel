@@ -21,7 +21,7 @@ type Family = { readonly folder: string; readonly ticks: () => number; readonly 
 // `waits`: a shell that waits for the long program. `leaves`: a shell that starts it in the background and ends with code 0.
 // The shell is not a Bun program: on Windows, the children of a Bun program end with it.
 const familyOf = (): Family => {
-  const folder = mkdtempSync(path.join(tmpdir(), 'auto-chef-tree-'));
+  const folder = mkdtempSync(path.join(tmpdir(), 'ask-marcel-tree-'));
   const [script, file] = [path.join(folder, 'long.ts'), path.join(folder, 'ticks.txt')];
   writeFileSync(script, LONG_PROGRAM);
   writeFileSync(file, '');
@@ -75,7 +75,7 @@ describe('starting the programs of a run', () => {
   it(
     'a name that is no program is reported as not started',
     async () => {
-      const missing = await createBunProcesses().run(['no-such-program-of-auto-chef'], HERE);
+      const missing = await createBunProcesses().run(['no-such-program-of-ask-marcel'], HERE);
 
       expect(!missing.ok && missing.error.kind).toBe('not-started');
     },
@@ -83,7 +83,7 @@ describe('starting the programs of a run', () => {
   );
 
   it(
-    'a program name goes through the resolver first, so that a run starts the tool of the package (a program, or auto-chef.exe tool <name>) and not the one of the PATH',
+    'a program name goes through the resolver first, so that a run starts the tool of the package (a program, or ask-marcel.exe tool <name>) and not the one of the PATH',
     async () => {
       const asked: string[] = [];
       const processes = createBunProcesses((program) => {
@@ -103,7 +103,7 @@ describe('starting the programs of a run', () => {
   it(
     'a program started in the background runs on with its own process id, and after its end the process is no longer there',
     async () => {
-      const folder = mkdtempSync(path.join(tmpdir(), 'auto-chef-start-'));
+      const folder = mkdtempSync(path.join(tmpdir(), 'ask-marcel-start-'));
       const ended = path.join(folder, 'ended.txt');
       const processes = createBunProcesses();
 
@@ -118,7 +118,7 @@ describe('starting the programs of a run', () => {
       };
       expect(pid.ok && (await gone(pid.value))).toBe(true);
       expect(processes.isRunning(process.pid)).toBe(true);
-      expect(!processes.start(['no-such-program-of-auto-chef'], { cwd: process.cwd() }).ok).toBe(true);
+      expect(!processes.start(['no-such-program-of-ask-marcel'], { cwd: process.cwd() }).ok).toBe(true);
       // The program runs in the current folder: Windows does not remove a folder that a process works in.
       rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     },

@@ -110,12 +110,12 @@ describe('the files that a plugin left', () => {
   });
 
   it('gives the path of each file: from the workspace, or a full path', () => {
-    const files = ['.auto-chef/data/notes/a.md', './b.md', String.raw`C:\data\c.md`, '/data/d.md'];
+    const files = ['.marcel/data/notes/a.md', './b.md', String.raw`C:\data\c.md`, '/data/d.md'];
 
     expect(receiptFilesOf([entry('notes', files), entry('plan-copy', ['b.md'])], ['notes'], 'work')).toEqual({
       ok: true,
       value: [
-        { plugin: 'notes', path: 'work/.auto-chef/data/notes/a.md' },
+        { plugin: 'notes', path: 'work/.marcel/data/notes/a.md' },
         { plugin: 'notes', path: 'work/b.md' },
         { plugin: 'notes', path: 'C:/data/c.md' },
         { plugin: 'notes', path: '/data/d.md' },

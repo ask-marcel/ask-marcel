@@ -119,7 +119,7 @@ describe('the plan as a view of the data', () => {
 
   it('the actions of today: each open item due today or before, with its number and its draft link; an item due later goes to the tasks', () => {
     const items = [
-      item(1, { due: '2026-12-08', title: 'Reply on the offer', links: { draft: 'https://example.test/d/1', context: '.auto-chef/context/a.md' } }),
+      item(1, { due: '2026-12-08', title: 'Reply on the offer', links: { draft: 'https://example.test/d/1', context: '.marcel/context/a.md' } }),
       item(2, { due: '2026-12-06', title: 'Late answer' }),
       item(3, { kind: 'task', due: '2026-12-10', title: 'Prepare the report', who: 'Sender Two' }),
       item(4, { kind: 'task', due: null, title: 'Someday' }),
@@ -129,7 +129,7 @@ describe('the plan as a view of the data', () => {
     const plan = renderPlan(view({ items }));
 
     expect(plan).toContain(
-      ['Actions today:', '- #2 Late answer (due 2026-12-06)', '- #1 Reply on the offer ([draft](https://example.test/d/1), [context](.auto-chef/context/a.md))'].join('\n')
+      ['Actions today:', '- #2 Late answer (due 2026-12-06)', '- #1 Reply on the offer ([draft](https://example.test/d/1), [context](.marcel/context/a.md))'].join('\n')
     );
     expect(plan).toContain(
       [
