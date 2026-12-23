@@ -22,6 +22,7 @@ import type { Found } from './find-changes.ts';
 import { findNoAccess, knownWholePath } from './find-no-access.ts';
 import { findChanges, readIndex } from './find-changes.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
+import { rewrittenTasks } from './todo-rewrites.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { prunedBefore } from '../domain/store-prune.ts';
 import { readCollect } from './read-collect.ts';
@@ -44,20 +45,20 @@ export type ChangesSummary = {
   readonly badLines: number;
   // The changes that the skill made itself (named in `writes.jsonl`), left out of news and owner changes.
   readonly ownWrites: number;
-  // What a store sync added to a store that it extended (older days, new sources), and each group thread note that decant
+  // What a store sync added to a store that it extended (older days, new sources), and each group thread note that ask-marcel-office-sync
   // wrote again with no change: a baseline one time, left out of news.
   readonly extensionBaseline: number;
   readonly changesFile: string;
   readonly digestFile: string;
-  // From the problem files of decant since the last run: the shared files that the owner cannot open, the new full
-  // chats and channels that refuse the owner, the lines that the program could not read, and true when decant can have
+  // From the problem files of ask-marcel-office-sync since the last run: the shared files that the owner cannot open, the new full
+  // chats and channels that refuse the owner, the lines that the program could not read, and true when ask-marcel-office-sync can have
   // deleted a run folder after the cursor. The list is in `noAccessFile`.
   readonly noAccess: number;
   readonly noAccessWhole: number;
   readonly noAccessUnread: number;
   readonly noAccessGap: boolean;
   readonly noAccessFile: string;
-  // The mails that decant pruned since the last run (`.marcel/store-prune.json`): not news and not owner changes.
+  // The mails that ask-marcel-office-sync pruned since the last run (`.marcel/store-prune.json`): not news and not owner changes.
   readonly pruned: number;
   // The mails that left Deleted Items for good: not owner changes. Only when there are some.
   readonly emptied?: number;
@@ -77,7 +78,7 @@ export type ChangesDeps = {
   readonly store: Store;
   readonly clock: Clock;
   readonly logger: Logger;
-  // The `.marcel` folder of the workspace, and the decant store.
+  // The `.marcel` folder of the workspace, and the ask-marcel-office-sync store.
   readonly home: string;
   readonly storeFolder: string;
   // The workspace folder (an `output` path is from it) and the plugins of the run.
@@ -108,9 +109,10 @@ const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
   return { ...found, changes, extensionBaseline: found.changes.length - changes.length };
 };
 
-// Without the group thread notes that decant wrote again with no change of the thread.
+// Without the notes of tasks and of group threads that ask-marcel-office-sync wrote again with no change at the source.
 const withoutRewrites = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => {
-  const rewritten = await rewrittenNotes(deps, kept.changes, Date.parse(kept.since));
+  const cursor = Date.parse(kept.since);
+  const rewritten = new Set([...(await rewrittenNotes(deps, kept.changes, cursor)), ...(await rewrittenTasks(deps, kept.changes, cursor))]);
   const changes = kept.changes.filter((change) => change.source !== 'file' || !rewritten.has(change.path));
   return { ...kept, changes, extensionBaseline: kept.extensionBaseline + kept.changes.length - changes.length };
 };
