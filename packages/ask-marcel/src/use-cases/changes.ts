@@ -31,6 +31,7 @@ import { findChanges, readIndex } from './find-changes.ts';
 import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
 import { newTaskLists } from './new-task-lists.ts';
+import { rewrittenCards } from './planner-rewrites.ts';
 import { rewrittenTasks } from './todo-rewrites.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { prunedBefore } from '../domain/store-prune.ts';
@@ -122,10 +123,12 @@ const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
   return { ...found, changes, extensionBaseline: found.changes.length - changes.length };
 };
 
-// Without the notes of tasks and of group threads that ask-marcel-office-sync wrote again with no change at the source.
+// Without the notes of tasks, of cards and of group threads that ask-marcel-office-sync wrote again with no change at the source.
 const withoutRewrites = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => {
   const cursor = Date.parse(kept.since);
-  const rewritten = new Set([...(await rewrittenNotes(deps, kept.changes, cursor)), ...(await rewrittenTasks(deps, kept.changes, cursor))]);
+  const [threads, tasks] = [await rewrittenNotes(deps, kept.changes, cursor), await rewrittenTasks(deps, kept.changes, cursor)];
+  const cards = await rewrittenCards(deps, kept.changes, cursor, deps.clock.now());
+  const rewritten = threads.union(tasks).union(cards);
   const changes = kept.changes.filter((change) => change.source !== 'file' || !rewritten.has(change.path));
   return { ...kept, changes, extensionBaseline: kept.extensionBaseline + kept.changes.length - changes.length };
 };
