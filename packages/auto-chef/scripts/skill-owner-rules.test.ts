@@ -53,3 +53,20 @@ describe('a plugin', () => {
     expect(lineOf(main, '- `waitingPlugins`:')).toContain('ask one yes for each');
   });
 });
+
+// The pinned office tool makes a reply draft first. For a thread in plain text it then refuses the HTML, and the empty
+// draft stays in the mailbox: a second create command makes a second draft.
+describe('an error of a command that creates a mail draft', () => {
+  const rule = lineOf(drafter, '**After an error of a create command');
+
+  it('makes no second draft: the drafter updates the one that is there', () => {
+    expect(rule).toContain('never run it again at once.** The draft can be there already');
+    expect(rule).toContain('Update that draft with `update-mail-draft --comment`');
+  });
+
+  it('for a thread in plain text gives plain text, and the draft is in the drafts file', () => {
+    expect(rule).toContain('for a Text body with `--body-content-type Text`');
+    expect(rule).toContain('do not apply to it');
+    expect(rule).toContain('In each case, write the draft into the drafts file.');
+  });
+});
