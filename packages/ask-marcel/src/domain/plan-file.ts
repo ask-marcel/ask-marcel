@@ -1,3 +1,5 @@
+import { OLD_PLAN } from './old-names.ts';
+
 // The parts of the old week file that a new run keeps: the "Made" stamp, the days before today, and the notes of
 // the owner. All else in the file is a view of the data, and the run writes it again.
 
@@ -43,7 +45,7 @@ const notesAtOf = (lines: ReadonlyArray<string>): number => {
 
 const DAY_HEADING = /^## (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{4}-\d{2}-\d{2})\b/;
 const MADE_LINE = /^- Made: (.+?) · Updated:/;
-const PLAN_NAME = /^auto-chef-plan-\d{4}-\d{2}-\d{2}\.md$/;
+const PLAN_NAME = /^(?:ask-marcel|auto-chef)-plan-(\d{4}-\d{2}-\d{2})\.md$/;
 
 // The sections before the notes, each from its `## ` line up to the next one.
 const sectionsOf = (lines: ReadonlyArray<string>): ReadonlyArray<ReadonlyArray<string>> =>
@@ -96,14 +98,24 @@ export const leftOutOf = (old: string, plan: string): ReadonlyArray<string> => {
     .filter((title) => !kept.has(title.toLowerCase()) && !SOMETIMES.has(title.toLowerCase()));
 };
 
-export const planFileName = (weekStart: string): string => `auto-chef-plan-${weekStart}.md`;
+export const planFileName = (weekStart: string): string => `ask-marcel-plan-${weekStart}.md`;
 
-// The latest week file before this week, among the names of the workspace folder.
+// The file of this week with the old name: the run has written no file with the new name yet.
+export const isThisWeek = (name: string, weekStart: string): boolean => name === `${OLD_PLAN}${weekStart}.md`;
+
+const dayOfPlan = (name: string): string => PLAN_NAME.exec(name)?.[1] ?? '';
+// The day decides. At the same day the new name is the later one, though its letters sort before the old one.
+const planKey = (name: string): string => `${dayOfPlan(name)} ${name.startsWith(OLD_PLAN) ? 0 : 1}`;
+
+// The latest week file before the one of this week, among the names of the workspace folder.
 export const previousPlanName = (names: ReadonlyArray<string>, weekStart: string): string | undefined =>
   names
-    .filter((name) => PLAN_NAME.test(name) && name < planFileName(weekStart))
-    .toSorted((a, b) => a.localeCompare(b))
+    .filter((name) => PLAN_NAME.test(name) && (dayOfPlan(name) < weekStart || isThisWeek(name, weekStart)))
+    .toSorted((a, b) => planKey(a).localeCompare(planKey(b)))
     .at(-1);
+
+// The line that the file of this week with the old name gets.
+export const newNameLine = (weekStart: string): string => `This plan goes on in [${planFileName(weekStart)}](${planFileName(weekStart)})`;
 
 // The line that the old week file gets when the first plan of a new week starts.
 export const nextWeekLine = (weekStart: string): string => `Next week: [${planFileName(weekStart)}](${planFileName(weekStart)})`;
