@@ -9,7 +9,7 @@ import { createChanges } from './changes.ts';
 
 // The first run of the decant that keeps the quoted part writes each group thread note again one time, with no row in
 // its change file (decant `docs/change-file.md`, "The rows of a group inbox").
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const STORE = `${HOME}/store`;
 const RUNS = `${STORE}/_runs`;
 const COLLECT = 'work/collect-output.json';

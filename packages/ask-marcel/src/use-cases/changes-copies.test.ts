@@ -7,7 +7,7 @@ import { createStoreFake } from '../test-helpers/store-fake.ts';
 import type { StoreFile } from './ports/store.ts';
 import { createChanges } from './changes.ts';
 
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const STORE = `${HOME}/store`;
 const NOW = '2026-12-22T08:05:00.000Z';
 const CURSOR = '2026-12-21T08:00:00.000Z';

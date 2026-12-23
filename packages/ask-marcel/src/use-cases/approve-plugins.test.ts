@@ -11,8 +11,8 @@ import type { ListPlugins, PluginList } from './list-plugins.ts';
 import { createListPlugins } from './list-plugins.ts';
 
 const NOW = '2026-12-22T08:00:00.000Z';
-const FOLDER = 'C:/work/.auto-chef/plugins';
-const APPROVALS = 'C:/work/.auto-chef/plugins-approved.json';
+const FOLDER = 'C:/work/.marcel/plugins';
+const APPROVALS = 'C:/work/.marcel/plugins-approved.json';
 
 const text = (...lines: ReadonlyArray<string>): string => ['---', ...lines].join('\n');
 const PLUGINS: Readonly<Record<string, string>> = {
@@ -77,11 +77,11 @@ describe('a plugin file with no yes of the owner', () => {
         kind: 'script',
         why: 'new',
         command: 'bun --cwd=C:/collectors tools/tickets.ts --out data',
-        files: ['.auto-chef/plugins/tickets.md', 'C:/collectors/tools/tickets.ts'],
+        files: ['.marcel/plugins/tickets.md', 'C:/collectors/tools/tickets.ts'],
       },
-      { name: 'delegate', kind: 'rule', why: 'new', command: null, files: ['.auto-chef/plugins/delegate.md'] },
-      { name: 'notes', kind: 'agent', why: 'new', command: null, files: ['.auto-chef/plugins/notes.md'] },
-      { name: 'ledger', kind: 'tool', why: 'new', command: 'tools/ledger.exe', files: ['.auto-chef/plugins/ledger.md', 'tools/ledger.exe'] },
+      { name: 'delegate', kind: 'rule', why: 'new', command: null, files: ['.marcel/plugins/delegate.md'] },
+      { name: 'notes', kind: 'agent', why: 'new', command: null, files: ['.marcel/plugins/notes.md'] },
+      { name: 'ledger', kind: 'tool', why: 'new', command: 'tools/ledger.exe', files: ['.marcel/plugins/ledger.md', 'tools/ledger.exe'] },
     ]);
   });
 
@@ -110,15 +110,15 @@ describe('plugins approve', () => {
       ok: true,
       value: {
         approved: [
-          { ...tickets, files: ['.auto-chef/plugins/tickets.md', 'C:/collectors/tools/tickets.ts'] },
-          { name: 'delegate', kind: 'rule', command: null, files: ['.auto-chef/plugins/delegate.md'] },
+          { ...tickets, files: ['.marcel/plugins/tickets.md', 'C:/collectors/tools/tickets.ts'] },
+          { name: 'delegate', kind: 'rule', command: null, files: ['.marcel/plugins/delegate.md'] },
         ],
         waiting: [{ name: 'ledger', why: 'new' }],
       },
     });
     const saved = JSON.parse(files.written[APPROVALS] ?? '') as { readonly version: number; readonly plugins: ReadonlyArray<Readonly<Record<string, unknown>>> };
     expect([saved.version, saved.plugins.map((one) => one['name'])]).toEqual([1, ['delegate', 'notes', 'tickets']]);
-    expect(saved.plugins[0]).toEqual({ name: 'delegate', at: NOW, files: [{ path: '.auto-chef/plugins/delegate.md', hash: `hash of ${PLUGINS['delegate']}` }] });
+    expect(saved.plugins[0]).toEqual({ name: 'delegate', at: NOW, files: [{ path: '.marcel/plugins/delegate.md', hash: `hash of ${PLUGINS['delegate']}` }] });
     expect(logger.calls).toContainEqual({ level: 'info', event: 'plugins.approve', meta: { approved: 2 } });
     const after = await listed(open(files.written[APPROVALS]));
     expect([namesOf(after.plugins), namesOf(after.research), namesOf(after.rules), after.noProof]).toEqual([
@@ -187,7 +187,7 @@ describe('a plugin that changed after the yes', () => {
     const approvals = await approvalsFor(...ALL);
     const [plugin, script, program] = [`${FOLDER}/delegate.md`, 'C:/collectors/tools/tickets.ts', 'C:/work/tools/ledger.exe'];
     const changes: ReadonlyArray<readonly [string, string | undefined, string, string]> = [
-      [plugin, `${PLUGINS['delegate']}\n- Another rule.`, 'delegate', '.auto-chef/plugins/delegate.md'],
+      [plugin, `${PLUGINS['delegate']}\n- Another rule.`, 'delegate', '.marcel/plugins/delegate.md'],
       [script, 'export other', 'tickets', script],
       [program, undefined, 'ledger', 'tools/ledger.exe'],
       ['C:/work/tools/tickets.ts', 'a second script, in front of the first', 'tickets', 'tools/tickets.ts'],
