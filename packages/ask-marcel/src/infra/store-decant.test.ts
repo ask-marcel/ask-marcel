@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { Recipient } from '../domain/message-index.ts';
 import { createDecantStore } from './store-decant.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-store-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-store-'));
 const meta = path.join(root, 'Mailbox', '_meta');
 mkdirSync(meta, { recursive: true });
 mkdirSync(path.join(root, 'Teams', 'Ops'), { recursive: true });
@@ -46,7 +46,7 @@ writeFileSync(path.join(root, 'Teams', 'Ops', 'post.md'), '# Post');
 utimesSync(path.join(root, 'Teams', 'Ops', 'post.md'), new Date('2026-11-17T07:00:00Z'), new Date('2026-11-17T07:00:00Z'));
 
 // The thread note test has its own folder: the listing test reads the whole store folder.
-const notes = mkdtempSync(path.join(tmpdir(), 'auto-chef-notes-'));
+const notes = mkdtempSync(path.join(tmpdir(), 'ask-marcel-notes-'));
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });

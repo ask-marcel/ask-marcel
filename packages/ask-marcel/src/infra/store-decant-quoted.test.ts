@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createDecantStore } from './store-decant.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-quoted-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-quoted-'));
 const note = path.join(root, 'offer.md');
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
