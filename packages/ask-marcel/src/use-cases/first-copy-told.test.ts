@@ -61,6 +61,12 @@ const runAt = async (files: FilesFake, hour: string, until: Until = 'done', text
 };
 
 const WAITING = '- **Not in your copy yet: Calendar, People.** Microsoft is busy. Ask Marcel tries again by itself.';
+// Microsoft refuses the chats, the team Sales and one channel of the team North for good.
+const CHATS = [
+  { kind: 'chats', name: 'Chats', refused: DAYS },
+  { kind: 'team', name: 'Sales', refused: DAYS },
+  { kind: 'team', name: 'North', parts: [{ name: 'North', refused: DAYS }] },
+];
 const NO_ACCESS = '- **No access: Calendar.** Microsoft refuses it. Perhaps it is switched off for your account. Ask Marcel goes on without it.';
 
 describe('what the owner hears of a first copy that is not complete', () => {
@@ -143,6 +149,27 @@ describe('what the owner hears of a first copy that is not complete', () => {
     await nowHas(files, [refused]);
     const again = await runAt(files, '14');
     expect(again.header).toEqual([NO_ACCESS]);
+  });
+
+  it('a refused channel is not in this line: it is in the list of the chats and channels with no access', async () => {
+    const files = diskOf(CHATS);
+
+    const { header } = await runAt(files, '08', 'plan');
+    await runAt(files, '09', 'plan');
+
+    expect(header).toEqual(['- **No access: Chats, Sales.** Microsoft refuses it. Perhaps it is switched off for your account. Ask Marcel goes on without it.']);
+    expect(JSON.parse(files.written[TOLD] ?? '').refused.map(({ name }: { readonly name: string }) => name)).toEqual(['Chats', 'Sales']);
+  });
+
+  it('a refused library, and the refused list of one group, are in this line: no other list has them', async () => {
+    const files = diskOf([]);
+    const library = { kind: 'site', name: 'Offers', parts: [{ name: 'Archive', refused: DAYS }] };
+    const list = { kind: 'team', name: 'every team', of: [{ name: 'North', refused: DAYS }] };
+    await files.writeText(CHOSEN, JSON.stringify({ version: 1, sources: [library], asked: [list] }));
+
+    const { header } = await runAt(files, '08');
+
+    expect(header).toEqual([NO_ACCESS.replace('Calendar', 'Offers (Archive), every team (North)')]);
   });
 
   it('the refused source is named again while no run that the owner saw named it', async () => {
@@ -236,19 +263,17 @@ describe('the rows of the problem file about a source of the first copy', () => 
   });
 
   it('the row of a refused source is no refused file', async () => {
-    const files = withRows(
-      [
-        { ...refused, refused: DAYS },
-        { kind: 'site', name: 'Offers', parts: [{ name: 'Archive', refused: DAYS }] },
-      ],
-      [],
-      []
-    );
+    const files = withRows([{ ...refused, refused: DAYS }, { kind: 'site', name: 'Offers', parts: [{ name: 'Archive', refused: DAYS }] }, ...CHATS], [], []);
     const rows = [
       rowOf({ source_kind: 'calendar', source: 'Calendar', list: 'no-access', place: 'Calendar', item: 'Calendar' }),
       rowOf({ source_kind: 'site', source: 'Offers', list: 'no-access', place: 'Archive', item: 'Archive' }),
       rowOf({ source_kind: 'site', source: 'Offers', list: 'no-access', place: 'Archive', item: 'costs.pdf' }),
       rowOf({ source_kind: 'site', source: 'Offers', list: 'no-access', place: 'Drawings', item: 'Drawings' }),
+      rowOf({ source_kind: 'site', source: 'Offers', list: 'no-access', place: 'Drawings', item: 'Archive' }),
+      // The chats as a whole and a full team are sources. A channel is a place, also with the name of its team.
+      rowOf({ source_kind: 'chats', source: 'Chats', list: 'no-access', place: 'Chats', item: 'Chats' }),
+      rowOf({ source_kind: 'team', source: 'Sales', list: 'no-access', place: 'Sales', item: 'Sales' }),
+      rowOf({ source_kind: 'team', source: 'North', list: 'no-access', place: 'North', item: 'North' }),
     ];
     await files.writeText(`${STORE}/${RUN}`, rows.join('\n'));
     const store = createStoreFake({ indexes: { [`${STORE}/Mailbox/_meta/messages.jsonl`]: [], [`${HOME}/${SNAPSHOT}`]: [] }, files: [{ path: RUN, modifiedAt: AT }] });
@@ -258,6 +283,7 @@ describe('the rows of the problem file about a source of the first copy', () => 
     const changes = await createChanges({ files, store, clock: createClockFake(AT, 0), logger: createLoggerFake(), ...places })(COLLECT);
 
     const list = JSON.parse(changes.ok ? (files.written[changes.value.noAccessFile] ?? '') : '{}');
-    expect(list.files.map(({ file }: { readonly file: string }) => file)).toEqual(['costs.pdf', 'Drawings']);
+    expect(list.files.map(({ file }: { readonly file: string }) => file)).toEqual(['costs.pdf', 'Drawings', 'Archive']);
+    expect(list.whole.map(({ source }: { readonly source: string }) => source)).toEqual(['North']);
   });
 });

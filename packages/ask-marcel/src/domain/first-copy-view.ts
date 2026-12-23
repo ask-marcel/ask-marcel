@@ -1,6 +1,6 @@
 import { cut } from './failed-part.ts';
 import type { Awaited, FirstCopy } from './first-copy.ts';
-import { SWITCHED_OFF, whyMissing } from './first-copy.ts';
+import { isPlace, SWITCHED_OFF, whyMissing } from './first-copy.ts';
 import type { Told } from './told.ts';
 import { asClosed, asShown, isDue, toldIn } from './told.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
@@ -25,8 +25,6 @@ const NAMES = 5;
 const MAX_NAME = 60;
 const DIGEST_NAME = 120;
 const CALENDAR = 'calendar';
-// The chats and channels that refuse the owner have a list of their own (`no-access-whole.ts`).
-const LISTED_KINDS: ReadonlySet<string> = new Set(['chats', 'team']);
 
 export const parseToldCopy = (text: string): ToldCopy => {
   const { awaited, refused } = jsonFieldsOf(text);
@@ -51,7 +49,7 @@ export const copyNewsOf = (copy: FirstCopy, told: ToldCopy, { startedAt, pending
   const now = new Set([...copy.missing, ...copy.refused].map(({ name }) => name));
   return {
     awaited: copy.missing,
-    refused: copy.refused.filter(({ kind, name }) => !LISTED_KINDS.has(kind) && !isTold(name)),
+    refused: copy.refused.filter((one) => !isPlace(one) && !isTold(one.name)),
     arrived: told.awaited.filter((name) => !now.has(name)),
     ...calendarOf(copy),
   };
