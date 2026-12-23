@@ -153,6 +153,12 @@ for (const step of steps) {
 // A store sync in the background: the process outlives store-setup and writes its end into the record.
 const bgStore = path.join(root, 'bg-store');
 const marker = path.join(workspace, '.marcel', 'store-sync.json');
+// The clock for time zones must be in the packed program: with an old zone name in the profile and a store that keeps UTC,
+// the output names the present name of the zone. The store sync refuses the old one.
+mkdirSync(path.join(workspace, '.marcel', 'memory'), { recursive: true });
+writeFileSync(path.join(workspace, '.marcel', 'memory', 'profile.md'), '- Time zone: Asia/Calcutta\n');
+mkdirSync(path.join(bgStore, 'Mailbox'), { recursive: true });
+writeFileSync(path.join(bgStore, '.sync-settings.json'), JSON.stringify({ since: '2026-12-01', timezone: 'UTC' }));
 const runExe = (args: ReadonlyArray<string>): string => outputOf(Bun.spawnSync([exe, ...args], { env, cwd: workspace, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' }));
 const startOutput = runExe(['store-setup', '--workspace', workspace, '--store', bgStore, '--since', '2026-12-01', '--mailbox', '--background']);
 const started = jsonOf(startOutput);
@@ -183,6 +189,10 @@ end: ${JSON.stringify(end)} (after ${waited} seconds)
 check storeSync: ${JSON.stringify(sync)}`);
 // A failure shows its cause: which check failed, and the whole record of the sync as it is on disk.
 if (!(startOk && endOk && checkOk)) console.log(`start ok: ${startOk}, end ok: ${endOk}, check ok: ${checkOk}\nrecord: ${await recordText()}`);
+const zoneSaid = String(started['zoneChanged']);
+const zoneOk = zoneSaid.includes('from UTC to Asia/Kolkata') && started['zoneKept'] === undefined;
+passed &&= zoneOk;
+console.log(`\n== the time zone of the profile in the packed program: ${zoneOk ? 'ok' : 'FAILED'}\n${zoneSaid}`);
 
 // The npx install: the text of the skill with no bin folder, then the download script with a local source.
 const NOT_IN_GIT = new Set(['bin', 'VERSION.json', 'CHANGELOG.md']);

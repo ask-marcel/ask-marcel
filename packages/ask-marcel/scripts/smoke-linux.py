@@ -161,6 +161,14 @@ for name, command, stdin, check in STEPS:
 
 # A store sync in the background: the process outlives store-setup and writes its end into the record.
 marker = os.path.join(workspace, '.marcel', 'store-sync.json')
+# The clock for time zones must be in the packed program: with an old zone name in the profile and a store that keeps UTC,
+# the output names the present name of the zone. The store sync refuses the old one.
+os.makedirs(os.path.join(workspace, '.marcel', 'memory'), exist_ok=True)
+with open(os.path.join(workspace, '.marcel', 'memory', 'profile.md'), 'w', encoding='utf-8') as out:
+    out.write('- Time zone: Asia/Calcutta\n')
+os.makedirs(os.path.join(root, 'bg-store', 'Mailbox'))
+with open(os.path.join(root, 'bg-store', '.sync-settings.json'), 'w', encoding='utf-8') as out:
+    json.dump({'since': '2026-12-01', 'timezone': 'UTC'}, out)
 code, start_output = run([program, 'store-setup', '--workspace', workspace, '--store', os.path.join(root, 'bg-store'), '--since', '2026-12-01', '--mailbox', '--background'])
 started = json_of(start_output)
 start_ok = started.get('background') is True and int(started.get('pid') or 0) > 0 and started.get('marker') == f'{workspace}/.marcel/store-sync.json'
@@ -181,6 +189,8 @@ report(
     code,
     f'{start_output}\nend: {json.dumps(end)} (after {round(time.monotonic() - waited)} seconds)\ncheck storeSync: {json.dumps(sync)}',
 )
+zone_said = str(started.get('zoneChanged'))
+report('the time zone of the profile in the packed program', 'from UTC to Asia/Kolkata' in zone_said and 'zoneKept' not in started, code, zone_said)
 
 # The npx install: the text of the skill with no bin folder, then get-tools.sh with the zip as a local source.
 npx_skill = os.path.join(root, 'npx', 'ask-marcel')
