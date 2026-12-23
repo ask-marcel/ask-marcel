@@ -8,7 +8,7 @@ import { signatureOf } from './package/sign.ts';
 const SCRIPT = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'get-tools.ps1');
 const TOOLS = ['ask-marcel'];
 const VERSION = '9.8.7';
-const ZIP = `ask-marcel-${VERSION}-win-x64.zip`;
+const ZIP = 'ask-marcel-win-x64.zip';
 const TEST_LIMIT = 120_000;
 const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-get-tools-'));
 const PIN = { subjectSha256: 'ab'.repeat(32), issuer: 'CN=Test issuer of ask-marcel' };

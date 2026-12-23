@@ -20,7 +20,7 @@ No release exists yet, so you make a test zip:
 1. On the GitHub page of this repository, open "Actions", then "release", then "Run workflow".
 2. Choose the branch to test, and start it. This start signs nothing and publishes nothing.
 3. When it is green, open it and download the artifact `zip-win-x64` within 7 days.
-4. Extract the download one time. It holds `ask-marcel-<version>-win-x64.zip` and its `.sha256` file. Do not
+4. Extract the download one time. It holds `ask-marcel-win-x64.zip` and its `.sha256` file. Do not
    extract that second zip: it is the one that you give to the agent.
 
 This program has **no signature**. Windows can show a warning, and the signature check of the install does not give

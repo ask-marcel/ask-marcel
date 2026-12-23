@@ -397,8 +397,8 @@ The build makes one zip for each platform, each with its checksum file, in `dist
 
 | File | Content |
 |:---|:---|
-| `ask-marcel-<version>-<platform>.zip` | One folder `ask-marcel/`: the skill text of `skills/ask-marcel/` (`SKILL.md`, `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `get-tools.sh`, `references/`, `agents/`), `CHANGELOG.md`, `VERSION.json`, and `bin/` with the program and `node_modules/` (Playwright, for the sign-in; no exe or dll in it) |
-| `ask-marcel-<version>-<platform>.zip.sha256` | The SHA-256 of the zip. It is a separate file because the zip holds the skill text: the checksum of the zip cannot be inside it. |
+| `ask-marcel-<platform>.zip` | One folder `ask-marcel/`: the skill text of `skills/ask-marcel/` (`SKILL.md`, `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `get-tools.sh`, `references/`, `agents/`), `CHANGELOG.md`, `VERSION.json`, and `bin/` with the program and `node_modules/` (Playwright, for the sign-in; no exe or dll in it) |
+| `ask-marcel-<platform>.zip.sha256` | The SHA-256 of the zip. It is a separate file because the zip holds the skill text: the checksum of the zip cannot be inside it. |
 
 | Platform | Bun target | Program | `tested` in `VERSION.json` of a release |
 |:---|:---|:---|:---|
@@ -434,7 +434,7 @@ The smoke test tests the two installs, with a PATH that has only the Windows fol
 On Linux, the smoke test of the Linux zip runs in WSL Ubuntu with `python3` only (no `unzip`, no Bun). It gives each file the mode that the zip holds, as `unzip` does, and checks that `bin/auto-chef` is a program. Then it runs the same steps as on Windows, `store-setup --background`, and `get-tools.sh` with the zip as a local source:
 
 ```bash
-wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/dist/ask-marcel-<version>-linux-x64.zip
+wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/dist/ask-marcel-linux-x64.zip
 ```
 
 It does not test the sign-in (no browser in WSL) or a sync with Microsoft 365. Nothing on this computer tests the Mac zip.
