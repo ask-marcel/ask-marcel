@@ -11,7 +11,7 @@ const PART_LISTS = ['drives', 'channels', 'chats'];
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Record<string, unknown>;
 
 export const syncedSourceIn = (text: string): SyncedSource | undefined => {
-  const state = jsonFieldsOf(text) as Readonly<Record<string, unknown>>;
+  const state = jsonFieldsOf(text);
   const { kind, name } = fieldsOf(state['source']);
   if (typeof kind !== 'string' || typeof name !== 'string') return undefined;
   const parts = PART_LISTS.flatMap((list) => Object.values(fieldsOf(state[list]))).map((part) => fieldsOf(part)['name']);
