@@ -3,13 +3,15 @@ import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import { storeSettingsPath } from './store-settings.ts';
 import { isStoreSetUp } from './store-set-up.ts';
+import { dropKeptLine, keepZoneLine } from './zone-news.ts';
 
 // The sync tool files each item under a day of one zone, and keeps the zone in the settings of the store. With no flag it
 // keeps the zone that it has, or takes the zone of the computer: a server has UTC. The same zone again changes nothing.
 export type StoreZone = {
   readonly flags: ReadonlyArray<string>;
   // `zoneKept`: the zone of the profile is not passed, and why. `zoneChanged`: the store gets another zone, and what follows.
-  // Each one comes one time: the next collect finds the new zone in the store, or the same reason in `zone-kept.json`.
+  // Each one is in the output one time: the next collect finds the new zone in the store, or the same reason in
+  // `zone-kept.json`. The owner reads it in the plan, where it waits until a run told it (`zone-news.ts`).
   readonly said: { readonly zoneKept?: string; readonly zoneChanged?: string };
 };
 
@@ -21,14 +23,22 @@ type ProfileZone = { readonly zone: string; readonly named: string };
 
 export const NO_ZONE: StoreZone = { flags: [], said: {} };
 
+const keptPath = (home: string): string => `${home}/zone-kept.json`;
+
 // A reason that cannot be written down comes again in the next output.
 const heldBack = async ({ files, home }: Places, zoneKept: string): Promise<StoreZone> => {
-  const path = `${home}/zone-kept.json`;
+  const path = keptPath(home);
   const text = `${JSON.stringify({ zoneKept })}\n`;
   const before = await files.readText(path);
   if (before.ok && before.value === text) return NO_ZONE;
-  await files.writeText(path, text);
+  if (await keepZoneLine(files, home, 'zoneKept', zoneKept)) await files.writeText(path, text);
   return { flags: [], said: { zoneKept } };
+};
+
+// A reason that the owner did not hear yet is no longer true. When it is true again later, it is a new one.
+const givenTo = async ({ files, home }: Places, given: StoreZone): Promise<StoreZone> => {
+  if (await dropKeptLine(files, home)) await files.writeText(keptPath(home), '{}\n');
+  return given;
 };
 
 // The guard for a zone more to the west: in ask-marcel-office-sync 0.3.0, the chat messages of the first hours of a day go in
@@ -43,9 +53,11 @@ const zoneOfStore = async (deps: Places, { zone, named }: ProfileZone, now: Date
   if (typeof kept !== 'string' || !isZoneName(kept)) return heldBack(deps, `the store does not say yet which zone it keeps, so ${named} of the profile waits for a later update`);
   if (isWestAtSomeTime(zone, kept, now))
     return heldBack(deps, `the store keeps the zone ${kept}, not ${named} of the profile: a move to the west can lose chat messages from the notes`);
-  if (!isWestAtSomeTime(kept, zone, now)) return passed;
-  const zoneChanged = `the zone of the store changes from ${kept} to ${zone}: in this run or a later one, some evening chat messages can stand in the notes of two days. Count each one time, and not as news`;
-  return { ...passed, said: { zoneChanged } };
+  if (!isWestAtSomeTime(kept, zone, now)) return givenTo(deps, passed);
+  const line = `the zone of the store changes from ${kept} to ${zone}: in this run or a later one, some evening chat messages can stand in the notes of two days`;
+  // Nothing says the old zone after the update, so with no line for the owner the zone waits for a later update.
+  if (!(await keepZoneLine(deps.files, deps.home, 'zoneChanged', line))) return NO_ZONE;
+  return givenTo(deps, { ...passed, said: { zoneChanged: `${line}. Count each one time, and not as news` } });
 };
 
 export const storeZone = async (deps: Places, now: Date): Promise<StoreZone> => {

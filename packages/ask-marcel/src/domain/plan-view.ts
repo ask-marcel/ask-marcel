@@ -18,6 +18,8 @@ import { localOf, spanOf, zoneLine } from './zone-time.ts';
 export type PlanView = {
   readonly now: Date;
   readonly zone: ZoneChoice;
+  // What the owner must hear about the zone of the store (`zone-news.ts`).
+  readonly storeZone?: ReadonlyArray<string>;
   readonly weekStart: string;
   // The "Made" stamp of the week file as it was (the first run of the week, in the zone of that run), or null.
   readonly made: string | null;
@@ -99,6 +101,7 @@ const headerOf = (view: PlanView): string => {
     ...signInRequest(view.signIn),
     `- Made: ${view.made ?? stampOf(now, view.zone.zone)} · Updated: **${stampOf(now, view.zone.zone)}**`,
     `- Time zone: ${zoneLine(view.zone)}`,
+    ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
