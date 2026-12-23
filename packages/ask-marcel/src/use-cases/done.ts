@@ -12,6 +12,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { Collected } from './read-collect.ts';
 import { readCollect } from './read-collect.ts';
 import { readRunState } from './read-run-state.ts';
+import { openRunCollect, runCollectPath, summaryPath } from './open-runs.ts';
 import { writeFiles } from './write-files.ts';
 import { closeChatGap } from './failed-sources.ts';
 import { closeZoneLines } from './zone-news.ts';
@@ -114,6 +115,20 @@ const receiptFor = async (deps: DoneDeps, collected: Collected, close: CloseOpti
   return files.ok ? ok(receiptOf(at, deps.plugins, entries.value, null)) : files;
 };
 
+// Another run can have written its collect over the one of this run. With no `changes` for it, no run told its news, so a
+// close would hide them while the run that did give its changes stays open.
+const checkClose = async (deps: DoneDeps, record: CollectRecord, state: RunState | undefined): Promise<Result<undefined, StepError>> => {
+  const move = checkMove(record, state);
+  if (!move.ok) return move;
+  const { startedAt } = record;
+  const stamp = runStamp(new Date(startedAt));
+  const summary = await deps.files.readText(summaryPath(deps.home, stamp));
+  if (summary.ok || summary.error.kind !== 'not-found') return ok(undefined);
+  const open = await openRunCollect(deps.files, deps.home, state);
+  if (open === undefined) return ok(undefined);
+  return refuse('no-changes', `no \`changes\` ran for the collect that started at ${startedAt}, and another run is open: close that one first, with ${open}`);
+};
+
 // The message index as `changes` read it. Another run can have updated the store since then: its new mail is news of the
 // next run. A run with no copy (of an older version) takes the index of the store.
 const indexOfRun = async (deps: DoneDeps, { startedAt }: CollectRecord): ReturnType<Files['readText']> => {
@@ -127,7 +142,7 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
   if (!index.ok) return err({ step: 'copySnapshot', cause: index.error.kind, message: index.error.message });
   const stamp = runStamp(new Date(collected.record.startedAt));
   const summary = { moved: true as const, cursor: collected.record.endedAt, previousCursor: state?.cursor ?? null, snapshot: `state/messages-${stamp}.jsonl` };
-  const paths = { collectFile: `${deps.home}/runs/${stamp}/collect.json`, stateFile: `${deps.home}/state.json`, receiptFile: `${deps.home}/runs/${stamp}/plugins-applied.json` };
+  const paths = { collectFile: runCollectPath(deps.home, stamp), stateFile: `${deps.home}/state.json`, receiptFile: `${deps.home}/runs/${stamp}/plugins-applied.json` };
   const stateText = `${JSON.stringify({ cursor: summary.cursor, snapshot: summary.snapshot }, undefined, 2)}\n`;
   // The state file is written last: a stop before it leaves the old cursor with its old snapshot.
   const written = await writeFiles(deps.files, 'writeRun', [
@@ -175,8 +190,8 @@ export const createDone =
       const cursor = state.value?.cursor ?? null;
       return ok({ moved: false, cursor, previousCursor: cursor, reason: KEPT });
     }
-    const move = checkMove(collected.value.record, state.value);
-    if (!move.ok) return move;
+    const check = await checkClose(deps, collected.value.record, state.value);
+    if (!check.ok) return check;
     const receipt = await receiptFor(deps, collected.value, options);
     if (!receipt.ok) return receipt;
     const { record } = collected.value;

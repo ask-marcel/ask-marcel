@@ -35,6 +35,7 @@ import { rewrittenNotes } from './group-rewrites.ts';
 import { newTaskLists } from './new-task-lists.ts';
 import { rewrittenCards } from './planner-rewrites.ts';
 import { rewrittenTasks } from './todo-rewrites.ts';
+import { runCollectPath, summaryPath } from './open-runs.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { prunedBefore } from '../domain/store-prune.ts';
 import { readCollect } from './read-collect.ts';
@@ -173,21 +174,23 @@ const failedOf = async (deps: ChangesDeps, now: Date, run: { readonly startedAt:
 
 type Writes = Parameters<typeof writeFiles>[2];
 
-// The message index as this run reads it, for the snapshot that `done` keeps.
-const indexCopyOf = async (deps: ChangesDeps, stamp: string): Promise<Writes> => {
+// The collect of this run, which another run can write over, and the message index as this run reads it, for the snapshot
+// that `done` keeps.
+const copiesOf = async (deps: ChangesDeps, stamp: string, collect: string): Promise<Writes> => {
   const text = await deps.files.readText(`${deps.storeFolder}/Mailbox/_meta/messages.jsonl`);
-  return text.ok ? [[indexCopyPath(deps.home, stamp), text.value]] : [];
+  const index: Writes = text.ok ? [[indexCopyPath(deps.home, stamp), text.value]] : [];
+  return [...index, [runCollectPath(deps.home, stamp), collect]];
 };
 
 // `at`: the end time of the collect of the run.
 const report = async (
   deps: ChangesDeps,
-  when: { readonly startedAt: string; readonly stamp: string; readonly at: string; readonly indexCopy: Writes },
+  when: { readonly startedAt: string; readonly stamp: string; readonly at: string; readonly copies: Writes },
   index: MessageIndex,
   found: Judged,
   baseline: boolean
 ): Promise<Result<ChangesSummary, StepError>> => {
-  const { startedAt, stamp, at, indexCopy } = when;
+  const { startedAt, stamp, at, copies } = when;
   const { badLines } = index;
   const { newLists = [], isChatExact = false } = found;
   const run = `${deps.home}/runs/${stamp}`;
@@ -239,11 +242,11 @@ const report = async (
   const written = await writeFiles(deps.files, 'writeChanges', [
     [full.changesFile, rows],
     [full.digestFile, digest],
-    ...indexCopy,
+    ...copies,
     [full.noAccessFile, `${JSON.stringify(list, null, 2)}\n`],
     [knownWholePath(deps.home), noAccess.knownText],
     [full.inboxFile, inboxListText(inbox)],
-    [`${run}/changes-summary.json`, `${JSON.stringify(full, null, 2)}\n`],
+    [summaryPath(deps.home, stamp), `${JSON.stringify(full, null, 2)}\n`],
   ]);
   return written.ok ? ok(full) : written;
 };
@@ -256,7 +259,7 @@ export const createChanges =
     const { startedAt, endedAt } = collected.value.record;
     const stamp = runStamp(new Date(startedAt));
     // The copy first, then the messages: a mail that comes between the two reads is news two times, and never lost.
-    const when = { startedAt, stamp, at: endedAt, indexCopy: await indexCopyOf(deps, stamp) };
+    const when = { startedAt, stamp, at: endedAt, copies: await copiesOf(deps, stamp, collected.value.text) };
     const index = await readIndex(deps, `${deps.storeFolder}/Mailbox/_meta/messages.jsonl`, 'readMessageIndex', 'no message index in the store');
     if (!index.ok) return index;
     const state = await readRunState(deps.files, deps.home);
