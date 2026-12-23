@@ -38,7 +38,7 @@ describe('the full chats and channels with no access that the program already sh
     expect(withSeen(twoSources, [], SEEN, CURSOR, NOW).known).toEqual(twoSources);
   });
 
-  it('a known place that decant did not give for 30 days goes, and one of 30 days or less stays', () => {
+  it('a known place that ask-marcel-office-sync did not give for 30 days goes, and one of 30 days or less stays', () => {
     const old = { ...CHANNEL, firstSeen: '2026-10-01T09:00:00.000Z', lastSeen: '2026-11-03T09:04:59.000Z' };
     const kept = { ...CHAT, firstSeen: '2026-10-01T09:00:00.000Z', lastSeen: '2026-11-03T09:05:00.000Z' };
 

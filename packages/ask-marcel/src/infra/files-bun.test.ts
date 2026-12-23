@@ -96,7 +96,7 @@ describe('reading the workspace from disk', () => {
   it('the bytes of a folder add each file in it and in its subfolders, and a folder that is not there is not found', async () => {
     const folder = path.join(root, 'sized');
     mkdirSync(path.join(folder, 'Mailbox', 'threads'), { recursive: true });
-    writeFileSync(path.join(folder, '.decant.json'), 'x'.repeat(10));
+    writeFileSync(path.join(folder, '.sync-settings.json'), 'x'.repeat(10));
     writeFileSync(path.join(folder, 'Mailbox', 'threads', 'a.md'), 'y'.repeat(1000));
     writeFileSync(path.join(folder, 'Mailbox', 'b.pdf'), 'z'.repeat(24));
     const files = createBunFiles();

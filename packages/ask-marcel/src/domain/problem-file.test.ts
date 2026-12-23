@@ -4,7 +4,7 @@ import { isProblemFile, keepRunsFlags, mergeReadings, readProblemFile } from './
 const PATH = '_runs/2026-12-07T10-57-33.400Z/problems.jsonl';
 const NO_ACCESS = 'no access: you cannot open it at the source, ask its owner to share it with you';
 
-// One row of the problem file of decant, version 1. Made-up names.
+// One row of the problem file of ask-marcel-office-sync, version 1. Made-up names.
 const rowOf = (fields: Readonly<Record<string, unknown>>): string =>
   JSON.stringify({
     version: 1,
@@ -33,7 +33,7 @@ const CHAT_FILE = {
 };
 const WHOLE_CHAT = rowOf({ place: 'Budget chat', day: null, item: 'Budget chat', message_id: null, url: null });
 
-describe('the problem file of a decant run', () => {
+describe('the problem file of an ask-marcel-office-sync run', () => {
   it('a no-access row of a chat file is one file with its kind, source, place, day, name, message id and link', () => {
     expect(readProblemFile(PATH, `${rowOf({})}\n`)).toEqual({ files: [CHAT_FILE], whole: [], unread: [] });
   });
@@ -143,7 +143,7 @@ describe('the problem file of a decant run', () => {
     expect(isProblemFile(`${PATH}.old`)).toBe(false);
   });
 
-  it('each run of decant that ask-marcel starts keeps its run folders for 30 days', () => {
+  it('each run of ask-marcel-office-sync that ask-marcel starts keeps its run folders for 30 days', () => {
     expect(keepRunsFlags).toEqual(['--keep-runs', '30']);
   });
 });

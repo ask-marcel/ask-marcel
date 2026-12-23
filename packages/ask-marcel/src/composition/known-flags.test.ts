@@ -49,7 +49,7 @@ describe('a command line that is not clear is refused, never guessed', () => {
   it('each command refuses a flag that it does not know, and a word that no flag takes', () => {
     for (const command of COMMANDS) {
       const name = nameOf(command);
-      const setup = 'store-setup does not pass "--worspace" to decant: give source flags such as --mailbox, --team <name> or --sites all';
+      const setup = 'store-setup does not pass "--worspace" to ask-marcel-office-sync: give source flags such as --mailbox, --team <name> or --sites all';
 
       expect(refused(...command)).toBe('');
       expect(refused(...command, '--worspace', 'C:/work')).toBe(name === 'store-setup' ? setup : `${name} does not know "--worspace"`);
