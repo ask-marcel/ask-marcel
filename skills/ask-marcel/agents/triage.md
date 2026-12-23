@@ -26,7 +26,7 @@ Read the memory files and the open items (`<run>/items-open.json`) before you so
 
 In a mail or group thread note, a line `<!-- ...:quoted-part -->` ends the own text of a message. What follows, up to the next `## ` heading, is the earlier mail that the sender quotes. It is not a new message, and an ask in it is not a new ask, unless the own text refers to it or is empty (a forward).
 
-A chat day note holds the messages of the owner and of other persons. Its change row does not tell them apart. Read the messages of the note after the `since` time of the change gate, and sort each one by its sender. A message of another person is news. A message of the owner is an owner's change. Read each message of the owner too: an ask to a person, with no later answer in the chat, is a Waiting item (`references/plan.md`, section 1). Give who, what, a chase date, the name of the chat and the `message_id` of the note.
+A chat day note holds the messages of the owner and of other persons. Its change row does not tell them apart. Read the messages of the note after the `since` time of the change gate, or after the earlier time that the digest gives for the chats, and sort each one by its sender. A message of another person is news. A message of the owner is an owner's change. Read each message of the owner too: an ask to a person, with no later answer in the chat, is a Waiting item (`references/plan.md`, section 1). Give who, what, a chase date, the name of the chat and the `message_id` of the note.
 
 In the owner's own chat (the day note has an empty `members`, and each message is from the owner), each message is a note-to-self, also when it asks nobody by name. Never drop it as "no ask".
 
