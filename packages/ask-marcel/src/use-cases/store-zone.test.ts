@@ -14,11 +14,11 @@ const [WORKSPACE, HOME, STORE] = ['work', 'work/.marcel', 'work/.marcel/store'];
 const MARKER = `${HOME}/store-sync.json`;
 const PROFILE = `${HOME}/memory/profile.md`;
 
-// A store that keeps the zone `kept`, or that names none.
-const seedOf = (profile: string | undefined, kept: string | undefined = 'UTC'): FilesFakeSeed => ({
+// A store that keeps the zone `kept`.
+const seedOf = (profile: string | undefined, kept = 'UTC'): FilesFakeSeed => ({
   texts: {
     ...(profile !== undefined && { [PROFILE]: `# Owner\n\n- ${profile}\n` }),
-    ...(kept !== undefined && { [`${STORE}/.sync-settings.json`]: JSON.stringify({ sinceDays: 3, timezone: kept }) }),
+    [`${STORE}/.sync-settings.json`]: JSON.stringify({ sinceDays: 3, timezone: kept }),
   },
   entries: { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: START }] },
 });
