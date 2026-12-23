@@ -6,7 +6,7 @@ Skills for coding agents that work with Microsoft 365. Each skill has its text i
 
 | Skill | Text | Code | What it does |
 |:---|:---|:---|:---|
-| ask-marcel-auto-chef | [`skills/ask-marcel-auto-chef/`](skills/ask-marcel-auto-chef/) | [`packages/auto-chef/`](packages/auto-chef/) | Makes a daily action plan and unsent reply drafts from Microsoft 365, with a local markdown store |
+| ask-marcel-auto-chef | [`skills/ask-marcel-auto-chef/`](skills/ask-marcel-auto-chef/) | [`packages/auto-chef/`](packages/auto-chef/) | Answers a question about your Microsoft 365 with its sources, and makes a daily action plan and unsent reply drafts, with a local markdown store |
 
 ## Install
 

@@ -8,7 +8,7 @@
     {
       "name": "ask-marcel-auto-chef",
       "source": "./",
-      "description": "In test. A daily action plan and unsent reply drafts from Microsoft 365. This installs the text of the skill. Its program comes at the first start, after the first release.",
+      "description": "In test. Answers to questions, a daily action plan and unsent reply drafts from Microsoft 365. This installs the text of the skill. Its program comes at the first start, after the first release.",
       "license": "MIT",
       "repository": "https://github.com/ask-marcel/ask-marcel",
       "skills": ["./skills/ask-marcel-auto-chef"]
