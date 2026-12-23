@@ -19,7 +19,7 @@ Never start a write of the batch with the write tool itself: the batch checks ea
    - Exit 1 = it stopped: the message gives the cause (often a sign-in, or a command that is off). Correct it, then run the same command again: it continues with the open lines.
 5. **Undo.** `<auto-chef> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. For the whole batch, `--all` in place of `--lines`. Exit 3 = a line did not come back: `write-help.md`, section 3.
 
-**When your harness refuses a write**, do not try it another way. Tell the owner, and keep an open `action` item "Refused: <write>". Put its entry in the `ops.json` of the next run, or, for a separate write, in the question of section 6. Ask no other question for it.
+**When your harness refuses a write**, do not try it another way. Tell the owner, and keep an open `action` item "Refused: <write>" until the write is done or the owner says no. Put it in the next run: a mail move in `cleanUp`, a separate write in the question of section 6, any other write in `ops.json`. Ask no other question for it.
 
 ## 2. What the run can write
 
