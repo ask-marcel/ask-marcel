@@ -8,13 +8,13 @@ Which command answers which question, and how to read what it finds. Each comman
 |:---|:---|
 | What did they say, what is the status (mail) | `search-mail-messages --query '<words>'` |
 | Find a document, the status in documents | `search-all-files --query '<words>'`: OneDrive, shared files, each SharePoint and Teams library |
-| Who is X | `get-user --user-id '<name>'` gives the possible persons. Then again with the id for the full profile (section 5) |
+| Who is X | `get-user --user-id '<name>'` gives the possible persons, only from the people near the owner. With no hit or one hit, also `microsoft-search-query --query '<name>'`. Then `get-user` with the id for the full profile (section 5) |
 | Who has the role X | `microsoft-search-query --query '<role> <company>'`, then `list-relevant-people` (section 5) |
 | With whom do I work on X | `list-relevant-people` |
 | Who is the manager, who reports to X | `get-user-manager`, `list-user-direct-reports` |
 | Is X free, a time for all | `get-schedule` |
 | What is on my calendar | `list-calendars`, then `list-specific-calendar-view --calendar-id <id> --start-date-time today --end-date-time tomorrow`. Dates can be `start-of-week` or `+7d` |
-| What is on my plate | `list-todo-task-lists`, then for each list `list-todo-tasks --todo-task-list-id <id> --due-before tomorrow` (leave out the completed ones). Also `list-incomplete-planner-tasks`, and the calendar of today |
+| What is on my plate | `list-todo-task-lists`, then for each list `list-incomplete-todo-tasks --todo-task-list-id <id>`. `--due-before tomorrow` leaves out the tasks with no date: say so when you use it. Also `list-incomplete-planner-tasks`, and the calendar of today |
 | A card of a Planner plan | `list-planner-plans`, then `list-plan-tasks --planner-plan-id <id>`: all cards, also with no assignee. `get-planner-plan-details` gives the names of the labels |
 | What did X say in a chat | `find-chats-with-user --name '<person>'`, then `list-teams-chat-messages --chat-id <id> --skip-system true`. Add `--mentions-me true` for the asks to the owner. For a period: `list-teams-chat-history --since <date>` |
 | What is new in my chats | `list-teams-chats-with-messages` |

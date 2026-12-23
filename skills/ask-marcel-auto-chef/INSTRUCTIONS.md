@@ -196,6 +196,7 @@ A morning run can start with no owner, from a scheduled run. Then it has two pha
 - **Morning run** (a scheduled run, then the owner): the two phases above.
 - **Refresh** ("update the plan", same day): a run on the new things only. Do the steps of `references/checks.md`, section 6.
 - **One mail** ("answer this mail"): no collect and no plan. Research, decision, one drafter, snapshot. No plugin receipt. No write batch: `write plan` needs a `plan`. Give its tasks and moves to the owner as text.
+- **A question in a run**: answer it by `references/one-question.md`, sections 4 and 5, then continue the run.
 - **A helper agent stops early**: read the files it wrote in `<run>` and compare the Drafts folder with its task list. Give only the missing items to a new helper agent. Do not start the same brief again on the same drafts.
 - **The owner says a mail is sent**: check Sent Items, then the three actions of `references/plan.md` ("After a send").
 

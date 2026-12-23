@@ -16,9 +16,11 @@ if (clone === undefined) throw new Error('Usage: bun run scripts/office-commands
 const pins = (await Bun.file(path.join(HERE, '..', 'release-pins.json')).json()) as { readonly office: { readonly commit: string } };
 const { commit } = pins.office;
 
-// One table row of COMMANDS.md: | `name` | text | `--option`, ... | endpoint |. A pipe in the text has a backslash.
+// One table row of COMMANDS.md: | `name` | text | `--option`, ... | endpoint |. The text can hold a pipe of its own, so the
+// options are the first cell that starts with one, not the third cell.
 const lineOf = (row: string): string => {
-  const [, name = '', , options = ''] = row.split(/(?<!\\)\|/).map((cell) => cell.trim());
+  const [, name = '', ...cells] = row.split('|').map((cell) => cell.trim());
+  const options = cells.find((cell) => cell.startsWith('`--')) ?? '';
   return [name.replaceAll('`', ''), ...(options.match(/--[a-z-]+/g) ?? [])].join(' ');
 };
 
