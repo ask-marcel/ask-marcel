@@ -41,7 +41,7 @@ const nameOf = ([command, word]: ReadonlyArray<string>): string | undefined => (
 
 describe('a command line that is not clear is refused, never guessed', () => {
   it('each command of the usage text is in this list', () => {
-    const named = Array.from(USAGE.matchAll(/auto-chef (write \w+|plugins approve|[\w-]+)/g), (match) => match[1]);
+    const named = Array.from(USAGE.matchAll(/ask-marcel (write \w+|plugins approve|[\w-]+)/g), (match) => match[1]);
 
     expect(COMMANDS.map((command) => nameOf(command))).toEqual(named);
   });
@@ -82,16 +82,16 @@ describe('a command line that is not clear is refused, never guessed', () => {
     expect(read('collect', '--out', 'C:/work/last.json', '--workspace', 'C:/work')).toMatchObject({ command: 'collect', workspace: 'C:/work', outFile: 'C:/work/last.json' });
     expect(read('collect')).not.toHaveProperty('outFile');
     expect(refused('collect', '--out')).toBe('collect: --out needs a value');
-    expect(USAGE).toContain('auto-chef collect [--workspace <folder>] [--store <folder>] [--out <file>]');
+    expect(USAGE).toContain('ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>]');
   });
 
   it('plugins approve takes the names of one or more plugins, before its flags', () => {
     expect(read('plugins', 'approve', 'tickets', 'delegate', '--workspace', 'C:/work')).toEqual({
       command: 'plugins-approve',
-      pluginsFolder: 'C:/work/.auto-chef/plugins',
+      pluginsFolder: 'C:/work/.marcel/plugins',
       names: ['tickets', 'delegate'],
     });
-    expect(read('plugins', 'approve', 'tickets')).toMatchObject({ pluginsFolder: 'C:/here/.auto-chef/plugins', names: ['tickets'] });
+    expect(read('plugins', 'approve', 'tickets')).toMatchObject({ pluginsFolder: 'C:/here/.marcel/plugins', names: ['tickets'] });
     expect(refused('plugins', 'approve')).toBe('plugins approve needs the name of a plugin');
     expect(refused('plugins', 'approve', '--workspace', 'C:/work')).toBe('plugins approve needs the name of a plugin');
     expect(refused('plugins', 'tickets')).toBe('plugins does not know "tickets"');
