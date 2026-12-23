@@ -4,6 +4,8 @@ import type { CleanUpCounts, CleanUpState } from './clean-up.ts';
 import { cleanUpCounts } from './clean-up.ts';
 import type { Failed } from './failed-source.ts';
 import { failedLines } from './failed-source.ts';
+import type { CopyNews } from './first-copy-view.ts';
+import { calendarWords, firstCopyLines } from './first-copy-view.ts';
 import type { Item } from './items.ts';
 import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waitingSection } from './plan-tables.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
@@ -29,6 +31,8 @@ export type PlanView = {
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: string; readonly reason?: string }>;
   // The sources of the store that the last update could not read (`failed-source.ts`).
   readonly failed?: Failed;
+  // The sources of the first copy that are not there (`first-copy-view.ts`).
+  readonly firstCopy?: CopyNews;
   // The check of the sign-in by `collect`; an older collect made none.
   readonly signIn?: PlanSignIn | null;
   readonly noAccess: { readonly files: number; readonly whole: number; readonly unread: number; readonly gap: boolean } | null;
@@ -107,6 +111,7 @@ const headerOf = (view: PlanView): string => {
     `- Time zone: ${zoneLine(view.zone)}`,
     ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
+    ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
@@ -154,7 +159,10 @@ const dayTable = (view: PlanView, today: string): string => {
     cells: [row.end === null ? localOf(row.start, zone).time : spanOf(row.start, row.end, zone), row.type, row.text],
   }));
   const rows = [...blocks, ...meetings].toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start)).map((row) => row.cells);
-  return rows.length === 0 ? 'No meeting and no block today.' : tableOf(['Time', 'Type', 'Action'], rows);
+  const noCalendar = meetings.length === 0 ? calendarWords(view.firstCopy) : undefined;
+  if (rows.length === 0) return noCalendar ?? 'No meeting and no block today.';
+  const table = tableOf(['Time', 'Type', 'Action'], rows);
+  return noCalendar === undefined ? table : `${noCalendar}\n\n${table}`;
 };
 
 const todayOf = (view: PlanView): string => {
@@ -178,7 +186,7 @@ const laterOf = (view: PlanView, today: string): string => {
     const local = localOf(row.start, view.zone.zone);
     return [`${local.weekday} ${local.day}`, spanOf(row.start, row.end, view.zone.zone), meetingType(row), meetingText(row, view)];
   });
-  return sectionOf('Later this week', rows.length === 0 ? 'No other meeting this week.' : tableOf(['Day', 'Time', 'Type', 'Meeting'], rows));
+  return sectionOf('Later this week', rows.length === 0 ? (calendarWords(view.firstCopy) ?? 'No other meeting this week.') : tableOf(['Day', 'Time', 'Type', 'Meeting'], rows));
 };
 
 export const renderPlan = (view: PlanView): string => {
