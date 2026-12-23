@@ -143,6 +143,9 @@ describe('what the owner hears of a first copy that is not complete', () => {
     expect([second.header, second.summary.nothingNew]).toEqual([[], true]);
     expect(second.plan).toContain('Ask Marcel has no access to your calendar.');
 
+    const third = await runAt(files, '11');
+    expect([third.header, third.summary.nothingNew]).toEqual([[], true]);
+
     // It worked for a time, and is refused again: that is new.
     await nowHas(files, []);
     await runAt(files, '12');
@@ -189,6 +192,25 @@ describe('what the owner hears of a first copy that is not complete', () => {
     expect(after.header).toEqual([]);
   });
 
+  it('each refused source is told by itself, and one that is not the calendar says nothing of the day', async () => {
+    const [none, noChats] = [
+      { kind: 'people', name: 'People', refused: DAYS },
+      { kind: 'chats', name: 'Chats', refused: DAYS },
+    ];
+    const files = diskOf([none]);
+
+    const first = await runAt(files, '08');
+    expect(first.header).toEqual([NO_ACCESS.replace('Calendar', 'People')]);
+    expect(first.plan).toContain('No meeting and no block today.');
+    await nowHas(files, [none, noChats]);
+    const second = await runAt(files, '09');
+    expect(second.header).toEqual([NO_ACCESS.replace('Calendar', 'Chats')]);
+    await nowHas(files, [noChats]);
+    await runAt(files, '10');
+
+    expect(JSON.parse(files.written[TOLD] ?? '').refused.map(({ name }: { readonly name: string }) => name)).toEqual(['Chats']);
+  });
+
   it('before the third day, a refused source of the owner has the words of a refusal that can end', async () => {
     const files = diskOf([
       { ...calendar, reason: DENIED, refused: DAYS.slice(0, 2) },
@@ -205,17 +227,25 @@ describe('what the owner hears of a first copy that is not complete', () => {
 
   it('a long list is cut, and a name cannot change the form of the plan', async () => {
     const names = ['A*b', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
-    const files = diskOf(names.map((name) => ({ kind: 'plan', name, reason: 'HTTP 503' })));
+    const sources = names.map((name) => ({ kind: 'plan', name, reason: 'HTTP 503' }));
+    const files = diskOf(sources);
 
     const { header } = await runAt(files, '08');
+    await nowHas(files, sources.slice(0, 5));
+    const five = await runAt(files, '09');
 
+    expect(five.header).toEqual([String.raw`- **Not in your copy yet: A\*b, Two, Three, Four, Five.** Microsoft is busy. Ask Marcel tries again by itself.`]);
     expect(header).toEqual([String.raw`- **Not in your copy yet: A\*b, Two, Three, Four, Five and 2 more.** Microsoft is busy. Ask Marcel tries again by itself.`]);
   });
 
   it('a told file that is damaged knows nothing: the plan says it again', async () => {
     const files = diskOf([refused], { [TOLD]: '{"awaited":"x","refused":[null,{"name":7}]}' });
+    const half = diskOf([], { [TOLD]: '{"awaited":[7,"Calendar"],"refused":"x"}' });
 
     const { header } = await runAt(files, '08');
+    const { digest } = await runAt(half, '08');
+
+    expect(digest.split('\n').filter((line) => line.startsWith('- '))).toEqual(['- Calendar is in the copy now.']);
 
     expect(header).toEqual([NO_ACCESS]);
     expect(JSON.parse(files.written[TOLD] ?? '')).toEqual({ awaited: [], refused: [{ name: 'Calendar', shownIn: '2026-12-01T08:00:00.000Z', closed: true }] });
