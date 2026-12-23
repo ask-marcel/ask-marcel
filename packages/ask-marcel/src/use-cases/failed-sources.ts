@@ -3,6 +3,7 @@ import { closedGap, failedRowsIn, failedStateText, nextState, parseFailedState, 
 import { isTime } from '../domain/run-state.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
+import { syncedSources } from './synced-sources.ts';
 
 const statePath = (home: string): string => `${home}/failed-sources.json`;
 
@@ -27,7 +28,10 @@ const currentState = async (files: Files, store: string, before: FailedState | u
   if (at === undefined || at === before?.at) return before;
   const problems = await files.readText(`${store}/_runs/${at.replaceAll(':', '-')}/problems.jsonl`);
   if (!problems.ok && problems.error.kind !== 'not-found') return before;
-  return nextState(before, at, problems.ok ? failedRowsIn(problems.value) : [], cursor);
+  const rows = problems.ok ? failedRowsIn(problems.value) : [];
+  // The state files of the store can be big: read them only when a source fails or failed.
+  const kept = rows.length + (before?.sources.length ?? 0) === 0 ? undefined : await syncedSources(files, store);
+  return nextState(before, at, rows, cursor, kept);
 };
 
 const writeState = async (files: Files, home: string, state: FailedState, before: FailedState | undefined): Promise<void> => {

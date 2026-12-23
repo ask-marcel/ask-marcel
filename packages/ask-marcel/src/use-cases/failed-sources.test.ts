@@ -109,7 +109,7 @@ const linesAt = async (...run: Run): Promise<ReadonlyArray<string>> => {
 };
 
 const [GOOD, FIRST, SECOND, THIRD] = ['2026-12-01T07:00:00.123Z', '2026-12-01T08:00:00.123Z', '2026-12-01T09:00:00.123Z', '2026-12-01T10:00:00.123Z'];
-const LINE = `- **Not updated: Chats**, since 2026-12-01 16:00. Reason: ${REASON}`;
+const LINE = '- **Not updated: Chats**, since 2026-12-01 16:00. Reason: Microsoft did not answer. Ask Marcel tries again by itself.';
 
 // A store that worked, and then its chats failed for the first time.
 const failingDisk = async (more: FilesFakeSeed = {}): Promise<FilesFake> => {
@@ -152,7 +152,7 @@ describe('a source that fails as a whole', () => {
 
     const row = rowOf('Chats', { message: 'failed at listChats: throttled:\n too  many calls ' });
     const other = await runAt(files, THIRD, [row], { files: [{ path: 'Calendar/2026-12-02/a.md', modifiedAt: THIRD }] });
-    expect(other.lines).toEqual(['- **Not updated: Chats**, since 2026-12-01 16:00. Reason: throttled: too many calls']);
+    expect(other.lines).toEqual(['- **Not updated: Chats**, since 2026-12-01 16:00. Reason: Microsoft is busy. Ask Marcel tries again by itself.']);
     expect(await stepsAt(files, THIRD).plan()).toEqual(other.lines);
   });
 
@@ -185,14 +185,14 @@ describe('a source that fails as a whole', () => {
 
     const ran = await runAt(files, SECOND, [rowOf('Chats'), site]);
 
-    expect(ran.lines).toEqual([LINE, '- **Not updated: Garden**, since 2026-12-01 17:00. Reason: no library chosen for Garden']);
+    expect(ran.lines).toEqual([LINE, '- **Not updated: Garden**, since 2026-12-01 17:00. Reason: no part of it is chosen for the copy.']);
     expect(await summaryAt(files, THIRD, [site])).toMatchObject({ nothingNew: false, failedSources: ['Garden'] });
   });
 
   it('has an open start when it failed already at the first look', async () => {
     const files = newDisk();
 
-    expect(await linesAt(files, FIRST, [rowOf('Chats')])).toEqual([`- **Not updated: Chats**, since 2026-12-01 16:00 or earlier. Reason: ${REASON}`]);
+    expect(await linesAt(files, FIRST, [rowOf('Chats')])).toEqual([LINE.replace('16:00.', '16:00 or earlier.')]);
     expect(await digestAt(files, SECOND, [rowOf('Chats')])).toContain(`since ${FIRST} or earlier`);
   });
 });
