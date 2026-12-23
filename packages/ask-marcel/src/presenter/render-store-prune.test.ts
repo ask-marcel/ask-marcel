@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { renderStorePrune } from './render-store-prune.ts';
 
 describe('printing the size limit of the store', () => {
-  it('store-prune prints one JSON document: the mode, the days, the kept folders and threads, the lines of decant and the setting', () => {
+  it('store-prune prints one JSON document: the mode, the days, the kept folders and threads, the lines of ask-marcel-office-sync and the setting', () => {
     const summary = {
       mode: 'dry-run' as const,
       days: 30,

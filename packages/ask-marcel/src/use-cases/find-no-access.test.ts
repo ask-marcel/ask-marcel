@@ -15,7 +15,7 @@ const NOW = new Date('2026-12-03T09:05:00.000Z');
 const FIRST = '_runs/2026-12-02T10-00-00.000Z/problems.jsonl';
 const SECOND = '_runs/2026-12-03T08-00-00.000Z/problems.jsonl';
 
-// One no-access row of decant, version 1. Made-up names.
+// One no-access row of ask-marcel-office-sync, version 1. Made-up names.
 const rowOf = (fields: Readonly<Record<string, unknown>>): string =>
   JSON.stringify({
     version: 1,
@@ -47,7 +47,7 @@ const find = async (texts: Readonly<Record<string, string>>, store: StoreFakeSee
   );
 };
 
-describe('the files and places with no access, from the problem files of decant', () => {
+describe('the files and places with no access, from the problem files of ask-marcel-office-sync', () => {
   it('a problem file written after the cursor gives its files and its full chats, and the chat becomes known', async () => {
     const found = await find({ [FIRST]: [rowOf({}), WHOLE_ROW].join('\n') }, { files: [fileAt(FIRST, '2026-12-02T10:05:00.000Z')] });
 

@@ -15,7 +15,7 @@ const readinessWith = async (waiting?: ReadonlyArray<WaitingPlugin>): Promise<un
   const entries = { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: '2026-12-22T00:00:00.000Z' }] };
   const check = createCheckWorkspace({
     files: createFilesFake({ texts: { [`${MEMORY}/folder-rules.md`]: '# Folder rules\n- Invoices go to the finance folder.' }, entries }),
-    tools: createToolsFake(['decant', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write']),
+    tools: createToolsFake(['ask-marcel-office-sync', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write']),
     logger: createLoggerFake(),
     clock: createClockFake('2026-12-22T08:00:00.000Z', 0),
     processes: createProcessesFake(),

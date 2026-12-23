@@ -19,7 +19,7 @@ const HOME = '.marcel';
 // The workspace folder of the working name before the first release.
 const OLD_HOME = '.auto-chef';
 const A_SOURCE = { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: '2026-11-30T00:00:00.000Z' }] };
-const ALL_TOOLS = ['decant', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
+const ALL_TOOLS = ['ask-marcel-office-sync', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
 const FOUND = ALL_TOOLS.map((tool) => packagedTool(tool));
 const WITH_RULES = { texts: { [`${MEMORY}/folder-rules.md`]: '# Folder rules\n- Invoices go to the finance folder.' }, entries: A_SOURCE };
 const NO_PLUGINS = { plugins: [], invalid: [], research: [], rules: [], noProof: [] };
@@ -31,10 +31,10 @@ const folderRows = (count: number): string => {
   return `${rows}\n   \n \n`;
 };
 
-// The readiness of a workspace whose store keeps this `.decant.json`.
-const keptOf = async (decant: string): Promise<unknown> => {
+// The readiness of a workspace whose store keeps this `.sync-settings.json`.
+const keptOf = async (settings: string): Promise<unknown> => {
   const check = createCheckWorkspace({
-    files: createFilesFake({ ...WITH_RULES, texts: { ...WITH_RULES.texts, [`${STORE}/.decant.json`]: decant } }),
+    files: createFilesFake({ ...WITH_RULES, texts: { ...WITH_RULES.texts, [`${STORE}/.sync-settings.json`]: settings } }),
     tools: createToolsFake(ALL_TOOLS),
     logger: createLoggerFake(),
     memoryFolder: MEMORY,
@@ -131,9 +131,9 @@ describe('checking that a workspace is ready for a run', () => {
 
   it('a tool that is not installed, or whose lookup fails, is named as missing', async () => {
     const logger = createLoggerFake();
-    const onlyDecant = createCheckWorkspace({
+    const onlySync = createCheckWorkspace({
       files: createFilesFake(WITH_RULES),
-      tools: createToolsFake(['decant']),
+      tools: createToolsFake(['ask-marcel-office-sync']),
       logger,
       memoryFolder: MEMORY,
       storeFolder: STORE,
@@ -144,7 +144,7 @@ describe('checking that a workspace is ready for a run', () => {
       oldHome: OLD_HOME,
       clock: createClockFake(NOW, 0),
     });
-    const noDecant = createCheckWorkspace({
+    const noSync = createCheckWorkspace({
       files: createFilesFake(WITH_RULES),
       tools: createToolsFake(ALL_TOOLS.slice(1, 3), [], ['ask-marcel-office-write']),
       logger: createLoggerFake(),
@@ -158,7 +158,7 @@ describe('checking that a workspace is ready for a run', () => {
       clock: createClockFake(NOW, 0),
     });
 
-    expect(await onlyDecant(NO_PLUGINS)).toEqual({
+    expect(await onlySync(NO_PLUGINS)).toEqual({
       ok: true,
       value: {
         ready: false,
@@ -168,7 +168,7 @@ describe('checking that a workspace is ready for a run', () => {
         store: { megabytes: 0, pruneDays: null, keptSkip: [] },
         oldWorkspace: null,
         missingTools: ['ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'],
-        tools: [packagedTool('decant')],
+        tools: [packagedTool('ask-marcel-office-sync')],
         missingMemory: [],
         invalidPlugins: [],
         overLimit: [],
@@ -177,7 +177,7 @@ describe('checking that a workspace is ready for a run', () => {
         missingResearchTools: [],
       },
     });
-    expect(await noDecant(NO_PLUGINS)).toEqual({
+    expect(await noSync(NO_PLUGINS)).toEqual({
       ok: true,
       value: {
         ready: false,
@@ -186,7 +186,7 @@ describe('checking that a workspace is ready for a run', () => {
         storeSync: null,
         store: { megabytes: 0, pruneDays: null, keptSkip: [] },
         oldWorkspace: null,
-        missingTools: ['decant', 'ask-marcel-office-write'],
+        missingTools: ['ask-marcel-office-sync', 'ask-marcel-office-write'],
         tools: [packagedTool('ask-marcel-office-auth'), packagedTool('ask-marcel-office-read')],
         missingMemory: [],
         invalidPlugins: [],
@@ -389,14 +389,14 @@ describe('checking that a workspace is ready for a run', () => {
   });
 
   it('a store with no source is not set up: the workspace is not ready, so that the skill starts the store setup before the first collect', async () => {
-    const decantFilesOnly = [
-      { name: '.decant.json', isFolder: false, modifiedAt: '2026-11-30T00:00:00.000Z' },
+    const syncFilesOnly = [
+      { name: '.sync-settings.json', isFolder: false, modifiedAt: '2026-11-30T00:00:00.000Z' },
       { name: '_archive', isFolder: true, modifiedAt: '2026-11-30T00:00:00.000Z' },
       { name: '_sync-report.md', isFolder: false, modifiedAt: '2026-11-30T00:00:00.000Z' },
       { name: 'Picked', isFolder: true, modifiedAt: '2026-11-30T00:00:00.000Z' },
       { name: '.cache', isFolder: true, modifiedAt: '2026-11-30T00:00:00.000Z' },
     ];
-    const checkWith = (entries: Record<string, typeof decantFilesOnly>): ReturnType<typeof createCheckWorkspace> =>
+    const checkWith = (entries: Record<string, typeof syncFilesOnly>): ReturnType<typeof createCheckWorkspace> =>
       createCheckWorkspace({
         files: createFilesFake({ ...WITH_RULES, entries }),
         tools: createToolsFake(ALL_TOOLS),
@@ -427,7 +427,7 @@ describe('checking that a workspace is ready for a run', () => {
       missingResearchTools: [],
     };
 
-    expect(await checkWith({ [STORE]: decantFilesOnly })(NO_PLUGINS)).toEqual({ ok: true, value: notSetUp });
+    expect(await checkWith({ [STORE]: syncFilesOnly })(NO_PLUGINS)).toEqual({ ok: true, value: notSetUp });
     expect(await checkWith({})(NO_PLUGINS)).toEqual({ ok: true, value: notSetUp });
   });
 
@@ -467,7 +467,7 @@ describe('checking that a workspace is ready for a run', () => {
   it('each tool is named with its path, its place, its version and the command that starts it, a tool of the package before the same tool on the PATH, so that the owner sees which copy a run starts', async () => {
     const check = createCheckWorkspace({
       files: createFilesFake(WITH_RULES),
-      tools: createToolsFake(['decant', 'ask-marcel-office-auth'], ['ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write']),
+      tools: createToolsFake(['ask-marcel-office-sync', 'ask-marcel-office-auth'], ['ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write']),
       logger: createLoggerFake(),
       memoryFolder: MEMORY,
       storeFolder: STORE,
@@ -483,7 +483,13 @@ describe('checking that a workspace is ready for a run', () => {
 
     expect(readiness.ok && readiness.value.ready).toBe(true);
     expect(readiness.ok && readiness.value.tools).toEqual([
-      { tool: 'decant', path: 'C:/ask-marcel/bin/ask-marcel.exe', place: 'package', version: '1.0.0', command: ['C:/ask-marcel/bin/ask-marcel.exe', 'tool', 'decant'] },
+      {
+        tool: 'ask-marcel-office-sync',
+        path: 'C:/ask-marcel/bin/ask-marcel.exe',
+        place: 'package',
+        version: '1.0.0',
+        command: ['C:/ask-marcel/bin/ask-marcel.exe', 'tool', 'ask-marcel-office-sync'],
+      },
       packagedTool('ask-marcel-office-auth'),
       toolOnPath('ask-marcel-office-read'),
       { tool: 'ask-marcel-office-write', path: 'C:/tools/ask-marcel-office-write.exe', place: 'path', version: 'unknown', command: ['C:/tools/ask-marcel-office-write.exe'] },
@@ -637,11 +643,11 @@ describe('checking that a workspace is ready for a run', () => {
     });
   });
 
-  it('a prune skip that .decant.json keeps with a prune number is named, because the size limit then does not cover each source', async () => {
+  it('a prune skip that .sync-settings.json keeps with a prune number is named, because the size limit then does not cover each source', async () => {
     expect(await keptOf(JSON.stringify({ sinceDays: 3, pruneDays: 30, pruneSkip: ['site', 'notebook', 'pages', 4] }))).toEqual({ ready: true, keptSkip: ['site', 'notebook'] });
     const allKinds = ['mailbox', 'calendar', 'todo', 'plan', 'site', 'loop', 'notebook', 'team', 'group', 'chats', 'archive', 'picked'];
     expect(await keptOf(JSON.stringify({ pruneDays: 30, pruneSkip: allKinds }))).toEqual({ ready: true, keptSkip: allKinds });
-    // decant uses a kept skip only with a kept number.
+    // ask-marcel-office-sync uses a kept skip only with a kept number.
     expect(await keptOf(JSON.stringify({ pruneSkip: ['site'] }))).toEqual({ ready: true, keptSkip: [] });
     expect(await keptOf(JSON.stringify({ pruneDays: 0, pruneSkip: ['site'] }))).toEqual({ ready: true, keptSkip: [] });
     expect(await keptOf(JSON.stringify({ pruneDays: 30, pruneSkip: 'site' }))).toEqual({ ready: true, keptSkip: [] });
