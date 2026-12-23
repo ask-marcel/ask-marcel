@@ -52,7 +52,7 @@ const reasonOf = (reason: string | undefined): string => (reason === undefined ?
 
 const sourcesLine = (view: PlanView): string => view.sources.map((one) => `${one.source} ${one.status}${reasonOf(one.reason)}`).join(' · ') || 'none';
 
-// decant keeps its run folders 30 days for ask-marcel (`--keep-runs`).
+// ask-marcel-office-sync keeps its run folders 30 days for ask-marcel (`--keep-runs`).
 const GAP_TEXT = '; the list can miss files: no run for more than 30 days';
 
 const noAccessLine = (view: PlanView): string => {

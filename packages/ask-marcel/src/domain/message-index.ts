@@ -1,6 +1,6 @@
 export type Recipient = { readonly field: 'to' | 'cc'; readonly address: string; readonly name: string };
 
-// One message of the decant message index (`Mailbox/_meta/messages.jsonl`), with the fields that
+// One message of the ask-marcel-office-sync message index (`Mailbox/_meta/messages.jsonl`), with the fields that
 // the change gate reads. The key does not change when the message moves to a different folder:
 // it is the `internet_message_id`, or the Graph `message_id` for a message that has none.
 export type IndexedMessage = {

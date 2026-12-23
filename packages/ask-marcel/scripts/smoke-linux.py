@@ -8,7 +8,7 @@ with python3 only. Linux also runs in WSL Ubuntu, from Windows:
 
 It unzips the zip into a new temporary skills folder and gives each file the mode that the zip holds, as unzip does,
 so that the test shows that the zip marks bin/ask-marcel as a program. Then it runs the program with a PATH that has
-only /usr/bin and /bin (no bun, no decant, no ask-marcel-* tool) and an empty home folder, so that no token of this
+only /usr/bin and /bin (no bun, no ask-marcel-office-sync, no ask-marcel-* tool) and an empty home folder, so that no token of this
 machine is read and nothing calls Microsoft 365: a tool that needs a token stops with not_authenticated.
 
 Three installs are tested: by copy (the drop install), a store sync in the background with no sign-in, and by
@@ -28,7 +28,7 @@ import zipfile
 
 STEP_LIMIT = 300
 WAIT_LIMIT = 180
-INSIDE = ['decant', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write']
+INSIDE = ['ask-marcel-office-sync', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write']
 COPY_FILES = ['SKILL.md', 'INSTRUCTIONS.md', 'INSTALL.md', 'VERSION.json', 'get-tools.sh', 'get-tools.ps1', 'bin/ask-marcel']
 
 zip_path = sys.argv[1]
@@ -82,7 +82,7 @@ def report(name, ok, code, output):
     print(f"\n== {name}: {'ok' if ok else 'FAILED'} (exit {code})\n{output}")
 
 
-# The files that the decant conversion child reads: an HTML page and a one-page PDF with one line of text.
+# The files that the ask-marcel-office-sync conversion child reads: an HTML page and a one-page PDF with one line of text.
 html_file = os.path.join(workspace, 'page.html')
 with open(html_file, 'w', encoding='utf-8') as out:
     out.write('<html><body><h1>Hello</h1><table><tr><td>a</td><td>b</td></tr></table></body></html>')
@@ -112,11 +112,11 @@ unzip_with_modes(zip_path, skills)
 version = json_of(open(os.path.join(skill, 'VERSION.json'), encoding='utf-8').read()).get('version')
 absent = [name for name in COPY_FILES if not os.path.exists(os.path.join(skill, name))]
 executable = os.access(program, os.X_OK)
-no_tools_on_path = shutil.which('bun', path=env['PATH']) is None and shutil.which('decant', path=env['PATH']) is None
+no_tools_on_path = shutil.which('bun', path=env['PATH']) is None and shutil.which('ask-marcel-office-sync', path=env['PATH']) is None
 passed = not absent and executable and no_tools_on_path and os.listdir(skills) == ['ask-marcel']
 print(f'unzip {zip_path} into the skills folder {skills}: {"ok" if not absent else "FAILED, missing " + ", ".join(absent)}')
 print(f'bin/ask-marcel is a program after the unzip (the mode of the zip): {executable}')
-print(f'PATH of the steps: {env["PATH"]} (no bun, no decant: {no_tools_on_path})')
+print(f'PATH of the steps: {env["PATH"]} (no bun, no ask-marcel-office-sync: {no_tools_on_path})')
 
 STEPS = [
     ('ask-marcel --version', [program, '--version'], None, lambda output: output.strip() == version),
@@ -127,7 +127,7 @@ STEPS = [
         None,
         lambda output: all_in_package(json_of(output).get('tools'), skill) and json_of(output).get('missingTools') == [] and json_of(output).get('storeSetUp') is False,
     ),
-    ('tool decant --help', [program, 'tool', 'decant', '--help'], None, lambda output: 'Usage: decant' in output),
+    ('tool ask-marcel-office-sync --help', [program, 'tool', 'ask-marcel-office-sync', '--help'], None, lambda output: 'Usage: ask-marcel-office-sync' in output),
     ('tool ask-marcel-office-auth --version', [program, 'tool', 'ask-marcel-office-auth', '--version'], None, lambda output: re.fullmatch(r'\d+\.\d+\.\d+', output.strip()) is not None),
     ('tool ask-marcel-office-read --version', [program, 'tool', 'ask-marcel-office-read', '--version'], None, lambda output: re.fullmatch(r'\d+\.\d+\.\d+', output.strip()) is not None),
     ('tool ask-marcel-office-write --version', [program, 'tool', 'ask-marcel-office-write', '--version'], None, lambda output: re.fullmatch(r'\d+\.\d+\.\d+', output.strip()) is not None),
@@ -140,8 +140,8 @@ STEPS = [
         lambda output: json_of(output).get('errorCode') == 'not_authenticated',
     ),
     (
-        'tool decant with no sign-in (the token helper through the same program: not_authenticated)',
-        [program, 'tool', 'decant', '--out', os.path.join(root, 'store'), '--mailbox', '--since', '2026-12-01', '--yes'],
+        'tool ask-marcel-office-sync with no sign-in (the token helper through the same program: not_authenticated)',
+        [program, 'tool', 'ask-marcel-office-sync', '--out', os.path.join(root, 'store'), '--mailbox', '--since', '2026-12-01', '--yes'],
         None,
         lambda output: 'errorCode not_authenticated' in output and 'ask-marcel-office-auth login' in output,
     ),
@@ -151,8 +151,8 @@ STEPS = [
         None,
         lambda output: json_of(output).get('errorCode') == 'not_authenticated',
     ),
-    ('decant conversion child: an HTML file', [program, '--decant-convert-child'], json.dumps({'path': html_file}), lambda output: converted(output, '| a | b |')),
-    ('decant conversion child: a PDF file', [program, '--decant-convert-child'], json.dumps({'path': pdf_file}), lambda output: converted(output, 'Hello PDF from the package')),
+    ('ask-marcel-office-sync conversion child: an HTML file', [program, '--sync-convert-child'], json.dumps({'path': html_file}), lambda output: converted(output, '| a | b |')),
+    ('ask-marcel-office-sync conversion child: a PDF file', [program, '--sync-convert-child'], json.dumps({'path': pdf_file}), lambda output: converted(output, 'Hello PDF from the package')),
     ('tool with an unknown name', [program, 'tool', 'no-such-tool'], None, lambda output: 'no tool "no-such-tool"' in output),
 ]
 for name, command, stdin, check in STEPS:

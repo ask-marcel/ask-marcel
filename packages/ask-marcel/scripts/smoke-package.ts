@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /*
  * The proof of "nothing to install": unzip the built package into a new temporary skills folder and run its
- * one exe with a PATH that has only the Windows folders, so no bun, no decant and no ask-marcel-* tool.
+ * one exe with a PATH that has only the Windows folders, so no bun, no ask-marcel-office-sync and no ask-marcel-* tool.
  * ask-marcel.exe holds the tools: each one runs as `ask-marcel.exe tool <name> ...`.
  * The home folder is a new temporary folder too, so no token of this machine is read and nothing calls
  * Microsoft 365: a tool that needs a token stops with `not_authenticated`.
@@ -9,11 +9,11 @@
  * Two installs are tested:
  *   - by copy: the zip unzipped into a temporary skills folder (the drop install). The folder must hold SKILL.md,
  *     INSTRUCTIONS.md, INSTALL.md, VERSION.json, get-tools.ps1 and bin/ask-marcel.exe (the only exe), and each
- *     tool must run there: --version, --help, a decant conversion of an HTML file and a PDF file, and read and
- *     decant with no token (not_authenticated: each started the token helper through the same exe). `token`
+ *     tool must run there: --version, --help, an ask-marcel-office-sync conversion of an HTML file and a PDF file, and read and
+ *     ask-marcel-office-sync with no token (not_authenticated: each started the token helper through the same exe). `token`
  *     must answer as auth does, because auth records the exe as the token helper of the other programs.
  *   - a store sync in the background with no sign-in: `store-setup --background` returns at once with the process of
- *     the sync, that process writes its end into `.marcel/store-sync.json` (decant: not_authenticated), and
+ *     the sync, that process writes its end into `.marcel/store-sync.json` (ask-marcel-office-sync: not_authenticated), and
  *     `check` then reports the sync as failed and not running.
  *   - by `npx skills`: the skill text only, with no bin folder, then get-tools.ps1 with the built zip as a local
  *     source (no network), then ask-marcel.exe from the per-user folder must name its tools inside itself.
@@ -39,7 +39,7 @@ const skill = path.join(skills, 'ask-marcel');
 const bin = path.join(skill, 'bin');
 const exe = path.join(bin, 'ask-marcel.exe');
 const COPY_FILES = ['SKILL.md', 'INSTRUCTIONS.md', 'INSTALL.md', 'VERSION.json', 'get-tools.ps1', path.join('bin', 'ask-marcel.exe')];
-const INSIDE = ['decant', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
+const INSIDE = ['ask-marcel-office-sync', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
 
 type Step = { readonly name: string; readonly command: ReadonlyArray<string>; readonly input?: string; readonly passes: (output: string) => boolean };
 type ToolView = { readonly tool?: string; readonly place?: string; readonly path?: string; readonly command?: ReadonlyArray<string> };
@@ -57,7 +57,7 @@ const allInPackage = (value: unknown): boolean =>
   toolsOf(value).length === 4 && toolsOf(value).every((tool) => tool.place === 'package' && tool.command?.[1] === 'tool' && tool.command[2] === tool.tool);
 const isVersion = (output: string): boolean => /^\d+\.\d+\.\d+$/.test(output.trim());
 
-// The files that the decant conversion child reads: an HTML page and a one-page PDF with one line of text.
+// The files that the ask-marcel-office-sync conversion child reads: an HTML page and a one-page PDF with one line of text.
 const htmlFile = path.join(workspace, 'page.html');
 writeFileSync(htmlFile, '<html><body><h1>Hello</h1><table><tr><td>a</td><td>b</td></tr></table></body></html>');
 const pdfFile = path.join(workspace, 'page.pdf');
@@ -92,7 +92,7 @@ const steps: ReadonlyArray<Step> = [
       return allInPackage(readiness['tools']) && JSON.stringify(readiness['missingTools']) === '[]' && readiness['storeSetUp'] === false;
     },
   },
-  { name: 'tool decant --help', command: [exe, 'tool', 'decant', '--help'], passes: (output) => output.includes('Usage: decant') },
+  { name: 'tool ask-marcel-office-sync --help', command: [exe, 'tool', 'ask-marcel-office-sync', '--help'], passes: (output) => output.includes('Usage: ask-marcel-office-sync') },
   { name: 'tool ask-marcel-office-auth --version', command: [exe, 'tool', 'ask-marcel-office-auth', '--version'], passes: isVersion },
   { name: 'tool ask-marcel-office-read --version', command: [exe, 'tool', 'ask-marcel-office-read', '--version'], passes: isVersion },
   { name: 'tool ask-marcel-office-write --version', command: [exe, 'tool', 'ask-marcel-office-write', '--version'], passes: isVersion },
@@ -108,8 +108,8 @@ const steps: ReadonlyArray<Step> = [
     passes: (output) => jsonOf(output)['errorCode'] === 'not_authenticated',
   },
   {
-    name: 'tool decant with no sign-in (the token helper through the same exe: not_authenticated)',
-    command: [exe, 'tool', 'decant', '--out', path.join(root, 'store'), '--mailbox', '--since', '2026-12-01', '--yes'],
+    name: 'tool ask-marcel-office-sync with no sign-in (the token helper through the same exe: not_authenticated)',
+    command: [exe, 'tool', 'ask-marcel-office-sync', '--out', path.join(root, 'store'), '--mailbox', '--since', '2026-12-01', '--yes'],
     passes: (output) => output.includes('errorCode not_authenticated') && output.includes('ask-marcel-office-auth login'),
   },
   {
@@ -118,21 +118,21 @@ const steps: ReadonlyArray<Step> = [
     passes: (output) => jsonOf(output)['errorCode'] === 'not_authenticated',
   },
   {
-    name: 'decant conversion child: an HTML file',
-    command: [exe, '--decant-convert-child'],
+    name: 'ask-marcel-office-sync conversion child: an HTML file',
+    command: [exe, '--sync-convert-child'],
     input: JSON.stringify({ path: htmlFile }),
     passes: (output) => converted(output, '| a | b |'),
   },
   {
-    name: 'decant conversion child: a PDF file',
-    command: [exe, '--decant-convert-child'],
+    name: 'ask-marcel-office-sync conversion child: a PDF file',
+    command: [exe, '--sync-convert-child'],
     input: JSON.stringify({ path: pdfFile }),
     passes: (output) => converted(output, 'Hello PDF from the package'),
   },
   { name: 'tool with an unknown name', command: [exe, 'tool', 'no-such-tool'], passes: (output) => output.includes('no tool "no-such-tool"') },
 ];
 
-let passed = unzipped.exitCode === 0 && Bun.which('bun', { PATH: env.PATH }) === null && Bun.which('decant', { PATH: env.PATH }) === null;
+let passed = unzipped.exitCode === 0 && Bun.which('bun', { PATH: env.PATH }) === null && Bun.which('ask-marcel-office-sync', { PATH: env.PATH }) === null;
 console.log(`unzip ${zip} into the skills folder ${skills}: ${unzipped.exitCode === 0 ? 'ok' : unzipped.stderr.toString()}`);
 const absent = COPY_FILES.filter((file) => !existsSync(path.join(skill, file)));
 const exes = existsSync(bin) ? readdirSync(bin).filter((name) => name.endsWith('.exe')) : [];
@@ -157,7 +157,7 @@ const runExe = (args: ReadonlyArray<string>): string => outputOf(Bun.spawnSync([
 const startOutput = runExe(['store-setup', '--workspace', workspace, '--store', bgStore, '--since', '2026-12-01', '--mailbox', '--background']);
 const started = jsonOf(startOutput);
 const startOk = started['background'] === true && Number(started['pid']) > 0 && started['marker'] === `${workspace}/.marcel/store-sync.json`;
-// The process of the sync starts the exe two more times (decant, then its token helper): on a slow machine that can
+// The process of the sync starts the exe two more times (ask-marcel-office-sync, then its token helper): on a slow machine that can
 // take long, so the step waits up to 180 seconds for the end.
 const WAIT_MS = 180_000;
 const waitStart = Date.now();

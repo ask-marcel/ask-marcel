@@ -1,7 +1,7 @@
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 
-// The decant flags that name sources (`decant --help`). store-setup passes these and no other flag to decant.
+// The ask-marcel-office-sync flags that name sources (`ask-marcel-office-sync --help`). store-setup passes these and no other flag to ask-marcel-office-sync.
 const ALONE: ReadonlySet<string> = new Set(['--mailbox', '--calendar', '--people', '--onedrive']);
 const WITH_NAME: ReadonlySet<string> = new Set(['--team', '--todo-list', '--notebook', '--site-url', '--site-id', '--lists', '--group-id', '--plan', '--chat']);
 const WITH_ALL: ReadonlySet<string> = new Set(['--sites', '--loop', '--teams', '--groups', '--todo-lists', '--notebooks', '--plans', '--chats']);
@@ -26,7 +26,7 @@ const takeOne = (flags: ReadonlyArray<string>, at: number): Result<Read, string>
   if (ALONE.has(flag)) return ok({ flags: [flag], next: at + 1 });
   if (value !== '' && WITH_NAME.has(flag)) return ok({ flags: [flag, value], next: at + 2 });
   if (value === 'all' && WITH_ALL.has(flag)) return ok({ flags: [flag, value], next: at + 2 });
-  return err(`store-setup does not pass "${flag}" to decant: give source flags such as --mailbox, --team <name> or --sites all`);
+  return err(`store-setup does not pass "${flag}" to ask-marcel-office-sync: give source flags such as --mailbox, --team <name> or --sites all`);
 };
 
 // The source flags of the command line, in their order, with their values.
