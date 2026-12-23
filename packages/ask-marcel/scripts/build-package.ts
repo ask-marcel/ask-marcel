@@ -2,11 +2,11 @@
 /*
  * Builds one zip of the skill for each platform into dist/ (git-ignored), each with its checksum file:
  *
- *   ask-marcel-auto-chef-<version>-<platform>.zip          one folder ask-marcel-auto-chef/: the skill text of
- *                                                          skills/ask-marcel-auto-chef/, CHANGELOG.md, VERSION.json,
+ *   ask-marcel-<version>-<platform>.zip          one folder ask-marcel/: the skill text of
+ *                                                          skills/ask-marcel/, CHANGELOG.md, VERSION.json,
  *                                                          and bin/ with the program, which also holds decant and the
  *                                                          three office tools (`<program> tool <name> ...`)
- *   ask-marcel-auto-chef-<version>-<platform>.zip.sha256   the SHA-256 of the zip
+ *   ask-marcel-<version>-<platform>.zip.sha256   the SHA-256 of the zip
  *
  * The platforms: win-x64 (bin/auto-chef.exe), linux-x64 and macos-arm64 (bin/auto-chef, with the mode 0755 in the
  * zip). The same commit and the same code go into each zip. `--platform <name>` builds one zip, for a local test.
@@ -31,7 +31,7 @@
  *   - a file of a workspace (.auto-chef/, memory/, a plan file, the write log) or a plugin file in the zip,
  *   - a .sh file of the zip with a CR byte (a Windows line end): bash on Linux and Mac does not run it.
  *
- * Usage (from packages/auto-chef):
+ * Usage (from packages/ask-marcel):
  *   bun run scripts/build-package.ts                     # signed: AUTO_CHEF_SIGN_THUMBPRINT is set
  *   bun run scripts/build-package.ts --unsigned          # a local test package, not for a release
  *   bun run scripts/build-package.ts --unsigned --dirty  # a test of uncommitted work: its commit ends with -dirty
@@ -59,15 +59,15 @@ import { macSignatureOf } from './package/mac-signature.ts';
 import { checkTree, commitOf } from './package/tree.ts';
 
 const ROOT = process.cwd();
-// This folder is packages/auto-chef of the skills repository; the tool repositories are next to that repository.
+// This folder is packages/ask-marcel of the skills repository; the tool repositories are next to that repository.
 const REPOSITORY = path.join(ROOT, '..', '..');
 const REPOS = path.join(REPOSITORY, '..');
 const DECANT = path.resolve(process.env['DECANT_REPO'] ?? path.join(REPOS, 'decant'));
 const OFFICE = path.resolve(process.env['OFFICE_CLI_REPO'] ?? path.join(REPOS, 'ask-marcel-office-cli'));
 const DIST = path.join(ROOT, 'dist');
 // The zip holds one folder whose name is the `name` of SKILL.md, so that an unzip into the skills folder of an
-// agent gives <skills>/ask-marcel-auto-chef: a new version replaces the old one in the same place.
-const SKILL = 'ask-marcel-auto-chef';
+// agent gives <skills>/ask-marcel: a new version replaces the old one in the same place.
+const SKILL = 'ask-marcel';
 const TEXT = path.join(REPOSITORY, 'skills', SKILL);
 
 const versionOf = async (file: string): Promise<string> => String(((await Bun.file(file).json()) as { version?: unknown }).version);
@@ -155,7 +155,7 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   const macSignature = platform.name === 'macos-arm64' ? macSignatureOf(readFileSync(program)) : undefined;
   // Playwright cannot be inside the program: auth loads it from bin/node_modules, in the version that auth installs.
   for (const module of ['playwright', 'playwright-core']) cpSync(path.join(OFFICE, 'node_modules', module), path.join(bin, 'node_modules', module), { recursive: true });
-  // The skill text (every file of skills/ask-marcel-auto-chef: the clean tree holds only committed files), then the change log.
+  // The skill text (every file of skills/ask-marcel: the clean tree holds only committed files), then the change log.
   cpSync(TEXT, stage, { recursive: true });
   cpSync(path.join(ROOT, 'CHANGELOG.md'), path.join(stage, 'CHANGELOG.md'));
   const versionFile = {

@@ -8,7 +8,7 @@
 # pre-commit hook runs this check on every commit. It only warns: it exits 0 also when it warns, and
 # the hook goes on also when this script fails.
 #
-# Usage: bash packages/auto-chef/scripts/check-skill-links.sh [top of the repository]   # default: the current folder
+# Usage: bash packages/ask-marcel/scripts/check-skill-links.sh [top of the repository]   # default: the current folder
 set -euo pipefail
 
 found=0

@@ -16,7 +16,7 @@
 # The folders are relative to the top of the repository, from wherever it runs.
 set -euo pipefail
 
-DEFAULT_DIRS=(.githooks packages/auto-chef/.githooks)
+DEFAULT_DIRS=(.githooks packages/ask-marcel/.githooks)
 
 # check REPO DIR...: exit 0 when every tracked file in the folders is 100755.
 check() {

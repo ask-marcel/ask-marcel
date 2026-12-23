@@ -3,7 +3,7 @@
 # ("v" + version), on a commit that is on main, and the checkout is that commit. CHANGELOG.md must have a section for
 # the version: the release notes come from it, and without it the run would stop only after the signature.
 #
-# Usage (from packages/auto-chef, with the full history): bash scripts/check-release-tag.sh <tag> | --rehearsal
+# Usage (from packages/ask-marcel, with the full history): bash scripts/check-release-tag.sh <tag> | --rehearsal
 # --rehearsal is for a run by hand: there is no tag, so it checks only the version and CHANGELOG.md.
 # It prints `version=<version>` on its last line, for $GITHUB_OUTPUT.
 set -euo pipefail

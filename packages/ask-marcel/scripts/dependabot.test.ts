@@ -19,10 +19,10 @@ describe('the Dependabot file', () => {
     const { version, updates } = dependabot();
     expect(version).toBe(2);
     expect(updates.map((update) => [update['package-ecosystem'], update.directory])).toEqual([
-      ['bun', '/packages/auto-chef'],
+      ['bun', '/packages/ask-marcel'],
       ['github-actions', '/'],
     ]);
-    expect(existsSync(path.join(ROOT, 'packages', 'auto-chef', 'bun.lock'))).toBe(true);
+    expect(existsSync(path.join(ROOT, 'packages', 'ask-marcel', 'bun.lock'))).toBe(true);
   });
 
   it('gives each update a prefix that makes a Conventional Commits header, because Dependabot adds the colon and the subject', () => {
