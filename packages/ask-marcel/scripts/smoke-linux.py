@@ -195,7 +195,8 @@ report(
     f'{start_output}\nend: {json.dumps(end)} (after {round(time.monotonic() - waited)} seconds)\ncheck storeSync: {json.dumps(sync)}',
 )
 zone_said = str(started.get('zoneChanged'))
-report('the time zone of the profile in the packed program', 'from UTC to Asia/Kolkata' in zone_said and 'zoneKept' not in started, code, zone_said)
+zone_name = 'Asia/Calcutta' if sys.platform == 'darwin' else 'Asia/Kolkata'
+report('the time zone of the profile in the packed program', f'from UTC to {zone_name}:' in zone_said and 'zoneKept' not in started, code, zone_said)
 
 # The npx install: the text of the skill with no bin folder, then get-tools.sh with the zip as a local source.
 npx_skill = os.path.join(root, 'npx', 'ask-marcel')
