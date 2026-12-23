@@ -4,7 +4,7 @@ import { err, ok } from '../domain/result.ts';
 import type { DayFix } from '../domain/task-days.ts';
 import { correctedDaysIn, fixDays } from '../domain/task-days.ts';
 import type { RewriteDeps } from './group-rewrites.ts';
-import { changeFilesAfter } from './group-rewrites.ts';
+import { changeTextsAfter } from './group-rewrites.ts';
 import { itemsPath, readItemBook } from './items.ts';
 import type { StepError } from './ports/step-error.ts';
 
@@ -12,7 +12,7 @@ import type { StepError } from './ports/step-error.ts';
 // the same fixes and writes nothing. An item file that cannot be read or written stops the run: the cursor stays, and the next
 // run corrects the days.
 export const correctTaskDays = async (deps: RewriteDeps & { readonly home: string }, cursor: number): Promise<Result<ReadonlyArray<DayFix>, StepError>> => {
-  const days = ((await changeFilesAfter(deps, cursor)) ?? []).flatMap((text) => correctedDaysIn(text));
+  const days = ((await changeTextsAfter(deps, cursor)) ?? []).flatMap((text) => correctedDaysIn(text));
   if (days.length === 0) return ok([]);
   const book = await readItemBook(deps.files, deps.home);
   if (!book.ok) return book;

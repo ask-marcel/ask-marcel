@@ -7,13 +7,19 @@ export type RewriteDeps = { readonly files: Files; readonly store: Store; readon
 
 // The texts of the change files of ask-marcel-office-sync after the cursor, or nothing when the folder of runs or one of these files
 // cannot be read. A run that changed no item has no change file, so a store with no such file gives no text.
-export const changeFilesAfter = async (deps: RewriteDeps, cursor: number): Promise<ReadonlyArray<string> | undefined> => {
+export const changeTextsAfter = async (deps: RewriteDeps, cursor: number): Promise<ReadonlyArray<string> | undefined> => {
   const runs = `${deps.storeFolder}/_runs`;
   const listed = await deps.store.listFiles(runs);
   if (!listed.ok && listed.error.kind !== 'not-found') return undefined;
   const recent = (listed.ok ? listed.value : []).filter((file) => isChangeFile(file.path) && Date.parse(file.modifiedAt) > cursor);
   const texts = await Promise.all(recent.map(async (file) => deps.files.readText(`${runs}/${file.path}`)));
   return texts.every((text) => text.ok) ? texts.map((text) => text.value) : undefined;
+};
+
+// The same texts when they can prove that an item did not change. A file with no row lost its text, so it proves nothing.
+export const changeFilesAfter = async (deps: RewriteDeps, cursor: number): Promise<ReadonlyArray<string> | undefined> => {
+  const texts = await changeTextsAfter(deps, cursor);
+  return texts?.some((text) => text.trim() === '') === true ? undefined : texts;
 };
 
 // The changed group thread notes that ask-marcel-office-sync only wrote again: no row names the note, and its last post came before the
