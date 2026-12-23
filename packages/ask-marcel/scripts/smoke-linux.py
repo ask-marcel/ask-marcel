@@ -117,6 +117,11 @@ passed = not absent and executable and no_tools_on_path and os.listdir(skills) =
 print(f'unzip {zip_path} into the skills folder {skills}: {"ok" if not absent else "FAILED, missing " + ", ".join(absent)}')
 print(f'bin/ask-marcel is a program after the unzip (the mode of the zip): {executable}')
 print(f'PATH of the steps: {env["PATH"]} (no bun, no ask-marcel-office-sync: {no_tools_on_path})')
+# The license of Ask Marcel, and the texts of the libraries and of Bun in the program.
+LICENSE_FILES = ['LICENSE', 'THIRD-PARTY-NOTICES.txt']
+no_license = [name for name in LICENSE_FILES if not os.path.isfile(os.path.join(skill, name)) or os.path.getsize(os.path.join(skill, name)) == 0]
+passed = passed and not no_license
+print(f'license files: {"ok" if not no_license else "FAILED, missing " + ", ".join(no_license)}')
 
 STEPS = [
     ('ask-marcel --version', [program, '--version'], None, lambda output: output.strip() == version),

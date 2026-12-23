@@ -140,6 +140,12 @@ passed &&= absent.length === 0 && readdirSync(skills).length === 1 && exes.lengt
 console.log(`exes in bin: ${exes.join(', ')}`);
 const copyResult = absent.length === 0 ? 'ok' : `FAILED, missing ${absent.join(', ')}`;
 console.log(`install by copy: ${copyResult}; folders in the skills folder: ${readdirSync(skills).join(', ')}`);
+// The license of Ask Marcel, and the texts of the libraries and of Bun in the program.
+const LICENSE_FILES = ['LICENSE', 'THIRD-PARTY-NOTICES.txt'];
+const noLicense = LICENSE_FILES.filter((file) => Bun.file(path.join(skill, file)).size === 0);
+passed &&= noLicense.length === 0;
+const licenseResult = noLicense.length === 0 ? 'ok' : `FAILED, missing ${noLicense.join(', ')}`;
+console.log(`license files: ${licenseResult}`);
 console.log(`PATH of the steps: ${env.PATH}`);
 for (const step of steps) {
   const stdin = step.input === undefined ? 'ignore' : new Blob([step.input]);
