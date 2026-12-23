@@ -19,7 +19,7 @@ const MS_IN_DAY = 86_400_000;
 const KEEP_DAYS = 30;
 const INDENT = 2;
 // A write apply saves the batch file at least each 15 minutes: a dry run and a write are each shorter.
-const BUSY_MS = 15 * MS_IN_MINUTE;
+export const BUSY_MS = 15 * MS_IN_MINUTE;
 // The id of a batch and the name of a run folder: a time in UTC with no `:`.
 export const BATCH_STAMP = /^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})Z$/;
 
