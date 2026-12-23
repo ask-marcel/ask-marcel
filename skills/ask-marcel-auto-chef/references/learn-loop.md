@@ -34,6 +34,7 @@ At the start of each run (step 4), before any draft is touched, `diff --collect 
 - `draft-deleted`: the draft is in Deleted Items: "no answer wanted".
 - `draft-missing`: the store does not have the draft. It can be a gap of the store, so it does not mean "no answer wanted". Look for it: `ask-marcel-office-read get-mail-message --message-id <id> --select id,isDraft`, then Sent Items and Deleted Items by subject. Still a draft: keep the item open. Sent: close the item. In Deleted Items: "no answer wanted". Nowhere: keep the item open, and ask the owner.
 - `no-sure-match`: two drafts have the same subject and recipients. Check them by hand before you trust a match.
+- `draft-recipients`: the owner added, removed or moved persons in To and Cc. It comes beside the fact of the text. A pattern ("this person is always in Cc for this customer") is a candidate like any other. The store has no Bcc.
 - `move-changed`: the owner put a proposed move in a different folder.
 
 `diff` prints `notCompared` for a draft that it can say nothing about: `pruned` (the size limit of the store can have deleted the sent mail) or `unread` (its note cannot be read). It is not a deleted draft: when its item is still open, look for the mail as for `draft-missing`.
