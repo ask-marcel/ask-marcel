@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createDecantStore } from './store-decant.ts';
 
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-store-list-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-store-list-'));
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

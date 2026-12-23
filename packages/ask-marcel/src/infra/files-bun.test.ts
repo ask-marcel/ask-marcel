@@ -7,7 +7,7 @@ import { createBunFiles } from './files-bun.ts';
 // A write goes to a temporary file and a rename. On a busy Windows machine the disk can take seconds, as a child process can.
 const DISK_LIMIT = 60_000;
 
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-'));
 mkdirSync(path.join(root, 'plugins', 'archive'), { recursive: true });
 writeFileSync(path.join(root, 'plugins', 'tickets.md'), '---\nname: tickets\n---\n');
 writeFileSync(path.join(root, 'plugins', 'transcripts.md'), '---\nname: transcripts\n---\n');

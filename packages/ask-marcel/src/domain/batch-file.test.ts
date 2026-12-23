@@ -24,7 +24,7 @@ const MOVE = {
 const FILE = {
   version: 1,
   id: '2026-12-17T09-15-00Z',
-  run: 'C:/work/.auto-chef/runs/2026-12-17T08-00-00Z',
+  run: 'C:/work/.marcel/runs/2026-12-17T08-00-00Z',
   collectStartedAt: '2026-12-17T08:00:00.000Z',
   collectedAt: '2026-12-17T08:20:00.000Z',
 };

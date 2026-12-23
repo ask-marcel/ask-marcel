@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { candidatesOf, parseApprovals, warningOf } from './plugin-approval.ts';
 
-const FILE = { path: '.auto-chef/plugins/tickets.md', hash: 'aa' };
+const FILE = { path: '.marcel/plugins/tickets.md', hash: 'aa' };
 const VALID = { name: 'tickets', at: '2026-12-22T08:00:00.000Z', files: [FILE] };
 
 describe('the paths that a command can name', () => {
@@ -35,7 +35,7 @@ describe('the paths that a command can name', () => {
 });
 
 describe('the warning for a program that the yes cannot follow', () => {
-  const PLUGIN = '.auto-chef/plugins/tickets.md';
+  const PLUGIN = '.marcel/plugins/tickets.md';
 
   it('comes when no file of the command is a program: only a data file, or no file', () => {
     for (const files of [[PLUGIN], [PLUGIN, 'settings.json'], [PLUGIN, 'data/list.csv']])
