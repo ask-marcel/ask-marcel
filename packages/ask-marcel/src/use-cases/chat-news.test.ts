@@ -134,15 +134,15 @@ describe('the messages of a chat note that a run reads', () => {
   });
 
   it.each([
-    ['edit', { edited_message_ids: ['m1'] }],
-    ['removal', { new_message_ids: null, removed_message_ids: ['m0'] }],
-  ])('are none after an %s only', async (_, row) => {
+    ['an edit', { edited_message_ids: ['m1'] }, 'none is new, only the edited message_id `m1`'],
+    ['a removal', { new_message_ids: null, removed_message_ids: ['m0'] }, 'none is new, one went'],
+  ])('are no new ones after %s only', async (_, row, words) => {
     const disk = newDisk();
     await runAt(disk, FIRST_RUN);
 
     const { line } = await runAt(disk, { time: '09:00', note: [M1], rows: [{ ...added(), ...row }] });
 
-    expect(line).toBe(lineOf('none is new, one changed or went'));
+    expect(line).toBe(lineOf(words));
   });
 
   it('start at the first new one after the chat got a new name between two updates', async () => {
@@ -186,6 +186,27 @@ describe('the messages of a chat note that a run reads', () => {
     const { line } = await runAt(disk, { time: '09:00', note: [M1, M5], rows: [added('m5')] });
 
     expect(line).toBe(lineOf(ALL));
+  });
+});
+
+describe('what does not tell which messages are new', () => {
+  it('is a store that can have deleted run folders: then a run reads all of the note', async () => {
+    const disk = newDisk({ texts: { [`${HOME}/state.json`]: JSON.stringify({ cursor: '2026-11-20T07:10:00.000Z', snapshot: SNAPSHOT }) } });
+
+    const { line } = await runAt(disk, { time: '09:00', note: [M1, M5], rows: [added('m5')] });
+
+    expect(line).toBe(lineOf(ALL));
+  });
+
+  it('is not the card of a shared file, which has no messages', async () => {
+    const card = 'Chats/Garden/2026-12-01/_linked/Budget.docx.md';
+    const disk = newDisk();
+    await runAt(disk, FIRST_RUN);
+
+    const { digest, line } = await runAt(disk, { time: '09:00', note: [M1, M5], rows: [added('m5')], other: card });
+
+    expect(line).toBe(lineOf('from 08:05 on, first message_id `m5`'));
+    expect(digest).toContain(`changed file: ${card}\n`);
   });
 });
 

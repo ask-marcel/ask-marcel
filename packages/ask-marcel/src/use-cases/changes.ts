@@ -256,6 +256,6 @@ export const createChanges =
     const days = await correctTaskDays(deps, Date.parse(state.value.cursor));
     if (!days.ok) return days;
     const listed = await withoutNewLists(deps, kept, collectStartOf(state.value));
-    const chats = await withChatMessages(deps, listed.changes, Date.parse(state.value.cursor));
+    const chats = await withChatMessages(deps, listed.changes, Date.parse(state.value.cursor), deps.clock.now());
     return report(deps, when, index.value, { ...listed, changes: chats.changes, isChatExact: chats.isExact, days: days.value }, false);
   };
