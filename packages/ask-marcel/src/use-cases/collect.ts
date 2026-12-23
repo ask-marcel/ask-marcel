@@ -4,6 +4,7 @@ import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import { splitRun } from '../domain/run-command.ts';
 import type { Clock } from './ports/clock.ts';
+import { startUntold } from './find-no-access.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { Processes } from './ports/processes.ts';
@@ -151,6 +152,7 @@ export const createCollect =
   async (plugins) => {
     const now = deps.clock.now();
     const startedAt = now.toISOString();
+    await startUntold(deps.files, deps.home);
     // The store first: the plan cannot be made without it, and a failure there is the one that stops the run.
     // While a store sync runs, a second ask-marcel-office-sync on the same store is not started.
     const sync = await readStoreSync(deps, now);

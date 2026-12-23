@@ -18,9 +18,11 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
-  made no plan and closed, and the chat came again only after 30 days. `.marcel/no-access-untold.json` keeps the ones that
-  no plan named yet.
-- A chat or channel that failed and then refuses you is no longer said to work again. One that `ask-marcel-office-sync` 0.3.0
+  made no plan and closed, and the chat was then never told. `.marcel/no-access-untold.json` keeps the ones that you did not
+  hear of yet, also when nobody continued the scheduled run that named them. The places that an older version knew are named
+  one more time. One that gave you access and refuses again is told at once, not after 30 days.
+- A chat or channel that failed and then refuses you is no longer said to work again, and neither is a chat that you left.
+  "The chats work again" waits until one of them does. One that `ask-marcel-office-sync` 0.3.0
   gave up, and that the next version cannot read either, has "or earlier" in its line of the plan.
 - `changes`: a change file of the store with no text counts as damaged. Before, a changed card, task or group thread was then
   left out of the news.

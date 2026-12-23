@@ -3,8 +3,11 @@ import { createClockFake } from '../test-helpers/clock-fake.ts';
 import type { FilesFake, FilesFakeSeed } from '../test-helpers/files-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
+import { createProcessesFake } from '../test-helpers/processes-fake.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { createChanges } from './changes.ts';
+import { createCollect } from './collect.ts';
+import { startUntold } from './find-no-access.ts';
 import { createDone } from './done.ts';
 import { createPlan } from './plan.ts';
 
@@ -280,5 +283,37 @@ describe('a full chat that gave its access back', () => {
     await later.changes();
     await later.done();
     expect(await fullRun(files, 4, [BUDGET])).toEqual([]);
+  });
+});
+
+const known = (place: string): object => ({ sourceKind: 'chats', source: 'Chats', place, firstSeen: '2026-12-20T08:00:00.000Z', lastSeen: '2026-12-22T08:00:00.000Z' });
+const collect = async (files: FilesFake): Promise<void> => {
+  const deps = { files, processes: createProcessesFake({}), clock: createClockFake('2026-12-23T01:30:00.000Z', 0), logger: createLoggerFake() };
+  await createCollect({ ...deps, store: STORE, workspace: WORKSPACE, marker: `${HOME}/store-sync.json`, home: HOME })([]);
+};
+
+describe('the places that an older version knew', () => {
+  const KNOWN = `${HOME}/no-access-whole.json`;
+
+  it('are named one more time, because it could count one as told that no plan named', async () => {
+    const files = await started({ texts: { [KNOWN]: JSON.stringify({ places: [known('Budget'), known('Lunch')] }) } });
+    await collect(files);
+    expect(await fullRun(files, 2, [BUDGET])).toEqual(['Budget']);
+
+    await collect(files);
+    expect(await fullRun(files, 3, [BUDGET])).toEqual([]);
+  });
+
+  it('need no file when there is none, and a file of the untold ones stays as it is', async () => {
+    const files = newFiles();
+    await startUntold(files, HOME);
+    expect(files.written[UNTOLD]).toBeUndefined();
+
+    const places = { texts: { [KNOWN]: JSON.stringify({ places: [known('Budget')] }), [UNTOLD]: '' } };
+    for (const seed of [places, { ...places, failReadAt: [UNTOLD] }]) {
+      const other = newFiles(seed);
+      await startUntold(other, HOME);
+      expect(other.written[UNTOLD]).toBeUndefined();
+    }
   });
 });
