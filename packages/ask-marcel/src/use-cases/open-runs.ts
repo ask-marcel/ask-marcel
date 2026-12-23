@@ -1,5 +1,7 @@
 import { parseCollectRecord } from '../domain/collect-record.ts';
 import type { RunState } from '../domain/run-state.ts';
+import { timeOfStamp } from '../domain/run-stamp.ts';
+import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 
 // Each run writes its collect to the same file, so `changes` keeps the one of its run in its folder.
@@ -7,31 +9,40 @@ export const runCollectPath = (home: string, stamp: string): string => `${home}/
 export const summaryPath = (home: string, stamp: string): string => `${home}/runs/${stamp}/changes-summary.json`;
 
 // The end of the collect of a run, as a time in ms, or NaN when its folder does not give it, or when `done` cannot close it:
-// the store was not updated.
+// the store was not updated. An older version kept no collect before the close: then the start of the run counts.
 const endOf = async (files: Files, home: string, stamp: string): Promise<number> => {
   const text = await files.readText(runCollectPath(home, stamp));
+  if (!text.ok && text.error.kind === 'not-found') {
+    const summary = await files.readText(summaryPath(home, stamp));
+    return summary.ok ? Date.parse(timeOfStamp(stamp)) : Number.NaN;
+  }
   const record = parseCollectRecord(text.ok ? text.value : '');
   return record.ok && record.value.ok ? Date.parse(record.value.endedAt) : Number.NaN;
 };
 
-// The folders of the runs that can still be closed, or whose receipt can still come: no later run closed. The oldest first.
+// The folders of the runs that can still be closed, or whose receipt can still come: no later run closed.
 export const liveRuns = async (files: Files, home: string, state: RunState | undefined): Promise<ReadonlyArray<string>> => {
   const listed = await files.listEntries(`${home}/runs`);
   const cursor = state === undefined ? 0 : Date.parse(state.cursor);
-  const names = listed.ok ? listed.value.map(({ name }) => name).toSorted((one, other) => one.localeCompare(other)) : [];
+  const names = listed.ok ? listed.value.map(({ name }) => name) : [];
   const found = await Promise.all(names.map(async (name) => ((await endOf(files, home, name)) >= cursor ? name : [])));
   return found.flat();
 };
 
-// The last run that gave its changes and is not closed: its collect, for `done`.
-export const openRunCollect = async (files: Files, home: string, state: RunState | undefined): Promise<string | undefined> => {
+// Is there a run beside the one of `stamp` that gave its changes, and that is open or closed last?
+export const isOtherRun = async (files: Files, home: string, state: RunState | undefined, stamp: string): Promise<boolean> => {
   const live = await liveRuns(files, home, state);
-  const open = await Promise.all(
-    live.map(async (stamp) => {
-      const summary = await files.readText(summaryPath(home, stamp));
-      const isClosed = state !== undefined && (await endOf(files, home, stamp)) === Date.parse(state.cursor);
-      return !isClosed && summary.ok ? runCollectPath(home, stamp) : [];
-    })
-  );
-  return open.flat().at(-1);
+  const others = live.filter((one) => one !== stamp);
+  const summaries = await Promise.all(others.map(async (one) => files.readText(summaryPath(home, one))));
+  return summaries.some((summary) => summary.ok);
+};
+
+// What the owner knows of a run: nothing, because `changes` did not run; its news, by its plan (each plan writes the move
+// list of the run); or that there is none.
+export const toldOf = async (files: Files, home: string, stamp: string): Promise<'no changes' | 'no plan' | 'told'> => {
+  const summary = await files.readText(summaryPath(home, stamp));
+  if (!summary.ok && summary.error.kind === 'not-found') return 'no changes';
+  if (summary.ok && jsonFieldsOf(summary.value)['nothingNew'] === true) return 'told';
+  const moves = await files.readText(`${home}/runs/${stamp}/moves.json`);
+  return moves.ok ? 'told' : 'no plan';
 };

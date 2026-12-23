@@ -12,7 +12,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { Collected } from './read-collect.ts';
 import { readCollect } from './read-collect.ts';
 import { readRunState } from './read-run-state.ts';
-import { openRunCollect, runCollectPath, summaryPath } from './open-runs.ts';
+import { isOtherRun, runCollectPath, toldOf } from './open-runs.ts';
 import { writeFiles } from './write-files.ts';
 import { closeChatGap } from './failed-sources.ts';
 import { closeZoneLines } from './zone-news.ts';
@@ -115,18 +115,24 @@ const receiptFor = async (deps: DoneDeps, collected: Collected, close: CloseOpti
   return files.ok ? ok(receiptOf(at, deps.plugins, entries.value, null)) : files;
 };
 
-// Another run can have written its collect over the one of this run. With no `changes` for it, no run told its news, so a
-// close would hide them while the run that did give its changes stays open.
+const OWN_RUN = 'When your run has a plan, close it with the `collect.json` in its own folder. When it has none, ';
+const UNTOLD = {
+  'no changes': { why: 'no `changes` ran for it', next: 'run `changes` with this collect first.' },
+  'no plan': { why: 'no plan tells its news', next: 'make the plan of this collect first.' },
+};
+
+// Another run can have written its collect over the one of this run. When no plan told the news of that collect, a close would
+// hide them. With another run beside it, which is open or closed last, the program cannot know whose collect it is. It names no
+// run to close: the caller can be a third one.
 const checkClose = async (deps: DoneDeps, record: CollectRecord, state: RunState | undefined): Promise<Result<undefined, StepError>> => {
   const move = checkMove(record, state);
   if (!move.ok) return move;
   const { startedAt } = record;
   const stamp = runStamp(new Date(startedAt));
-  const summary = await deps.files.readText(summaryPath(deps.home, stamp));
-  if (summary.ok || summary.error.kind !== 'not-found') return ok(undefined);
-  const open = await openRunCollect(deps.files, deps.home, state);
-  if (open === undefined) return ok(undefined);
-  return refuse('no-changes', `no \`changes\` ran for the collect that started at ${startedAt}, and another run is open: close that one first, with ${open}`);
+  const told = await toldOf(deps.files, deps.home, stamp);
+  if (told === 'told' || !(await isOtherRun(deps.files, deps.home, state, stamp))) return ok(undefined);
+  const { why, next } = UNTOLD[told];
+  return refuse('not-told', `the collect that started at ${startedAt} cannot close: ${why}, and it can be the one of another run. ${OWN_RUN}${next}`);
 };
 
 // The message index as `changes` read it. Another run can have updated the store since then: its new mail is news of the
