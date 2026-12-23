@@ -13,13 +13,13 @@ import type { StoreSync } from '../domain/store-sync.ts';
 const STORE = 'work/.marcel/store';
 const WORKSPACE = 'work';
 const START = '2026-11-17T08:00:00.000Z';
-const DECANT = `decant update --out ${STORE} --keep-runs 30`;
+const OFFICE_SYNC = `ask-marcel-office-sync update --out ${STORE} --keep-runs 30`;
 const MARKER = 'work/.marcel/store-sync.json';
 const HOME = 'work/.marcel';
 const SETTING = `${HOME}/store-prune.json`;
 const KEEP = `${HOME}/prune-keep.txt`;
 const THREADS = `${STORE}/Mailbox/_meta/threads.jsonl`;
-const DECANT_LIMIT = 1_800_000;
+const SYNC_LIMIT = 1_800_000;
 const PLUGIN_LIMIT = 900_000;
 
 const script = (name: string, run: string): Plugin => ({ name: pluginNameUnsafe(name), kind: 'script', rules: '', run });
@@ -31,12 +31,12 @@ const transcripts: Plugin = { name: pluginNameUnsafe('transcripts'), kind: 'agen
 const cloudLogs: Plugin = { name: pluginNameUnsafe('cloud-logs'), kind: 'tool', command: 'cloudcli', rules: '## Research\n- Tools: `cloudcli logs`.' };
 
 // A store with one source: the store is set up.
-// Its one source has a `_` inside its name, beside the own files of decant.
+// Its one source has a `_` inside its name, beside the own files of ask-marcel-office-sync.
 const storeReady = (): FilesFake =>
   createFilesFake({
     entries: {
       [STORE]: [
-        { name: '.decant.json', isFolder: false, modifiedAt: START },
+        { name: '.sync-settings.json', isFolder: false, modifiedAt: START },
         { name: '_archive', isFolder: true, modifiedAt: START },
         { name: 'Sites_2026', isFolder: true, modifiedAt: START },
       ],
@@ -46,7 +46,7 @@ const storeReady = (): FilesFake =>
 const done = (source: string): { source: string; status: 'done'; seconds: number } => ({ source, status: 'done', seconds: 30 });
 
 describe('collecting the sources of a run', () => {
-  it('a collect starts decant update and each script plugin, and records each source as done with its duration', async () => {
+  it('a collect starts ask-marcel-office-sync update and each script plugin, and records each source as done with its duration', async () => {
     const processes = createProcessesFake();
     const logger = createLoggerFake();
     const collect = createCollect({ files: storeReady(), processes, clock: createClockFake(START, 30), logger, store: STORE, workspace: WORKSPACE, marker: MARKER, home: HOME });
@@ -60,18 +60,18 @@ describe('collecting the sources of a run', () => {
         startedAt: START,
         endedAt: '2026-11-17T08:03:30.000Z',
         storeBusy: false,
-        sources: [done('decant'), done('tickets'), done('dashboards')],
+        sources: [done('ask-marcel-office-sync'), done('tickets'), done('dashboards')],
         agentPlugins: [],
       },
     });
     expect(processes.started).toEqual([
-      { command: ['decant', 'update', '--out', STORE, '--keep-runs', '30'], cwd: WORKSPACE, timeoutMs: DECANT_LIMIT },
+      { command: ['ask-marcel-office-sync', 'update', '--out', STORE, '--keep-runs', '30'], cwd: WORKSPACE, timeoutMs: SYNC_LIMIT },
       { command: ['bun', 'tools/tickets.ts', '--since', '2d'], cwd: WORKSPACE, timeoutMs: PLUGIN_LIMIT },
       { command: ['bun', 'tools/dashboards.ts'], cwd: WORKSPACE, timeoutMs: PLUGIN_LIMIT },
     ]);
     expect(logger.calls).toEqual([{ level: 'info', event: 'collect.done', meta: { ok: true, done: 3, failed: 0 } }]);
 
-    const itemsLeft = createProcessesFake({ [DECANT]: ok({ exitCode: 3, output: 'Mailbox: 40 converted, 2 failed.' }) });
+    const itemsLeft = createProcessesFake({ [OFFICE_SYNC]: ok({ exitCode: 3, output: 'Mailbox: 40 converted, 2 failed.' }) });
     const again = await createCollect({
       files: storeReady(),
       processes: itemsLeft,
@@ -83,12 +83,15 @@ describe('collecting the sources of a run', () => {
       home: HOME,
     })([]);
 
-    expect(again).toEqual({ ok: true, value: { ok: true, startedAt: START, endedAt: '2026-11-17T08:01:30.000Z', storeBusy: false, sources: [done('decant')], agentPlugins: [] } });
+    expect(again).toEqual({
+      ok: true,
+      value: { ok: true, startedAt: START, endedAt: '2026-11-17T08:01:30.000Z', storeBusy: false, sources: [done('ask-marcel-office-sync')], agentPlugins: [] },
+    });
   });
 
-  it('a sign-in error from decant marks the collect as failed, so that the cursor will not move', async () => {
+  it('a sign-in error from ask-marcel-office-sync marks the collect as failed, so that the cursor will not move', async () => {
     const output = 'Mailbox: started\nCalendar: not read\nfailed at sync: the sign-in is no longer valid, sign in again\n';
-    const processes = createProcessesFake({ [DECANT]: ok({ exitCode: 1, output }) });
+    const processes = createProcessesFake({ [OFFICE_SYNC]: ok({ exitCode: 1, output }) });
     const logger = createLoggerFake();
 
     const summary = await createCollect({
@@ -109,7 +112,10 @@ describe('collecting the sources of a run', () => {
         startedAt: START,
         endedAt: '2026-11-17T08:02:30.000Z',
         storeBusy: false,
-        sources: [{ source: 'decant', status: 'failed', seconds: 30, reason: 'exit code 1: failed at sync: the sign-in is no longer valid, sign in again' }, done('tickets')],
+        sources: [
+          { source: 'ask-marcel-office-sync', status: 'failed', seconds: 30, reason: 'exit code 1: failed at sync: the sign-in is no longer valid, sign in again' },
+          done('tickets'),
+        ],
         agentPlugins: [],
       },
     });
@@ -141,7 +147,7 @@ describe('collecting the sources of a run', () => {
         endedAt: '2026-11-17T08:04:30.000Z',
         storeBusy: false,
         sources: [
-          done('decant'),
+          done('ask-marcel-office-sync'),
           { source: 'tickets', status: 'failed', seconds: 30, reason: 'exit code 2: cannot reach the database' },
           { source: 'dashboards', status: 'failed', seconds: 30, reason: 'stopped after 900 seconds' },
           done('commits'),
@@ -167,9 +173,16 @@ describe('collecting the sources of a run', () => {
 
     expect(summary).toEqual({
       ok: true,
-      value: { ok: true, startedAt: START, endedAt: '2026-11-17T08:02:30.000Z', storeBusy: false, sources: [done('decant'), done('tickets')], agentPlugins: ['transcripts'] },
+      value: {
+        ok: true,
+        startedAt: START,
+        endedAt: '2026-11-17T08:02:30.000Z',
+        storeBusy: false,
+        sources: [done('ask-marcel-office-sync'), done('tickets')],
+        agentPlugins: ['transcripts'],
+      },
     });
-    expect(processes.started.map((process) => process.command[0])).toEqual(['decant', 'bun']);
+    expect(processes.started.map((process) => process.command[0])).toEqual(['ask-marcel-office-sync', 'bun']);
   });
 
   it('a tool plugin is used for research only: collect does not start it, and it is not listed as an agent plugin', async () => {
@@ -188,9 +201,9 @@ describe('collecting the sources of a run', () => {
 
     expect(summary).toEqual({
       ok: true,
-      value: { ok: true, startedAt: START, endedAt: '2026-11-17T08:02:30.000Z', storeBusy: false, sources: [done('decant'), done('tickets')], agentPlugins: [] },
+      value: { ok: true, startedAt: START, endedAt: '2026-11-17T08:02:30.000Z', storeBusy: false, sources: [done('ask-marcel-office-sync'), done('tickets')], agentPlugins: [] },
     });
-    expect(processes.started.map((process) => process.command[0])).toEqual(['decant', 'bun']);
+    expect(processes.started.map((process) => process.command[0])).toEqual(['ask-marcel-office-sync', 'bun']);
   });
 
   it('a script plugin with timeout_minutes gets that time limit instead of 15 minutes', async () => {
@@ -214,7 +227,7 @@ describe('collecting the sources of a run', () => {
       home: HOME,
     })([commitsSlow, tickets]);
 
-    expect(processes.started.map((process) => process.timeoutMs)).toEqual([DECANT_LIMIT, 3_600_000, PLUGIN_LIMIT]);
+    expect(processes.started.map((process) => process.timeoutMs)).toEqual([SYNC_LIMIT, 3_600_000, PLUGIN_LIMIT]);
   });
 
   it('a collect on a store with no source is failed, the store is not set up, so that the cursor cannot move, and the plugins still run', async () => {
@@ -222,7 +235,7 @@ describe('collecting the sources of a run', () => {
     const files = createFilesFake({
       entries: {
         [STORE]: [
-          { name: '.decant.json', isFolder: false, modifiedAt: START },
+          { name: '.sync-settings.json', isFolder: false, modifiedAt: START },
           { name: 'Picked', isFolder: true, modifiedAt: START },
         ],
       },
@@ -246,14 +259,14 @@ describe('collecting the sources of a run', () => {
         startedAt: START,
         endedAt: '2026-11-17T08:01:30.000Z',
         storeBusy: false,
-        sources: [{ source: 'decant', status: 'failed', seconds: 0, reason: 'the store is not set up: run store-setup first' }, done('tickets')],
+        sources: [{ source: 'ask-marcel-office-sync', status: 'failed', seconds: 0, reason: 'the store is not set up: run store-setup first' }, done('tickets')],
         agentPlugins: [],
       },
     });
     expect(processes.started.map((process) => process.command[0])).toEqual(['bun']);
   });
 
-  it('while a store sync runs, collect starts no decant update, reports the store as busy, and the plugins still run', async () => {
+  it('while a store sync runs, collect starts no ask-marcel-office-sync update, reports the store as busy, and the plugins still run', async () => {
     const running: StoreSync = {
       pid: 4242,
       startedAt: '2026-11-17T07:30:00.000Z',
@@ -284,13 +297,16 @@ describe('collecting the sources of a run', () => {
         startedAt: START,
         endedAt: '2026-11-17T08:01:30.000Z',
         storeBusy: true,
-        sources: [{ source: 'decant', status: 'busy', seconds: 0, reason: 'a store sync runs since 2026-11-17T07:30:00.000Z: the plan uses the store as it is' }, done('tickets')],
+        sources: [
+          { source: 'ask-marcel-office-sync', status: 'busy', seconds: 0, reason: 'a store sync runs since 2026-11-17T07:30:00.000Z: the plan uses the store as it is' },
+          done('tickets'),
+        ],
         agentPlugins: [],
       },
     });
     expect(processes.started.map((process) => process.command[0])).toEqual(['bun']);
 
-    // The same record with its process gone: the sync does not run, and collect starts decant update.
+    // The same record with its process gone: the sync does not run, and collect starts ask-marcel-office-sync update.
     const gone = await createCollect({
       files,
       processes: createProcessesFake(),
@@ -302,7 +318,7 @@ describe('collecting the sources of a run', () => {
       home: HOME,
     })([]);
     expect(gone.ok && gone.value.storeBusy).toBe(false);
-    expect(gone.ok && gone.value.sources).toEqual([done('decant')]);
+    expect(gone.ok && gone.value.sources).toEqual([done('ask-marcel-office-sync')]);
   });
 
   it('a collect records its end time after the last source, so that done moves the cursor past each file that the collect wrote', async () => {
@@ -338,7 +354,7 @@ describe('collecting the sources of a run', () => {
     })([quoted, open]);
 
     expect(processes.started.map((process) => process.command)).toEqual([
-      ['decant', 'update', '--out', STORE, '--keep-runs', '30'],
+      ['ask-marcel-office-sync', 'update', '--out', STORE, '--keep-runs', '30'],
       ['C:/My Tools/sync.exe', '--since', '2d', '--name=Team A', ''],
     ]);
     // A run that the parser would refuse is not started: the source is failed with the reason.
@@ -352,7 +368,7 @@ describe('collecting the sources of a run', () => {
       texts: { [SETTING]: setting, [THREADS]: threads },
       entries: {
         [STORE]: [
-          { name: '.decant.json', isFolder: false, modifiedAt: START },
+          { name: '.sync-settings.json', isFolder: false, modifiedAt: START },
           { name: 'Mailbox', isFolder: true, modifiedAt: START },
         ],
       },
@@ -371,10 +387,25 @@ describe('collecting the sources of a run', () => {
 
     const summary = await collectWith([tickets]);
 
-    expect(summary.ok && summary.value.sources).toEqual([done('decant'), done('prune'), done('tickets')]);
+    expect(summary.ok && summary.value.sources).toEqual([done('ask-marcel-office-sync'), done('prune'), done('tickets')]);
     expect(processes.started.map((run) => run.command)).toEqual([
-      ['decant', 'update', '--out', STORE, '--keep-runs', '30'],
-      ['decant', 'prune', '--older-than', '30', '--prune-keep-folder', 'Waiting', '--prune-keep-folder', 'Act now', '--prune-keep-list', KEEP, '--out', STORE, '--keep-runs', '30'],
+      ['ask-marcel-office-sync', 'update', '--out', STORE, '--keep-runs', '30'],
+      [
+        'ask-marcel-office-sync',
+        'prune',
+        '--older-than',
+        '30',
+        '--prune-keep-folder',
+        'Waiting',
+        '--prune-keep-folder',
+        'Act now',
+        '--prune-keep-list',
+        KEEP,
+        '--out',
+        STORE,
+        '--keep-runs',
+        '30',
+      ],
       ['bun', 'tools/tickets.ts', '--since', '2d'],
     ]);
     expect(processes.started[1]?.timeoutMs).toBe(PLUGIN_LIMIT);
@@ -386,17 +417,17 @@ describe('collecting the sources of a run', () => {
     const setting = JSON.stringify({ days: 30, keepFolders: [] });
     const store = {
       [STORE]: [
-        { name: '.decant.json', isFolder: false, modifiedAt: START },
+        { name: '.sync-settings.json', isFolder: false, modifiedAt: START },
         { name: 'Mailbox', isFolder: true, modifiedAt: START },
       ],
     };
     const collectOn = async (files: FilesFake, processes: ReturnType<typeof createProcessesFake>): Promise<Awaited<ReturnType<ReturnType<typeof createCollect>>>> =>
       createCollect({ files, processes, clock: createClockFake(START, 30), logger: createLoggerFake(), store: STORE, workspace: WORKSPACE, marker: MARKER, home: HOME })([]);
 
-    const syncFailed = createProcessesFake({ [DECANT]: ok({ exitCode: 1, output: 'failed at listFolders: no token' }) });
+    const syncFailed = createProcessesFake({ [OFFICE_SYNC]: ok({ exitCode: 1, output: 'failed at listFolders: no token' }) });
     const afterFailure = await collectOn(createFilesFake({ texts: { [SETTING]: setting }, entries: store }), syncFailed);
     expect(syncFailed.started.map((run) => run.command[1])).toEqual(['update']);
-    expect(afterFailure.ok && afterFailure.value.sources.map((source) => source.source)).toEqual(['decant']);
+    expect(afterFailure.ok && afterFailure.value.sources.map((source) => source.source)).toEqual(['ask-marcel-office-sync']);
 
     const busy = createProcessesFake({}, { running: [4242] });
     const sync: StoreSync = {
@@ -416,19 +447,22 @@ describe('collecting the sources of a run', () => {
     expect(noSetting.started.map((run) => run.command[1])).toEqual(['update']);
 
     const pruneFails = createProcessesFake({
-      [`decant prune --older-than 30 --prune-keep-list ${KEEP} --out ${STORE} --keep-runs 30`]: ok({ exitCode: 1, output: 'prune: the store is locked\nlocked by 1234' }),
+      [`ask-marcel-office-sync prune --older-than 30 --prune-keep-list ${KEEP} --out ${STORE} --keep-runs 30`]: ok({
+        exitCode: 1,
+        output: 'prune: the store is locked\nlocked by 1234',
+      }),
     });
     const failedPrune = await collectOn(createFilesFake({ texts: { [SETTING]: setting }, entries: store }), pruneFails);
     expect(failedPrune.ok && failedPrune.value).toMatchObject({
       ok: true,
-      sources: [done('decant'), { source: 'prune', status: 'failed', reason: 'exit code 1: locked by 1234' }],
+      sources: [done('ask-marcel-office-sync'), { source: 'prune', status: 'failed', reason: 'exit code 1: locked by 1234' }],
     });
 
     const itemsLeft = createProcessesFake({
-      [`decant prune --older-than 30 --prune-keep-list ${KEEP} --out ${STORE} --keep-runs 30`]: ok({ exitCode: 3, output: 'prune: 2 files stay' }),
+      [`ask-marcel-office-sync prune --older-than 30 --prune-keep-list ${KEEP} --out ${STORE} --keep-runs 30`]: ok({ exitCode: 3, output: 'prune: 2 files stay' }),
     });
     const filesStay = await collectOn(createFilesFake({ texts: { [SETTING]: setting }, entries: store }), itemsLeft);
-    expect(filesStay.ok && filesStay.value.sources).toEqual([done('decant'), done('prune')]);
+    expect(filesStay.ok && filesStay.value.sources).toEqual([done('ask-marcel-office-sync'), done('prune')]);
 
     const noList = createProcessesFake();
     const failedList = await collectOn(createFilesFake({ texts: { [SETTING]: setting, [THREADS]: 'not json\n' }, entries: store }), noList);

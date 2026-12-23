@@ -16,7 +16,7 @@ const NEEDS_OWNER =
 // The lines of the plan above the first day, for a collect summary with this check of the sign-in.
 const headerWith = async (signIn: unknown): Promise<ReadonlyArray<string>> => {
   const collect = JSON.stringify({ ok: true, startedAt: '2026-12-08T01:55:00.000Z', sources: [], signIn });
-  const texts = { [COLLECT]: collect, [TEXT]: '{}', 'store/.decant.json': JSON.stringify({ timezone: 'Asia/Singapore' }) };
+  const texts = { [COLLECT]: collect, [TEXT]: '{}', 'store/.sync-settings.json': JSON.stringify({ timezone: 'Asia/Singapore' }) };
   const files = createFilesFake({ folders: { work: [] }, texts });
   const places = { workspace: 'work', home: 'work/.marcel', store: 'store', version: '0.1.0', computerZone: 'Europe/Paris' };
   const plan = createPlan({ files, reader: createStoreFake({ indexes: {} }), clock: createClockFake(NOW, 0), logger: createLoggerFake(), ...places });

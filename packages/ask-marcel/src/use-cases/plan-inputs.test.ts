@@ -22,7 +22,7 @@ describe('the inputs of the plan that never stop a run', () => {
 
   it('the sources of the collect summary: each with a text source and status, and a reason only when it is a text', () => {
     const sources = [
-      { source: 'decant', status: 'done', seconds: 1 },
+      { source: 'ask-marcel-office-sync', status: 'done', seconds: 1 },
       { source: 'tickets', status: 'failed', seconds: 1, reason: 'exit code 1' },
       { source: 3, status: 'done' },
       { source: 'x', status: 3 },
@@ -32,7 +32,7 @@ describe('the inputs of the plan that never stop a run', () => {
     ];
 
     expect(sourcesOf(JSON.stringify({ sources }))).toEqual([
-      { source: 'decant', status: 'done' },
+      { source: 'ask-marcel-office-sync', status: 'done' },
       { source: 'tickets', status: 'failed', reason: 'exit code 1' },
     ]);
     expect(sourcesOf('{"sources": {}}')).toEqual([]);

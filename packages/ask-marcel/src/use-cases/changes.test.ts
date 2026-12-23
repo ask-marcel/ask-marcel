@@ -273,9 +273,9 @@ describe('finding what changed since the last good run', () => {
       file('.cache/state.md', after),
       file('_sync-report.md', after),
       file('Calendar/_index.md', after),
-      // decant writes the board of a plan again when a prune deletes a done task: the note of a task is the news.
+      // ask-marcel-office-sync writes the board of a plan again when a prune deletes a done task: the note of a task is the news.
       file('Planner/Plan one/_board.md', after),
-      // decant get writes the items that the researcher reads into Picked/: research output, not a source.
+      // ask-marcel-office-sync get writes the items that the researcher reads into Picked/: research output, not a source.
       file('Picked/Order 4711 failed.md', after),
       file('Picked/Contracts/Frame contract.docx.md', after),
     ];
@@ -597,7 +597,7 @@ describe('finding what changed since the last good run', () => {
     ]);
   });
 
-  it('a cursor older than the 30 days that decant keeps the run folders says that the list of files with no access can miss some', async () => {
+  it('a cursor older than the 30 days that ask-marcel-office-sync keeps the run folders says that the list of files with no access can miss some', async () => {
     const late = '2026-10-18T07:59:59.000Z';
 
     const ran = await run({ texts: { [STATE]: stateOf(late) } }, lastRun([old], [old]));
@@ -606,7 +606,7 @@ describe('finding what changed since the last good run', () => {
   });
 
   it('a mail that left the index and is older than the prune limit was pruned: it is counted, and it is not an owner change or news', async () => {
-    // The limit: 30 days before the run, with one day of margin, so 2026-10-19T08:00Z. decant counts whole days in the time zone of the store.
+    // The limit: 30 days before the run, with one day of margin, so 2026-10-19T08:00Z. ask-marcel-office-sync counts whole days in the time zone of the store.
     const setting = JSON.stringify({ days: 30, keepFolders: ['Waiting'] });
     const pruned = message('<p1@mail>', { utc: '2026-10-10T09:00:00Z', subject: 'Old offer' });
     const atMargin = message('<p2@mail>', { utc: '2026-10-19T07:00:00Z', subject: 'Old offer, the last reply' });
@@ -628,7 +628,7 @@ describe('finding what changed since the last good run', () => {
     ]);
     // A prune alone is not news: the run stops with no plan.
     expect(onlyPruned.result).toEqual({ ok: true, value: summary({ nothingNew: true, pruned: 1 }) });
-    // With no limit, decant prunes nothing, so each removal is the owner's.
+    // With no limit, ask-marcel-office-sync prunes nothing, so each removal is the owner's.
     expect(noLimit.result).toEqual({ ok: true, value: summary({ owner: 3 }) });
   });
 

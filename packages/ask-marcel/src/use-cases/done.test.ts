@@ -27,7 +27,7 @@ const INDEX_TEXT = '{"utc":"2026-11-17T07:30:00Z","direction":"received","intern
 // The collect ends 20 minutes after its start. A collect of an older version has no end time.
 const ENDED = '2026-11-17T08:20:00.000Z';
 const collectOf = (ok: boolean, startedAt: string = STARTED): string =>
-  JSON.stringify({ ok, startedAt, endedAt: ENDED, sources: [{ source: 'decant', status: ok ? 'done' : 'failed', seconds: 30 }], agentPlugins: [] }, undefined, 2);
+  JSON.stringify({ ok, startedAt, endedAt: ENDED, sources: [{ source: 'ask-marcel-office-sync', status: ok ? 'done' : 'failed', seconds: 30 }], agentPlugins: [] }, undefined, 2);
 const stateOf = (cursor: string): string => `${JSON.stringify({ cursor, snapshot: 'state/messages-2026-11-16T08-00-00Z.jsonl' }, undefined, 2)}\n`;
 
 type Ran = { readonly result: Awaited<ReturnType<Done>>; readonly written: Readonly<Record<string, string>>; readonly logger: LoggerFake };
@@ -89,7 +89,7 @@ describe('closing a run', () => {
       ok: false,
       startedAt: STARTED,
       storeBusy: true,
-      sources: [{ source: 'decant', status: 'busy', seconds: 0, reason: 'a store sync runs' }],
+      sources: [{ source: 'ask-marcel-office-sync', status: 'busy', seconds: 0, reason: 'a store sync runs' }],
       agentPlugins: [],
     });
     const KEPT = 'a store sync was running at collect: the cursor stays, and the next run reads these changes again';
