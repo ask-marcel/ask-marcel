@@ -10,7 +10,7 @@ import type { StepError } from './ports/step-error.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { pruneSettingPath, readPruneSetting } from './read-prune-setting.ts';
 import { isStoreSetUp } from './store-set-up.ts';
-import { readStoreSync } from './store-sync.ts';
+import { busyNow } from './store-busy.ts';
 
 // A first prune of a large store can take long.
 const PRUNE_LIMIT_MS = 1_800_000;
@@ -62,9 +62,8 @@ const removeSetting = async (deps: StorePruneDeps): Promise<Result<StorePruneSum
 
 // The store must be set up, and no store sync may run: ask-marcel-office-sync would refuse the prune of a locked store.
 const refusal = async (deps: StorePruneDeps): Promise<Result<undefined, StepError>> => {
-  const now = deps.clock.now();
-  const sync = await readStoreSync(deps, now);
-  if (sync?.status === 'running') return failed('store-busy', `a store sync runs since ${sync.sync.startedAt}: try again when it ends`);
+  const held = await busyNow(deps, deps.clock.now());
+  if (held !== undefined) return failed('store-busy', `a store sync runs since ${held.since}: try again when it ends`);
   if (!(await isStoreSetUp(deps.files, deps.store))) return failed('not-set-up', 'the store is not set up: run store-setup first');
   return ok(undefined);
 };
