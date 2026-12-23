@@ -37,7 +37,7 @@ In this text, "ask the owner" means a choice question, and "a helper agent" mean
 - A tool as a command (`ask-marcel-office-sync get <address>`, `ask-marcel-office-read <command>`): start the `command` array of that tool in the output of `paths`, then the arguments. That is `<ask-marcel> tool <tool> <arguments>`. Give the array in each brief that uses a tool.
 - `<workspace>`: the folder where the owner starts the run. Its data is in `<workspace>/.marcel/`.
 - `<run>`: `<workspace>/.marcel/runs/<stamp>/`, the work folder of this run (kept 2 days). `<stamp>` is the start of the collect in UTC, for example `2026-11-17T08-00-00Z`.
-- `<collect-file>`: `<workspace>/.marcel/collect-last.json`, written by `collect`. After `changes`: its copy, `<run>/collect.json`.
+- `<collect-file>`: until `changes` ran, `<workspace>/.marcel/collect-last.json`. After it, `<run>/collect.json`: `changes` writes it.
 - `<writes-log>`: `<workspace>/.marcel/writes.jsonl`, one line for each write of this package (`references/writes.md`, section 5).
 - `<pending-file>`: `<workspace>/.marcel/pending-run.json`. Phase 1 of a morning run writes it, and phase 2 deletes it ("Two phases").
 
