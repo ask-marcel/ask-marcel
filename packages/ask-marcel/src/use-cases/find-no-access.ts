@@ -6,7 +6,7 @@ import type { LastLook, Untold } from '../domain/no-access-whole.ts';
 import { asUntold, knownWholeText, parseKnownWhole, parsePlaces, parseUntold, untoldText, withoutOpen, withSeen, withShown, withUntold } from '../domain/no-access-whole.ts';
 import { oneLine } from '../domain/synced-source.ts';
 import { asClosed } from '../domain/told.ts';
-import { lastUpdateOf } from './last-update.ts';
+import { lastUpdateOf } from './failed-sources.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 import type { Store, StoreFile } from './ports/store.ts';
