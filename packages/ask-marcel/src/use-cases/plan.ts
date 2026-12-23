@@ -13,7 +13,7 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
-import { failedSources, keepTold } from './failed-sources.ts';
+import { failedStateAt, keepTold } from './failed-sources.ts';
 import { readItemBook } from './items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
 import type { Clock } from './ports/clock.ts';
@@ -171,7 +171,7 @@ export const createPlan =
     const noAccess = await noAccessOf(deps.files, `${place.run}/no-access.json`);
     const { parts } = carried.value;
     const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record, storeConfig);
-    const failed = await failedSources(deps.files, deps.home, deps.store);
+    const failed = await failedStateAt(deps.files, deps.home);
     const view = {
       now,
       zone,

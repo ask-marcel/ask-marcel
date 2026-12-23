@@ -150,8 +150,8 @@ const pluginNewsOf = async (deps: ChangesDeps): Promise<Pick<ChangesSummary, 'pl
 // The sources that fail: their names for the summary, their section of the digest, and if the last plan leaves one out.
 type Failing = { readonly names: Pick<ChangesSummary, 'failedSources'>; readonly isPlanBehind: boolean; readonly inDigest: (digest: string) => string };
 
-const failedOf = async (deps: ChangesDeps, now: Date): Promise<Failing> => {
-  const state = await failedSources(deps.files, deps.home, deps.storeFolder);
+const failedOf = async (deps: ChangesDeps, now: Date, run: { readonly startedAt: string; readonly cursor: string }): Promise<Failing> => {
+  const state = await failedSources(deps.files, deps.home, deps.storeFolder, run);
   if (state === undefined) return { names: {}, isPlanBehind: false, inDigest: (digest) => digest };
   const names = state.sources.length === 0 ? {} : { failedSources: state.sources.map((one) => one.source) };
   return { names, isPlanBehind: isPlanBehind(state, now), inDigest: (digest) => withFailedSources(digest, state, now) };
@@ -160,17 +160,17 @@ const failedOf = async (deps: ChangesDeps, now: Date): Promise<Failing> => {
 // `at`: the end time of the collect of the run.
 const report = async (
   deps: ChangesDeps,
-  when: { readonly stamp: string; readonly at: string },
+  when: { readonly startedAt: string; readonly stamp: string; readonly at: string },
   index: MessageIndex,
   found: Judged,
   baseline: boolean
 ): Promise<Result<ChangesSummary, StepError>> => {
-  const { stamp, at } = when;
+  const { startedAt, stamp, at } = when;
   const { badLines } = index;
   const { newLists = [] } = found;
   const run = `${deps.home}/runs/${stamp}`;
   const now = deps.clock.now();
-  const failed = await failedOf(deps, now);
+  const failed = await failedOf(deps, now, { startedAt, cursor: found.since });
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
   const summary = {
     stamp,
@@ -231,7 +231,7 @@ export const createChanges =
     const collected = await readCollect(deps.files, collectFile);
     if (!collected.ok) return collected;
     const { startedAt, endedAt } = collected.value.record;
-    const when = { stamp: runStamp(new Date(startedAt)), at: endedAt };
+    const when = { startedAt, stamp: runStamp(new Date(startedAt)), at: endedAt };
     const index = await readIndex(deps, `${deps.storeFolder}/Mailbox/_meta/messages.jsonl`, 'readMessageIndex', 'no message index in the store');
     if (!index.ok) return index;
     const state = await readRunState(deps.files, deps.home);
