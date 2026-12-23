@@ -18,7 +18,7 @@ describe('printing the first sync of the store', () => {
       startedAt: '2026-11-30T08:00:00.000Z',
       sinceDays: 14,
       sources: ['--mailbox'],
-      marker: 'work/.auto-chef/store-sync.json',
+      marker: 'work/.marcel/store-sync.json',
     };
 
     const printed = renderStoreSetupStart(started);

@@ -4,7 +4,7 @@ import { renderPlan } from './render-plan.ts';
 describe('printing the plan summary', () => {
   it('the summary of the plan command prints as one JSON document', () => {
     const summary = {
-      file: 'work/auto-chef-plan-2026-12-07.md',
+      file: 'work/ask-marcel-plan-2026-12-07.md',
       zone: 'Asia/Singapore',
       zoneSource: 'store',
       before: null,

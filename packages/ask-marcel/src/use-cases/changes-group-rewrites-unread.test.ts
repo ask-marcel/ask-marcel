@@ -9,7 +9,7 @@ import { createChanges } from './changes.ts';
 import type { FilesError } from './ports/files.ts';
 import type { Store } from './ports/store.ts';
 
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const STORE = `${HOME}/store`;
 const RUNS = `${STORE}/_runs`;
 const COLLECT = 'work/collect-output.json';
