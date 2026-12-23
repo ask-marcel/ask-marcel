@@ -157,7 +157,9 @@ describe('the time zone of the owner, for the sync tool', () => {
     const seed = seedOf(undefined);
     const texts = { [PROFILE]: profile, [old]: JSON.stringify({ timezone: 'Asia/Singapore' }) };
 
-    expect(await updateWith({ ...seed, texts })).toEqual(UPDATE);
+    const zoneKept = 'the store keeps the zone Asia/Singapore, not Europe/Paris of the profile: a move to the west can lose chat messages from the notes';
+
+    expect(await update({ ...seed, texts })).toEqual({ command: UPDATE, zoneKept });
     expect(await updateWith({ ...seed, texts: { ...texts, [current]: JSON.stringify({ timezone: 'UTC' }) } })).toEqual([...UPDATE, '--timezone', 'Europe/Paris']);
   });
 
