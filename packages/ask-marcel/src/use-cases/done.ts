@@ -16,6 +16,7 @@ import { isOtherRun, runCollectPath, toldOf } from './open-runs.ts';
 import { writeFiles } from './write-files.ts';
 import { closeChatGap } from './failed-sources.ts';
 import { closePlaces } from './find-no-access.ts';
+import { closeFirstCopy } from './first-copy-news.ts';
 import { closeZoneLines } from './zone-news.ts';
 
 // `moved`: the cursor moved to the end of the collect. Not moved: a store sync was running at collect, the cursor
@@ -165,6 +166,7 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
   await closeZoneLines(deps.files, deps.home, collected.record);
   await closePlaces(deps.files, deps.home, collected.record.startedAt);
   await closeChatGap(deps.files, deps.home, collected.record.startedAt);
+  await closeFirstCopy(deps.files, deps.home, collected.record.startedAt);
   deps.logger.info('run.done', { firstRun: state === undefined, entries: receipt.entries.length, noReceipt: receipt.noReceipt !== null });
   return ok({ ...summary, ...paths });
 };
