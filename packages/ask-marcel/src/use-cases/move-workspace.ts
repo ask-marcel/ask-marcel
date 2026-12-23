@@ -1,4 +1,4 @@
-import { NEW_HOME, OLD_HOME, OLD_HOME_NOTICE, goBackText } from '../domain/old-names.ts';
+import { NEW_HOME, OLD_HOME, OLD_HOME_NOTICE, goBackText, STORE_LOCKS } from '../domain/old-names.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
@@ -28,9 +28,12 @@ const RENAME_TRIES = 5;
 const WAIT_MS = 500;
 
 const updateIn = async (deps: MoveDeps, old: string): Promise<string | undefined> => {
-  const text = await deps.files.readText(`${old}/store/.decant.lock`);
-  const { pid } = jsonFieldsOf(text.ok ? text.value : '');
-  return typeof pid === 'number' && deps.processes.isRunning(pid) ? `an update of the store (process ${pid})` : undefined;
+  for (const name of STORE_LOCKS) {
+    const text = await deps.files.readText(`${old}/store/${name}`);
+    const { pid } = jsonFieldsOf(text.ok ? text.value : '');
+    if (typeof pid === 'number' && deps.processes.isRunning(pid)) return `an update of the store (process ${pid})`;
+  }
+  return undefined;
 };
 
 const writesIn = async (deps: MoveDeps, old: string): Promise<string | undefined> => {

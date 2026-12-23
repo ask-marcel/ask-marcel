@@ -62,3 +62,8 @@ Do not copy the files of this folder back. They are the texts from the day of th
 4. The notes that you wrote in \`ask-marcel-plan-<day>.md\` are not in the old file. Copy them to \`${OLD_PLAN}<day>.md\`.
 5. Approve each changed plugin again.
 `;
+
+// The files of the sync tool in the store, and their names before its first release.
+export const STORE_SETTINGS = '.sync-settings.json';
+export const OLD_STORE_SETTINGS = '.decant.json';
+export const STORE_LOCKS: ReadonlyArray<string> = ['.sync.lock', '.decant.lock'];
