@@ -5,7 +5,7 @@ import path from 'node:path';
 
 const ROOT = path.join(import.meta.dir, '..', '..', '..');
 const TEST_LIMIT = 60_000;
-const root = mkdtempSync(path.join(tmpdir(), 'auto-chef-skill-links-'));
+const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-skill-links-'));
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });

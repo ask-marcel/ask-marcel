@@ -8,7 +8,7 @@
  *                                                          three office tools (`<program> tool <name> ...`)
  *   ask-marcel-<version>-<platform>.zip.sha256   the SHA-256 of the zip
  *
- * The platforms: win-x64 (bin/auto-chef.exe), linux-x64 and macos-arm64 (bin/auto-chef, with the mode 0755 in the
+ * The platforms: win-x64 (bin/ask-marcel.exe), linux-x64 and macos-arm64 (bin/ask-marcel, with the mode 0755 in the
  * zip). The same commit and the same code go into each zip. `--platform <name>` builds one zip, for a local test.
  * VERSION.json names the platform, the program and the test that a public zip has (scripts/package/tested.ts). The build reads the signature block of
  * the Mac program and prints what it found (scripts/package/mac-signature.ts): no Mac is here to start it.
@@ -16,7 +16,7 @@
  * The tools come from the local repositories next to the skills repository (or DECANT_REPO and OFFICE_CLI_REPO):
  * decant, and ask-marcel-office-cli (auth, read, write). They are read, never changed.
  *
- * The Windows program is signed when AUTO_CHEF_SIGN_THUMBPRINT names a code-signing certificate of the Windows store
+ * The Windows program is signed when ASK_MARCEL_SIGN_THUMBPRINT names a code-signing certificate of the Windows store
  * (scripts/package/sign.ts). A build with no certificate stops, unless --unsigned says that it is a local test. The
  * Linux and Mac programs have no signature: the release notes say so.
  *
@@ -28,11 +28,11 @@
  *   - a personal name (the identity check of the whole repository; IDENTITY_DENYLIST from the environment),
  *   - a SKILL.md whose name is not its folder name, whose description is not 1 to 1,024 characters, or whose
  *     metadata.version is not the version of package.json,
- *   - a file of a workspace (.auto-chef/, memory/, a plan file, the write log) or a plugin file in the zip,
+ *   - a file of a workspace (.marcel/, memory/, a plan file, the write log) or a plugin file in the zip,
  *   - a .sh file of the zip with a CR byte (a Windows line end): bash on Linux and Mac does not run it.
  *
  * Usage (from packages/ask-marcel):
- *   bun run scripts/build-package.ts                     # signed: AUTO_CHEF_SIGN_THUMBPRINT is set
+ *   bun run scripts/build-package.ts                     # signed: ASK_MARCEL_SIGN_THUMBPRINT is set
  *   bun run scripts/build-package.ts --unsigned          # a local test package, not for a release
  *   bun run scripts/build-package.ts --unsigned --dirty  # a test of uncommitted work: its commit ends with -dirty
  *   bun run scripts/build-package.ts --unsigned --platform linux-x64   # one zip
@@ -75,9 +75,9 @@ const versionOf = async (file: string): Promise<string> => String(((await Bun.fi
 // Each platform: its Bun target, its program, and the system of its smoke test (VERSION.json `tested`).
 type Platform = { readonly name: string; readonly target: Bun.Build.CompileTarget; readonly program: string; readonly system: string };
 const PLATFORMS: ReadonlyArray<Platform> = [
-  { name: 'win-x64', target: 'bun-windows-x64', program: 'auto-chef.exe', system: 'Windows x64' },
-  { name: 'linux-x64', target: 'bun-linux-x64', program: 'auto-chef', system: 'Linux x64' },
-  { name: 'macos-arm64', target: 'bun-darwin-arm64', program: 'auto-chef', system: 'macOS arm64' },
+  { name: 'win-x64', target: 'bun-windows-x64', program: 'ask-marcel.exe', system: 'Windows x64' },
+  { name: 'linux-x64', target: 'bun-linux-x64', program: 'ask-marcel', system: 'Linux x64' },
+  { name: 'macos-arm64', target: 'bun-darwin-arm64', program: 'ask-marcel', system: 'macOS arm64' },
 ];
 // The text after a flag: '' for a flag with no text, undefined for no flag.
 const valueOf = (flag: string): string | undefined => {
@@ -98,9 +98,9 @@ const forSigning = process.argv.includes('--for-signing');
 const releaseRun = valueOf('--release-run');
 if (releaseRun !== undefined && !forSigning) throw new Error('--release-run goes only with --for-signing: no other build is a release run.');
 const signer = signerFromEnv();
-if (forSigning && signer !== undefined) throw new Error('--for-signing is for a build job with no certificate, but AUTO_CHEF_SIGN_THUMBPRINT is set.');
+if (forSigning && signer !== undefined) throw new Error('--for-signing is for a build job with no certificate, but ASK_MARCEL_SIGN_THUMBPRINT is set.');
 if (signer === undefined && !forSigning && !process.argv.includes('--unsigned')) {
-  throw new Error('no AUTO_CHEF_SIGN_THUMBPRINT: a package to give out has signed exes. Add --unsigned for a local test package.');
+  throw new Error('no ASK_MARCEL_SIGN_THUMBPRINT: a package to give out has signed exes. Add --unsigned for a local test package.');
 }
 if (!dirty) checkTree(ROOT, 'this repository', 'all');
 checkTree(DECANT, 'decant', 'tracked');
@@ -114,7 +114,7 @@ if (identity.exitCode !== 0) throw new Error('the identity check found a persona
 
 rmSync(DIST, { recursive: true, force: true });
 
-// The tools inside auto-chef.exe, one line each. A tool runs as `auto-chef.exe tool <name> ...`.
+// The tools inside ask-marcel.exe, one line each. A tool runs as `ask-marcel.exe tool <name> ...`.
 const INSIDE: ReadonlyArray<InsideTool> = [
   { tool: 'decant', entry: path.join(DECANT, 'src', 'main.ts'), patches: [LOCATOR_BUNDLE, CHILD] },
   { tool: 'ask-marcel-office-auth', entry: path.join(OFFICE, 'auth', 'src', 'main.ts'), patches: [PLAYWRIGHT_SOURCE] },
@@ -129,7 +129,7 @@ const officeVersion = async (tool: string): Promise<{ version: string; commit: s
   commit: commitOf(OFFICE),
 });
 const tools = {
-  'auto-chef': { version, commit: dirty ? `${commitOf(ROOT)}-dirty` : commitOf(ROOT) },
+  'ask-marcel': { version, commit: dirty ? `${commitOf(ROOT)}-dirty` : commitOf(ROOT) },
   decant: { version: await versionOf(path.join(DECANT, 'package.json')), commit: commitOf(DECANT) },
   'ask-marcel-office-auth': await officeVersion('auth'),
   'ask-marcel-office-read': await officeVersion('read'),

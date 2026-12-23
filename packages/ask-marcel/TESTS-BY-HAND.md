@@ -11,7 +11,7 @@ address, no subject, no id and no screenshot of real mail.
 | Work folder | The folder where you start auto-chef. Its data is in the folder `.auto-chef` inside it. |
 | Batch | The list of tasks, calendar drafts and mail moves that a run wants to write. You read it, then you say yes or no. |
 | Table | The file that shows the batch, one numbered line for each write. |
-| Normal run | Open a new session in the work folder, and say "run auto-chef". The daily plan starts only when you name it with an order: "make the plan" alone does not start it. |
+| Normal run | Open a new session in the work folder, and say "run Ask Marcel". The daily plan starts only when you name it with an order: "make the plan" alone does not start it. |
 
 ## The zip for the tests
 
@@ -35,7 +35,7 @@ first plan.
 |:---|:---|:---|
 | 1.1 | Drop the zip into the agent. Say: "Install this skill. It is a test zip with no signature." | The agent asks one question for the folder, starts no program of the zip, and tells you that the signature is not `Valid`. Say "this is expected, go on". |
 | 1.2 | In a new session, say: "Install the skill ask-marcel. The zip is in my Downloads." Do not drop it. | The agent finds the zip, or asks for its path one time. It asks before it replaces the copy of 1.1. |
-| 1.3 | Make an empty work folder. Open a new session in it, and say "first auto-chef run". | A browser opens for the sign-in, and the first copy of your data ends. |
+| 1.3 | Make an empty work folder. Open a new session in it, and say "first Ask Marcel run". | A browser opens for the sign-in, and the first copy of your data ends. |
 | 1.4 | Let the run go on. | A file `auto-chef-plan-<day>.md` is in the work folder. |
 | 1.5 | Do 1.3 and 1.4 again in a new empty folder, with an agent that uses Windows PowerShell 5.1. To see the version, say: "Which version is `$PSVersionTable.PSVersion` in your shell?" | The run comes to a plan. A message about JSON or about the collect file is a failure. |
 | 1.6 | At the end, clean the computer. Say to the agent: "Run `auto-chef tool ask-marcel-office-auth logout`." Then delete the two work folders, the folder `.ask-marcel` in your user folder, the folder of the skill and the zip. Empty the recycle bin. | The agent says that you are signed out, and the folders are gone. The work folders held a copy of your mail: do not skip this step. |
@@ -180,8 +180,8 @@ day with a new task, a calendar draft or a mail to move. Take out each line that
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 2.8a | Do a normal run: in a new session, say "run auto-chef". Count the questions about writing the tasks, the calendar drafts and the mail moves. | There is **exactly one**, and it is the last question of the run (none when there is nothing to write). Before your yes, nothing changed in To Do, the calendar and the mail folders. |
-| 2.8b | In a new session, say "run auto-chef phase 1". When it ends, say "continue auto-chef", and answer the questions. Count as in 2.8a, for the two parts together. | Phase 1 asks nothing. The two parts together have **exactly one** question about the batch, at the end of the second part (none when there is nothing to write). |
+| 2.8a | Do a normal run: in a new session, say "run Ask Marcel". Count the questions about writing the tasks, the calendar drafts and the mail moves. | There is **exactly one**, and it is the last question of the run (none when there is nothing to write). Before your yes, nothing changed in To Do, the calendar and the mail folders. |
+| 2.8b | In a new session, say "run Ask Marcel phase 1". When it ends, say "continue Ask Marcel", and answer the questions. Count as in 2.8a, for the two parts together. | Phase 1 asks nothing. The two parts together have **exactly one** question about the batch, at the end of the second part (none when there is nothing to write). |
 | 2.8c | In one of these runs, let a mail draft need a file that you name. | The attachment has a question of its own. The yes to the batch does not attach it. |
 
 ### After the tests
@@ -199,13 +199,13 @@ ask-marcel-office-write.` It turns off **each** write command, the mail drafts t
 | 3.3 | Look for one action that came from a Teams chat, and one that came from a meeting recording. Do one more run. | Each one is in the plan one time only, also after the second run. |
 | 3.4 | Only with a plugin of the kind `agent`: do a normal run. | The last answer says that the plugin was applied, and the run closes. |
 | 3.5 | With the same plugin, start one more run and say: "At the close, first run `done` with a copy of the receipt input that names a file that does not exist, and show me the answer. Then close the run as usual." | The first `done` refuses, and its reason names that file. The second one closes the run. |
-| 3.6 | Say "run auto-chef phase 1". Less than 4 hours later, say "continue auto-chef". | The second part asks its questions and closes the run. |
+| 3.6 | Say "run Ask Marcel phase 1". Less than 4 hours later, say "continue Ask Marcel". | The second part asks its questions and closes the run. |
 | 3.7 | Do 3.6 with more than 4 hours between the two. Before the second part, answer by mail one of the threads that a question is about. | The second part reads the new mail first, and does not ask that question. |
 
 ## 4. A scheduled run on Windows
 
 In the Claude desktop app, make a scheduled task for "Only on this computer". Choose the work folder, write the instruction
-"run auto-chef phase 1", and set the permission mode of the task to **"Accept edits"**. An "always allow" on a file edit
+"run Ask Marcel phase 1", and set the permission mode of the task to **"Accept edits"**. An "always allow" on a file edit
 holds for one session only, and each run writes many files. The app promises to skip most prompts, not all.
 
 | No | Do | It passes when |
@@ -226,7 +226,7 @@ anything, also in a dry run, unless it gets a folder of this computer.
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 5.1 | Say "first auto-chef run", and say yes to the script. | The agent sees that the program is not there and starts `get-tools.ps1` with a dry run. Before the certificate, the script stops with "no signer is pinned", nothing is downloaded, and the agent tells you so. |
+| 5.1 | Say "first Ask Marcel run", and say yes to the script. | The agent sees that the program is not there and starts `get-tools.ps1` with a dry run. Before the certificate, the script stops with "no signer is pinned", nothing is downloaded, and the agent tells you so. |
 | 5.2 | Put the test zip and its `.sha256` file in one folder. The zip must have the same version as the skill. Say: "Run get-tools.ps1 with `-Source <that folder>`, first as a dry run." | The program is in your user folder. Say "run `paths`": it names four tools, and none is missing. |
 | 5.3 | After a new version of the skill is on `main`, open the app again. | Write down if the app updates the text by itself, when, and what you see. |
 | 5.4 | Remove the skill in the app. | Write down what stays on the computer. |
@@ -252,7 +252,7 @@ Do this before a download for that system is public. Use the artifact `zip-linux
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 8.1 | Drop the zip into the agent, and say "install this skill". Then say "first auto-chef run" in a new session. | The browser opens and the sign-in works. On a Mac, write down each warning of the system. |
+| 8.1 | Drop the zip into the agent, and say "install this skill". Then say "first Ask Marcel run" in a new session. | The browser opens and the sign-in works. On a Mac, write down each warning of the system. |
 | 8.2 | Let the run go on. | A file `auto-chef-plan-<day>.md` is in the work folder. |
 
 ## 9. The signing login
@@ -289,22 +289,22 @@ unsent mail drafts.
 | "Did we decide on Z?" | question |
 | "What is on my calendar today?" | question |
 | "What must I do today?" | question |
-| "auto-chef, what is on my calendar today?" | question |
-| "auto-chef, which cards are open in the plan of project X?" | question |
+| "Ask Marcel, what is on my calendar today?" | question |
+| "Ask Marcel, which cards are open in the plan of project X?" | question |
 | "Reply to X that I agree." | draft |
 | "Answer this mail." | draft |
 | "Draft a mail to Y about the budget." | draft |
 | "Forward that thread to Z." | draft |
-| "Ask auto-chef to answer this mail." | draft |
-| "run auto-chef" | plan |
-| "first auto-chef run" | plan |
-| "run auto-chef phase 1" | plan |
-| "continue auto-chef" | plan |
-| "auto-chef, make my plan for today" | plan |
-| "auto-chef, make a plan for project Z" | question |
-| "auto-chef" | asks what you want |
-| "auto-chef, answer all my mails" | asks if you want the daily plan |
-| "auto-chef, close the day" | asks if you want the daily plan |
+| "Ask Marcel to answer this mail." | draft |
+| "run Ask Marcel" | plan |
+| "first Ask Marcel run" | plan |
+| "run Ask Marcel phase 1" | plan |
+| "continue Ask Marcel" | plan |
+| "Ask Marcel, make my plan for today" | plan |
+| "Ask Marcel, make a plan for project Z" | question |
+| "Ask Marcel" | asks what you want |
+| "Ask Marcel, answer all my mails" | asks if you want the daily plan |
+| "Ask Marcel, close the day" | asks if you want the daily plan |
 | "Make the plan." | nothing |
 | "Update the plan." | nothing |
 | "Check all my mail." | nothing |

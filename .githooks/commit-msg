@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Conventional Commits for the whole repository: the check of the auto-chef package, with the
+# Conventional Commits for the whole repository: the check of the ask-marcel package, with the
 # message file as an absolute path.
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)

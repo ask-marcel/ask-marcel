@@ -1,4 +1,4 @@
-# .github/workflows/release.yml - a version tag makes the release of auto-chef: the gates, the build, the signature,
+# .github/workflows/release.yml - a version tag makes the release of ask-marcel: the gates, the build, the signature,
 # a test of each zip on its own system, then the public release on GitHub.
 #
 #   tag -> gates -> build -> sign -> package -> test-windows, test-linux, test-macos -> publish
@@ -27,7 +27,7 @@ permissions:
   contents: read
 concurrency:
   # One release at a time, and a run that started is never cancelled: each signature counts.
-  group: ${{ github.event_name == 'push' && 'auto-chef-release' || 'auto-chef-rehearsal' }}
+  group: ${{ github.event_name == 'push' && 'ask-marcel-release' || 'ask-marcel-rehearsal' }}
   cancel-in-progress: false
 jobs:
   tag:
@@ -122,15 +122,15 @@ jobs:
         run: |
           tar -cf package-win-x64.tar -C to-sign ask-marcel
           if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
-          Copy-Item -LiteralPath to-sign/ask-marcel/bin/auto-chef.exe -Destination auto-chef.exe
-          $files = @{ exe = 'auto-chef.exe'; folder = 'package-win-x64.tar'; linux = '*-linux-x64.zip'; macos = '*-macos-arm64.zip' }
+          Copy-Item -LiteralPath to-sign/ask-marcel/bin/ask-marcel.exe -Destination ask-marcel.exe
+          $files = @{ exe = 'ask-marcel.exe'; folder = 'package-win-x64.tar'; linux = '*-linux-x64.zip'; macos = '*-macos-arm64.zip' }
           foreach ($name in $files.Keys) {
             $file = @(Get-Item -Path $files[$name])
             if ($file.Count -ne 1) { throw "$name is $($file.Count) files, not 1" }
             Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "$name=$((Get-FileHash -Algorithm SHA256 -LiteralPath $file[0].FullName).Hash.ToLowerInvariant())"
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: unsigned-exe, path: skills/packages/ask-marcel/dist/auto-chef.exe, if-no-files-found: error, retention-days: 7 }
+        with: { name: unsigned-exe, path: skills/packages/ask-marcel/dist/ask-marcel.exe, if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: package-win-x64, path: skills/packages/ask-marcel/dist/package-win-x64.tar, if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -165,7 +165,7 @@ jobs:
         env:
           EXPECTED: ${{ needs.build.outputs.exe }}
         run: |
-          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath dist/sign/auto-chef.exe).Hash.ToLowerInvariant()
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath dist/sign/ask-marcel.exe).Hash.ToLowerInvariant()
           if ($hash -ne $env:EXPECTED) { throw "the program is $hash, the build job recorded $env:EXPECTED" }
       - name: install SimplySign Desktop (no secret here)
         timeout-minutes: 15
@@ -175,27 +175,27 @@ jobs:
         env:
           SIMPLYSIGN_USER: ${{ secrets.SIMPLYSIGN_USER }}
           SIMPLYSIGN_OTPAUTH: ${{ secrets.SIMPLYSIGN_OTPAUTH }}
-          AUTO_CHEF_SIGN_THUMBPRINT: ${{ vars.AUTO_CHEF_SIGN_THUMBPRINT }}
+          ASK_MARCEL_SIGN_THUMBPRINT: ${{ vars.ASK_MARCEL_SIGN_THUMBPRINT }}
         run: ./scripts/simplysign/login.ps1
       - name: sign and verify
         timeout-minutes: 10
         env:
-          AUTO_CHEF_SIGN_THUMBPRINT: ${{ vars.AUTO_CHEF_SIGN_THUMBPRINT }}
-          AUTO_CHEF_TIMESTAMP_URL: http://time.certum.pl
+          ASK_MARCEL_SIGN_THUMBPRINT: ${{ vars.ASK_MARCEL_SIGN_THUMBPRINT }}
+          ASK_MARCEL_TIMESTAMP_URL: http://time.certum.pl
         run: |
-          bun --no-install scripts/sign-exe.ts dist/sign/auto-chef.exe dist/sign/signature.json
+          bun --no-install scripts/sign-exe.ts dist/sign/ask-marcel.exe dist/sign/signature.json
           if ($LASTEXITCODE -ne 0) { throw 'the signature failed' }
       - name: logout
         if: always()
         timeout-minutes: 5
         env:
-          AUTO_CHEF_SIGN_THUMBPRINT: ${{ vars.AUTO_CHEF_SIGN_THUMBPRINT }}
+          ASK_MARCEL_SIGN_THUMBPRINT: ${{ vars.ASK_MARCEL_SIGN_THUMBPRINT }}
         run: ./scripts/simplysign/logout.ps1
       - name: record the SHA-256 of the signed program
         id: sum
         run: |
           $record = Get-Content -Raw -LiteralPath dist/sign/signature.json | ConvertFrom-Json
-          $lines = "exe=$((Get-FileHash -Algorithm SHA256 -LiteralPath dist/sign/auto-chef.exe).Hash.ToLowerInvariant())", "thumbprint=$($record.thumbprint)"
+          $lines = "exe=$((Get-FileHash -Algorithm SHA256 -LiteralPath dist/sign/ask-marcel.exe).Hash.ToLowerInvariant())", "thumbprint=$($record.thumbprint)"
           Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value $lines -Encoding ascii
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: signed-exe, path: packages/ask-marcel/dist/sign, if-no-files-found: error, retention-days: 7 }
@@ -238,8 +238,8 @@ jobs:
         env:
           EXE: ${{ needs.sign.outputs.exe }}
         run: |
-          printf '%s  %s\n' "$EXE" in/auto-chef.exe | sha256sum --check --strict
-          bun --no-install scripts/package-windows.ts in/ask-marcel in/auto-chef.exe in/signature.json
+          printf '%s  %s\n' "$EXE" in/ask-marcel.exe | sha256sum --check --strict
+          bun --no-install scripts/package-windows.ts in/ask-marcel in/ask-marcel.exe in/signature.json
       - name: the Windows zip of a rehearsal, with no signature
         if: needs.sign.result == 'skipped'
         run: bun --no-install scripts/package-windows.ts in/ask-marcel --unsigned
@@ -289,7 +289,7 @@ jobs:
           THUMBPRINT: ${{ needs.sign.outputs.thumbprint }}
         run: |
           Expand-Archive -LiteralPath $env:ZIP -DestinationPath "$env:RUNNER_TEMP\signed"
-          $signature = Get-AuthenticodeSignature -LiteralPath "$env:RUNNER_TEMP\signed\ask-marcel\bin\auto-chef.exe"
+          $signature = Get-AuthenticodeSignature -LiteralPath "$env:RUNNER_TEMP\signed\ask-marcel\bin\ask-marcel.exe"
           if ($signature.Status -ne 'Valid') { throw "the signature is $($signature.Status), not Valid" }
           if ($signature.SignerCertificate.Thumbprint -ne $env:THUMBPRINT) { throw 'the signature has another certificate than the signing job' }
           if ($null -eq $signature.TimeStamperCertificate) { throw 'the signature has no time stamp: it ends with the certificate' }
@@ -384,7 +384,7 @@ jobs:
           if [ "$state" = true ]; then gh release delete "$TAG" --yes; fi
       - name: a draft with every file, then the public release
         run: |
-          gh release create "$TAG" --verify-tag --draft --title "auto-chef $VERSION" --notes-file notes/notes.md release/*
+          gh release create "$TAG" --verify-tag --draft --title "Ask Marcel $VERSION" --notes-file notes/notes.md release/*
           [ "$(gh release view "$TAG" --json assets --jq '[.assets[] | select(.state == "uploaded")] | length')" = 6 ]
           gh release edit "$TAG" --draft=false
       - name: a failure leaves no draft

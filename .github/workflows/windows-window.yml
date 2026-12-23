@@ -1,4 +1,4 @@
-# .github/workflows/windows-window.yml - a program that auto-chef starts opens no console window on Windows.
+# .github/workflows/windows-window.yml - a program that ask-marcel starts opens no console window on Windows.
 #
 # The runner of ci.yml is Linux, so it skips the one test that needs Windows. This run does it on a Windows runner, on a
 # pull request that changes how a program starts, or by hand. It needs no package, no secret and no write access.
