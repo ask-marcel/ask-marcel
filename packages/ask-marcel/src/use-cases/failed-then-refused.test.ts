@@ -155,3 +155,28 @@ describe('a chat that ask-marcel-office-sync 0.3.0 gave up, and that the next ve
     expect(listed).toHaveLength(2);
   });
 });
+
+// The state files of the team that are read.
+const reading = (files: FilesFake): { readonly watched: FilesFake; readonly read: ReadonlyArray<string> } => {
+  const read: string[] = [];
+  const readText: FilesFake['readText'] = async (path) => {
+    if (path.endsWith('Garden/.sync-state.json')) read.push(path);
+    return files.readText(path);
+  };
+  return { watched: { ...files, readText }, read };
+};
+
+describe('the state files of the store', () => {
+  it('are read while a source fails and in the update after it, and in no other one', async () => {
+    const { watched, read } = reading(newStore(['Budget', 'Lunch'], ['General']));
+    await update(watched, TIMES[0], []);
+    expect(read).toEqual([]);
+
+    const first = await update(watched, TIMES[1], [channel('General', 'failed')]);
+    const second = await update(watched, TIMES[2], [channel('General', 'failed')]);
+
+    // The team has one channel, so its line names the team, each time.
+    expect([first.lines, second.lines].map(([line]) => line?.startsWith('- **Not updated: Garden**'))).toEqual([true, true]);
+    expect(read).toHaveLength(2);
+  });
+});

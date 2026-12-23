@@ -105,6 +105,7 @@ describe('a full chat or channel that refuses the owner', () => {
       expect(await run.changes()).toMatchObject({ nothingNew: false, places: ['Budget'] });
       await run.done();
     }
+    expect(files.written[UNTOLD]).toContain('Budget');
     const last = await runAt(files, 4, [BUDGET, GENERAL]);
     expect(await last.changes()).toMatchObject({ places: ['Budget', 'General'] });
     await last.plan();
