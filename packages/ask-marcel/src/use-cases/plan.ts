@@ -22,6 +22,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
 import { readCollect } from './read-collect.ts';
 import { writeFiles } from './write-files.ts';
+import { zoneLinesFor } from './zone-news.ts';
 import { storeSettingsPath } from './store-settings.ts';
 
 // `plan` writes the week file again from the data: the item file, the agenda of the store, the collect summary and
@@ -168,9 +169,11 @@ export const createPlan =
     const agenda = await agendaOf(deps.files, `${deps.store}/Calendar/_agenda.jsonl`);
     const noAccess = await noAccessOf(deps.files, `${place.run}/no-access.json`);
     const { parts } = carried.value;
+    const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record);
     const view = {
       now,
       zone,
+      storeZone: storeZone.lines,
       weekStart: place.weekStart,
       made: parts.made,
       version: deps.version,
@@ -185,6 +188,7 @@ export const createPlan =
     const leftOut = titles.length === 0 ? {} : { leftOut: titles };
     const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan]]);
     if (!written.ok) return written;
+    await storeZone.markShown();
     const counts = { open: book.value.items.filter((item) => item.state === 'open').length, agendaRows: agenda.rows.length, agendaBadLines: agenda.badLines };
     const checked = { cleanUp: cleanUpStatus(cleanUp.value.state), inboxThreads: cleanUp.value.inboxThreads };
     deps.logger.info('plan.written', { zoneSource: zone.source, ...counts, ...checked, pastDays: parts.pastDays.length, newWeek: carried.value.previous !== null });

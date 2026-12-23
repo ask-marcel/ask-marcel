@@ -13,6 +13,7 @@ import type { Collected } from './read-collect.ts';
 import { readCollect } from './read-collect.ts';
 import { readRunState } from './read-run-state.ts';
 import { writeFiles } from './write-files.ts';
+import { closeZoneLines } from './zone-news.ts';
 
 // `moved`: the cursor moved to the end of the collect. Not moved: a store sync was running at collect, the cursor
 // stays where it was (null before the first run), and the next run reads the same changes again.
@@ -128,6 +129,7 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
     [paths.stateFile, stateText],
   ]);
   if (!written.ok) return written;
+  await closeZoneLines(deps.files, deps.home, collected.record);
   deps.logger.info('run.done', { firstRun: state === undefined, entries: receipt.entries.length, noReceipt: receipt.noReceipt !== null });
   return ok({ ...summary, ...paths });
 };
@@ -144,6 +146,7 @@ const receiptOnly = async (deps: DoneDeps, collected: Collected, cursor: string,
     [`${deps.home}/plugins-applied.json`, receiptText(receipt)],
   ]);
   if (!written.ok) return written;
+  await closeZoneLines(deps.files, deps.home, collected.record);
   deps.logger.info('run.receipt', { entries: receipt.entries.length, noReceipt: receipt.noReceipt !== null });
   return ok({ moved: false, cursor, previousCursor: cursor, reason: RECEIPT_ONLY });
 };
