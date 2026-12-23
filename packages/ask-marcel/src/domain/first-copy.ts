@@ -35,6 +35,8 @@ const judgedIn = (value: unknown): ReadonlyArray<Judged> => {
   const [kind, name] = [textOf(fields['kind']), textOf(fields['name'])];
   if (kind === '' || name === '') return [];
   const parts = [...listOf(fields['parts']), ...listOf(fields['of'])].map((part) => fieldsOf(part)).filter((part) => textOf(part['name']) !== '');
+  // A list of the groups or the sites (`of`) with nothing in it misses nothing.
+  if (Array.isArray(fields['of']) && parts.length === 0) return [];
   if (parts.length === 0) return [{ source: { kind, name, reason: textOf(fields['reason']) }, isRefused: isRefused(fields) }];
   return parts.map((part) => ({ source: { kind, name: `${name} (${textOf(part['name'])})`, reason: textOf(part['reason']) }, isRefused: isRefused(part) }));
 };
