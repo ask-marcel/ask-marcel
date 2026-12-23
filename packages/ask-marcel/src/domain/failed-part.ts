@@ -5,7 +5,7 @@ import { oneLine } from './synced-source.ts';
 
 // A source that failed, or with `part` one part of it: `library <name>` of a site or a OneDrive, `channel <name>` of a team,
 // or `chat <name>`.
-export type FailedRow = { readonly kind: string; readonly source: string; readonly part?: string; readonly reason: string };
+export type FailedRow = { readonly kind: string; readonly source: string; readonly part?: string; readonly reason: string; readonly id?: string };
 type Named = Pick<FailedRow, 'kind' | 'source' | 'part'>;
 
 // The cause that ask-marcel-office-sync gives for a part that it cannot read at all, and the word for that part.
@@ -17,7 +17,7 @@ const CAUSES: ReadonlyArray<{ readonly kind: string; readonly start: string; rea
 const PART_AFTER_SOURCE = /^, (?:library|channel|chat) /;
 
 // The row of a part that failed as a whole. A single file or message that failed is no such part.
-export const partRow = ({ kind, source, part, reason }: Required<FailedRow>): ReadonlyArray<FailedRow> =>
+export const partRow = ({ kind, source, part, reason }: Required<Omit<FailedRow, 'id'>>): ReadonlyArray<FailedRow> =>
   CAUSES.filter((cause) => cause.kind === kind && reason.startsWith(cause.start)).map(({ start, word }) => ({
     kind,
     source: oneLine(source),

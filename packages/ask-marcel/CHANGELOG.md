@@ -20,7 +20,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
   made no plan and closed, and the chat was then never told. `.marcel/no-access-untold.json` keeps the ones that you did not
   hear of yet, also when nobody continued the scheduled run that named them. The places that an older version knew are named
-  one more time. One that gave you access and refuses again is told at once, not after 30 days.
+  one more time. One that gave you access and refuses again is told at once, not after 30 days. Two chats or channels with
+  one name are told each, when the store gives their ids.
 - A chat or channel that failed and then refuses you is no longer said to work again, and neither is a chat that you left.
   "The chats work again" waits until one of them does. One that `ask-marcel-office-sync` 0.3.0
   gave up, and that the next version cannot read either, has "or earlier" in its line of the plan,

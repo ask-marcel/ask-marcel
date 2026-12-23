@@ -1,9 +1,24 @@
 import type { NoAccessFile, ProblemReading, UnreadLine, WholePlace } from '../domain/problem-file.ts';
 import { isProblemFile, KEEP_RUNS_DAYS, mergeReadings, readProblemFile } from '../domain/problem-file.ts';
+import type { FailedRow } from '../domain/failed-part.ts';
 import { failedRowsIn } from '../domain/failed-source.ts';
 import { keyOf as rowKeyOf, refusedPart } from '../domain/failed-part.ts';
 import type { LastLook, Untold } from '../domain/no-access-whole.ts';
-import { asUntold, knownWholeText, parseKnownWhole, parsePlaces, parseUntold, untoldText, withoutOpen, withSeen, withShown, withUntold } from '../domain/no-access-whole.ts';
+import {
+  asUntold,
+  isSamePlace,
+  keptWithIds,
+  knownWholeText,
+  parseKnownWhole,
+  parsePlaces,
+  parseUntold,
+  seenWithIds,
+  untoldText,
+  withoutOpen,
+  withSeen,
+  withShown,
+  withUntold,
+} from '../domain/no-access-whole.ts';
 import { oneLine } from '../domain/synced-source.ts';
 import { asClosed } from '../domain/told.ts';
 import { lastUpdateOf } from './failed-sources.ts';
@@ -56,7 +71,6 @@ const textAt = async (files: Files, path: string): Promise<string> => {
   return text.ok ? text.value : '';
 };
 
-const partKeyOf = (place: WholePlace): string => rowKeyOf(refusedPart(place));
 const problemFileAt = (at: string): string => `_runs/${at.replaceAll(':', '-')}/problems.jsonl`;
 
 // The last full update, or nothing when the program cannot tell. It did not ask a place whose source failed. With no problem
@@ -67,8 +81,12 @@ const lastLookOf = async (deps: NoAccessDeps): Promise<LastLook | undefined> => 
   const text = await deps.files.readText(`${deps.storeFolder}/${problemFileAt(at)}`);
   if (!text.ok && text.error.kind !== 'not-found') return undefined;
   const rows = text.ok ? text.value : '';
-  const shut = new Set([...readProblemFile('', rows).whole.map((place) => partKeyOf(place)), ...failedRowsIn(rows).map((row) => rowKeyOf(row))]);
-  return { at, isShut: (place) => shut.has(partKeyOf(place)) || shut.has(rowKeyOf({ kind: place.sourceKind, source: oneLine(place.source) })) };
+  const [refused, failed] = [readProblemFile('', rows).whole, failedRowsIn(rows)];
+  const isFailed = (row: FailedRow, place: WholePlace): boolean => {
+    if (row.part === undefined) return rowKeyOf(row) === rowKeyOf({ kind: place.sourceKind, source: oneLine(place.source) });
+    return row.id === undefined || place.id === undefined ? rowKeyOf(row) === rowKeyOf(refusedPart(place)) : row.id === place.id;
+  };
+  return { at, isShut: (place) => refused.some((one) => isSamePlace(one, place)) || failed.some((row) => isFailed(row, place)) };
 };
 
 // Nothing here stops the run: a store or a problem file that cannot be read is an unread line.
@@ -88,10 +106,11 @@ export const findNoAccess = async (deps: NoAccessDeps, when: NoAccessWhen): Prom
   const look = await lastLookOf(deps);
   const later = readings.flatMap(({ whole }, index) => (look !== undefined && (paths[index] ?? '') > problemFileAt(look.at) ? whole : []));
   const shut = withoutOpen(known, merged.whole, later, look);
-  const seen = withSeen(shut.known, shut.seen, when.at, when.cursor, when.now);
+  const places = seenWithIds(shut.seen, shut.known);
+  const seen = withSeen(keptWithIds(shut.known, places), places, when.at, when.cursor, when.now);
   const before = await textAt(deps.files, untoldPath);
   const run = { startedAt: when.startedAt ?? when.at, pending: await textAt(deps.files, `${deps.home}/${PENDING_FILE}`) };
-  const { fresh, untold } = withUntold(seen, shut.seen, parseUntold(before), run);
+  const { fresh, untold } = withUntold(seen, places, keptWithIds(parseUntold(before), places), run);
   const knownText = knownWholeText(seen.known);
   const list = { files: merged.files, whole: fresh, unread: merged.unread, gap };
   // First the places that wait: with a stop between the two writes, a place is named two times, and never lost.

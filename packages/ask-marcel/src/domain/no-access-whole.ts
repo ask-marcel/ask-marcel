@@ -13,7 +13,12 @@ export type KnownWhole = WholePlace & { readonly firstSeen: string; readonly las
 export const WHOLE_KEEP_DAYS = 30;
 const MS_IN_DAY = 86_400_000;
 
-const keyOf = (place: WholePlace): string => JSON.stringify([place.sourceKind, place.source, place.place]);
+const namesOf = ({ sourceKind, source, place }: WholePlace): string => JSON.stringify([sourceKind, source, place]);
+const keyOf = (place: WholePlace): string => (place.id === undefined ? namesOf(place) : JSON.stringify([place.sourceKind, place.id]));
+
+// The same chat or channel? Its name tells when one of the two has no id.
+export const isSamePlace = (one: WholePlace, other: WholePlace): boolean =>
+  one.id === undefined || other.id === undefined ? namesOf(one) === namesOf(other) : keyOf(one) === keyOf(other);
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 const isTime = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
@@ -21,7 +26,8 @@ const isTime = (value: unknown): value is string => typeof value === 'string' &&
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Readonly<Record<string, unknown>>;
 const placeOf = (value: unknown): WholePlace | undefined => {
   const { sourceKind, source, place } = fieldsOf(value);
-  return isText(sourceKind) && isText(source) && isText(place) ? { sourceKind, source, place } : undefined;
+  const { id } = fieldsOf(value);
+  return isText(sourceKind) && isText(source) && isText(place) ? { sourceKind, source, place, ...(isText(id) && { id }) } : undefined;
 };
 const knownOf = (value: unknown): KnownWhole | undefined => {
   const place = placeOf(value);
@@ -79,7 +85,7 @@ export const withoutOpen = (
   look: LastLook | undefined
 ): { readonly known: ReadonlyArray<KnownWhole>; readonly seen: ReadonlyArray<WholePlace> } => {
   if (look === undefined) return { known, seen };
-  const isOpen = (place: WholePlace): boolean => !look.isShut(place) && without([place], later).length > 0;
+  const isOpen = (place: WholePlace): boolean => !look.isShut(place) && later.every((one) => !isSamePlace(one, place));
   return { known: known.filter((place) => Date.parse(place.lastSeen) >= Date.parse(look.at) || !isOpen(place)), seen: seen.filter((place) => !isOpen(place)) };
 };
 
@@ -96,7 +102,26 @@ export const parseUntold = (text: string): ReadonlyArray<Untold> => {
 
 export const untoldText = (places: ReadonlyArray<Untold>): string => `${JSON.stringify({ places }, undefined, 2)}\n`;
 
-export const asUntold = ({ sourceKind, source, place }: WholePlace): Untold => ({ sourceKind, source, place, shownIn: null, closed: false });
+export const asUntold = ({ sourceKind, source, place, id }: WholePlace): Untold => ({ sourceKind, source, place, ...(id !== undefined && { id }), shownIn: null, closed: false });
+
+// The places of this run, each one time: a row with no id is the known chat of that name.
+export const seenWithIds = (seen: ReadonlyArray<WholePlace>, known: ReadonlyArray<WholePlace>): ReadonlyArray<WholePlace> => {
+  const named = [...seen, ...known].filter((one) => one.id !== undefined);
+  const found = seen
+    .map((place) => named.find((one) => isSamePlace(one, place)) ?? place)
+    .map(({ sourceKind, source, place, id }) => ({ sourceKind, source, place, ...(id !== undefined && { id }) }));
+  return new Map(found.map((place) => [keyOf(place), place])).values().toArray();
+};
+
+// The places that were kept with no id take the one of the chat or channel that has their name now (`seen`). With more than one
+// of that name, nobody knows which one it was: the place goes, so each of them is new.
+export const keptWithIds = <T extends WholePlace>(kept: ReadonlyArray<T>, seen: ReadonlyArray<WholePlace>): ReadonlyArray<T> =>
+  kept.flatMap((place) => {
+    if (place.id !== undefined) return place;
+    const [first, ...others] = seen.filter((one) => one.id !== undefined && isSamePlace(one, place));
+    if (first?.id === undefined) return place;
+    return others.length === 0 ? { ...place, id: first.id } : [];
+  });
 
 // The run that asks: the start of its collect, and the record of a scheduled run that the owner did not continue.
 export type PlaceRun = { readonly startedAt: string; readonly pending: string };
