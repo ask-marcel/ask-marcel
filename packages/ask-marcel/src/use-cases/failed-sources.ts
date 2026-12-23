@@ -36,14 +36,20 @@ export const failedStateAt = async (files: Files, home: string): Promise<FailedS
   return text.ok ? parseFailedState(text.value) : undefined;
 };
 
-// The start of the last full update that got to its end (`at`, ask-marcel-office-sync `docs/change-file.md`). An update that
-// stopped does not change it, and neither does a copy of some sources.
-export const lastUpdateOf = async (files: Files, store: string): Promise<string | undefined> => {
-  const { at } = jsonFieldsOf(await textAt(files, `${store}/.last-update.json`));
-  return isTime(at) ? new Date(at).toISOString() : undefined;
-};
-
 const stampOf = (at: string): string => at.replaceAll(':', '-');
+
+// The last full update that got to its end (`at`, ask-marcel-office-sync `docs/change-file.md`) and the text of its problem file.
+// An update that stopped does not change it, and neither does a copy of some sources. An update with no problem writes no
+// problem file, so its text is empty. Nothing when the program cannot tell: no such update, a problem file that cannot be
+// read, or one that the update could not write, as in a full disk (`problems`).
+export const lastUpdateOf = async (files: Files, store: string): Promise<{ readonly at: string; readonly text: string } | undefined> => {
+  const { at, problems } = jsonFieldsOf(await textAt(files, `${store}/.last-update.json`));
+  if (problems === 'unwritten' || !isTime(at)) return undefined;
+  const time = new Date(at).toISOString();
+  const text = await files.readText(`${store}/_runs/${stampOf(time)}/problems.jsonl`);
+  if (!text.ok && text.error.kind !== 'not-found') return undefined;
+  return { at: time, text: text.ok ? text.value : '' };
+};
 
 type GivenUp = { readonly key: string; readonly run: string };
 
@@ -99,15 +105,10 @@ const stateAfter = async (files: Files, store: string, before: FailedState | und
   return withEarlierFailures(state, await givenUpAfter(files, store, after));
 };
 
-// The state after the last full update. An update with no problem writes no problem file, so with none each source works.
-// When the program cannot tell, the state stays as it was.
+// The state after the last full update. When the program cannot tell, the state stays as it was.
 const currentState = async (files: Files, store: string, before: FailedState | undefined, cursor: string): Promise<FailedState | undefined> => {
-  const at = await lastUpdateOf(files, store);
-  if (at === undefined || at === before?.at) return before;
-  const problems = await files.readText(`${store}/_runs/${stampOf(at)}/problems.jsonl`);
-  if (!problems.ok && problems.error.kind !== 'not-found') return before;
-  const text = problems.ok ? problems.value : '';
-  return stateAfter(files, store, before, { at, text, cursor });
+  const last = await lastUpdateOf(files, store);
+  return last === undefined || last.at === before?.at ? before : stateAfter(files, store, before, { ...last, cursor });
 };
 
 const writeState = async (files: Files, home: string, state: FailedState, before: FailedState | undefined): Promise<void> => {
