@@ -4,7 +4,7 @@ import { inboxFoldersOf } from '../domain/folder-rules.ts';
 import type { IndexedMessage } from '../domain/message-index.ts';
 import { moveListOf, moveListText } from '../domain/move-list.ts';
 import type { PlanParts } from '../domain/plan-file.ts';
-import { leftOutOf, nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
+import { isThisWeek, leftOutOf, newNameLine, nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
 import { signInOf } from '../domain/plan-sign-in.ts';
 import type { PlanText } from '../domain/plan-text.ts';
 import { parsePlanText } from '../domain/plan-text.ts';
@@ -85,7 +85,8 @@ const readPlanText = async (files: Files, path: string): Promise<Result<PlanText
   return parsed.ok ? parsed : err({ step: STEP, cause: 'invalid-text', message: `cannot read the plan text in ${path}: ${parsed.error.message}` });
 };
 
-// The first run of a week: the notes of the week before come back, and that file gets one line to the new file.
+// The first run of a week: the notes of the week before come back, and that file gets one line to the new file. The file
+// of this week with the old name gives all its parts.
 const fromPrevious = async (deps: PlanDeps, place: Place): Promise<Result<Carried, StepError>> => {
   const names = await deps.files.listFileNames(deps.workspace);
   const previous = previousPlanName(names.ok ? names.value : [], place.weekStart);
@@ -93,14 +94,16 @@ const fromPrevious = async (deps: PlanDeps, place: Place): Promise<Result<Carrie
   const path = `${deps.workspace}/${previous}`;
   const text = await deps.files.readText(path);
   if (!text.ok) return err({ step: STEP, cause: text.error.kind, message: text.error.message });
-  const line = nextWeekLine(place.weekStart);
+  const sameWeek = isThisWeek(previous, place.weekStart);
+  const line = sameWeek ? newNameLine(place.weekStart) : nextWeekLine(place.weekStart);
   const writes: ReadonlyArray<readonly [string, string]> = text.value.includes(line)
     ? []
     : [
         [place.before, text.value],
         [path, `${text.value.trimEnd()}\n\n${line}\n`],
       ];
-  const parts = { ...NO_PARTS, notes: planPartsOf(text.value, place.today).notes };
+  const all = planPartsOf(text.value, place.today);
+  const parts = sameWeek ? all : { ...NO_PARTS, notes: all.notes };
   return ok({ old: text.value, parts, before: writes.length === 0 ? null : place.before, previous, writes });
 };
 

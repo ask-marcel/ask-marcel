@@ -58,16 +58,16 @@ describe('the parts of the old plan file that come back', () => {
   });
 
   it('only a full week file name counts, and the latest one wins in any order', () => {
-    expect(previousPlanName(['auto-chef-plan-2026-11-30.md', 'auto-chef-plan-2026-11-23.md'], '2026-12-07')).toBe('auto-chef-plan-2026-11-30.md');
-    expect(previousPlanName(['old-auto-chef-plan-2026-11-30.md', 'auto-chef-plan-2026-11-30.md.bak'], '2026-12-07')).toBeUndefined();
+    expect(previousPlanName(['ask-marcel-plan-2026-11-30.md', 'ask-marcel-plan-2026-11-23.md'], '2026-12-07')).toBe('ask-marcel-plan-2026-11-30.md');
+    expect(previousPlanName(['old-ask-marcel-plan-2026-11-30.md', 'ask-marcel-plan-2026-11-30.md.bak'], '2026-12-07')).toBeUndefined();
   });
 
   it('the name of the week file, the week before it, and the pointer line to the next week', () => {
-    expect(planFileName('2026-12-07')).toBe('auto-chef-plan-2026-12-07.md');
-    expect(previousPlanName(['auto-chef-plan-2026-11-23.md', 'notes.md', 'auto-chef-plan-2026-11-30.md', 'auto-chef-plan-2026-12-07.md'], '2026-12-07')).toBe(
-      'auto-chef-plan-2026-11-30.md'
+    expect(planFileName('2026-12-07')).toBe('ask-marcel-plan-2026-12-07.md');
+    expect(previousPlanName(['ask-marcel-plan-2026-11-23.md', 'notes.md', 'ask-marcel-plan-2026-11-30.md', 'ask-marcel-plan-2026-12-07.md'], '2026-12-07')).toBe(
+      'ask-marcel-plan-2026-11-30.md'
     );
     expect(previousPlanName(['notes.md'], '2026-12-07')).toBeUndefined();
-    expect(nextWeekLine('2026-12-14')).toBe('Next week: [auto-chef-plan-2026-12-14.md](auto-chef-plan-2026-12-14.md)');
+    expect(nextWeekLine('2026-12-14')).toBe('Next week: [ask-marcel-plan-2026-12-14.md](ask-marcel-plan-2026-12-14.md)');
   });
 });
