@@ -48,6 +48,7 @@
  */
 import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { compileExe } from './package/compile.ts';
 import { checkStage, zipStage } from './package/finish.ts';
 import type { InsideTool } from './package/one-exe.ts';
@@ -148,7 +149,7 @@ const tools = {
   playwright: { version: await versionOf(path.join(OFFICE, 'node_modules', 'playwright', 'package.json')), commit: 'npm' },
 };
 // The texts for the libraries in the program. The office CLI knows which libraries are inside a file that its author bundled.
-const { PREBUILT } = (await import(path.join(OFFICE, 'scripts', 'third-party-notices.ts'))) as { readonly PREBUILT: Sources['prebuilt'] };
+const { PREBUILT } = (await import(pathToFileURL(path.join(OFFICE, 'scripts', 'third-party-notices.ts')).href)) as { readonly PREBUILT: Sources['prebuilt'] };
 const sources: Sources = {
   pins: (await Bun.file(path.join(ROOT, 'notice-pins.json')).json()) as Pins,
   bun: Bun.version,
