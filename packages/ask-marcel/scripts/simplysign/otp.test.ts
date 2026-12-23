@@ -56,7 +56,7 @@ describe.skipIf(SHELL === null)('the SimplySign scripts of the release workflow'
       const noThumbprint = runScript('login.ps1', { ...github, SIMPLYSIGN_OTPAUTH: 'otpauth-value-of-the-test' });
 
       expect(noSecret.output).toContain('the environment has no SIMPLYSIGN_OTPAUTH');
-      expect(noThumbprint.output).toContain('AUTO_CHEF_SIGN_THUMBPRINT is not a SHA-1 thumbprint');
+      expect(noThumbprint.output).toContain('ASK_MARCEL_SIGN_THUMBPRINT is not a SHA-1 thumbprint');
       expect([noSecret.exitCode === 0, noThumbprint.exitCode === 0]).toEqual([false, false]);
       expect(`${noSecret.output}${noThumbprint.output}`).not.toContain('value-of-the-test');
     },

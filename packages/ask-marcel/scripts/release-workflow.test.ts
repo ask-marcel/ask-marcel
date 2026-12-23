@@ -35,9 +35,9 @@ const jobsWhere = (check: (job: Job) => boolean): ReadonlyArray<string> => jobs.
 const RELEASE_ONLY = "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')";
 
 describe('the release workflow', () => {
-  it('starts with a version tag of auto-chef or by hand, one release at a time, and no run that started is cancelled', () => {
+  it('starts with a version tag of ask-marcel or by hand, one release at a time, and no run that started is cancelled', () => {
     expect(release.on).toEqual({ push: { tags: ['v*'] }, workflow_dispatch: null });
-    expect(release.concurrency).toEqual({ group: "${{ github.event_name == 'push' && 'auto-chef-release' || 'auto-chef-rehearsal' }}", 'cancel-in-progress': false });
+    expect(release.concurrency).toEqual({ group: "${{ github.event_name == 'push' && 'ask-marcel-release' || 'ask-marcel-rehearsal' }}", 'cancel-in-progress': false });
   });
 
   it('a run by hand reaches no environment, no secret, no write access and no release', () => {

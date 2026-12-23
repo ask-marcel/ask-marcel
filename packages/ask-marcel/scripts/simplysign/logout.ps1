@@ -5,7 +5,7 @@ if ($env:GITHUB_ACTIONS -ne 'true') { throw 'simplysign: this script is for the 
 
 Get-Process -Name 'SimplySign*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 2
-$thumbprint = ([string]$env:AUTO_CHEF_SIGN_THUMBPRINT -replace '\s', '').ToUpperInvariant()
+$thumbprint = ([string]$env:ASK_MARCEL_SIGN_THUMBPRINT -replace '\s', '').ToUpperInvariant()
 $certificate = "Cert:\CurrentUser\My\$thumbprint"
 if ($thumbprint -ne '' -and (Test-Path -LiteralPath $certificate)) { Remove-Item -LiteralPath $certificate -Force }
 

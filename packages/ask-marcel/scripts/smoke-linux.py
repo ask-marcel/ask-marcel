@@ -7,7 +7,7 @@ with python3 only. Linux also runs in WSL Ubuntu, from Windows:
     wsl -d Ubuntu -- python3 -I scripts/smoke-linux.py /mnt/c/<path>/ask-marcel-<version>-linux-x64.zip
 
 It unzips the zip into a new temporary skills folder and gives each file the mode that the zip holds, as unzip does,
-so that the test shows that the zip marks bin/auto-chef as a program. Then it runs the program with a PATH that has
+so that the test shows that the zip marks bin/ask-marcel as a program. Then it runs the program with a PATH that has
 only /usr/bin and /bin (no bun, no decant, no ask-marcel-* tool) and an empty home folder, so that no token of this
 machine is read and nothing calls Microsoft 365: a tool that needs a token stops with not_authenticated.
 
@@ -29,10 +29,10 @@ import zipfile
 STEP_LIMIT = 300
 WAIT_LIMIT = 180
 INSIDE = ['decant', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write']
-COPY_FILES = ['SKILL.md', 'INSTRUCTIONS.md', 'INSTALL.md', 'VERSION.json', 'get-tools.sh', 'get-tools.ps1', 'bin/auto-chef']
+COPY_FILES = ['SKILL.md', 'INSTRUCTIONS.md', 'INSTALL.md', 'VERSION.json', 'get-tools.sh', 'get-tools.ps1', 'bin/ask-marcel']
 
 zip_path = sys.argv[1]
-root = tempfile.mkdtemp(prefix='auto-chef-smoke-')
+root = tempfile.mkdtemp(prefix='ask-marcel-smoke-')
 home = os.path.join(root, 'home')
 workspace = os.path.join(root, 'workspace')
 skills = os.path.join(root, 'skills')
@@ -40,7 +40,7 @@ for folder in (home, workspace, skills):
     os.makedirs(folder)
 env = {'PATH': '/usr/bin:/bin', 'HOME': home, 'TMPDIR': home}
 skill = os.path.join(skills, 'ask-marcel')
-program = os.path.join(skill, 'bin', 'auto-chef')
+program = os.path.join(skill, 'bin', 'ask-marcel')
 passed = True
 
 
@@ -115,14 +115,14 @@ executable = os.access(program, os.X_OK)
 no_tools_on_path = shutil.which('bun', path=env['PATH']) is None and shutil.which('decant', path=env['PATH']) is None
 passed = not absent and executable and no_tools_on_path and os.listdir(skills) == ['ask-marcel']
 print(f'unzip {zip_path} into the skills folder {skills}: {"ok" if not absent else "FAILED, missing " + ", ".join(absent)}')
-print(f'bin/auto-chef is a program after the unzip (the mode of the zip): {executable}')
+print(f'bin/ask-marcel is a program after the unzip (the mode of the zip): {executable}')
 print(f'PATH of the steps: {env["PATH"]} (no bun, no decant: {no_tools_on_path})')
 
 STEPS = [
-    ('auto-chef --version', [program, '--version'], None, lambda output: output.strip() == version),
-    ('auto-chef paths', [program, 'paths'], None, lambda output: all_in_package(json_of(output).get('tools'), skill)),
+    ('ask-marcel --version', [program, '--version'], None, lambda output: output.strip() == version),
+    ('ask-marcel paths', [program, 'paths'], None, lambda output: all_in_package(json_of(output).get('tools'), skill)),
     (
-        'auto-chef check (empty workspace)',
+        'ask-marcel check (empty workspace)',
         [program, 'check', '--workspace', workspace],
         None,
         lambda output: all_in_package(json_of(output).get('tools'), skill) and json_of(output).get('missingTools') == [] and json_of(output).get('storeSetUp') is False,
@@ -146,7 +146,7 @@ STEPS = [
         lambda output: 'errorCode not_authenticated' in output and 'ask-marcel-office-auth login' in output,
     ),
     (
-        'auto-chef token, the token helper that auth records for the other programs (not_authenticated)',
+        'ask-marcel token, the token helper that auth records for the other programs (not_authenticated)',
         [program, 'token', '--tier', 'basic'],
         None,
         lambda output: json_of(output).get('errorCode') == 'not_authenticated',
@@ -160,10 +160,10 @@ for name, command, stdin, check in STEPS:
     report(name, check(output), code, output)
 
 # A store sync in the background: the process outlives store-setup and writes its end into the record.
-marker = os.path.join(workspace, '.auto-chef', 'store-sync.json')
+marker = os.path.join(workspace, '.marcel', 'store-sync.json')
 code, start_output = run([program, 'store-setup', '--workspace', workspace, '--store', os.path.join(root, 'bg-store'), '--since', '2026-12-01', '--mailbox', '--background'])
 started = json_of(start_output)
-start_ok = started.get('background') is True and int(started.get('pid') or 0) > 0 and started.get('marker') == f'{workspace}/.auto-chef/store-sync.json'
+start_ok = started.get('background') is True and int(started.get('pid') or 0) > 0 and started.get('marker') == f'{workspace}/.marcel/store-sync.json'
 waited = time.monotonic()
 end = {}
 while time.monotonic() - waited < WAIT_LIMIT:
@@ -185,15 +185,15 @@ report(
 # The npx install: the text of the skill with no bin folder, then get-tools.sh with the zip as a local source.
 npx_skill = os.path.join(root, 'npx', 'ask-marcel')
 shutil.copytree(skill, npx_skill, ignore=shutil.ignore_patterns('bin', 'VERSION.json', 'CHANGELOG.md'))
-per_user = os.path.join(root, 'local', 'ask-marcel', 'auto-chef', str(version))
+per_user = os.path.join(root, 'local', 'ask-marcel', str(version))
 code, output = run(
     ['bash', os.path.join(npx_skill, 'get-tools.sh'), '--source', os.path.dirname(zip_path), '--destination', per_user],
     environment={'PATH': '/usr/bin:/bin', 'HOME': home, 'TMPDIR': home},
 )
 report('npx install: get-tools.sh with a local source', code == 0 and not os.path.exists(os.path.join(npx_skill, 'bin')), code, output)
-code, output = run([os.path.join(per_user, 'bin', 'auto-chef'), 'paths'])
+code, output = run([os.path.join(per_user, 'bin', 'ask-marcel'), 'paths'])
 tools = json_of(output).get('tools')
-report('npx install: auto-chef paths from the per-user folder', all_in_package(tools, per_user) and all(any(view.get('tool') == tool for view in tools or []) for tool in INSIDE), code, output)
+report('npx install: ask-marcel paths from the per-user folder', all_in_package(tools, per_user) and all(any(view.get('tool') == tool for view in tools or []) for tool in INSIDE), code, output)
 
 shutil.rmtree(root, ignore_errors=True)
 print(f"\nsmoke: {'ok' if passed else 'FAILED'}")
