@@ -110,7 +110,7 @@ const runProcess = async (resolve: Resolve, command: ReadonlyArray<string>, opti
 };
 
 // The program name of a command, mapped to the command that starts it: the tool of the package (a program,
-// or auto-chef.exe tool <name>) before the PATH.
+// or ask-marcel.exe tool <name>) before the PATH.
 export type Resolve = (program: string) => ReadonlyArray<string>;
 
 // A program that goes on after this one: detached, with no window, and no pipe that would keep this program alive.

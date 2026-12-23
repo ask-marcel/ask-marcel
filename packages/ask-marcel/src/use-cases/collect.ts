@@ -49,9 +49,9 @@ export type CollectDeps = {
   readonly logger: Logger;
   readonly store: string;
   readonly workspace: string;
-  // The record of the last store sync, `.auto-chef/store-sync.json`.
+  // The record of the last store sync, `.marcel/store-sync.json`.
   readonly marker: string;
-  // The `.auto-chef` folder: the size limit of the store (`store-prune.json`), the keep list and the context files.
+  // The `.marcel` folder: the size limit of the store (`store-prune.json`), the keep list and the context files.
   readonly home: string;
 };
 

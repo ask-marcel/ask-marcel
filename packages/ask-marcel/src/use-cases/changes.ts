@@ -57,7 +57,7 @@ export type ChangesSummary = {
   readonly noAccessUnread: number;
   readonly noAccessGap: boolean;
   readonly noAccessFile: string;
-  // The mails that decant pruned since the last run (`.auto-chef/store-prune.json`): not news and not owner changes.
+  // The mails that decant pruned since the last run (`.marcel/store-prune.json`): not news and not owner changes.
   readonly pruned: number;
   // The mails that left Deleted Items for good: not owner changes. Only when there are some.
   readonly emptied?: number;
@@ -65,7 +65,7 @@ export type ChangesSummary = {
   // the clean-up counts against. `inboxThreads` is null when `folder-rules.md` names no folder with the role inbox.
   readonly inboxFile: string;
   readonly inboxThreads: number | null;
-  // The rule and agent plugins that are new, changed or removed since the last close (`.auto-chef/plugins-applied.json`):
+  // The rule and agent plugins that are new, changed or removed since the last close (`.marcel/plugins-applied.json`):
   // the run reads them again. Empty with no last receipt: the first run after the update is a baseline.
   readonly pluginsChanged: ReadonlyArray<PluginChange>;
   // The plugins with `always: true`: due in each run, also when nothing is new.
@@ -77,7 +77,7 @@ export type ChangesDeps = {
   readonly store: Store;
   readonly clock: Clock;
   readonly logger: Logger;
-  // The `.auto-chef` folder of the workspace, and the decant store.
+  // The `.marcel` folder of the workspace, and the decant store.
   readonly home: string;
   readonly storeFolder: string;
   // The workspace folder (an `output` path is from it) and the plugins of the run.
@@ -85,7 +85,7 @@ export type ChangesDeps = {
   readonly plugins: ReadonlyArray<Plugin>;
   // The rule and agent plugins of the folder now, with the hash of each file.
   readonly accounted: ReadonlyArray<AccountedPlugin>;
-  // The record of the last store sync, `.auto-chef/store-sync.json`.
+  // The record of the last store sync, `.marcel/store-sync.json`.
   readonly marker: string;
 };
 

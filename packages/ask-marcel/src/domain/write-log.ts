@@ -2,7 +2,7 @@ import type { FileLine } from './batch-file.ts';
 import type { Change } from './changes.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
-// One line of `.auto-chef/writes.jsonl`: a write that the skill made (a draft, a move, a task).
+// One line of `.marcel/writes.jsonl`: a write that the skill made (a draft, a move, a task).
 // `key` names a message (its `internet_message_id`), `path` a note of the store, and `id` a task, an event or a message
 // by its Microsoft Graph id: the one name that the write tool gives before the next sync makes a note.
 export type OwnWrite = { readonly at: number; readonly key: unknown; readonly path: unknown; readonly id: unknown };

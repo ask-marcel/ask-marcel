@@ -5,6 +5,8 @@ import { ok } from '../domain/result.ts';
 import type { WaitingPlugin } from '../domain/plugin-approval.ts';
 import type { InvalidPlugin, PluginList } from './list-plugins.ts';
 import { overLimitIn, staleIn } from './memory-sizes.ts';
+import type { MoveNews } from './move-news.ts';
+import { readMoveNews } from './move-news.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
@@ -36,8 +38,8 @@ export type Readiness = {
   // (`store-prune`, null with no limit). `keptSkip`: the kinds of source that `.decant.json` keeps out of each prune,
   // so that the limit does not cover them. They do not change `ready`.
   readonly store: { readonly megabytes: number | null; readonly pruneDays: number | null; readonly keptSkip: ReadonlyArray<string> };
-  // The old workspace folder `.auto-claw/` when it exists and `.auto-chef/` does not: the owner renames it, and
-  // `ready` is false until then. Nothing is copied or moved. Else null.
+  // The old workspace folder `.auto-chef/` when it is there: the move at the start of each command did not take it. `ready`
+  // is false until the owner looked at it. `check` itself copies and moves nothing. Else null.
   readonly oldWorkspace: string | null;
   readonly missingTools: ReadonlyArray<string>;
   // Each tool of the package that a run can start: its path, its place (package or PATH) and its version.
@@ -54,6 +56,8 @@ export type Readiness = {
   readonly staleFollowUps: ReadonlyArray<StaleFollowUp>;
   // A research tool does not stop the daily run, so this list does not change `ready`.
   readonly missingResearchTools: ReadonlyArray<MissingResearchTool>;
+  // After the workspace folder got its new name, until the skill showed it to the owner and deleted `moved.json`.
+  readonly moved?: MoveNews;
 };
 
 export type StoreSyncReport = {
@@ -92,11 +96,13 @@ export type CheckWorkspaceDeps = {
   readonly pluginsFolder: string;
   readonly clock: Clock;
   readonly processes: Processes;
-  // The record of the last store sync, `.auto-chef/store-sync.json`.
+  // The record of the last store sync, `.marcel/store-sync.json`.
   readonly marker: string;
-  // The workspace folder `.auto-chef/`, and the old folder `.auto-claw/`.
+  // The workspace folder `.marcel/`, and the old folder `.auto-chef/`.
   readonly home: string;
   readonly oldHome: string;
+  // The old folder that is there beside the new one, as the move at the start of the command saw it.
+  readonly leftBehind?: string | null;
 };
 
 export type CheckWorkspace = (plugins: PluginList) => Promise<Result<Readiness, StepError>>;
@@ -154,7 +160,8 @@ export const createCheckWorkspace =
     const storeSetUp = await isStoreSetUp(deps.files, deps.storeFolder);
     const storeSync = reportOf(await readStoreSync(deps, deps.clock.now()));
     const store = await storeSizeOf(deps);
-    const oldWorkspace = await oldWorkspaceOf(deps);
+    const oldWorkspace = deps.leftBehind === undefined ? await oldWorkspaceOf(deps) : deps.leftBehind;
+    const moved = await readMoveNews(deps.files, deps.home);
     const ready = storeSetUp && oldWorkspace === null && [missingTools, missingMemory, plugins.invalid].every((list) => list.length === 0);
     deps.logger.info('workspace.checked', { ready, missingTools: missingTools.length, missingMemory: missingMemory.length, invalidPlugins: plugins.invalid.length });
     return ok({
@@ -173,5 +180,6 @@ export const createCheckWorkspace =
       noProof: plugins.noProof,
       staleFollowUps: await staleIn(deps.files, deps.memoryFolder, deps.clock.now()),
       missingResearchTools: await missingResearchOf(deps, plugins),
+      ...(moved !== undefined && { moved }),
     });
   };

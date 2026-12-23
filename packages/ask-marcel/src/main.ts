@@ -12,12 +12,14 @@ import {
   exitCodeOfWriteUndo,
 } from './composition/exit-code.ts';
 import type { Options } from './composition/options.ts';
-import { parseOptions, windowOf } from './composition/options.ts';
+import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
+import { NEW_HOME } from './domain/old-names.ts';
 import type { Result } from './domain/result.ts';
 import { formatError } from './domain/utilities/format-error.ts';
 import { createSystemClock } from './infra/clock-system.ts';
 import { createBunFileHashes } from './infra/file-hashes-bun.ts';
 import { createBunFiles } from './infra/files-bun.ts';
+import { createBunFolderMove } from './infra/folder-move-bun.ts';
 import { createWinstonLogger } from './infra/logger.ts';
 import { createBunProcesses } from './infra/processes-bun.ts';
 import { createDecantStore } from './infra/store-decant.ts';
@@ -53,6 +55,8 @@ import { createDone } from './use-cases/done.ts';
 import { createSignedInCollect } from './use-cases/keep-signed-in.ts';
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
+import type { MovedWorkspace } from './use-cases/move-workspace.ts';
+import { createMoveWorkspace } from './use-cases/move-workspace.ts';
 import { createPaths } from './use-cases/paths.ts';
 import { createPlan } from './use-cases/plan.ts';
 import type { StepError } from './use-cases/ports/step-error.ts';
@@ -67,18 +71,18 @@ import { createWriteUndo } from './use-cases/write-undo.ts';
 const files = createBunFiles();
 const logger = createWinstonLogger('warn');
 
-// The tools of the package are in the program of the package (auto-chef.exe, or auto-chef on Linux and Mac) or in
+// The tools of the package are in the program of the package (ask-marcel.exe, or ask-marcel on Linux and Mac) or in
 // its folder, and VERSION.json is one folder up. A run starts these tools before the ones on the PATH.
 const ownProgram = ownProgramOf(process.execPath);
 const versionFile = ownProgram === undefined ? undefined : await files.readText(path.join(path.dirname(ownProgram), '..', 'VERSION.json'));
 // The one exe of the package holds the tools too: its entry names them (scripts/package/one-exe.ts).
-const inside = (globalThis as { readonly autoChefInsideTools?: ReadonlyArray<string> }).autoChefInsideTools ?? [];
+const inside = (globalThis as { readonly askMarcelInsideTools?: ReadonlyArray<string> }).askMarcelInsideTools ?? [];
 const tools = createBunTools({ ownProgram, inside, versions: versionFile?.ok === true ? toolVersionsOf(versionFile.value) : {} });
 const processes = createBunProcesses((program) => commandOf({ ownProgram, inside }, program));
-// The command that starts auto-chef again (store-setup --background): the exe, or bun with the main module.
+// The command that starts ask-marcel again (store-setup --background): the exe, or bun with the main module.
 const self = ownProgram === undefined ? [process.execPath, Bun.main] : [process.execPath];
 
-// Each command gets only the plugins that the owner said yes to. The plugins folder is `<workspace>/.auto-chef/plugins`.
+// Each command gets only the plugins that the owner said yes to. The plugins folder is `<workspace>/.marcel/plugins`.
 const approvalOf = (pluginsFolder: string): ApprovalDeps => {
   const home = path.dirname(pluginsFolder);
   const listAll = createListPlugins({ files, logger, pluginsFolder });
@@ -203,7 +207,7 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   return answer(await storePrune({ mode: options.mode, days: options.days, keepFolders: options.keepFolders }), renderStorePrune, () => EXIT_DONE);
 };
 
-const runWithPlugins = async (options: PluginOptions, list: PluginList): Promise<number> => {
+const runWithPlugins = async (options: PluginOptions, list: PluginList, workspace: MovedWorkspace): Promise<number> => {
   if (options.command === 'check') {
     const folders = {
       memoryFolder: options.memoryFolder,
@@ -212,6 +216,7 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList): Promise
       marker: options.marker,
       home: options.home,
       oldHome: options.oldHome,
+      ...workspace,
     };
     const check = createCheckWorkspace({ files, tools, processes, logger, clock: createSystemClock(), ...folders });
     return answer(await check(list), renderReadiness, (readiness) => (readiness.ready ? EXIT_DONE : EXIT_DONE_WITH_FAILURES));
@@ -244,6 +249,43 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList): Promise
   return answer({ ok: true, value: list }, renderPlugins, () => EXIT_DONE);
 };
 
+// A workspace with the folder name from before the first release gets the new name before a command reads it.
+const moveWorkspace = async (): Promise<Result<MovedWorkspace, StepError>> => {
+  const workspace = workspaceOf(process.argv.slice(2), process.cwd());
+  const move = createMoveWorkspace({
+    files,
+    folders: createBunFolderMove(),
+    processes,
+    clock: createSystemClock(),
+    logger,
+    workspace,
+    fullPath: path.resolve(workspace),
+    pid: process.pid,
+  });
+  return move();
+};
+
+type InWorkspace = Exclude<Options, { readonly command: 'version' | 'paths' }>;
+
+const runInWorkspace = async (chosen: InWorkspace, workspace: MovedWorkspace): Promise<number> => {
+  if (isOwn(chosen)) return runOwn(chosen);
+  if (isStep(chosen)) return runStep(chosen);
+  if (isWorkspace(chosen)) return runWorkspace(chosen);
+  if (isWrite(chosen)) return runWrite(chosen);
+  const list = await listPluginsOf(chosen.pluginsFolder)();
+  return list.ok ? runWithPlugins(chosen, list.value, workspace) : answer(list, renderPlugins, () => EXIT_DONE);
+};
+
+// With both folders there, an answer from one of them can miss half of the data: only `check` runs, and it names them.
+const runAfterMove = async (chosen: InWorkspace): Promise<number> => {
+  const moved = await moveWorkspace();
+  if (!moved.ok) return answer(moved, String, () => EXIT_STOPPED);
+  const { leftBehind } = moved.value;
+  if (leftBehind === null || chosen.command === 'check') return runInWorkspace(chosen, moved.value);
+  print(`failed at moveWorkspace: ${leftBehind} is there beside ${NEW_HOME}. Only check runs until the owner compared the two folders and moved one of them out of the workspace.`);
+  return EXIT_STOPPED;
+};
+
 const run = async (): Promise<number> => {
   const options = parseOptions(process.argv.slice(2), process.cwd());
   if (!options.ok) {
@@ -251,12 +293,7 @@ const run = async (): Promise<number> => {
     return EXIT_BAD_OPTIONS;
   }
   const chosen = options.value;
-  if (isOwn(chosen)) return runOwn(chosen);
-  if (isStep(chosen)) return runStep(chosen);
-  if (isWorkspace(chosen)) return runWorkspace(chosen);
-  if (isWrite(chosen)) return runWrite(chosen);
-  const list = await listPluginsOf(chosen.pluginsFolder)();
-  return list.ok ? runWithPlugins(chosen, list.value) : answer(list, renderPlugins, () => EXIT_DONE);
+  return chosen.command === 'version' || chosen.command === 'paths' ? runOwn(chosen) : runAfterMove(chosen);
 };
 
 try {
