@@ -6,25 +6,26 @@
  * from the package itself. notice-pins.json has the rest, each text with its address and its SHA-256:
  *   runtime     Bun, which is in the program, and the libraries inside Bun, for one version of Bun
  *   libraries   a package that publishes no text
- *   inside      the code of others in a file that the author of a package already bundled
+ *   inside      the code of others in a file of a package, bundled or copied by hand
  *
  * The office CLI has a list of the same kind (PREBUILT of its scripts/third-party-notices.ts), and
  * ask-marcel-office-sync has the texts for its two bundled office packages (vendor/licenses/): the build reads both
  * from the pinned repositories (notice-texts.ts).
  *
  * The build stops when a text is missing, a license is not on the list below, a pin is for another version, or a
- * package holds a bundled file that no list knows.
+ * package holds a bundled file, or a copyright line, that its texts do not cover.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 export const NOTICES = 'THIRD-PARTY-NOTICES.txt';
 
-export type Notice = { readonly name: string; readonly license: string; readonly text: string };
+export type Notice = { readonly name: string; readonly license: string; readonly text: string; readonly code?: string };
 type PackedInput = { readonly bytesInOutput: number };
 export type BuildReport = { readonly outputs: Readonly<Record<string, { readonly inputs: Readonly<Record<string, PackedInput>> }>> };
 
-const LIBRARY_LICENSES = ['MIT', 'MIT-0', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'Zlib'];
+// W3C-Document allows copies and no changes: it is for the error messages in domino.
+const LIBRARY_LICENSES = ['MIT', 'MIT-0', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'Zlib', 'W3C-Document'];
 // Bun links these too. LGPL: the LICENSE.md of Bun says how to build Bun again with a changed library.
 const RUNTIME_LICENSES = [...LIBRARY_LICENSES, 'LGPL-2.0-or-later', 'LGPL-2.1-or-later', 'IJG', 'Unicode-3.0', 'Apache-2.0 WITH LLVM-exception'];
 
@@ -62,7 +63,10 @@ export const publishedText = (folder: string): string =>
     .join('\n\n');
 
 const LINE = '-'.repeat(80);
-const sectionOf = ({ name, license, text }: Notice): string => `${LINE}\n${name} (${bare(license)})\n${LINE}\n\n${text}\n`;
+const sectionOf = ({ name, license, text, code }: Notice): string => {
+  const address = code === undefined ? '' : `Its code: ${code}\n\n`;
+  return `${LINE}\n${name} (${bare(license)})\n${LINE}\n\n${address}${text}\n`;
+};
 
 const INTRO = `The program in bin/ holds the code of the libraries below, and Bun, which runs it.
 Each one is under its own license, which follows. Ask Marcel itself is under the
