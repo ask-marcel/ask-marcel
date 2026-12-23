@@ -17,6 +17,7 @@ export const BASELINE_DIGEST = '# Changes\n\nFirst run: the store is the baselin
 const MAYBE_OWN = ' (the last run wrote this item: look for a later change)';
 
 const lineOf = (change: Change): string => {
+  if (change.source === 'file' && change.messages !== undefined) return `- ${change.at} changed file: ${change.path}. Messages: ${change.messages}`;
   if (change.source === 'file') return `- ${change.at} changed file: ${change.path}${change.maybeOwn === true ? MAYBE_OWN : ''}`;
   if (change.source === 'plugin') return `- ${change.at} new output of ${change.plugin}: ${change.path}`;
   const details = change.changes.map((field) => `, ${field.field} "${field.before}" to "${field.after}"`).join('');

@@ -13,6 +13,7 @@ import { outputFolders } from '../domain/plugin-outputs.ts';
 import type { Plugin } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
+import { collectStartOf } from '../domain/run-state.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import type { Earlier } from '../domain/store-sync.ts';
 import { extensionFor, isExtensionMessage, isExtensionNote } from '../domain/store-sync.ts';
@@ -22,6 +23,7 @@ import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { MessageIndex, Store } from './ports/store.ts';
 import { failedSources } from './failed-sources.ts';
+import { withChatMessages } from './chat-news.ts';
 import type { Found } from './find-changes.ts';
 import { findNoAccess, knownWholePath } from './find-no-access.ts';
 import { findChanges, readIndex } from './find-changes.ts';
@@ -109,7 +111,7 @@ const isAdded = (earlier: Earlier, change: Change): boolean => {
   return change.source === 'file' && isExtensionNote(earlier, change.path);
 };
 
-type Kept = Found & { readonly extensionBaseline: number; readonly newLists?: ReadonlyArray<NewTaskList> };
+type Kept = Found & { readonly extensionBaseline: number; readonly newLists?: ReadonlyArray<NewTaskList>; readonly isChatExact?: boolean };
 // `days`: the due days of To Do tasks that the store update corrected.
 type Judged = Kept & { readonly days: ReadonlyArray<DayFix> };
 
@@ -128,8 +130,8 @@ const withoutRewrites = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => 
 };
 
 // Without the older tasks of a To Do list that is copied for the first time: the digest names the list in one line.
-const withoutNewLists = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => {
-  const { lists, older } = await newTaskLists(deps, kept.changes, Date.parse(kept.since));
+const withoutNewLists = async (deps: ChangesDeps, kept: Kept, lastStart: string): Promise<Kept> => {
+  const { lists, older } = await newTaskLists(deps, kept.changes, Date.parse(kept.since), Date.parse(lastStart));
   const changes = kept.changes.filter((change) => change.source !== 'file' || !older.has(change.path));
   return { ...kept, changes, newLists: lists, extensionBaseline: kept.extensionBaseline + older.size };
 };
@@ -148,13 +150,13 @@ const pluginNewsOf = async (deps: ChangesDeps): Promise<Pick<ChangesSummary, 'pl
 };
 
 // The sources that fail: their names for the summary, their section of the digest, and if the last plan leaves one out.
-type Failing = { readonly names: Pick<ChangesSummary, 'failedSources'>; readonly isPlanBehind: boolean; readonly inDigest: (digest: string) => string };
+type Failing = { readonly names: Pick<ChangesSummary, 'failedSources'>; readonly isPlanBehind: boolean; readonly inDigest: (digest: string, isChatExact: boolean) => string };
 
 const failedOf = async (deps: ChangesDeps, now: Date, run: { readonly startedAt: string; readonly cursor: string }): Promise<Failing> => {
   const state = await failedSources(deps.files, deps.home, deps.storeFolder, run);
   if (state === undefined) return { names: {}, isPlanBehind: false, inDigest: (digest) => digest };
   const names = state.sources.length === 0 ? {} : { failedSources: state.sources.map((one) => one.source) };
-  return { names, isPlanBehind: isPlanBehind(state, now), inDigest: (digest) => withFailedSources(digest, state, now) };
+  return { names, isPlanBehind: isPlanBehind(state, now), inDigest: (digest, isChatExact) => withFailedSources(digest, state, now, isChatExact) };
 };
 
 // `at`: the end time of the collect of the run.
@@ -167,7 +169,7 @@ const report = async (
 ): Promise<Result<ChangesSummary, StepError>> => {
   const { startedAt, stamp, at } = when;
   const { badLines } = index;
-  const { newLists = [] } = found;
+  const { newLists = [], isChatExact = false } = found;
   const run = `${deps.home}/runs/${stamp}`;
   const now = deps.clock.now();
   const failed = await failedOf(deps, now, { startedAt, cursor: found.since });
@@ -199,7 +201,7 @@ const report = async (
       : withTaskDays(renderDigest({ since: found.since, news, owner, emptied: found.emptied, newLists, corrected: found.days.length }, found.changes), found.days),
     pluginNews.pluginsChanged
   );
-  const digest = failed.inDigest(base);
+  const digest = failed.inDigest(base, isChatExact);
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
@@ -252,5 +254,8 @@ export const createChanges =
     const extension = extensionFor(await readSyncRecord(deps), state.value.cursor);
     const kept = await withoutRewrites(deps, withoutExtension(found.value, extension));
     const days = await correctTaskDays(deps, Date.parse(state.value.cursor));
-    return days.ok ? report(deps, when, index.value, { ...(await withoutNewLists(deps, kept)), days: days.value }, false) : days;
+    if (!days.ok) return days;
+    const listed = await withoutNewLists(deps, kept, collectStartOf(state.value));
+    const chats = await withChatMessages(deps, listed.changes, Date.parse(state.value.cursor));
+    return report(deps, when, index.value, { ...listed, changes: chats.changes, isChatExact: chats.isExact, days: days.value }, false);
   };

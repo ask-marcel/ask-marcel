@@ -5,7 +5,7 @@ import { changedItemOf } from '../domain/write-log.ts';
 import type { RewriteDeps } from './group-rewrites.ts';
 import { changeFilesAfter } from './group-rewrites.ts';
 
-// `older`: the notes of these lists that the run shows no one by one, because the task changed before the cursor.
+// `older`: the notes of these lists that the run shows no one by one, because the task changed before the last collect.
 export type NewTaskLists = { readonly lists: ReadonlyArray<NewTaskList>; readonly older: ReadonlySet<string> };
 
 type TaskNote = { readonly path: string; readonly ids: ReadonlyArray<string>; readonly changedAt?: number; readonly open: boolean };
@@ -24,9 +24,10 @@ const notesOf = async (deps: RewriteDeps, name: string): Promise<ReadonlyArray<T
   return notes.map(({ path, text }) => (text.ok ? { path, ...changedItemOf(text.value), open: isOpenTask(text.value) } : { path, ids: [], open: true }));
 };
 
+// `lastStart`: the start of the last collect. A task that changed after it can be newer than what that collect read.
 // The To Do lists that the store update copied for the first time: the change files after the cursor give each task of
 // them as new. Their older tasks would flood the plan. When the program cannot tell, each note stays news.
-export const newTaskLists = async (deps: RewriteDeps, changes: ReadonlyArray<Change>, cursor: number): Promise<NewTaskLists> => {
+export const newTaskLists = async (deps: RewriteDeps, changes: ReadonlyArray<Change>, cursor: number, lastStart = cursor): Promise<NewTaskLists> => {
   const changed = new Set(changes.flatMap((change) => (change.source === 'file' && isTaskNote(change.path) ? change.path : [])));
   const texts = changed.size === 0 ? undefined : await changeFilesAfter(deps, cursor);
   if (texts === undefined) return NONE;
@@ -36,7 +37,7 @@ export const newTaskLists = async (deps: RewriteDeps, changes: ReadonlyArray<Cha
     names.map(async (name) => {
       const notes = await notesOf(deps, name);
       const isNew = notes.every((note) => note.ids.length > 0 && note.ids.every((id) => added.has(id)));
-      const older = notes.filter((note) => changed.has(note.path) && note.changedAt !== undefined && note.changedAt < cursor);
+      const older = notes.filter((note) => changed.has(note.path) && note.changedAt !== undefined && note.changedAt < lastStart);
       return isNew && older.length > 0 ? [{ list: { name, open: notes.filter((note) => note.open).length }, older: older.map((note) => note.path) }] : [];
     })
   );

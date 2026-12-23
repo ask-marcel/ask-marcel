@@ -20,7 +20,8 @@ type FailedRow = Pick<FailedSource, 'kind' | 'source' | 'reason'>;
 
 // The chats work again after a failure. Their day notes come as news, but a run reads only the messages of a note after its
 // last run. So one run must read them from `readTo`. The items of each other source come as news one by one.
-type ChatGap = Told & { readonly readTo: string };
+// `again`: a scheduled run read them, and the owner did not continue it. Their notes are not news a second time.
+type ChatGap = Told & { readonly readTo: string; readonly again?: true };
 
 // `.marcel/failed-sources.json`. `at`: the start of the last full update that was read. `told`: what the last plan says.
 export type FailedState = {
@@ -76,8 +77,12 @@ export const nextState = (before: FailedState | undefined, at: string, rows: Rea
 export const withoutReadGap = (state: FailedState, { startedAt, pending }: AskingRun): FailedState =>
   state.chatGap === null || isDue(state.chatGap, startedAt, pending) ? state : { ...state, chatGap: null };
 
-export const shownGap = (state: FailedState, { startedAt, pending }: AskingRun): FailedState =>
-  state.chatGap === null ? state : { ...state, chatGap: asShown(state.chatGap, startedAt, pending) };
+export const shownGap = (state: FailedState, { startedAt, pending }: AskingRun): FailedState => {
+  const { chatGap } = state;
+  if (chatGap === null) return state;
+  const isReadBefore = chatGap.closed && chatGap.shownIn !== startedAt;
+  return { ...state, chatGap: { ...asShown(chatGap, startedAt, pending), ...(isReadBefore && { again: true }) } };
+};
 
 export const closedGap = (state: FailedState, startedAt: string): FailedState => (state.chatGap === null ? state : { ...state, chatGap: asClosed(state.chatGap, startedAt) });
 
@@ -107,12 +112,18 @@ export const failedLines = (sources: ReadonlyArray<FailedSource>, zone: string):
     return `- **Not updated: ${one.source}**, ${sentence(one, since)}`;
   });
 
+// `isChatExact`: the digest names the new messages of each changed chat note, also those of the time in which the chats
+// failed. Then the run needs no other time, unless it reads them again.
+const gapLine = (gap: ChatGap | null, isChatExact: boolean): ReadonlyArray<string> => {
+  if (gap === null || (isChatExact && gap.again !== true)) return [];
+  return [`- The chats work again. Read their messages after ${gap.readTo} in the day notes of \`Chats/\`, not only those after \`since\`.`];
+};
+
 // The section of the digest, after its title: a run with nothing new tells the owner too.
-export const withFailedSources = (digest: string, state: FailedState, now: Date): string => {
+export const withFailedSources = (digest: string, state: FailedState, now: Date, isChatExact: boolean): string => {
   const again = worksAgain(state).map((source) => `- ${source} does not fail any more.`);
-  const gap =
-    state.chatGap === null ? [] : [`- The chats work again. Read their messages after ${state.chatGap.readTo} in the day notes of \`Chats/\`, not only those after \`since\`.`];
-  const lines = [...state.sources.map((one) => `- ${one.source} is not updated, ${sentence(one, one.since)}`), ...again, ...gap];
+  const failing = state.sources.map((one) => `- ${one.source} is not updated, ${sentence(one, one.since)}`);
+  const lines = [...failing, ...again, ...gapLine(state.chatGap, isChatExact)];
   if (lines.length === 0) return digest;
   const plan = isPlanBehind(state, now) ? ['', 'Do not stop this run as one with nothing new: make the plan.'] : [];
   const [title = '', ...rest] = digest.split('\n');
@@ -130,7 +141,7 @@ const sourceFrom = (value: unknown): ReadonlyArray<FailedSource> => {
 const gapFrom = (value: unknown): ChatGap | null => {
   const fields = fieldsOf(value);
   const { readTo } = fields;
-  return isTime(readTo) ? { readTo, ...toldIn(fields) } : null;
+  return isTime(readTo) ? { readTo, ...toldIn(fields), ...(fields['again'] === true && { again: true }) } : null;
 };
 
 // A file that is damaged gives no state: the next update makes a new one.
