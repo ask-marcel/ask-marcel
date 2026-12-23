@@ -13,7 +13,7 @@ afterAll(() => {
 });
 
 const start = (...args: ReadonlyArray<string>): string => {
-  const { stdout } = Bun.spawnSync([process.execPath, MAIN, ...args, '--workspace', root], { stdin: 'ignore', stderr: 'ignore' });
+  const { stdout } = Bun.spawnSync([process.execPath, MAIN, ...args, '--workspace', root], { env: process.env, stdin: 'ignore', stderr: 'ignore' });
   return stdout.toString();
 };
 const run = (...args: ReadonlyArray<string>): unknown => JSON.parse(start(...args));

@@ -28,7 +28,7 @@ const workspaceAt = (name: string): string => {
   return path.join(root, name);
 };
 const start = async (workspace: string, ...args: ReadonlyArray<string>): Promise<{ readonly code: number; readonly text: string }> => {
-  const child = Bun.spawn([process.execPath, MAIN, ...args, '--workspace', workspace], { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' });
+  const child = Bun.spawn([process.execPath, MAIN, ...args, '--workspace', workspace], { env: process.env, stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' });
   const text = await new Response(child.stdout).text();
   return { code: await child.exited, text };
 };
