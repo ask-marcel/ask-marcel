@@ -4,8 +4,8 @@ import { createFilesFake } from '../test-helpers/files-fake.ts';
 import type { FilesFakeSeed } from '../test-helpers/files-fake.ts';
 import { writeKeepList } from './prune-keep.ts';
 
-const HOME = 'work/.auto-chef';
-const STORE = 'work/.auto-chef/store';
+const HOME = 'work/.marcel';
+const STORE = 'work/.marcel/store';
 const THREADS = `${STORE}/Mailbox/_meta/threads.jsonl`;
 const CONTEXT = `${HOME}/context`;
 const KEEP = `${HOME}/prune-keep.txt`;
@@ -40,7 +40,7 @@ describe('the keep list of the prune', () => {
 
     expect(result).toEqual({ ok: true, value: { path: KEEP, threads: 2 } });
     expect(written[KEEP]).toBe(
-      '# The mail threads that have a context file: the prune keeps them. Written by auto-chef collect.\nmailbox\tMailbox\tthread-1\nmailbox\tMailbox\tthread-3\n'
+      '# The mail threads that have a context file: the prune keeps them. Written by ask-marcel collect.\nmailbox\tMailbox\tthread-1\nmailbox\tMailbox\tthread-3\n'
     );
   });
 
@@ -59,7 +59,7 @@ describe('the keep list of the prune', () => {
 
     expect(noContext.result).toEqual({ ok: true, value: { path: KEEP, threads: 0 } });
     expect(noThreads.result).toEqual({ ok: true, value: { path: KEEP, threads: 0 } });
-    expect(noThreads.written[KEEP]).toBe('# The mail threads that have a context file: the prune keeps them. Written by auto-chef collect.\n');
+    expect(noThreads.written[KEEP]).toBe('# The mail threads that have a context file: the prune keeps them. Written by ask-marcel collect.\n');
   });
 
   it('a line of the thread index that cannot be read stops the list: the code cannot tell if that thread must stay', async () => {

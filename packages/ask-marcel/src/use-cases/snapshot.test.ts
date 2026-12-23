@@ -8,7 +8,7 @@ import type { Snapshot } from './snapshot.ts';
 import { createSnapshot } from './snapshot.ts';
 
 const NOW = '2026-11-30T09:00:00.000Z';
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const COLLECT = 'work/collect-output.json';
 const INPUT = 'work/snapshot-input.json';
 const FOLDER = `${HOME}/learn/snapshots/2026-11-30T07-55-00Z`;

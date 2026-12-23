@@ -11,12 +11,12 @@ import { createPlan } from './plan.ts';
 // Tuesday 2026-12-08, 10:00 in Asia/Singapore.
 const NOW = '2026-12-08T02:00:00.000Z';
 const WORK = 'work';
-const HOME = 'work/.auto-chef';
+const HOME = 'work/.marcel';
 const STORE = 'store';
 const RUN = `${HOME}/runs/2026-12-08T01-55-00Z`;
 const COLLECT = `${RUN}/collect.json`;
 const TEXT = `${RUN}/plan-text.json`;
-const PLAN = `${WORK}/auto-chef-plan-2026-12-07.md`;
+const PLAN = `${WORK}/ask-marcel-plan-2026-12-07.md`;
 const BEFORE = `${RUN}/plan-before.md`;
 const MOVES = `${RUN}/moves.json`;
 const INDEX = `${STORE}/Mailbox/_meta/messages.jsonl`;
@@ -169,13 +169,13 @@ describe('the plan command: the week file as a view of the data', () => {
   });
 
   it('the first run of a new week takes the notes of the week before and adds a pointer line to that file, one time', async () => {
-    const previousName = 'auto-chef-plan-2026-11-30.md';
+    const previousName = 'ask-marcel-plan-2026-11-30.md';
     const previousText = OLD_PLAN.replace('2026-12-07', '2026-11-30');
     const { result, files } = await run({ [`${WORK}/${previousName}`]: previousText }, { folders: { [WORK]: [previousName, 'other.md'] } });
 
     expect(result).toMatchObject({ ok: true, value: { before: BEFORE, previous: previousName } });
     expect(files.written[BEFORE]).toBe(previousText);
-    expect(files.written[`${WORK}/${previousName}`]).toBe(`${previousText.trimEnd()}\n\nNext week: [auto-chef-plan-2026-12-07.md](auto-chef-plan-2026-12-07.md)\n`);
+    expect(files.written[`${WORK}/${previousName}`]).toBe(`${previousText.trimEnd()}\n\nNext week: [ask-marcel-plan-2026-12-07.md](ask-marcel-plan-2026-12-07.md)\n`);
     const plan = files.written[PLAN] ?? '';
     expect(plan).toContain('- Made: 2026-12-08 10:00');
     expect(plan).not.toContain('## Monday');
@@ -309,7 +309,7 @@ describe('the plan command: the week file as a view of the data', () => {
   });
 
   it('a week file or a file of the week before that cannot be read stops the run: the notes of the owner are never lost', async () => {
-    const previousName = 'auto-chef-plan-2026-11-30.md';
+    const previousName = 'ask-marcel-plan-2026-11-30.md';
     const noCurrent = await run({}, { failReadAt: [PLAN] });
     const noPrevious = await run({ [`${WORK}/${previousName}`]: OLD_PLAN }, { folders: { [WORK]: [previousName] }, failReadAt: [`${WORK}/${previousName}`] });
 

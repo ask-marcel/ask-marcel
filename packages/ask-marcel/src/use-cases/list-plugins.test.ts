@@ -5,7 +5,7 @@ import { createFilesFake } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import { accountedOf, createListPlugins } from './list-plugins.ts';
 
-const FOLDER = '.auto-chef/plugins';
+const FOLDER = '.marcel/plugins';
 
 // The fields that `plugins` adds to a plugin with no always line and no Proof line: the hash of its file text.
 const listed = (text: string): { readonly always: false; readonly hash: string; readonly proof: null } => ({ always: false, hash: hashOf(text), proof: null });
