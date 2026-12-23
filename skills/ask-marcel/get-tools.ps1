@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-Gets the exes of ask-marcel-auto-chef when the skill folder has no bin folder (an install with `npx skills`).
+Gets the exes of ask-marcel when the skill folder has no bin folder (an install with `npx skills`).
 
 .DESCRIPTION
 The version comes from `metadata.version` in SKILL.md, next to this script. The script gets
-ask-marcel-auto-chef-<version>-win-x64.zip and its .sha256 file from the release v<version> of
+ask-marcel-<version>-win-x64.zip and its .sha256 file from the release v<version> of
 github.com/ask-marcel/ask-marcel, compares the SHA-256 of the zip with the .sha256 file, and checks the
 Authenticode signature of the exe against the signer that this script pins ($SignerSubjectSha256 and
 $SignerIssuer): the check reads no value of the zip. Then it copies bin and VERSION.json to
@@ -46,7 +46,7 @@ if ([int][Net.ServicePointManager]::SecurityProtocol -ne 0) {
 $skillText = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'SKILL.md')
 if ($skillText -notmatch '(?m)^\s+version:\s*"?(\d+\.\d+\.\d+)"?\s*$') { throw 'get-tools: SKILL.md has no metadata version.' }
 $version = $Matches[1]
-$zipName = "ask-marcel-auto-chef-$version-win-x64.zip"
+$zipName = "ask-marcel-$version-win-x64.zip"
 # The package has one exe: auto-chef.exe also holds decant and the three office tools.
 $tools = @('auto-chef')
 # The signer of the exe of the releases: the SHA-256 of the subject of its certificate (the DER bytes), and the issuer
@@ -90,7 +90,7 @@ try {
 
   $unzipped = Join-Path $work 'unzipped'
   Expand-Archive -LiteralPath $zip -DestinationPath $unzipped
-  $package = Join-Path $unzipped 'ask-marcel-auto-chef'
+  $package = Join-Path $unzipped 'ask-marcel'
   $info = Get-Content -Raw -LiteralPath (Join-Path $package 'VERSION.json') | ConvertFrom-Json
   if ($info.version -ne $version) { throw "get-tools: the zip holds version $($info.version), the skill is version $version. Nothing is written." }
   foreach ($tool in $tools) {

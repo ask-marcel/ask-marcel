@@ -1,6 +1,6 @@
-# Install the skill ask-marcel-auto-chef
+# Install the skill ask-marcel
 
-For the agent that installs or updates this skill. Its program comes in one zip for each platform: `ask-marcel-auto-chef-<version>-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. The program is `bin/auto-chef.exe` on Windows and `bin/auto-chef` on Linux and Mac.
+For the agent that installs or updates this skill. Its program comes in one zip for each platform: `ask-marcel-<version>-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. The program is `bin/auto-chef.exe` on Windows and `bin/auto-chef` on Linux and Mac.
 
 - Case A: the user gave the zip, or its path. The skill has `bin/`.
 - Case B: `npx skills add` or a marketplace copied the skill text, with no `bin/`.
@@ -21,7 +21,7 @@ Do not start a program of the zip, download a file or change a setting.
 2. In a git repository, propose to add `bin/` to `.gitignore`. Change it only after a yes.
 3. A copy in another skills folder: tell the user, and delete it only after a yes.
 4. Compare a SHA-256 that the user gives: `certutil -hashfile "<zip>" SHA256` (Windows), `sha256sum` (Linux), `shasum -a 256` (Mac). Stop if it differs.
-5. If `<skills folder>/ask-marcel-auto-chef/` exists, tell the user both versions (`VERSION.json`). Remove it after a yes: it holds no user data.
+5. If `<skills folder>/ask-marcel/` exists, tell the user both versions (`VERSION.json`). Remove it after a yes: it holds no user data.
 6. Extract: `tar -xf "<zip>" -C "<skills folder>"` (Windows), `unzip "<zip>" -d "<skills folder>"` (Linux, Mac).
 7. Check that `SKILL.md`, `VERSION.json`, the program and `bin/node_modules/` exist. If not, stop and tell the user.
 

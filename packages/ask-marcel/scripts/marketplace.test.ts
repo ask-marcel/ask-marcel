@@ -18,13 +18,13 @@ describe('the marketplace file', () => {
   it('offers one plugin, the skill auto-chef, under the name of the project and of no person', () => {
     expect([marketplace.name, marketplace.owner]).toEqual(['ask-marcel', { name: 'ask-marcel' }]);
     expect(marketplace.plugins).toHaveLength(1);
-    expect(entry?.name).toBe('ask-marcel-auto-chef');
+    expect(entry?.name).toBe('ask-marcel');
   });
 
   // With the skill folder as the source, the app also loads the briefs of its agents/ folder as agents of its own.
   it('gives the skill folder as the only component, from the root of the repository', () => {
-    expect([entry?.source, entry?.skills]).toEqual(['./', ['./skills/ask-marcel-auto-chef']]);
-    expect(textOf('skills', 'ask-marcel-auto-chef', 'SKILL.md')).toContain(`\nname: ${entry?.name}\n`);
+    expect([entry?.source, entry?.skills]).toEqual(['./', ['./skills/ask-marcel']]);
+    expect(textOf('skills', 'ask-marcel', 'SKILL.md')).toContain(`\nname: ${entry?.name}\n`);
     // Each other key could bring a hook, a server or an agent into the app, with no file of its own.
     expect(Object.keys(entry ?? {}).filter((key) => key !== 'version')).toEqual(['name', 'source', 'description', 'license', 'repository', 'skills']);
     expect(Object.keys(marketplace)).toEqual(['name', 'description', 'owner', 'plugins']);
@@ -33,11 +33,11 @@ describe('the marketplace file', () => {
 
   // get-tools.ps1 pins no signer until the certificate exists, so no release can be there: the commit is the version.
   it('has no version before the first release, and later the one of the package and of the skill, or none', () => {
-    const { version } = JSON.parse(textOf('packages', 'auto-chef', 'package.json')) as { readonly version: string };
-    const isBefore = textOf('skills', 'ask-marcel-auto-chef', 'get-tools.ps1').includes("$SignerSubjectSha256 = ''");
+    const { version } = JSON.parse(textOf('packages', 'ask-marcel', 'package.json')) as { readonly version: string };
+    const isBefore = textOf('skills', 'ask-marcel', 'get-tools.ps1').includes("$SignerSubjectSha256 = ''");
 
     expect(isBefore ? [undefined] : [undefined, version]).toContain(entry?.version);
-    expect(textOf('skills', 'ask-marcel-auto-chef', 'SKILL.md')).toContain(`version: "${version}"`);
+    expect(textOf('skills', 'ask-marcel', 'SKILL.md')).toContain(`version: "${version}"`);
   });
 
   it('says to its user that it is in test, and that the program comes only after the first release', () => {
@@ -49,6 +49,6 @@ describe('the marketplace file', () => {
   });
 
   it('comes with an install text that says what to do when no program is there', () => {
-    expect(textOf('skills', 'ask-marcel-auto-chef', 'INSTALL.md')).toContain('or a marketplace copied the skill text, with no `bin/`');
+    expect(textOf('skills', 'ask-marcel', 'INSTALL.md')).toContain('or a marketplace copied the skill text, with no `bin/`');
   });
 });
