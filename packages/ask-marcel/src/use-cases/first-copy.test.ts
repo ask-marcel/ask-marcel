@@ -221,5 +221,9 @@ describe('a store whose first copy an older sync tool did not finish', () => {
     const stopped = diskOf({ folders: ['Mailbox'] });
     await setUp(stopped, 1, 'failed at listEvents: HTTP 429');
     expect(stopped.written[ASKED]).toBeUndefined();
+    // The sync tool has a list of another set-up, and it did not take the sources of this one: the store was held.
+    const held = diskOf({ folders: ['Mailbox'], chosen: chosenText({}) });
+    await setUp(held, 4, 'the store is held');
+    expect(held.written[ASKED]).toBeUndefined();
   });
 });
