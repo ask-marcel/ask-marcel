@@ -20,6 +20,7 @@ describe('the reason that the owner reads', () => {
     ['accessDenied: no', 'Microsoft refused the access. Ask its owner to give you access.'],
     ['Access denied', 'Microsoft refused the access. Ask its owner to give you access.'],
     ['HTTP 401 with no error body', 'Microsoft refused the access. Ask its owner to give you access.'],
+    ['notAllowed: Access to this site has been blocked. Please contact the administrator.', 'Microsoft refused the access. Ask its owner to give you access.'],
     ['HTTP 403 with no error body', 'Microsoft refused the access. Ask its owner to give you access.'],
     ['HTTP 404 with no error body', NOT_FOUND],
     ['itemNotFound: The resource could not be found.', NOT_FOUND],
