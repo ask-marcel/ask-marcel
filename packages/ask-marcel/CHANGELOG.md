@@ -159,7 +159,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   new items under the owner's days, to the east and to the west. A store that names no zone gets no other one before one
   update in its old zone: `zoneKept` in the output says so one time, also in a folder that a Mac and a Windows computer use
   in turn. When a store gets another zone, `zoneChanged` says one time that older notes can keep the day of the old zone.
-  The header of the plan gives these lines to the owner.
+  Update Ask Marcel on every computer that uses the folder before you change the time zone: an older version on the same
+  folder can still lose chat messages after a move to the west. The header of the plan gives the lines on the zone to the
+  owner.
   They wait there until a run with an updated store wrote its plan and closed, so a collect that fails, a run that stops
   and a run with nothing new lose none.
 - `changes` corrects one time the due days in `items.json` that the store read one day early. An item that somebody changed
