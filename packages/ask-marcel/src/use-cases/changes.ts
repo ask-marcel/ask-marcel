@@ -4,6 +4,7 @@ import { inboxFoldersOf, parseFolderRules } from '../domain/folder-rules.ts';
 import type { InboxList } from '../domain/inbox-list.ts';
 import { inboxListOf, inboxListText } from '../domain/inbox-list.ts';
 import { BASELINE_DIGEST, renderDigest, withPluginsChanged, withTaskDays } from '../domain/digest.ts';
+import { nameOf } from '../domain/failed-part.ts';
 import { isPlanBehind, withFailedSources } from '../domain/failed-source.ts';
 import type { DayFix } from '../domain/task-days.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
@@ -155,7 +156,7 @@ type Failing = { readonly names: Pick<ChangesSummary, 'failedSources'>; readonly
 const failedOf = async (deps: ChangesDeps, now: Date, run: { readonly startedAt: string; readonly cursor: string }): Promise<Failing> => {
   const state = await failedSources(deps.files, deps.home, deps.storeFolder, run);
   if (state === undefined) return { names: {}, isPlanBehind: false, inDigest: (digest) => digest };
-  const names = state.sources.length === 0 ? {} : { failedSources: state.sources.map((one) => one.source) };
+  const names = state.sources.length === 0 ? {} : { failedSources: state.sources.map((one) => nameOf(one)) };
   return { names, isPlanBehind: isPlanBehind(state, now), inDigest: (digest, isChatExact) => withFailedSources(digest, state, now, isChatExact) };
 };
 
