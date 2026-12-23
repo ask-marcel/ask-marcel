@@ -249,7 +249,7 @@ jobs:
           VERSION: ${{ needs.tag.outputs.version }}
         run: |
           bun --no-install scripts/release-notes.ts "$VERSION" dist > in/notes.md
-          echo "windows=$(sha256sum < "dist/ask-marcel-$VERSION-win-x64.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "windows=$(sha256sum < "dist/ask-marcel-win-x64.zip" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: zip-win-x64, path: 'packages/ask-marcel/dist/*-win-x64.zip*', if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -266,7 +266,7 @@ jobs:
         shell: powershell
         working-directory: packages/ask-marcel
     env:
-      ZIP: ${{ github.workspace }}\packages\ask-marcel\dist\ask-marcel-${{ needs.tag.outputs.version }}-win-x64.zip
+      ZIP: ${{ github.workspace }}\packages\ask-marcel\dist\ask-marcel-win-x64.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -308,7 +308,7 @@ jobs:
         shell: bash
         working-directory: packages/ask-marcel
     env:
-      ZIP: ${{ github.workspace }}/packages/ask-marcel/dist/ask-marcel-${{ needs.tag.outputs.version }}-linux-x64.zip
+      ZIP: ${{ github.workspace }}/packages/ask-marcel/dist/ask-marcel-linux-x64.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -331,7 +331,7 @@ jobs:
         shell: bash
         working-directory: packages/ask-marcel
     env:
-      ZIP: ${{ github.workspace }}/packages/ask-marcel/dist/ask-marcel-${{ needs.tag.outputs.version }}-macos-arm64.zip
+      ZIP: ${{ github.workspace }}/packages/ask-marcel/dist/ask-marcel-macos-arm64.zip
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -372,8 +372,7 @@ jobs:
           MACOS: ${{ needs.build.outputs.macos }}
         working-directory: release
         run: |
-          name="ask-marcel-$VERSION"
-          printf '%s  %s\n' "$WINDOWS" "$name-win-x64.zip" "$LINUX" "$name-linux-x64.zip" "$MACOS" "$name-macos-arm64.zip" | sha256sum --check --strict
+          printf '%s  %s\n' "$WINDOWS" ask-marcel-win-x64.zip "$LINUX" ask-marcel-linux-x64.zip "$MACOS" ask-marcel-macos-arm64.zip | sha256sum --check --strict
           sha256sum --check --strict ./*.sha256
           [ "$(ls | wc -l)" = 6 ]
       - name: the tag is still on the tested commit, and it has no public release

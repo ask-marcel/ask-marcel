@@ -8,7 +8,7 @@ import { zipFolder } from './package/zip.ts';
 // come from the zip writer of the build, so the test also covers the program mode that the zip carries.
 const SCRIPT = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'get-tools.sh');
 const VERSION = '9.8.7';
-const zipName = (platform: string): string => `ask-marcel-${VERSION}-${platform}.zip`;
+const zipName = (platform: string): string => `ask-marcel-${platform}.zip`;
 const TEST_LIMIT = 60_000;
 const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-get-tools-sh-'));
 const NO_RELEASE = 'these zips have no signature that this script can check, so it downloads nothing from a release';

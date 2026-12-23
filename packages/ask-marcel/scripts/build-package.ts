@@ -2,11 +2,11 @@
 /*
  * Builds one zip of the skill for each platform into dist/ (git-ignored), each with its checksum file:
  *
- *   ask-marcel-<version>-<platform>.zip          one folder ask-marcel/: the skill text of
+ *   ask-marcel-<platform>.zip          one folder ask-marcel/: the skill text of
  *                                                          skills/ask-marcel/, CHANGELOG.md, VERSION.json,
  *                                                          and bin/ with the program, which also holds decant and the
  *                                                          three office tools (`<program> tool <name> ...`)
- *   ask-marcel-<version>-<platform>.zip.sha256   the SHA-256 of the zip
+ *   ask-marcel-<platform>.zip.sha256   the SHA-256 of the zip
  *
  * The platforms: win-x64 (bin/ask-marcel.exe), linux-x64 and macos-arm64 (bin/ask-marcel, with the mode 0755 in the
  * zip). The same commit and the same code go into each zip. `--platform <name>` builds one zip, for a local test.
@@ -179,7 +179,7 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
     renameSync(stageRoot, toSign);
     return { platform: platform.name, toSign: path.join(toSign, SKILL, 'bin', platform.program), signed: false, sizes: { program: programSize }, seconds: secondsNow() };
   }
-  const { zip, sha256 } = zipStage({ stage, dist: DIST, version, platform: platform.name, program: platform.program });
+  const { zip, sha256 } = zipStage({ stage, dist: DIST, platform: platform.name, program: platform.program });
   rmSync(stageRoot, { recursive: true, force: true });
   return {
     platform: platform.name,

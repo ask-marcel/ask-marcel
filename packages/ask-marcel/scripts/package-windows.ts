@@ -43,5 +43,5 @@ if (recordFile !== undefined) {
 }
 checkStage(stage);
 mkdirSync(DIST, { recursive: true });
-const { zip, sha256 } = zipStage({ stage, dist: DIST, version: info.version, platform: PLATFORM, program: path.basename(program) });
+const { zip, sha256 } = zipStage({ stage, dist: DIST, platform: PLATFORM, program: path.basename(program) });
 console.log(JSON.stringify({ platform: PLATFORM, zip, sha256, signed: !unsigned }, undefined, 2));

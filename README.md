@@ -14,7 +14,7 @@ There are two ways. Both put the folder `ask-marcel` into the user skills folder
 
 | Way | What you do |
 |:---|:---|
-| The zip | Download `ask-marcel-<version>-win-x64.zip` from the release, drop it into your agent, and ask it to install this skill locally. The agent follows `INSTALL.md` of the zip: it copies the folder, and starts no program. The zip has one exe, `bin/auto-chef.exe`, which also holds decant and the three office tools, so the machine needs nothing else: no Bun, no Node, no npm. |
+| The zip | Download `ask-marcel-win-x64.zip` from the release, drop it into your agent, and ask it to install this skill locally. The agent follows `INSTALL.md` of the zip: it copies the folder, and starts no program. The zip has one exe, `bin/auto-chef.exe`, which also holds decant and the three office tools, so the machine needs nothing else: no Bun, no Node, no npm. |
 | `npx skills` | `npx skills add ask-marcel/ask-marcel` copies the text of the skill, with no exes. At the first run, the agent asks you, then runs `get-tools.ps1` of the skill: it gets the zip of the same version from the release, checks its SHA-256 and the signature, and puts the exe in `%LOCALAPPDATA%\ask-marcel\auto-chef\<version>`. |
 
 A third way is in test: `.claude-plugin/marketplace.json` offers the skill as a plugin, so an app that reads marketplaces installs and updates it. The app copies this whole repository into its cache, and loads only the one skill of it. The program comes as with `npx skills`. If your app has the plugin `ask-marcel-auto-chef` from it, that is the old name of this skill: remove it, so that not both are there. Do not use it before the first release: `get-tools.ps1` downloads nothing before then.
@@ -60,8 +60,8 @@ Each release has the tag `v<version>`, for example `v0.1.0`, and holds two files
 
 | File | Content |
 |:---|:---|
-| `ask-marcel-<version>-win-x64.zip` | The skill for Windows x64: the text, `VERSION.json` and `bin/auto-chef.exe` |
-| `ask-marcel-<version>-win-x64.zip.sha256` | The SHA-256 checksum of the zip |
+| `ask-marcel-win-x64.zip` | The skill for Windows x64: the text, `VERSION.json` and `bin/auto-chef.exe` |
+| `ask-marcel-win-x64.zip.sha256` | The SHA-256 checksum of the zip |
 
 ```bash
 gh release download v0.1.0 --repo ask-marcel/ask-marcel
@@ -72,7 +72,7 @@ gh release download v0.1.0 --repo ask-marcel/ask-marcel
 1. Compare the checksum of the zip with the `.sha256` file:
 
    ```powershell
-   Get-FileHash .\ask-marcel-0.1.0-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\ask-marcel-win-x64.zip -Algorithm SHA256
    ```
 
 2. Read `ask-marcel/VERSION.json`: it names the version of the skill, the signer of the exe, and the version and the commit of each tool inside it.

@@ -17,14 +17,14 @@ export const checkStage = (stage: string): void => {
 };
 
 // `stage`: the one top folder of the zip. Its name is the name of the skill.
-export type Stage = { readonly stage: string; readonly dist: string; readonly version: string; readonly platform: string; readonly program: string };
+export type Stage = { readonly stage: string; readonly dist: string; readonly platform: string; readonly program: string };
 
-export const zipStage = ({ stage, dist, version, platform, program }: Stage): { readonly zip: string; readonly sha256: string } => {
+export const zipStage = ({ stage, dist, platform, program }: Stage): { readonly zip: string; readonly sha256: string } => {
   const top = path.basename(stage);
   const zip = zipFolder({
     parent: path.dirname(stage),
     top,
-    zip: path.join(dist, `${top}-${version}-${platform}.zip`),
+    zip: path.join(dist, `${top}-${platform}.zip`),
     executables: [`bin/${program}`],
     at: new Date(),
   });
