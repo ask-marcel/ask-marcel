@@ -31,12 +31,12 @@ const heldBack = async ({ files, home }: Places, zoneKept: string): Promise<Stor
   const text = `${JSON.stringify({ zoneKept })}\n`;
   const before = await files.readText(path);
   if (before.ok && before.value === text) return NO_ZONE;
-  if (await keepZoneLine(files, home, 'zoneKept', zoneKept)) await files.writeText(path, text);
+  if (await keepZoneLine(files, home, 'zoneKept', { line: zoneKept })) await files.writeText(path, text);
   return { flags: [], said: { zoneKept } };
 };
 
 // A reason that the owner did not hear yet is no longer true. When it is true again later, it is a new one.
-const givenTo = async ({ files, home }: Places, given: StoreZone): Promise<StoreZone> => {
+const withoutReason = async ({ files, home }: Places, given: StoreZone): Promise<StoreZone> => {
   if (await dropKeptLine(files, home)) await files.writeText(keptPath(home), '{}\n');
   return given;
 };
@@ -53,18 +53,19 @@ const zoneOfStore = async (deps: Places, { zone, named }: ProfileZone, now: Date
   if (typeof kept !== 'string' || !isZoneName(kept)) return heldBack(deps, `the store does not say yet which zone it keeps, so ${named} of the profile waits for a later update`);
   if (isWestAtSomeTime(zone, kept, now))
     return heldBack(deps, `the store keeps the zone ${kept}, not ${named} of the profile: a move to the west can lose chat messages from the notes`);
-  if (!isWestAtSomeTime(kept, zone, now)) return givenTo(deps, passed);
+  if (!isWestAtSomeTime(kept, zone, now)) return withoutReason(deps, passed);
   const line = `the zone of the store changes from ${kept} to ${zone}: in this run or a later one, some evening chat messages can stand in the notes of two days`;
   // Nothing says the old zone after the update, so with no line for the owner the zone waits for a later update.
-  if (!(await keepZoneLine(deps.files, deps.home, 'zoneChanged', line))) return NO_ZONE;
-  return givenTo(deps, { ...passed, said: { zoneChanged: `${line}. Count each one time, and not as news` } });
+  if (!(await keepZoneLine(deps.files, deps.home, 'zoneChanged', { line, zone })))
+    return { flags: [], said: { zoneKept: `the store keeps the zone ${kept}, not ${named} of the profile: the file .marcel/zone-news.json cannot be written` } };
+  return withoutReason(deps, { ...passed, said: { zoneChanged: `${line}. Count each one time, and not as news` } });
 };
 
 export const storeZone = async (deps: Places, now: Date): Promise<StoreZone> => {
   const profile = await deps.files.readText(`${deps.home}/memory/profile.md`);
   const named = profile.ok ? zoneNamedIn(profile.value) : undefined;
-  if (named === undefined || !profile.ok) return NO_ZONE;
+  if (named === undefined || !profile.ok) return withoutReason(deps, NO_ZONE);
   if (!canCompareZones()) return heldBack(deps, 'this program cannot compare time zones, so the store does not get the zone of the profile');
   const zone = zoneForStore(profile.value);
-  return zone === undefined ? NO_ZONE : zoneOfStore(deps, { zone, named }, now);
+  return zone === undefined ? withoutReason(deps, NO_ZONE) : zoneOfStore(deps, { zone, named }, now);
 };

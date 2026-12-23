@@ -5,6 +5,8 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 // the owner reads the plan. So a line waits until a run that updated the store wrote it in its plan and closed.
 export type ZoneLine = {
   readonly line: string;
+  // The zone that the store gets with this change. An update that fails can leave the store in its old zone.
+  readonly zone?: string;
   // The start of the collect whose plan has the line, or null when no plan has it.
   readonly shownIn: string | null;
   // True after that run closed.
@@ -16,8 +18,9 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 
 const lineIn = (value: unknown): ZoneLine | undefined => {
   if (!isRecord(value) || typeof value['line'] !== 'string') return undefined;
-  const { line, shownIn, closed } = value;
-  return { line, shownIn: typeof shownIn === 'string' ? shownIn : null, closed: closed === true };
+  const { line, zone, shownIn, closed } = value;
+  const shown = typeof shownIn === 'string' && !Number.isNaN(Date.parse(shownIn)) ? shownIn : null;
+  return { line, ...(typeof zone === 'string' && { zone }), shownIn: shown, closed: closed === true };
 };
 
 export const parseZoneNews = (text: string): ZoneNews => {
@@ -29,8 +32,14 @@ export const parseZoneNews = (text: string): ZoneNews => {
 export const zoneNewsText = (news: ZoneNews): string => `${JSON.stringify(news, undefined, 2)}\n`;
 
 // A line that waits already goes on to wait: its text is the same.
-export const waitingLine = (line: string, before: ZoneLine | undefined): ZoneLine =>
-  before !== undefined && before.line === line && !before.closed ? before : { line, shownIn: null, closed: false };
+export const waitingLine = (news: Pick<ZoneLine, 'line' | 'zone'>, before: ZoneLine | undefined): ZoneLine =>
+  before !== undefined && before.line === news.line && !before.closed ? before : { ...news, shownIn: null, closed: false };
+
+// The lines that are true for a store in one zone: a change that did not happen is not told, and waits for its update.
+export const trueNews = (news: ZoneNews, isZoneOfStore: (zone: string) => boolean): ZoneNews => {
+  const { zoneChanged, ...rest } = news;
+  return zoneChanged === undefined || (zoneChanged.zone !== undefined && !isZoneOfStore(zoneChanged.zone)) ? rest : news;
+};
 
 // The lines for the plan of the collect that started at `startedAt`. That run can write its plan again, also after its
 // close. `pending`: the record of a scheduled run that the owner did not continue. The owner did not see its plan, so the

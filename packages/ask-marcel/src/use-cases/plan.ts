@@ -169,7 +169,7 @@ export const createPlan =
     const agenda = await agendaOf(deps.files, `${deps.store}/Calendar/_agenda.jsonl`);
     const noAccess = await noAccessOf(deps.files, `${place.run}/no-access.json`);
     const { parts } = carried.value;
-    const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record);
+    const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record, storeConfig);
     const view = {
       now,
       zone,

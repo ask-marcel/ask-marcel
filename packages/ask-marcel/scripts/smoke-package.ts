@@ -160,7 +160,7 @@ for (const step of steps) {
 const bgStore = path.join(root, 'bg-store');
 const marker = path.join(workspace, '.marcel', 'store-sync.json');
 // The clock for time zones must be in the packed program: with an old zone name in the profile and a store that keeps UTC,
-// the output names the present name of the zone. The store sync refuses the old one.
+// the output names the zone by the name that this system knows: the present one, or the old one on a Mac.
 mkdirSync(path.join(workspace, '.marcel', 'memory'), { recursive: true });
 writeFileSync(path.join(workspace, '.marcel', 'memory', 'profile.md'), '- Time zone: Asia/Calcutta\n');
 mkdirSync(path.join(bgStore, 'Mailbox'), { recursive: true });
