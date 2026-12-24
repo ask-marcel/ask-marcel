@@ -4,7 +4,6 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { StoreSync, SyncEnd } from '../domain/store-sync.ts';
 import { SYNC_LIMIT_MS } from '../domain/store-sync.ts';
-import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
@@ -17,8 +16,7 @@ import type { Holder } from './store-busy.ts';
 import { askedEndOf, HELD_AGAIN, HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
 import { earlierNow, readSyncRecord, writeStoreSync } from './store-sync.ts';
 import { isStoreSetUp } from './store-set-up.ts';
-import { keepSetUp } from './set-up-again.ts';
-import { storeSettingsPath } from './store-settings.ts';
+import { asksOlderDays, keepSetUp } from './set-up-again.ts';
 import { keepGiven, namesAllLists } from './all-todo-lists.ts';
 import { windowInLimit } from '../domain/store-prune.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
@@ -94,28 +92,17 @@ const refusal = (held: Holder): Result<never, StepError> =>
     message: `a store sync runs since ${held.since} (process ${held.pid}): wait for its end (check gives storeSync), then run store-setup again`,
   });
 
-// The window that the store keeps for each update. Undefined: it has none, or the program cannot tell.
-const windowOfStore = async (deps: StoreSetupDeps): Promise<StoreWindow | undefined> => {
-  const text = await deps.files.readText(await storeSettingsPath(deps.files, deps.store));
-  const { since, sinceDays } = jsonFieldsOf(text.ok ? text.value : '');
-  if (typeof sinceDays === 'number') return { sinceDays };
-  return typeof since === 'string' ? { since } : undefined;
-};
-
-// The next run asks for the sources by itself (`first-copy.ts`), but with the window that the store has. So for another
-// window, and for a store that no run can update yet, somebody must start the set-up again.
-const heldLine = async (deps: StoreSetupDeps, window: StoreWindow): Promise<string> => {
-  const kept = await windowOfStore(deps);
-  const isSame = kept === undefined || JSON.stringify(windowFlags(kept)) === JSON.stringify(windowFlags(window));
-  return isSame && (await isStoreSetUp(deps.files, deps.store)) ? HELD_REASON : HELD_AGAIN;
-};
+// The next run asks for the sources by itself (`first-copy.ts`), but with the first day that the store has. So for an earlier
+// first day, and for a store that no run can update yet, somebody must start the set-up again.
+const heldLine = async (deps: StoreSetupDeps, window: StoreWindow, at: Date): Promise<string> =>
+  (await isStoreSetUp(deps.files, deps.store)) && !(await asksOlderDays(deps, window, at)) ? HELD_REASON : HELD_AGAIN;
 
 type Ran = Awaited<ReturnType<Processes['run']>>;
 
-const lastLineOfRun = async (deps: StoreSetupDeps, window: StoreWindow, run: Ran): Promise<string> => {
+const lastLineOfRun = async (deps: StoreSetupDeps, window: StoreWindow, at: Date, run: Ran): Promise<string> => {
   if (!run.ok) return run.error.message;
   const { exitCode, output } = run.value;
-  if (exitCode === HELD_EXIT) return heldLine(deps, window);
+  if (exitCode === HELD_EXIT) return heldLine(deps, window, at);
   return (
     output
       .trim()
@@ -169,7 +156,7 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
   const told = toldOf(rounds);
   const { ended } = rounds.at(-1) ?? told;
   const done = isDone(told);
-  const lastLine = await lastLineOfRun(deps, window, told.run);
+  const lastLine = await lastLineOfRun(deps, window, started, told.run);
   deps.logger.info('store.setup', { ok: done, sources: sources.length });
   const seconds = Math.round((ended.getTime() - started.getTime()) / MS_IN_SECOND);
   return {
