@@ -45,7 +45,7 @@ The run does not offer more history. If the owner asks for it ("go back 30 days"
 | `done` | Continue as usual. `changes` gives `extensionBaseline`: the count of the items that the sync added, left out of news one time. |
 | `failed` | The sync failed or stopped with no result. Tell the owner `notCopied` of `check`: `collect` asks for these sources again by itself. With no `notCopied`, say nothing. |
 
-`setUpAgain`: a set-up for older days did not begin, and no run does it by itself. Offer it to the owner, with its days and `sources`. After his answer, delete `.marcel/set-up-again.json`. In phase 1, write only the offer and this file name in `questions.md`.
+`setUpAgain`: a set-up for older days did not begin, and no run does it by itself. Offer the owner its days and `sources`. After his answer, first delete `.marcel/set-up-again.json`, then start it on a yes. In phase 1, write only the offer and this file name in `questions.md`.
 
 While a sync runs, `store-setup` refuses a second one with exit code 1. Wait for its end, then run `store-setup` again.
 
