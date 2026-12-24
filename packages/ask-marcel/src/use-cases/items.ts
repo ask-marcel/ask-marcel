@@ -6,6 +6,7 @@ import type { MailIndex } from '../domain/reply-proof.ts';
 import { notesByConversation } from '../domain/reply-proof.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
+import { isMailAwaited } from './first-copy.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files, FilesError } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
@@ -49,12 +50,18 @@ const countOf = (changes: ReadonlyArray<ItemChange>, result: ItemChange['result'
 
 const noProof = (error: FilesError): Result<never, StepError> => err({ step: STEP, cause: error.kind, message: `cannot prove a reply by mail: ${error.message}` });
 
+// The mail did not come into the store yet, so a second look at its index does not help.
+const NO_MAIL = 'the mail is not in the copy yet. Leave the item open, or close it by chat or other';
+
 // Only a close by mail needs the message index and the thread list of the store.
 const mailIndexFor = async (deps: ItemsDeps, operations: ReadonlyArray<ItemOperation>): Promise<Result<MailIndex | undefined, StepError>> => {
   if (!needsReplyProof(operations)) return ok(undefined);
   const meta = `${deps.storeFolder}/Mailbox/_meta`;
   const index = await deps.store.readMessageIndex(`${meta}/messages.jsonl`);
-  if (!index.ok) return noProof(index.error);
+  if (!index.ok) {
+    const isAwaited = index.error.kind === 'not-found' && (await isMailAwaited({ files: deps.files, store: deps.storeFolder, home: deps.home }));
+    return noProof(isAwaited ? { ...index.error, message: NO_MAIL } : index.error);
+  }
   const threads = await deps.files.readText(`${meta}/threads.jsonl`);
   return threads.ok ? ok({ messages: index.value.messages, notes: notesByConversation(threads.value) }) : noProof(threads.error);
 };
