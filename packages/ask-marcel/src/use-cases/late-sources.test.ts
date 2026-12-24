@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
+import type { IndexedMessage } from '../domain/message-index.ts';
+import type { StoreSync } from '../domain/store-sync.ts';
 import type { LateWorld, Ran, Written } from '../test-helpers/late-world.ts';
-import { chosenOf, createLateWorld, HOME } from '../test-helpers/late-world.ts';
+import { chosenOf, createLateWorld, HOME, LATE } from '../test-helpers/late-world.ts';
 
 // The set-up was on 1 December. A source of it that comes some days later is no silent baseline: what changed from two days
 // before the set-up on is news, and what is older is counted, but only when that is sure.
@@ -14,10 +16,10 @@ const updated = (path: string, when: string | null): Written => ({ path, row: { 
 const noteOf = (...lines: ReadonlyArray<string>): string => ['---', 'title: "A note"', ...lines, '---', '', 'The text.', ''].join('\n');
 
 // The store after the set-up, with one closed run on 1 December.
-const worldOf = async (chosen: string, notes: ReadonlyArray<Written> = []): Promise<LateWorld> => {
+const worldOf = async (chosen: string, notes: ReadonlyArray<Written> = [], hasMail = true): Promise<LateWorld> => {
   const world = createLateWorld();
   // A store with no mail yet still has a folder of a source.
-  await world.sync('2026-12-01T07:00:00.000Z', { chosen, notes: [added('To Do/Home/undated/task.md', OLD), ...notes], mails: [] });
+  await world.sync('2026-12-01T07:00:00.000Z', { chosen, notes: [added('To Do/Home/undated/task.md', OLD), ...notes], ...(hasMail && { mails: [] }) });
   await world.run('2026-12-01');
   return world;
 };
@@ -206,5 +208,153 @@ describe('an item of a late source is counted only when it is sure that it is ol
 
     expect(ran.paths).toEqual(['b/offer.md', 'b/_linked/Plan.docx.md', 'c/_linked/Plan.docx.md'].map((name) => `Group inboxes/North/threads/${name}`));
     expect([marked(ran), ran.summary.extensionBaseline]).toEqual([['Group inboxes/North/threads/c/_linked/Plan.docx.md'], 6]);
+  });
+});
+
+const mail = (key: string, utc: string): IndexedMessage => ({
+  key,
+  utc,
+  direction: 'received',
+  from: 'Sam Lee',
+  subject: 'Offer',
+  folder: 'Inbox',
+  flag: '',
+  categories: [],
+  importance: 'normal',
+  note: `Mailbox/threads/${key}/${key}.md`,
+  to: [],
+  position: '1/1',
+});
+
+describe('the mail and the calendar come in parts', () => {
+  it('the first mail that comes late is news from two days before the set-up on, and a changed mail always', async () => {
+    const world = await worldOf(chosenOf([missing('mailbox', 'Mailbox')]), [], false);
+    const [old, fresh, moved] = [mail('old', '2026-11-28T10:00:00Z'), mail('fresh', '2026-11-29T10:00:00Z'), mail('moved', '2026-11-20T10:00:00Z')];
+
+    const first = await world.run('2026-12-03', { mails: [old, moved] });
+    // Still missing: more of it comes with the next update.
+    const second = await world.run('2026-12-04', { chosen: NONE_MISSING, mails: [old, fresh, { ...moved, folder: 'Finance' }, mail('older', '2026-11-01T10:00:00Z')] });
+    const third = await world.run('2026-12-05', {
+      mails: [old, fresh, { ...moved, folder: 'Finance' }, mail('older', '2026-11-01T10:00:00Z'), mail('third', '2026-11-02T10:00:00Z')],
+    });
+
+    expect([first.paths, second.paths, third.paths]).toEqual([[], ['moved', 'fresh'], ['third']]);
+    expect(olderLine(second)).toContain('Mailbox: 1.');
+  });
+
+  it('a mailbox with no list of its messages is not there yet', async () => {
+    const refused = chosenOf([missing('mailbox', 'Mailbox', { refused: DAYS })]);
+    const world = await worldOf(refused, [added('Mailbox/_members.md', OLD)], false);
+
+    const { paths } = await world.run('2026-12-05', { chosen: NONE_MISSING, mails: [mail('old', '2026-11-20T10:00:00Z'), mail('new', '2026-12-04T10:00:00Z')] });
+
+    expect(paths).toEqual(['new']);
+  });
+
+  it('a new mail is news as before when another source is late', async () => {
+    const world = await worldOf(chosenOf([missing('calendar', 'Calendar')]));
+
+    const { paths } = await world.run('2026-12-03', { chosen: NONE_MISSING, notes: [added('Calendar/2026-12-09/old.md', OLD)], mails: [mail('old', '2026-11-20T10:00:00Z')] });
+
+    expect(paths).toEqual(['old']);
+  });
+
+  it('a calendar that is refused for good after a part of it came is as the other sources', async () => {
+    const world = await worldOf(chosenOf([missing('calendar', 'Calendar')]));
+    const half = await world.run('2026-12-03', { notes: [added('Calendar/2026-12-09/old.md', OLD)] });
+    const rest = await world.run('2026-12-04', { notes: [added('Calendar/2026-12-09/rest.md', OLD)] });
+
+    const refused = await world.run('2026-12-05', { chosen: chosenOf([missing('calendar', 'Calendar', { refused: DAYS })]), notes: [added('Calendar/2026-12-10/last.md', OLD)] });
+
+    expect([half.paths, rest.paths, refused.paths]).toEqual([[], [], ['Calendar/2026-12-10/last.md']]);
+  });
+});
+
+describe('the record of the late sources', () => {
+  it('it has the real folders, the first day of each place, and nothing of a whole copy', async () => {
+    const sources = [missing('team', 'Sales'), missing('team', 'North', { since: '2026-11-30' }), missing('people', 'People'), { kind: 'unknown-kind', name: 'New' }];
+    const world = await worldOf(chosenOf(sources), [added('Teams/Sales/General/2026-10-01/plan.md', OLD), added('Teams/_meta/x/y.md', OLD)]);
+    const whole = await worldOf(NONE_MISSING);
+
+    expect(world.late()).toEqual([{ folder: 'Teams', since: '2026-11-30', folders: { 'Teams/Sales/General': null } }]);
+    expect(whole.files.written[LATE]).toBeUndefined();
+
+    await world.run('2026-12-04', { chosen: chosenOf([missing('team', 'North', { since: '2026-12-03' })]) });
+    expect(world.late()[0]?.since).toBe('2026-11-30');
+  });
+
+  it('a folder that cannot be listed changes nothing in it', async () => {
+    const world = await worldOf(chosenOf([missing('team', 'Sales')]), [added('Teams/North/General/2026-10-01/plan.md', OLD)]);
+    const before = world.late();
+    for (const folder of ['Teams', 'Teams/North']) {
+      world.lock(folder);
+      await world.run('2026-12-02');
+      expect(world.late()).toEqual(before);
+    }
+    world.lock(undefined);
+
+    const { paths, summary } = await world.run('2026-12-03', { chosen: NONE_MISSING, notes: [added('Teams/Sales/General/2026-10-01/plan.md', OLD)] });
+
+    expect([paths, summary.extensionBaseline]).toEqual([[], 1]);
+  });
+
+  it('a damaged list of the sync tool closes nothing, and a damaged record knows no late source', async () => {
+    const world = await worldOf(chosenOf([missing('notebook', 'Notes')]));
+    const cut = await worldOf(chosenOf([missing('notebook', 'Notes')]));
+    await world.run('2026-12-02', { chosen: '{"sour' });
+    await cut.run('2026-12-02', { chosen: NONE_MISSING, notes: [added('OneNote/Notes/a.md', OLD)] }, false);
+    await cut.files.writeText(LATE, JSON.stringify({ places: [null, { folder: 'OneNote', since: 'x', folders: {} }, { folder: 7, since: SINCE }] }));
+
+    const came = await world.run('2026-12-03', { chosen: NONE_MISSING, notes: [added('OneNote/Notes/a.md', OLD)] });
+    const known = await cut.run('2026-12-03');
+
+    expect([came.paths, came.summary.extensionBaseline]).toEqual([[], 1]);
+    expect(known.paths).toEqual(['OneNote/Notes/a.md']);
+
+    await cut.files.writeText(LATE, '{"places":7}');
+    const last = await cut.run('2026-12-04');
+    expect(last.paths).toEqual([]);
+  });
+});
+
+const sync: StoreSync = {
+  pid: 1,
+  startedAt: '2026-12-01T07:00:00.000Z',
+  window: { sinceDays: 3 },
+  sources: ['--mailbox', '--calendar', '--todo-lists', 'all', '--chats', 'all'],
+  background: false,
+  earlier: null,
+  end: { endedAt: '2026-12-01T07:05:00.000Z', ok: false, exitCode: 1, lastLine: 'HTTP 429' },
+};
+
+describe('a source that comes with a second sync', () => {
+  it('a set-up that is started again does not hide the sources that the first one missed', async () => {
+    const world = await worldOf(chosenOf([missing('calendar', 'Calendar')]));
+    const second: StoreSync = {
+      ...sync,
+      startedAt: '2026-12-01T19:00:00.000Z',
+      sources: [...sync.sources, '--notebooks', 'all'],
+      earlier: { firstDay: '2026-11-28', sources: ['Mailbox', 'To Do/Home'] },
+      end: { endedAt: '2026-12-01T20:00:00.000Z', ok: true, exitCode: 0, lastLine: '' },
+    };
+    await world.files.writeText(`${HOME}/store-sync.json`, JSON.stringify(second));
+    const notes = [added('Calendar/2026-12-09/old.md', OLD), added('Calendar/2026-12-09/new.md', NEW), added('OneNote/Notes/new.md', NEW)];
+    await world.sync('2026-12-01T19:30:00.000Z', { chosen: NONE_MISSING, notes });
+
+    const { paths, summary, digest } = await world.run('2026-12-02');
+
+    // The notebook is new: it is a baseline, as before.
+    expect([paths, summary.extensionBaseline]).toEqual([['Calendar/2026-12-09/new.md'], 2]);
+    expect(digest).toContain('with the first copy: Calendar: 1. They');
+  });
+
+  it('what an older sync tool forgot, and a collect asks for again, is news too', async () => {
+    const state = { cursor: '2026-12-01T08:05:00.000Z', snapshot: 'state/messages-2026-12-01T08-00-00Z.jsonl' };
+    const world = createLateWorld({ [`${HOME}/store-sync.json`]: JSON.stringify(sync), [`${HOME}/state.json`]: JSON.stringify(state) });
+    await world.sync('2026-12-01T07:00:00.000Z', { notes: [added('To Do/Home/undated/task.md', OLD)], mails: [] });
+
+    const { paths, summary } = await world.run('2026-12-04', { notes: [added('Calendar/2026-12-09/review.md', NEW), added('Calendar/2026-12-09/weekly.md', OLD)] });
+
+    expect([paths, summary.extensionBaseline]).toEqual([['Calendar/2026-12-09/review.md'], 1]);
   });
 });
