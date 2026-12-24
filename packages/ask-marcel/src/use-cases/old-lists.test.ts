@@ -229,6 +229,22 @@ describe('the lists that an older sync tool took as whole', () => {
     expect(isAsked(await runAt(files, 8))).toEqual(SILENT);
   });
 
+  it('a plan that is written after the yes of the owner does not ask again', async () => {
+    const files = await collected({ ...older(['--sites', 'all'], LATER), chosen: chosenText({}) });
+    expect(isAsked(await runAt(files, 7))).toEqual(ASKS);
+
+    await setupOf(files).wait({ since: '2026-11-26' }, ['--sites', 'all']);
+
+    expect(await planLinesAt(files, 7)).toStrictEqual([]);
+  });
+
+  it('a plan has no line when the sync tool in use is an older one since the digest', async () => {
+    const files = await collected(older(EVERY));
+    expect(isAsked(await runAt(files, 7))).toEqual(ASKS);
+
+    expect(await planLinesAt(files, 7, { setUpCommand: null })).toStrictEqual([]);
+  });
+
   it('a set-up for another source before the first collect does not lose it, and a set-up that stopped neither', async () => {
     const files = diskOf({ ...older(EVERY, LATER), chosen: chosenText({}) });
     const stopped = { [`ask-marcel-office-sync --out ${STORE} --keep-runs 30 --since 2026-11-26 --yes --sites all`]: ok({ exitCode: 1, output: 'not signed in' }) };
