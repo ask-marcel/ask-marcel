@@ -24,7 +24,10 @@ export type CleanUpCounts = {
 
 // What `plan` knows about the clean-up of the agent.
 export type CleanUpState =
-  { readonly kind: 'ok'; readonly atCollect: number } | { readonly kind: 'missing' } | { readonly kind: 'no-mail' } | { readonly kind: 'not-checked'; readonly why: string };
+  | { readonly kind: 'ok'; readonly atCollect: number }
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'no-mail'; readonly leftOut: number }
+  | { readonly kind: 'not-checked'; readonly why: string };
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -143,9 +146,11 @@ export const checkCleanUp = (cleanUp: CleanUp | null, list: InboxList | undefine
   return inboxProblem === undefined ? ok({ kind: 'ok', atCollect: list.threads.length }) : refuse(inboxProblem);
 };
 
+const NO_MAIL = 'none: the copy has no mail';
+
 // The word that `plan` prints for the agent.
 export const cleanUpStatus = (state: CleanUpState): string => {
   if (state.kind === 'not-checked') return `not checked: ${state.why}`;
-  if (state.kind === 'no-mail') return 'none: the copy has no mail';
+  if (state.kind === 'no-mail') return state.leftOut === 0 ? NO_MAIL : `${NO_MAIL}. Mail moves left out: ${state.leftOut}. Give no \`cleanUp\``;
   return state.kind;
 };
