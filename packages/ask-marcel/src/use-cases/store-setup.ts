@@ -17,6 +17,7 @@ import type { Holder } from './store-busy.ts';
 import { askedEndOf, HELD_AGAIN, HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
 import { earlierNow, readSyncRecord, writeStoreSync } from './store-sync.ts';
 import { isStoreSetUp } from './store-set-up.ts';
+import { keepSetUp } from './set-up-again.ts';
 import { storeSettingsPath } from './store-settings.ts';
 import { keepGiven, namesAllLists } from './all-todo-lists.ts';
 import { windowInLimit } from '../domain/store-prune.ts';
@@ -199,6 +200,7 @@ const startRecord = async (deps: StoreSetupDeps, window: StoreWindow, sources: R
   const earlier = await earlierNow({ files: deps.files, reader: deps.reader, store: deps.store, now }, previous);
   const sync: StoreSync = { pid: deps.pid, startedAt: now.toISOString(), window, sources, background, earlier, end: null };
   await carryAsked(deps, previous?.sync);
+  await keepSetUp(deps, sync);
   const written = await writeStoreSync(deps, sync);
   return written.ok ? ok({ sync, before: previous?.sync }) : written;
 };

@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'bun:test';
+import { err, ok } from '../domain/result.ts';
+import type { SyncWindow } from '../domain/store-sync.ts';
+import { createClockFake } from '../test-helpers/clock-fake.ts';
+import { createFilesFake } from '../test-helpers/files-fake.ts';
+import type { FilesFake } from '../test-helpers/files-fake.ts';
+import { createLoggerFake } from '../test-helpers/logger-fake.ts';
+import { createProcessesFake } from '../test-helpers/processes-fake.ts';
+import { createStoreFake } from '../test-helpers/store-fake.ts';
+import { createToolsFake } from '../test-helpers/tools-fake.ts';
+import { createCheckWorkspace } from './check-workspace.ts';
+import { createCollect } from './collect.ts';
+import type { Processes, ProcessRun } from './ports/processes.ts';
+import type { SetUpAgain } from './set-up-again.ts';
+import type { StoreSetup } from './store-setup.ts';
+import { createStoreSetup } from './store-setup.ts';
+
+// "Go back 30 days" on a whole store that starts at `KEPT`. The sync tool keeps a new first day before it copies something.
+const HOME = 'work/.marcel';
+const STORE = `${HOME}/store`;
+const SETTINGS = `${STORE}/.sync-settings.json`;
+const OFFER = `${HOME}/set-up-again.json`;
+const NOW = '2026-11-30T08:00:00.000Z';
+const SOURCES = ['--mailbox', '--calendar'];
+const KEPT = '2026-11-27';
+const OLDER = '2026-10-31';
+const PID = 100;
+
+const store = (kept: SyncWindow): FilesFake =>
+  createFilesFake({
+    texts: {
+      [`${HOME}/memory/folder-rules.md`]: '# Folder rules',
+      [SETTINGS]: JSON.stringify(kept),
+      [`${STORE}/Mailbox/_meta/messages.jsonl`]: '',
+    },
+    entries: { [STORE]: ['Mailbox', 'Calendar'].map((name) => ({ name, isFolder: true, modifiedAt: NOW })) },
+  });
+
+// The fake only lists what the code removes. Here a removed file is gone.
+const disk = (kept?: SyncWindow): FilesFake => {
+  const files = store(kept ?? { since: KEPT });
+  const isGone = (path: string): boolean => files.removed.includes(path);
+  return {
+    ...files,
+    readText: async (path) => (isGone(path) ? err({ kind: 'not-found', path, message: `no ${path}` }) : files.readText(path)),
+    exists: async (path) => (isGone(path) ? ok(false) : files.exists(path)),
+  };
+};
+
+type Run = Awaited<ReturnType<Processes['run']>>;
+const ended = (exitCode: number, output: string): Run => ok<ProcessRun>({ exitCode, output });
+const HELD = ended(4, 'in use');
+
+// The programs of a run: each sync ends with `run`, and `keeps` is what the sync tool writes first.
+const programs = (files: FilesFake, run: Run, keeps?: SyncWindow, running: ReadonlyArray<number> = []): Processes => ({
+  ...createProcessesFake({}, { running }),
+  run: async () => {
+    if (keeps !== undefined) await files.writeText(SETTINGS, JSON.stringify(keeps));
+    return run;
+  },
+});
+
+const depsOf = (files: FilesFake, processes: Processes, now = NOW) =>
+  ({ files, processes, logger: createLoggerFake(), clock: createClockFake(now, 0), store: STORE, workspace: 'work', marker: `${HOME}/store-sync.json`, home: HOME }) as const;
+
+const offered = async (files: FilesFake, processes: Processes, now = NOW): Promise<SetUpAgain | undefined> => {
+  const folders = { memoryFolder: `${HOME}/memory`, storeFolder: STORE, pluginsFolder: `${HOME}/plugins`, oldHome: 'work/old' };
+  const check = createCheckWorkspace({ ...depsOf(files, processes, now), ...folders, tools: createToolsFake([]) });
+  const readiness = await check({ plugins: [], invalid: [], research: [], rules: [], noProof: [] });
+  return readiness.ok ? readiness.value.setUpAgain : undefined;
+};
+
+const setUpOn = (files: FilesFake, processes: Processes): StoreSetup =>
+  createStoreSetup({ ...depsOf(files, processes), reader: createStoreFake({}), pid: PID, self: ['ask-marcel'] });
+
+type Given = { readonly kept?: SyncWindow; readonly asked?: SyncWindow; readonly keeps?: SyncWindow };
+const setUpEnded = async (run: Run, { kept, asked = { since: OLDER }, keeps }: Given = {}): Promise<{ readonly files: FilesFake }> => {
+  const files = disk(kept);
+  await setUpOn(files, programs(files, run, keeps)).wait(asked, SOURCES);
+  return { files };
+};
+const idle = (files: FilesFake): Processes => programs(files, ended(0, 'done'));
+
+const NOT_STARTED: Run = err({ kind: 'not-started', message: 'cannot start' });
+const NO_SIGN_IN = ended(1, 'failed at listFolders: Run `ask-marcel-office-auth login` to sign in.');
+
+describe('a set-up for older days', () => {
+  it.each([
+    ['another copy kept it out', HELD],
+    ['the program did not start', NOT_STARTED],
+  ])('that did not begin, because %s, waits in check until the owner answered', async (_why, run) => {
+    const { files } = await setUpEnded(run);
+    const waiting = { since: OLDER, startedAt: NOW, sources: SOURCES };
+
+    expect(await offered(files, idle(files))).toEqual(waiting);
+    // No run brings the days by itself, and a run that nobody saw takes the offer not away.
+    await createCollect(depsOf(files, idle(files)))([]);
+    expect(await offered(files, idle(files))).toEqual(waiting);
+    // The skill deletes the file after the answer.
+    await files.remove(OFFER);
+    expect(await offered(files, idle(files))).toBeUndefined();
+  });
+
+  it.each([
+    ['ended well', ended(0, 'done')],
+    ['found no sign-in', NO_SIGN_IN],
+  ])('that began and %s is not lost: each later update has its first day', async (_how, run) => {
+    const { files } = await setUpEnded(run, { keeps: { since: OLDER } });
+
+    expect(await offered(files, idle(files))).toBeUndefined();
+  });
+
+  it('in the background is no offer while it runs, and one after a crash', async () => {
+    const files = disk();
+    await setUpOn(files, { ...programs(files, HELD), start: () => ok(PID) }).background({ since: OLDER }, SOURCES);
+
+    expect(await offered(files, programs(files, HELD, undefined, [PID]))).toBeUndefined();
+    expect(await offered(files, idle(files))).toMatchObject({ since: OLDER });
+  });
+
+  it('is still offered after a later set-up for other sources, and no more after one that brought its days', async () => {
+    const { files } = await setUpEnded(HELD);
+    await setUpOn(files, idle(files)).wait({ since: KEPT }, ['--notebooks', 'all']);
+
+    expect(await offered(files, idle(files))).toMatchObject({ since: OLDER, sources: SOURCES });
+
+    await setUpOn(files, programs(files, ended(0, 'done'), { since: OLDER })).wait({ since: OLDER }, SOURCES);
+
+    expect(await offered(files, idle(files))).toBeUndefined();
+    // The next set-up clears the file, so that it cannot come back when the store starts later one day.
+    expect(files.removed).toEqual([]);
+    await setUpOn(files, idle(files)).wait({ since: OLDER }, SOURCES);
+    expect(files.removed).toEqual([OFFER]);
+  });
+
+  it('in a store that has nothing yet is no offer: the whole set-up comes again', async () => {
+    const files = { ...disk(), listEntries: async () => ok([]) };
+    await setUpOn(files, programs(files, HELD)).wait({ since: OLDER }, SOURCES);
+
+    expect(files.written[OFFER]).toBeUndefined();
+  });
+
+  it('a file that the program cannot read is no offer', async () => {
+    const files = disk();
+    const texts = ['{', '{"since":"2026-10-31"}', `{"startedAt":"${NOW}","sources":[]}`, `{"since":"${OLDER}","startedAt":"soon","sources":[]}`];
+    const offers = [];
+    for (const text of texts) {
+      await files.writeText(OFFER, text);
+      offers.push(await offered(files, idle(files)));
+    }
+
+    expect(offers).toEqual([undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe('a set-up that another copy kept out', () => {
+  it.each<[string, SyncWindow, SyncWindow]>([
+    ['one day before the first day of the store', { since: KEPT }, { since: '2026-11-26' }],
+    ['more days than the store keeps', { sinceDays: 3 }, { sinceDays: 4 }],
+    ['everything', { since: KEPT }, { since: 'all' }],
+  ])('must start again for %s', async (_days, kept, asked) => {
+    const { files } = await setUpEnded(HELD, { kept, asked });
+
+    expect(await offered(files, idle(files))).toMatchObject({ ...asked, sources: SOURCES });
+  });
+
+  it.each<[string, SyncWindow, SyncWindow]>([
+    ['the first day of the store', { since: KEPT }, { since: KEPT }],
+    ['the same day as a count', { since: KEPT }, { sinceDays: 3 }],
+    ['fewer days', { since: OLDER }, { sinceDays: 3 }],
+    ['a store that has everything', { since: 'all' }, { since: 'all' }],
+  ])('has nothing to do again for %s', async (_days, kept, asked) => {
+    const { files } = await setUpEnded(HELD, { kept, asked });
+
+    expect(await offered(files, idle(files))).toBeUndefined();
+  });
+
+  it('a count of days is compared on the day of the set-up, not on a later day', async () => {
+    const { files } = await setUpEnded(ended(1, 'busy'), { kept: { sinceDays: 3 }, asked: { since: OLDER }, keeps: { sinceDays: 30 } });
+
+    expect(await offered(files, idle(files), '2026-12-09T08:00:00.000Z')).toBeUndefined();
+  });
+});
