@@ -1,11 +1,26 @@
 import type { AskedFlags, AskedSource, Waiting } from '../domain/asked-source.ts';
-import { asAwaited, askedSourcesOf, hasOwnName, holesOf, isInList, parseWaiting, roundsOf, waitingText, withAsked, withHeard, withoutAsked } from '../domain/asked-source.ts';
+import {
+  asAwaited,
+  askedSourcesOf,
+  flagsOf,
+  hasOwnName,
+  holesOf,
+  isInList,
+  parseWaiting,
+  roundsOf,
+  waitingText,
+  withAsked,
+  withHeard,
+  withoutAsked,
+} from '../domain/asked-source.ts';
 import type { Awaited, FirstCopy, NoMail } from '../domain/first-copy.ts';
 import { CHOSEN_FILE, COMPLETE, parseFirstCopy, SET_UP_STOPPED, whyMissing } from '../domain/first-copy.ts';
 import { isWrongName } from '../domain/plain-reason.ts';
 import { hasSource, isSourceFolder } from '../domain/store-sources.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { parseStoreSync } from '../domain/store-sync.ts';
+import { NO_OLD_LISTS, oldListsOf } from '../domain/old-lists.ts';
+import { noteOldLists, settleOldLists } from './old-lists.ts';
 import type { Files } from './ports/files.ts';
 
 const MAILBOX = 'mailbox';
@@ -66,6 +81,15 @@ const askedBefore = async (places: Places, sync: StoreSync | undefined): Promise
   return folders === undefined ? undefined : holesOf({ ...sync, isFirst: sync.earlier === null }, folders);
 };
 
+// The first look of this version at the set-up of `sync`: what can an older sync tool have left out? A copy with one set-up only and
+// with the list of the sync tool is one of 0.4.0. It comes before a new record, and before the folders of a new set-up are there.
+const noteOlder = async (places: Places, sync: StoreSync | undefined): Promise<void> => {
+  const folders = await foldersOf(places);
+  if (folders === undefined) return;
+  const isOfNow = sync === undefined || (sync.earlier === null && (await listText(places)) !== undefined);
+  await noteOldLists(places, isOfNow ? NO_OLD_LISTS : oldListsOf(sync, folders));
+};
+
 // Without the sources that the sync tool has in its list, and without one that is in the store. The folder of `--teams all`
 // proves nothing here: it can have one single team in it.
 const stillWaiting = async (places: Places, waiting: AskedSources): Promise<AskedSources> => {
@@ -76,6 +100,7 @@ const stillWaiting = async (places: Places, waiting: AskedSources): Promise<Aske
 // Before a set-up writes its record over the one of `sync`: what that one still waits for goes into the file.
 export const carryAsked = async (places: Places, sync: StoreSync | undefined): Promise<void> => {
   const before = sync === undefined ? undefined : await askedBefore(places, sync);
+  await noteOlder(places, sync);
   if (before !== undefined && sync !== undefined) await keepWaiting(places, { sources: before, settled: sync.startedAt });
 };
 
@@ -92,10 +117,14 @@ export type Settled = { readonly runs: ReadonlyArray<AskedRun>; readonly started
 // `startedAt`: the start of the last set-up. It gives the sources that nobody asks for any more and that the sync tool did not take.
 export const settleAsked = async (places: Places, { runs, startedAt, isLast }: Settled): Promise<ReadonlyArray<AskedSource>> => {
   const asked = runs.map(({ flags, end }) => ({ end, sources: askedSourcesOf(flags, startedAt) }));
-  const folders = await foldersOf(places);
-  const isTaken = ({ folder }: AskedSource): boolean => (folder === undefined ? isLast : folders?.has(folder)) === true;
+  const [folders, hasList] = [await foldersOf(places), (await listText(places)) !== undefined];
+  // The sync tool writes its list before it reads the first one of Microsoft. With no list it heard nothing, and one team in the
+  // folder does not prove that it heard of every team.
+  const isTaken = ({ folder, isAll }: AskedSource): boolean => (folder === undefined ? isLast === true : folders?.has(folder) === true && (isAll !== true || hasList));
   const goneAt = (at: AskedEnd): AskedSources => asked.filter(({ end }) => end === at).flatMap(({ sources }) => sources);
   const taken = goneAt('taken').filter((one) => isTaken(one));
+  // Each set-up of the sync tool since 0.4.0 writes the list. An older tool can lose a place once more.
+  if (hasList) await settleOldLists(places, flagsOf(goneAt('done')));
   const before = await waitingAt(places);
   const waiting = withAsked(
     before?.sources ?? [],
@@ -141,7 +170,10 @@ export const roundsToAsk = async (places: Places, sync: StoreSync | undefined): 
   const before = await askedBefore(places, sync);
   if (before === undefined) return [];
   const sources = await stillWaiting(places, before);
-  if (sync !== undefined) await keepWaiting(places, { sources, settled: sync.startedAt });
+  if (sync !== undefined) {
+    await noteOlder(places, sync);
+    await keepWaiting(places, { sources, settled: sync.startedAt });
+  }
   return roundsOf(sources);
 };
 
