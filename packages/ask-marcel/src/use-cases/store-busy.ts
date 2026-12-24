@@ -1,4 +1,5 @@
 import { STORE_LOCKS } from '../domain/old-names.ts';
+import type { ProcessMark } from '../domain/process-start.ts';
 import { isOtherProcess, markIn } from '../domain/process-start.ts';
 import { isTime } from '../domain/run-state.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
@@ -21,6 +22,21 @@ export const askedEndOf = (run: Awaited<ReturnType<Processes['run']>>, done: Rea
   return run.value.exitCode === HELD_EXIT ? 'refused' : 'taken';
 };
 
+// Is the lock from another computer or container? Its process id says nothing here. ask-marcel-office-sync looks for some
+// minutes if that run works, and refuses or goes on (`README.md` there, "Run"). So nothing here waits for it: a run of a
+// container that crashed would else hold the store for ever.
+const isElsewhere = async (processes: Processes, mark: ProcessMark): Promise<boolean> => {
+  const place = await processes.placeHere?.();
+  return place !== undefined && place !== mark.where;
+};
+
+// Does the lock say nothing about the process that has its id here now? Windows and macOS ask a program of the system for the
+// start, so only a lock that has one leads to the question.
+const isLeft = async (processes: Processes, mark: ProcessMark | undefined, pid: number): Promise<boolean> => {
+  if (mark === undefined) return false;
+  return (await isElsewhere(processes, mark)) || isOtherProcess(mark, await processes.startOf?.(pid));
+};
+
 // The process that writes in the store now, and since when.
 export type Holder = { readonly pid: number; readonly since: string };
 
@@ -33,10 +49,7 @@ export const holderOfStore = async (access: { readonly files: Files; readonly pr
     const fields = jsonFieldsOf(text.ok ? text.value : '');
     const { pid, started } = fields;
     if (typeof pid !== 'number' || !access.processes.isRunning(pid)) continue;
-    // Windows and macOS ask a program of the system for the start, so only a lock that has one leads to the question.
-    const mark = markIn(fields);
-    const here = mark === undefined ? undefined : await access.processes.startOf?.(pid);
-    if (!isOtherProcess(mark, here)) return { pid, since: isTime(started) ? started : now.toISOString() };
+    if (!(await isLeft(access.processes, markIn(fields), pid))) return { pid, since: isTime(started) ? started : now.toISOString() };
   }
   return undefined;
 };
