@@ -27,6 +27,9 @@ const SOURCES = ['--mailbox', '--calendar'];
 const KEPT = '2026-11-27';
 const OLDER = '2026-10-31';
 const PID = 100;
+// Another sync that runs in the store.
+const OTHER = 777;
+const LOCK = `${STORE}/.sync.lock`;
 
 const store = (kept: SyncWindow): FilesFake =>
   createFilesFake({
@@ -38,14 +41,15 @@ const store = (kept: SyncWindow): FilesFake =>
     entries: { [STORE]: ['Mailbox', 'Calendar'].map((name) => ({ name, isFolder: true, modifiedAt: NOW })) },
   });
 
-// The fake only lists what the code removes. Here a removed file is gone.
+// The fake only lists what the code removes, and says that each path exists. Here a removed file is gone, and the offer is there
+// only after somebody wrote it.
 const disk = (kept?: SyncWindow): FilesFake => {
   const files = store(kept ?? { since: KEPT });
   const isGone = (path: string): boolean => files.removed.includes(path);
   return {
     ...files,
     readText: async (path) => (isGone(path) ? err({ kind: 'not-found', path, message: `no ${path}` }) : files.readText(path)),
-    exists: async (path) => (isGone(path) ? ok(false) : files.exists(path)),
+    exists: async (path) => (isGone(path) || (path === OFFER && files.written[OFFER] === undefined) ? ok(false) : files.exists(path)),
   };
 };
 
@@ -81,7 +85,8 @@ const setUpEnded = async (run: Run, { kept, asked = { since: OLDER }, keeps }: G
   const summary = await setUpOn(files, programs(files, run, keeps)).wait(asked, SOURCES);
   return { files, lastLine: summary.ok ? summary.value.lastLine : undefined };
 };
-const idle = (files: FilesFake): Processes => programs(files, ended(0, 'done'));
+const idleEnd = ended(0, 'done');
+const idle = (files: FilesFake): Processes => programs(files, idleEnd);
 
 const NOT_STARTED: Run = err({ kind: 'not-started', message: 'cannot start' });
 const NO_SIGN_IN = ended(1, 'failed at listFolders: Run `ask-marcel-office-auth login` to sign in.');
@@ -101,6 +106,20 @@ describe('a set-up for older days', () => {
     // The skill deletes the file after the answer.
     await files.remove(OFFER);
     expect(await offered(files, idle(files))).toBeUndefined();
+  });
+
+  // The usual refusal: the program itself sees the lock of the other sync and starts nothing.
+  it.each(['wait', 'background'] as const)('that the program refuses at its start (%s) waits in check too, after the other sync', async (way) => {
+    const files = disk();
+    await files.writeText(LOCK, JSON.stringify({ pid: OTHER, started: NOW, command: 'sync' }));
+    const busy = programs(files, idleEnd, undefined, [OTHER]);
+
+    expect(await setUpOn(files, busy)[way]({ since: KEPT }, SOURCES)).toMatchObject({ ok: false, error: { cause: 'sync-running' } });
+    expect(await offered(files, idle(files))).toBeUndefined();
+
+    expect(await setUpOn(files, busy)[way]({ since: OLDER }, SOURCES)).toMatchObject({ ok: false, error: { cause: 'sync-running' } });
+    expect(await offered(files, busy)).toBeUndefined();
+    expect(await offered(files, idle(files))).toEqual({ since: OLDER, startedAt: NOW, sources: SOURCES });
   });
 
   it.each([
@@ -193,12 +212,13 @@ const page = readFileSync(path.join(import.meta.dir, '..', '..', '..', '..', 'sk
 const lineOf = (start: string): string => page.split('\n').find((line) => line.startsWith(start)) ?? '';
 
 describe('the skill text on such a set-up', () => {
-  it('offers it one time: only the answer of the owner ends the offer', () => {
+  // A set-up that is refused writes the file again. A file deleted after that start would take the only trace away.
+  it('offers it until the owner answered, and deletes the file before it starts the set-up', () => {
     const offer = lineOf('`setUpAgain`:');
 
     expect(offer).toContain('no run does it by itself');
     expect(offer).toContain('In phase 1, write only the offer and this file name in `questions.md`.');
-    expect(offer).toContain('After his answer, delete `.marcel/set-up-again.json`.');
+    expect(offer).toContain('After his answer, first delete `.marcel/set-up-again.json`, then start it on a yes.');
   });
 
   it('gives it each source of the store, but not the people of an older copy', () => {
