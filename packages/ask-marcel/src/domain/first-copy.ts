@@ -17,6 +17,8 @@ export type FirstCopy = { readonly missing: ReadonlyArray<Awaited>; readonly ref
 export const COMPLETE: FirstCopy = { missing: [], refused: [] };
 
 const LASTING_DAYS = 3;
+// The people of the company are no part of the first copy: nobody waits for them.
+const PEOPLE = 'people';
 const AT_STEP = /^failed at [^:]+: /;
 const NOT_REACHED = /^not in the copy yet/;
 const NEXT = 'Ask Marcel did not come to it yet. It goes on by itself.';
@@ -33,7 +35,7 @@ type Judged = { readonly source: Awaited; readonly isRefused: boolean };
 const judgedIn = (value: unknown): ReadonlyArray<Judged> => {
   const fields = fieldsOf(value);
   const [kind, name] = [textOf(fields['kind']), textOf(fields['name'])];
-  if (kind === '' || name === '') return [];
+  if (kind === '' || name === '' || kind === PEOPLE) return [];
   const parts = [...listOf(fields['parts']), ...listOf(fields['of'])].map((part) => fieldsOf(part)).filter((part) => textOf(part['name']) !== '');
   // A list of the groups or the sites (`of`) with nothing in it misses nothing.
   if (Array.isArray(fields['of']) && parts.length === 0) return [];
@@ -54,32 +56,3 @@ export const whyMissing = ({ reason }: Awaited): string => {
   const cause = reason.replace(AT_STEP, '');
   return cause === '' || NOT_REACHED.test(cause) ? NEXT : plainReason(cause);
 };
-
-// The source flags of `store-setup`, with the folder that a copy of them makes in the store and the words for the owner. A
-// flag that names one source (`--team Operations`) is not here: the name of its folder is not sure.
-type Asked = { readonly flag: string; readonly isAll?: true; readonly folder: string; readonly kind: string; readonly name: string };
-const all = (flag: string, folder: string, kind: string, name: string): Asked => ({ flag, isAll: true, folder, kind, name });
-const ASKED: ReadonlyArray<Asked> = [
-  { flag: '--mailbox', folder: 'Mailbox', kind: 'mailbox', name: 'Mailbox' },
-  { flag: '--calendar', folder: 'Calendar', kind: 'calendar', name: 'Calendar' },
-  all('--todo-lists', 'To Do', 'todo', 'every To Do list'),
-  { flag: '--people', folder: 'People', kind: 'people', name: 'People' },
-  all('--chats', 'Chats', 'chats', 'Chats'),
-  all('--teams', 'Teams', 'team', 'every team'),
-  all('--groups', 'Group inboxes', 'group', 'every group inbox'),
-  { flag: '--onedrive', folder: 'OneDrive', kind: 'library', name: 'OneDrive' },
-  all('--sites', 'SharePoint sites', 'site', 'every SharePoint site'),
-  all('--notebooks', 'OneNote', 'notebook', 'every notebook'),
-  all('--plans', 'Planner', 'plan', 'every plan'),
-];
-// What the first start of the skill always asks for.
-const FIRST_FLAGS: ReadonlySet<string> = new Set(['--mailbox', '--calendar', '--todo-lists', '--people', '--chats']);
-
-// The sources that `store-setup` asked an older sync tool for and that have no folder. That tool stopped at the first
-// refusal and kept no list. `isFirst`: the record is the one of the first set-up. A later one replaced it, and then the
-// first set-up asked for its five sources.
-export const holesOf = (asked: ReadonlyArray<string>, isFirst: boolean, folders: ReadonlySet<string>): ReadonlyArray<Asked> =>
-  ASKED.filter(({ flag, folder }) => (asked.includes(flag) || (!isFirst && FIRST_FLAGS.has(flag))) && !folders.has(folder));
-
-export const asAwaited = ({ kind, name }: Asked): Awaited => ({ kind, name, reason: '' });
-export const flagsOf = (holes: ReadonlyArray<Asked>): ReadonlyArray<string> => holes.flatMap(({ flag, isAll }) => (isAll === true ? [flag, 'all'] : flag));

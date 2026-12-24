@@ -1,6 +1,7 @@
 import { STORE_LOCKS } from '../domain/old-names.ts';
 import { isTime } from '../domain/run-state.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
+import type { AskedEnd } from './first-copy.ts';
 import type { Files } from './ports/files.ts';
 import type { Processes } from './ports/processes.ts';
 import type { SyncAccess, SyncRead } from './store-sync.ts';
@@ -10,6 +11,14 @@ import { readStoreSync } from './store-sync.ts';
 // the owner never reads that.
 export const HELD_EXIT = 4;
 export const HELD_REASON = 'another copy of Microsoft 365 runs now. Ask Marcel tries again by itself.';
+export const HELD_AGAIN = 'another copy of Microsoft 365 runs now. When it ended, run store-setup again.';
+
+// What the sync tool heard of the sources that a run named. A program that did not start, or that another one kept out, heard nothing.
+export const askedEndOf = (run: Awaited<ReturnType<Processes['run']>>, done: ReadonlySet<number>): AskedEnd => {
+  if (!run.ok) return run.error.kind === 'not-started' ? 'refused' : 'taken';
+  if (done.has(run.value.exitCode)) return 'done';
+  return run.value.exitCode === HELD_EXIT ? 'refused' : 'taken';
+};
 
 // The process that writes in the store now, and since when.
 export type Holder = { readonly pid: number; readonly since: string };
