@@ -228,6 +228,8 @@ const background = async (deps: StoreSetupDeps, window: StoreWindow, sources: Re
   const pid = deps.processes.start(child, { cwd: deps.workspace });
   if (!pid.ok) {
     await writeStoreSync(deps, { ...sync, end: { endedAt: deps.clock.now().toISOString(), ok: false, exitCode: null, lastLine: pid.error.message } });
+    // No sync heard of the sources, so the next `collect` asks for them.
+    await settleAsked(deps, { runs: setupRoundsOf(sources).map((flags) => ({ flags, end: 'refused' })), startedAt });
     return err({ step: 'startSync', cause: pid.error.kind, message: pid.error.message });
   }
   const written = await writeStoreSync(deps, { ...sync, pid: pid.value });
