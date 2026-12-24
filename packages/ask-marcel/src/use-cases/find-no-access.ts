@@ -1,5 +1,6 @@
 import type { NoAccessFile, ProblemReading, UnreadLine, WholePlace } from '../domain/problem-file.ts';
 import { isProblemFile, KEEP_RUNS_DAYS, mergeReadings, readProblemFile } from '../domain/problem-file.ts';
+import { namesCutChats } from '../domain/cut-chats.ts';
 import type { FailedRow } from '../domain/failed-part.ts';
 import { failedRowsIn } from '../domain/failed-source.ts';
 import { keyOf as rowKeyOf, refusedPart } from '../domain/failed-part.ts';
@@ -39,8 +40,8 @@ export type NoAccess = {
 };
 
 // The list, and the files of the workspace folder after this run (`writes`): the caller writes them. `knownText` is the one
-// of `.marcel/no-access-whole.json`.
-export type NoAccessFound = { readonly list: NoAccess; readonly knownText: string; readonly writes: ReadonlyArray<readonly [string, string]> };
+// of `.marcel/no-access-whole.json`. `isCut`: one of the problem files says that Teams gave a cut list of the chats.
+export type NoAccessFound = { readonly list: NoAccess; readonly isCut?: true; readonly knownText: string; readonly writes: ReadonlyArray<readonly [string, string]> };
 
 export type NoAccessDeps = { readonly files: Files; readonly store: Store; readonly storeFolder: string; readonly home: string };
 
@@ -59,9 +60,9 @@ const problemFilesOf = (files: ReadonlyArray<StoreFile>, after: number | undefin
     .map((file) => file.path)
     .toSorted((one, other) => one.localeCompare(other));
 
-const readingOf = async (deps: NoAccessDeps, path: string): Promise<ProblemReading> => {
+const readingOf = async (deps: NoAccessDeps, path: string): Promise<ProblemReading & { readonly isCut?: boolean }> => {
   const text = await deps.files.readText(`${deps.storeFolder}/${path}`);
-  if (text.ok) return readProblemFile(path, text.value);
+  if (text.ok) return { ...readProblemFile(path, text.value), isCut: namesCutChats(text.value) };
   return { files: [], whole: [], unread: [{ path, why: `the problem file cannot be read: ${text.error.kind}: ${text.error.message}` }] };
 };
 
@@ -126,7 +127,8 @@ export const findNoAccess = async (deps: NoAccessDeps, when: NoAccessWhen): Prom
   const list = { files: merged.files.filter((file) => !isSource(file, file.file)), whole: fresh, unread: merged.unread, gap };
   // First the places that wait: with a stop between the two writes, a place is named two times, and never lost.
   const waiting = before === '' && untold.length === 0 ? [] : [[untoldPath, untoldText(untold)] as const];
-  return { list, knownText, writes: [...waiting, [knownPath, knownText]] };
+  const isCut = read.some((one) => one.isCut === true);
+  return { list, knownText, ...(isCut && { isCut }), writes: [...waiting, [knownPath, knownText]] };
 };
 
 const changeUntold = async (files: Files, home: string, change: (untold: ReadonlyArray<Untold>) => ReadonlyArray<Untold>): Promise<void> => {
