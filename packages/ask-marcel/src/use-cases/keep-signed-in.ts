@@ -12,12 +12,18 @@ import type { StepError } from './ports/step-error.ts';
 // and 35 seconds for its close), and some time to save the tokens.
 const CHECK: ReadonlyArray<string> = ['ask-marcel-office-auth', 'login', '--keep-alive', '--output=json'];
 const CHECK_LIMIT_MS = 780_000;
-const NEEDS_PERSON = 'sign_in_needs_person';
+// What the owner must do, by the error code of the auth tool. A later run can pass after each other code.
+const FOR_THE_OWNER: ReadonlyMap<unknown, 'needs-owner' | 'needs-browser'> = new Map([
+  ['sign_in_needs_person', 'needs-owner'],
+  ['browser_missing', 'needs-browser'],
+]);
 
 export type SignInCheck =
   | { readonly status: 'ok'; readonly renewed: boolean; readonly endsAt: string | null }
   // Microsoft asks for the password or the second factor: only the owner can sign in.
   | { readonly status: 'needs-owner'; readonly reason: string }
+  // The computer has no browser that can open the sign-in. The reason names the command that installs one.
+  | { readonly status: 'needs-browser'; readonly reason: string }
   // This check renewed nothing (no network, an older auth tool): a later run checks again.
   | { readonly status: 'not-checked'; readonly reason: string };
 
@@ -36,7 +42,7 @@ const fieldsOf = (value: unknown): Fields => new Object(value) as Fields;
 
 const readCheck = ({ exitCode, output }: ProcessRun): SignInCheck => {
   const { data, error, errorCode } = jsonFieldsOf(output);
-  if (typeof error === 'string') return { status: errorCode === NEEDS_PERSON ? 'needs-owner' : 'not-checked', reason: error };
+  if (typeof error === 'string') return { status: FOR_THE_OWNER.get(errorCode) ?? 'not-checked', reason: error };
   const { renewed, session } = fieldsOf(data);
   if (typeof renewed !== 'boolean') return { status: 'not-checked', reason: `exit code ${exitCode}, with no answer that the program can read` };
   const { endsAt } = fieldsOf(session);

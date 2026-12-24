@@ -7,7 +7,7 @@ import { failedLines } from './failed-source.ts';
 import type { Item } from './items.ts';
 import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waitingSection } from './plan-tables.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
-import { signInLine, signInRequest } from './plan-sign-in.ts';
+import { failedBesideBrowser, signInLine, signInRequest, withoutBrowserFaults } from './plan-sign-in.ts';
 import type { PlanText } from './plan-text.ts';
 import type { Receipt } from './plugin-receipt.ts';
 import { receiptBullets, receiptLine } from './receipt-view.ts';
@@ -56,7 +56,10 @@ const stampOf = (utc: string, zone: string): string => {
 
 const reasonOf = (reason: string | undefined): string => (reason === undefined ? '' : ` (${reason})`);
 
-const sourcesLine = (view: PlanView): string => view.sources.map((one) => `${one.source} ${one.status}${reasonOf(one.reason)}`).join(' · ') || 'none';
+const sourcesLine = (view: PlanView): string =>
+  withoutBrowserFaults(view.signIn, view.sources)
+    .map((one) => `${one.source} ${one.status}${reasonOf(one.reason)}`)
+    .join(' · ') || 'none';
 
 // ask-marcel-office-sync keeps its run folders 30 days for ask-marcel (`--keep-runs`).
 const GAP_TEXT = '; the list can miss files: no run for more than 30 days';
@@ -107,7 +110,7 @@ const headerOf = (view: PlanView): string => {
     `- Time zone: ${zoneLine(view.zone)}`,
     ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
-    ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
+    ...failedLines(failedBesideBrowser(view.signIn, view.failed ?? { sources: [] }), view.zone.zone),
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,

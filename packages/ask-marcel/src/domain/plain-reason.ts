@@ -5,6 +5,7 @@
 const AGAIN = 'Ask Marcel tries again by itself.';
 const NOT_KNOWN = 'Ask Marcel does not know why. If this line stays for some days, ask for help.';
 const NO_NETWORK = `there was no network. ${AGAIN}`;
+const SIGN_IN_ENDED = 'your sign-in to Microsoft ended. Sign in again.';
 const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^no \w+ chosen for /, 'no part of it is chosen for the copy.'],
   [/^another list has the folder |^the folder of the title /, 'another one has the same name. Give one of them a new name.'],
@@ -12,7 +13,7 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^this computer does not know the time zone /, 'this computer does not know the time zone of your chats. Update Ask Marcel, or use the computer that made the copy.'],
   [/\bENOSPC\b/, 'your disk is full. Make some space.'],
   [/write-failed|\b(?:EACCES|EPERM|EBUSY)\b/, 'Ask Marcel could not write to your disk. If this line stays for some days, ask for help.'],
-  [/auth login|refresh failed|not signed in|sign in again|HTTP 401\b/i, 'your sign-in to Microsoft ended. Sign in again.'],
+  [/auth login|refresh failed|not signed in|sign in again|HTTP 401\b/i, SIGN_IN_ENDED],
   [/[nN]otFound\b|HTTP 404\b/, 'Microsoft does not find it any more. It was perhaps moved or deleted.'],
   [/\b(?:ENOTFOUND|EAI_AGAIN|ECONN[A-Z]+|ENETUNREACH)\b/, NO_NETWORK],
   [/fetch failed|unable to connect|network request failed|socket (?:hang up|connection)/i, NO_NETWORK],
@@ -30,3 +31,6 @@ export const plainReason = (raw: string): string => {
   const cause = raw.replaceAll(REQUEST, ' ');
   return REASONS.find(([pattern]) => pattern.test(cause))?.[1] ?? NOT_KNOWN;
 };
+
+// Did the source fail only because no sign-in works?
+export const isSignInReason = (raw: string): boolean => plainReason(raw) === SIGN_IN_ENDED;
