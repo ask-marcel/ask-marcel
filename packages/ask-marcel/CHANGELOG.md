@@ -56,6 +56,12 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.
+- A computer with no Edge and no Chrome: the first line of the plan says that Ask Marcel finds no browser to sign in, and gives
+  the command that downloads one (about 300 MB). `collect` gives this as the `signIn` status `needs-browser`. The skill offers
+  the download and runs it only after your yes, never in a scheduled run. The sources that wait for the sign-in are not
+  listed as faults.
+- A message that names a sign-in command gives the whole line with the path of the program, so it works from the zip. On
+  Windows it is for PowerShell.
 - When the work folder is in a sync folder such as OneDrive, update on one computer first, and let the sync end before the
   next computer.
 - The zips have no version in their name: `ask-marcel-win-x64.zip`, `ask-marcel-linux-x64.zip` and

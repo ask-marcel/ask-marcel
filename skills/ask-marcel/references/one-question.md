@@ -33,7 +33,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 1. Tell the owner in one line: "You are not signed in to Microsoft 365. A browser window opens now. Sign in there, then I answer." Then run the login command that the message names (`login`, or `login --renew`) of `ask-marcel-office-auth`.
 2. After the sign-in, continue with the question.
-3. If the sign-in fails, or no browser can open here, stop the live search. Say it, with the one next step for the owner. Answer from the local store only when it has the answer, and give the date of what you read. Never answer from your own knowledge.
+3. `browser_missing`: `browser.md`. If the sign-in fails, or no browser can open here, stop the live search. Say it, with the one next step for the owner. Answer from the local store only when it has the answer, and give its date. Never answer from your own knowledge.
 
 `secondary_token_unavailable` means that only the second key ended. `status` of `ask-marcel-office-auth` shows each key. Continue with the commands that do not need it (`question-routes.md`, section 5), and run the plain `login` only for what is still missing. Use `login --force` only when a key stays bad after a plain `login`: tell the owner first that the password is needed again.
 
