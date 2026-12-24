@@ -14,6 +14,7 @@ import { pruneCommand } from '../domain/store-prune.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { flagsToAsk, settleAsked } from './first-copy.ts';
+import { lookForLate } from './late-sources.ts';
 import { isStoreSetUp } from './store-set-up.ts';
 import { NO_ZONE, storeZone } from './store-zone.ts';
 import { askedEndOf, HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
@@ -130,8 +131,10 @@ const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: Re
   await settleAsked(deps, { flags, end: askedEndOf(run, SYNC_DONE), startedAt: sync?.startedAt ?? '', isLast: true });
 };
 
-const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>): Promise<SourceRun> => {
+const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>, startedAt: string): Promise<SourceRun> => {
   if (!(await isStoreSetUp(deps.files, deps.store))) return NOT_SET_UP;
+  // What is missing now can come with this update, and then `changes` must know that it was missing.
+  await lookForLate(deps, { state: undefined, at: startedAt });
   const choice = await todoListsFlags(deps, sync);
   const run = await runSource(deps, storeOf(deps, [...choice, ...zone]));
   if (run.status !== 'done') return run;
@@ -175,7 +178,7 @@ export const createCollect =
     // While a store sync runs, a second ask-marcel-office-sync on the same store is not started.
     const { read, held } = await readBusySync(deps, now);
     const zone = held === undefined ? await storeZone(deps, now) : NO_ZONE;
-    const store = held === undefined ? await storeRun(deps, read?.sync, zone.flags) : busy(held.since);
+    const store = held === undefined ? await storeRun(deps, read?.sync, zone.flags, startedAt) : busy(held.since);
     const storeBusy = store.status === 'busy';
     const sources = [store, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
     const endedAt = deps.clock.now().toISOString();
