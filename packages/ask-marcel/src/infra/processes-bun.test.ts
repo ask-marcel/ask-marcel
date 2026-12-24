@@ -197,4 +197,17 @@ console.log('exit code', run.ok && run.value.exitCode);`
     },
     TEST_LIMIT
   );
+
+  it(
+    'of a long output, the first and the last line stay: a refused command line gives its reason before a long help text',
+    async () => {
+      const program = [process.execPath, '-e', 'console.log("no such flag"); console.log("help ".repeat(2000)); console.error("the end")'];
+
+      const run = await createBunProcesses().run(program, HERE);
+      const lines = run.ok ? run.value.output.trim().split('\n') : [];
+
+      expect([lines[0], lines.at(-1)]).toEqual(['no such flag', 'the end']);
+    },
+    TEST_LIMIT
+  );
 });

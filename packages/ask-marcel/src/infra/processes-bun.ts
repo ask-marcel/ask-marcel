@@ -6,8 +6,11 @@ import { placeHere, startOfProcess } from './process-start.ts';
 import type { ProcessError, Processes, ProcessOptions, ProcessRun } from '../use-cases/ports/processes.ts';
 
 const MS_IN_SECOND = 1000;
-// The end of the output holds the reason of a failure, so the end is what is kept.
+// The end of the output holds the reason of a failure, so the end is what is kept. A program that refuses its command line gives
+// the reason before its help text, so the start is kept too.
+const START_LIMIT = 1000;
 const OUTPUT_LIMIT = 4000;
+const shortOf = (text: string): string => (text.length <= OUTPUT_LIMIT ? text : `${text.slice(0, START_LIMIT - 1)}\n${text.slice(START_LIMIT - OUTPUT_LIMIT)}`);
 
 // The time that a program gets to end after a stop signal, and that the pipes get to end after their program.
 const GRACE_MS = 2000;
@@ -107,7 +110,7 @@ const runProcess = async (resolve: Resolve, command: ReadonlyArray<string>, opti
     child.unref();
     if (exitCode === LATE) return err({ kind: 'timed-out', message: `stopped after ${options.timeoutMs / MS_IN_SECOND} seconds` });
     const [stdout = '', stderr = ''] = pipes.map((pipe) => pipe.text());
-    return ok({ exitCode, output: options.wholeStdout === true ? stdout : `${stdout}${stderr}`.slice(-OUTPUT_LIMIT) });
+    return ok({ exitCode, output: options.wholeStdout === true ? stdout : shortOf(`${stdout}${stderr}`) });
   } catch (error) {
     return err({ kind: 'not-started', message: formatError(error) });
   }
