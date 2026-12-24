@@ -47,6 +47,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   that this source comes by itself.
 - When only a name of a set-up failed, the older days and the other sources that came count as copied: `copyFrom` is right, and
   the next set-up hides no change in them.
+- When a whole set-up failed, a source that it brought all the same loses no change after the next set-up. Its older items are only
+  counted, and one that can be older or new is shown with a mark.
 - When Microsoft refuses your own mail, calendar, tasks or chats, the plan no longer says to ask its owner for access.
 - A close "by mail" while the mail is not in the copy says so, and what to do.
 - Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says

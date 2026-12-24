@@ -2,6 +2,8 @@ import { dayBefore } from './calendar-day.ts';
 import type { Change } from './changes.ts';
 import type { Awaited, FirstCopy } from './first-copy.ts';
 import { isTime } from './run-state.ts';
+import type { CopyTime, StoreSync } from './store-sync.ts';
+import { copyTimeOf, extensionFor } from './store-sync.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // A source of the first copy that comes later than the other ones is treated as in the first plan: its last days are
@@ -82,13 +84,22 @@ export const placesAfter = (before: ReadonlyArray<LatePlace>, copy: FirstCopy, {
   });
 };
 
-// A folder that came after the last closed run. `since` is of its place.
-export type LateFolder = { readonly folder: string; readonly since: string | null; readonly arrivedAt: string };
+// A folder that came after the last closed run. `since` is of its place. `copies`: when set-ups wrote in it. What is new in the
+// store from such a time is as old as it says.
+export type LateFolder = { readonly folder: string; readonly since: string | null; readonly arrivedAt: string; readonly copies?: ReadonlyArray<CopyTime> };
 
 export const lateFolders = (places: ReadonlyArray<LatePlace>, cursor: string): ReadonlyArray<LateFolder> =>
   places.flatMap(({ since, folders }) =>
     Object.entries(folders).flatMap(([folder, arrivedAt]) => (arrivedAt !== null && isOpen(arrivedAt, cursor) ? { folder, since, arrivedAt } : []))
   );
+
+// The sources that came in a set-up that failed, for the runs in which the next set-up is still new (`extensionFor`). A closed run can
+// have shown them, and a part of them can still come: only an old item that one of the set-ups wrote is no news.
+export const cameFolders = (sync: StoreSync | undefined, cursor: string): ReadonlyArray<LateFolder> => {
+  if (sync === undefined) return [];
+  const { came = [], copies = [] } = extensionFor(sync, cursor) ?? {};
+  return came.map(({ source, since }) => ({ folder: source, since, arrivedAt: since, copies: [...copies, copyTimeOf(sync)] }));
+};
 
 // The late folder that a change is in.
 export const lateOf = (late: ReadonlyArray<LateFolder>, change: Change): LateFolder | undefined => {
@@ -142,6 +153,11 @@ export const judgeMail = (late: LateFolder, at: string): Judgement => {
   return late.since === null ? 'unsure' : 'older';
 };
 
+const isCopied = ({ arrivedAt, copies = [] }: LateFolder, run: string): boolean => {
+  const at = Date.parse(run);
+  return at <= Date.parse(arrivedAt) || copies.some(({ from, to }) => Date.parse(from) <= at && at <= Date.parse(to));
+};
+
 // `rows`: what the change files after the last closed run say about the note. `note`: its text.
 export const judgeNote = (late: LateFolder, rows: ReadonlyArray<NoteRow>, note: string): Judgement => {
   if (rows.some(({ kind }) => kind !== 'added')) return 'news';
@@ -149,7 +165,7 @@ export const judgeNote = (late: LateFolder, rows: ReadonlyArray<NoteRow>, note: 
   const times = rows.map(({ when }) => when);
   if ((itemTimeOf(note) ?? '') >= border || times.some((time) => time !== null && time >= border)) return 'news';
   // What came after its folder can be new there, also with an old time: a file that moved keeps its time.
-  const isProved = late.since !== null && rows.length > 0 && rows.every(({ run, when }) => when !== null && Date.parse(run) <= Date.parse(late.arrivedAt));
+  const isProved = late.since !== null && rows.length > 0 && rows.every(({ run, when }) => when !== null && isCopied(late, run));
   return isProved ? 'older' : 'unsure';
 };
 
