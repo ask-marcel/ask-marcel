@@ -26,6 +26,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   asked for again in the next `collect` too.
 - After a restart of the computer, another program can have the process id in the lock of the store. `check` and `collect`
   then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
+- A wrong name in a set-up no longer holds the other sources, and the next plan names it. `check` gives `copyFrom`, the first day
+  that the copy holds.
+- When Microsoft refuses your own mail, calendar, tasks or chats, the plan no longer says to ask its owner for access.
+- A close "by mail" while the mail is not in the copy says so, and what to do.
 - Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says
   that, and no more "No meeting and no block today". A source that Microsoft refuses for good, for example a calendar that is
   switched off for the account, is named by one plan, and the runs go on without it.
