@@ -37,7 +37,7 @@ The program keeps your data on your computer. Treat that computer and its backup
 | `~/.ask-marcel/token-cache.json` | The keys of your Microsoft 365 sign-in. A person or a program that copies this file can use them until they end, with no password. |
 | `~/.ask-marcel/browser-profile/` | The browser session of the sign-in. It can stay signed in for about 90 days. |
 | `~/.ask-marcel/runs/` | What each write changed, so that you can undo it: ids, subjects, the text that a draft had before, and files that were removed. A run stays for 30 days, and the next write after that deletes it. |
-| `<work folder>/.marcel/store/` | A copy of your mail, calendar, tasks and chats as text files, with no encryption of its own. A copy from an older version can also hold pages of people. If you choose them: files, Teams channels, group inboxes, notes and plans too. |
+| `<work folder>/.marcel/store/` | A copy of your mail, calendar, tasks and chats as text files, with no encryption of its own. If you choose them: files, Teams channels, group inboxes, notes and plans too. A copy from an older version can also hold pages of people. |
 | `<work folder>/.marcel/` | The memory, your open items, the research, the drafts of the last runs and the log of the writes. |
 | `<work folder>/` | The plan of each week (`ask-marcel-plan-<day>.md`), and the files with the clean-up, the alerts and the texts for Teams. |
 
