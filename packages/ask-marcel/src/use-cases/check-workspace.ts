@@ -18,6 +18,7 @@ import { isStoreSetUp } from './store-set-up.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { keptSkipOf } from '../domain/store-prune.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
+import { copyFromOf } from '../domain/store-sync.ts';
 import type { NotCopied } from './first-copy.ts';
 import { firstCopyNow, isMailMissing, notCopiedOf } from './first-copy.ts';
 import type { Holder } from './store-busy.ts';
@@ -42,6 +43,8 @@ export type Readiness = {
   // The sources that the owner asked for and that are not in the store yet, each with its reason in plain words. Only when
   // there are some: each collect asks for them again. `ready` is false while the mail is one of them.
   readonly notCopied?: ReadonlyArray<NotCopied>;
+  // The first day that the copy holds (`2026-11-16`), or `all`. Absent when it is not known.
+  readonly copyFrom?: string;
   // The size of the store in MB (null when it cannot be measured; 0 with no store), and the days of its size limit
   // (`store-prune`, null with no limit). `keptSkip`: the kinds of source that `.sync-settings.json` keeps out of each prune,
   // so that the limit does not cover them. They do not change `ready`.
@@ -165,14 +168,14 @@ const isThere = async (files: Files, path: string): Promise<boolean> => {
 const oldWorkspaceOf = async (deps: CheckWorkspaceDeps): Promise<string | null> =>
   (await isThere(deps.files, deps.oldHome)) && !(await isThere(deps.files, deps.home)) ? deps.oldHome : null;
 
-type CopyState = { readonly isMailMissing: boolean; readonly names: Pick<Readiness, 'notCopied'> };
+type CopyState = { readonly isMailMissing: boolean; readonly names: Pick<Readiness, 'notCopied' | 'copyFrom'> };
 
 const copyStateOf = async (deps: CheckWorkspaceDeps, storeSetUp: boolean, sync: StoreSync | undefined): Promise<CopyState> => {
   // A store with nothing in it and no list gets the whole set-up: no source of it is missing.
   if (!storeSetUp) return { isMailMissing: false, names: {} };
   const copy = await firstCopyNow({ files: deps.files, store: deps.storeFolder, home: deps.home }, sync);
-  const notCopied = notCopiedOf(copy.missing);
-  return { isMailMissing: isMailMissing(copy), names: notCopied.length === 0 ? {} : { notCopied } };
+  const [notCopied, copyFrom] = [notCopiedOf(copy.missing), copyFromOf(sync)];
+  return { isMailMissing: isMailMissing(copy), names: { ...(notCopied.length > 0 && { notCopied }), ...(copyFrom !== undefined && { copyFrom }) } };
 };
 
 export const createCheckWorkspace =
