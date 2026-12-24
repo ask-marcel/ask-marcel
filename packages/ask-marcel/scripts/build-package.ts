@@ -53,7 +53,7 @@ import { compileExe } from './package/compile.ts';
 import { checkStage, zipStage } from './package/finish.ts';
 import type { InsideTool } from './package/one-exe.ts';
 import { oneExeEntryText, patchesOf } from './package/one-exe.ts';
-import { CHILD, LOCATOR, LOCATOR_BUNDLE, PLAYWRIGHT_SOURCE } from './package/patches.ts';
+import { CHILD, LOCATOR, LOCATOR_BUNDLE, NAMES, PLAYWRIGHT_SOURCE } from './package/patches.ts';
 import type { SignedBy } from './package/sign.ts';
 import type { Pins, Sources } from './package/notice-texts.ts';
 import { findNotices } from './package/notice-texts.ts';
@@ -125,9 +125,9 @@ rmSync(DIST, { recursive: true, force: true });
 // The tools inside ask-marcel.exe, one line each. A tool runs as `ask-marcel.exe tool <name> ...`.
 const INSIDE: ReadonlyArray<InsideTool> = [
   { tool: 'ask-marcel-office-sync', entry: path.join(OFFICE_SYNC, 'src', 'main.ts'), patches: [LOCATOR_BUNDLE, CHILD] },
-  { tool: 'ask-marcel-office-auth', entry: path.join(OFFICE, 'auth', 'src', 'main.ts'), patches: [PLAYWRIGHT_SOURCE] },
-  { tool: 'ask-marcel-office-read', entry: path.join(OFFICE, 'read', 'src', 'main.ts'), patches: [LOCATOR] },
-  { tool: 'ask-marcel-office-write', entry: path.join(OFFICE, 'write', 'src', 'main.ts'), patches: [LOCATOR] },
+  { tool: 'ask-marcel-office-auth', entry: path.join(OFFICE, 'auth', 'src', 'main.ts'), patches: [PLAYWRIGHT_SOURCE, NAMES] },
+  { tool: 'ask-marcel-office-read', entry: path.join(OFFICE, 'read', 'src', 'main.ts'), patches: [LOCATOR, NAMES] },
+  { tool: 'ask-marcel-office-write', entry: path.join(OFFICE, 'write', 'src', 'main.ts'), patches: [LOCATOR, NAMES] },
 ];
 const entry = path.join(DIST, '.build', 'one-exe.ts');
 mkdirSync(path.dirname(entry), { recursive: true });
