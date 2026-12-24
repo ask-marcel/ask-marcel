@@ -14,6 +14,7 @@ import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { hasCutChats } from './cut-chats.ts';
+import { oldListsForPlan } from './old-lists.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
 import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
@@ -45,6 +46,8 @@ export type PlanDeps = {
   readonly version: string;
   // The IANA zone of this computer: the last choice, after the profile and the store.
   readonly computerZone: string;
+  // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
+  readonly setUpCommand?: ReadonlyArray<string> | null;
 };
 
 export type PlanSummary = {
@@ -199,6 +202,7 @@ export const createPlan =
       sources: sourcesOf(collected.value.text),
       failed,
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
+      oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
       firstCopy: firstCopy.news,
       signIn: signInOf(collected.value.text),
       noAccess,
