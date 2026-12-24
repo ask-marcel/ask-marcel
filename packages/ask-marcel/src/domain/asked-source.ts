@@ -61,15 +61,32 @@ const sourceOf = (flags: AskedFlags): ReadonlyArray<AskedSource> => {
   return named === undefined || value === undefined ? [] : [{ flags, kind: named.kind, name: named.nameOf(value) }];
 };
 
-// Each source of a line of flags: `--mailbox --team Sales` are two. `--people` is none: the people of the company are no part
-// of a first copy, and nobody waits for them.
-export const askedSourcesOf = (flags: AskedFlags, since?: string): ReadonlyArray<AskedSource> => {
+// Each flag of a line with its value.
+const partsOf = (flags: AskedFlags): ReadonlyArray<AskedFlags> => {
   const starts = flags
     .keys()
     .filter((at) => flags[at]?.startsWith('--'))
     .toArray();
-  const parts = starts.map((at, index) => flags.slice(at, starts[index + 1]));
-  return parts.flatMap((part) => sourceOf(part)).map((source) => ({ ...source, ...(since !== undefined && { since }) }));
+  return starts.map((at, index) => flags.slice(at, starts[index + 1]));
+};
+
+// Each source of a line of flags: `--mailbox --team Sales` are two. `--people` is none: the people of the company are no part
+// of a first copy, and nobody waits for them.
+export const askedSourcesOf = (flags: AskedFlags, since?: string): ReadonlyArray<AskedSource> =>
+  partsOf(flags)
+    .flatMap((part) => sourceOf(part))
+    .map((source) => ({ ...source, ...(since !== undefined && { since }) }));
+
+// The sync tool takes one site in a run, by its id or by its address.
+const placeOf = ([flag]: AskedFlags): string | undefined => (flag === '--site-id' ? '--site-url' : flag);
+
+// The runs of a set-up. The sync tool takes a flag that names one source one time in a run: the first run has all the flags
+// with the first name of each, and each further name has a run of its own. The same name twice is one.
+export const setupRoundsOf = (flags: AskedFlags): readonly [AskedFlags, ...ReadonlyArray<AskedFlags>] => {
+  const all = partsOf(flags);
+  const parts = all.filter((part, at) => all.findIndex((other) => sameFlags(other, part)) === at);
+  const isFurther = (part: AskedFlags, at: number): boolean => parts.findIndex((other) => placeOf(other) === placeOf(part)) < at;
+  return [parts.filter((part, at) => !isFurther(part, at)).flat(), ...parts.filter((part, at) => isFurther(part, at))];
 };
 
 export const withAsked = (waiting: ReadonlyArray<AskedSource>, asked: ReadonlyArray<AskedSource>): ReadonlyArray<AskedSource> => [
