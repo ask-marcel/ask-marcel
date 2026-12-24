@@ -1,5 +1,5 @@
 import { STORE_LOCKS } from '../domain/old-names.ts';
-import { isOtherProcess } from '../domain/process-start.ts';
+import { isOtherProcess, markIn } from '../domain/process-start.ts';
 import { isTime } from '../domain/run-state.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { AskedEnd } from './first-copy.ts';
@@ -30,11 +30,13 @@ export type Holder = { readonly pid: number; readonly since: string };
 export const holderOfStore = async (access: { readonly files: Files; readonly processes: Processes }, store: string, now: Date): Promise<Holder | undefined> => {
   for (const name of STORE_LOCKS) {
     const text = await access.files.readText(`${store}/${name}`);
-    const { pid, started, process } = jsonFieldsOf(text.ok ? text.value : '');
+    const fields = jsonFieldsOf(text.ok ? text.value : '');
+    const { pid, started } = fields;
     if (typeof pid !== 'number' || !access.processes.isRunning(pid)) continue;
     // Windows and macOS ask a program of the system for the start, so only a lock that has one leads to the question.
-    const startedAs = process === undefined ? undefined : await access.processes.startOf?.(pid);
-    if (!isOtherProcess(process, startedAs)) return { pid, since: isTime(started) ? started : now.toISOString() };
+    const mark = markIn(fields);
+    const here = mark === undefined ? undefined : await access.processes.startOf?.(pid);
+    if (!isOtherProcess(mark, here)) return { pid, since: isTime(started) ? started : now.toISOString() };
   }
   return undefined;
 };

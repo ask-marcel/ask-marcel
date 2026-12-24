@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { ok } from '../domain/result.ts';
+import type { ProcessMark } from '../domain/process-start.ts';
+import { FIRST_NAMESPACE, placeMark } from '../domain/process-start.ts';
+import { err, ok } from '../domain/result.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
@@ -13,7 +15,7 @@ import type { Readiness } from './check-workspace.ts';
 import { createCheckWorkspace } from './check-workspace.ts';
 import { createCollect } from './collect.ts';
 import type { CollectSummary } from './collect.ts';
-import { busyNow } from './store-busy.ts';
+import { askedEndOf, busyNow } from './store-busy.ts';
 import { createStorePrune } from './store-prune.ts';
 import type { StoreSetup } from './store-setup.ts';
 import { createStoreSetup } from './store-setup.ts';
@@ -25,7 +27,7 @@ const NOW = '2026-11-30T08:00:00.000Z';
 const HELD = '2026-11-30T07:00:05.000Z';
 const [SKILL, SYNC, OWN] = [4242, 777, 100];
 const LOCK = `${JSON.stringify({ pid: SYNC, started: HELD, command: 'sync' })}\n`;
-const LOCKED = `${STORE} is in use by ask-marcel-office-sync process 777 (sync, started ${HELD}). Wait for it to end. If that process is gone, delete ${STORE}/.sync.lock.`;
+const LOCKED = `${STORE} is in use by ask-marcel-office-sync process 777 (sync, started ${HELD}). Wait for it to end, then run again. When the computer was restarted since then and this message stays, delete ${STORE}/.sync.lock.`;
 const PLAIN = 'another copy of Microsoft 365 runs now. Ask Marcel tries again by itself.';
 const SOURCES = ['--mailbox', '--calendar'];
 const FIRST = `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --since-days 3 --yes ${SOURCES.join(' ')}`;
@@ -106,9 +108,10 @@ describe('a store that a sync writes in now', () => {
 
   it('a process that got the id of the lock after a restart of the computer holds nothing, and any doubt means held', async () => {
     const at = new Date(NOW);
+    const markOf = (process: string | undefined): ProcessMark | undefined => (process === undefined ? undefined : { process, where: placeMark('one', FIRST_NAMESPACE) });
     const busyWith = async (kept: string | undefined, start: string | undefined): Promise<boolean> => {
-      const processes = { ...createProcessesFake({}, { running: [SYNC] }), startOf: async (pid: number) => (pid === SYNC ? start : 'boot b 1') };
-      const lock = JSON.stringify({ pid: SYNC, started: HELD, command: 'sync', process: kept });
+      const processes = { ...createProcessesFake({}, { running: [SYNC] }), startOf: async (pid: number) => markOf(pid === SYNC ? start : 'boot b 1') };
+      const lock = JSON.stringify({ pid: SYNC, started: HELD, command: 'sync', ...markOf(kept) });
       const holder = await busyNow(deps(filesWith(undefined, lock), processes), at);
       return holder !== undefined;
     };
@@ -132,13 +135,21 @@ describe('a store that a sync writes in now', () => {
       ...createProcessesFake({}, { running: [SYNC] }),
       startOf: async (pid: number) => {
         asked.push(pid);
-        return 'boot b 1';
+        return { process: 'boot b 1', where: 'one' };
       },
     };
 
     await busyNow(deps(filesWith(undefined, LOCK), processes), new Date(NOW));
 
     expect(asked).toEqual([]);
+  });
+
+  it('a sync that did not start, or that another one kept out, heard of no source; one that ran and stopped did', () => {
+    const endOf = (exitCode: number): string => askedEndOf(ok({ exitCode, output: '' }), new Set([0, 3]));
+
+    expect([endOf(0), endOf(3), endOf(4), endOf(1)]).toEqual(['done', 'done', 'refused', 'taken']);
+    expect(askedEndOf(err({ kind: 'not-started', message: 'no such program' }), new Set())).toBe('refused');
+    expect(askedEndOf(err({ kind: 'timed-out', message: 'stopped' }), new Set())).toBe('taken');
   });
 
   it('collect starts no second sync, and the plan uses the store as it is', async () => {

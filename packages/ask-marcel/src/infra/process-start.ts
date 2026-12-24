@@ -1,4 +1,9 @@
-import { bootMark } from '../domain/process-start.ts';
+// The number of a process namespace is the target of a link, which the Bun file API does not read: the boundary carve-out of
+// rule 20, as in `files-bun.ts`.
+import { readlink } from 'node:fs/promises';
+import { hostname } from 'node:os';
+import { ALLOWED_MS, bootMark, placeMark } from '../domain/process-start.ts';
+import type { ProcessMark } from '../domain/process-start.ts';
 
 // Runs a program of the system and gives what it prints, or undefined when it cannot run, fails or takes too long.
 export type AskSystem = (command: ReadonlyArray<string>) => Promise<string | undefined>;
@@ -17,19 +22,24 @@ export const askSystem: AskSystem = async (command) => {
   }
 };
 
-const isoOf = (ms: number): string | undefined => (Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : undefined);
+// The name of a computer is private, and people copy a knowledge base: the lock holds only a short digest of it.
+const digestOf = (text: string): string => new Bun.CryptoHasher('sha256').update(text).digest('hex').slice(0, 16);
 
 // The start time is field 22. The name of the program is field 2, in brackets, and can hold spaces and brackets.
 const FIELDS_AFTER_NAME = 19;
 
-const onLinux = async (id: string): Promise<string | undefined> => {
+const onLinux = async (id: string): Promise<ProcessMark | undefined> => {
   try {
-    const [stat, boot] = await Promise.all([Bun.file(`/proc/${id}/stat`).text(), Bun.file('/proc/sys/kernel/random/boot_id').text()]);
+    const files = [`/proc/${id}/stat`, '/proc/sys/kernel/random/boot_id', '/etc/machine-id'].map(async (path) => Bun.file(path).text());
+    const [stat = '', boot = '', machine = ''] = await Promise.all(files);
+    const namespace = await readlink('/proc/self/ns/pid');
     const count = stat
       .slice(stat.lastIndexOf(')') + 2)
       .split(' ', 20)
       .at(FIELDS_AFTER_NAME);
-    return count === undefined ? undefined : bootMark(boot.trim(), count);
+    return count === undefined || machine.trim() === ''
+      ? undefined
+      : { process: bootMark(boot.trim(), count), where: placeMark(digestOf(`${machine.trim()} ${hostname()}`), namespace) };
   } catch {
     return undefined;
   }
@@ -39,20 +49,41 @@ const onLinux = async (id: string): Promise<string | undefined> => {
 const STEPS_IN_MS = 10_000;
 const FROM_1601_MS = 11_644_473_600_000;
 
-const onWindows = async (ask: AskSystem, pid: number): Promise<string | undefined> => {
-  const script = `(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToFileTimeUtc()`;
-  const steps = await ask(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script]);
-  return isoOf(Number(steps) / STEPS_IN_MS - FROM_1601_MS);
+// One line for each process: its id, a space and its start.
+type Asked = { readonly command: (ids: ReadonlyArray<number>) => ReadonlyArray<string>; readonly timeOf: (text: string) => number };
+const WINDOWS: Asked = {
+  command: (ids) => [
+    'powershell.exe',
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    `Get-Process -Id ${ids.join(',')} -ErrorAction Stop | ForEach-Object { $_.Id.ToString() + ' ' + $_.StartTime.ToFileTimeUtc() }`,
+  ],
+  timeOf: (text) => Number(text) / STEPS_IN_MS - FROM_1601_MS,
 };
+const PS: Asked = { command: (ids) => ['ps', '-o', 'pid=,lstart=', '-p', ids.join(',')], timeOf: (text) => Date.parse(`${text} UTC`) };
 
-const withPs = async (ask: AskSystem, pid: number): Promise<string | undefined> => {
-  const started = await ask(['ps', '-o', 'lstart=', '-p', String(pid)]);
-  return isoOf(Date.parse(`${started} UTC`));
+const startsIn = (text: string, timeOf: Asked['timeOf']): ReadonlyMap<number, number> =>
+  new Map(
+    text.split('\n').map((line) => {
+      const [id, ...start] = line.trim().split(/\s+/);
+      return [Number(id), timeOf(start.join(' '))];
+    })
+  );
+
+// The same answer gives the start of this process, which it knows. An answer that is wrong about it (another zone, another
+// form, another unit) tells nothing of the other process, and neither does a start that is still to come.
+const askedStart = async (ask: AskSystem, { command, timeOf }: Asked, pid: number): Promise<ProcessMark | undefined> => {
+  const answer = await ask(command([...new Set([pid, process.pid])]));
+  const starts = startsIn(answer ?? '', timeOf);
+  const [own = Number.NaN, other = Number.NaN] = [starts.get(process.pid), starts.get(pid)];
+  const isTrue = Math.abs(own - performance.timeOrigin) <= ALLOWED_MS && other > 0 && other <= Date.now();
+  return isTrue ? { process: new Date(other).toISOString(), where: placeMark(digestOf(hostname())) } : undefined;
 };
 
 // Linux gives the start from a file. Windows and macOS ask a program of the system, only for a lock with a living process id.
 // Undefined: the start is not known.
-export const startOfProcess = async (pid: number, platform: string = process.platform, ask: AskSystem = askSystem): Promise<string | undefined> => {
+export const startOfProcess = async (pid: number, platform: string = process.platform, ask: AskSystem = askSystem): Promise<ProcessMark | undefined> => {
   if (platform === 'linux') return onLinux(String(pid));
-  return platform === 'win32' ? onWindows(ask, pid) : withPs(ask, pid);
+  return askedStart(ask, platform === 'win32' ? WINDOWS : PS, pid);
 };
