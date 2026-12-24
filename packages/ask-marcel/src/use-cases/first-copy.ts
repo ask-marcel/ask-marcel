@@ -81,22 +81,29 @@ export const carryAsked = async (places: Places, sync: StoreSync | undefined): P
 // How a sync that asked for sources ended. `done`: it got to its end. `taken`: it ran and stopped. `refused`: it did not
 // start, or another one held the store, and then it heard of nothing.
 export type AskedEnd = 'done' | 'taken' | 'refused';
-export type Settled = { readonly flags: ReadonlyArray<string>; readonly end: AskedEnd; readonly startedAt: string; readonly isLast?: true };
+// One run of the sync tool: the sources that it asked for, and its end.
+export type AskedRun = { readonly flags: ReadonlyArray<string>; readonly end: AskedEnd };
+export type Settled = { readonly runs: ReadonlyArray<AskedRun>; readonly startedAt: string; readonly isLast?: true };
 
-// After a sync that asked for `flags`. One that stopped has in its list what is missing, so a source with a folder that the
-// list does not name is there. A source with a name of its own has no folder that proves it, and one wrong name stops a sync before it
+// After the runs that asked for sources, with one write for all of them: a crash between two writes would lose the later ones.
+// One that stopped has in its list what is missing, so a source with a folder that the list does not name is there. A source with a name of its own has no folder that proves it, and one wrong name stops a sync before it
 // takes the others: it is asked for one time more, and `isLast` says that this was that time, because a wrong name never comes.
 // `startedAt`: the start of the last set-up. It gives the sources that nobody asks for any more and that the sync tool did not take.
-export const settleAsked = async (places: Places, { flags, end, startedAt, isLast }: Settled): Promise<ReadonlyArray<AskedSource>> => {
-  const asked = askedSourcesOf(flags, startedAt);
+export const settleAsked = async (places: Places, { runs, startedAt, isLast }: Settled): Promise<ReadonlyArray<AskedSource>> => {
+  const asked = runs.map(({ flags, end }) => ({ end, sources: askedSourcesOf(flags, startedAt) }));
   const folders = await foldersOf(places);
   const isTaken = ({ folder }: AskedSource): boolean => (folder === undefined ? isLast : folders?.has(folder)) === true;
-  const gone = asked.filter((one) => end === 'done' || (end === 'taken' && isTaken(one)));
+  const goneAt = (at: AskedEnd): AskedSources => asked.filter(({ end }) => end === at).flatMap(({ sources }) => sources);
+  const taken = goneAt('taken').filter((one) => isTaken(one));
   const before = await waitingAt(places);
-  const waiting = withAsked(before?.sources ?? [], asked);
-  await keepWaiting(places, { sources: await stillWaiting(places, withoutAsked(waiting, gone)), settled: startedAt });
+  const waiting = withAsked(
+    before?.sources ?? [],
+    asked.flatMap(({ sources }) => sources)
+  );
+  const left = withoutAsked(waiting, [...goneAt('done'), ...taken]);
+  await keepWaiting(places, { sources: await stillWaiting(places, left), settled: startedAt });
   const list = (await listText(places)) ?? '';
-  return end === 'taken' ? gone.filter((one) => hasOwnName(one) && !isInList(list, one)) : [];
+  return taken.filter((one) => hasOwnName(one) && !isInList(list, one));
 };
 
 // Does the store have a calendar? Undefined: the program cannot tell.

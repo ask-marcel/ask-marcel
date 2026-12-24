@@ -1,3 +1,4 @@
+import { setupRoundsOf } from '../domain/asked-source.ts';
 import { keepRunsFlags } from '../domain/problem-file.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
@@ -10,7 +11,7 @@ import type { Logger } from './ports/logger.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
-import type { AskedEnd, NotCopied } from './first-copy.ts';
+import type { AskedRun, NotCopied } from './first-copy.ts';
 import { carryAsked, firstCopyNow, notCopiedOf, settleAsked } from './first-copy.ts';
 import type { Holder } from './store-busy.ts';
 import { askedEndOf, HELD_AGAIN, HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
@@ -26,6 +27,8 @@ import { storeZone } from './store-zone.ts';
 const MS_IN_SECOND = 1000;
 // 0: done. 3: done, and some items failed (ask-marcel-office-sync tries them again in the next update).
 const DONE: ReadonlySet<number> = new Set([0, 3]);
+// The command line was refused: the output is the reason, and then the help text.
+const MISUSE_EXIT = 2;
 
 // How far back the store reaches, for all its sources (the chats too). ask-marcel-office-sync keeps it for every later update:
 // a first day (`--since <day|all>`), or a count of days before the day of each run (`--since-days <n>`).
@@ -37,7 +40,8 @@ export type StoreSetupSummary = StoreWindow &
     readonly startedAt: string;
     readonly seconds: number;
     readonly sources: ReadonlyArray<string>;
-    // The last line of ask-marcel-office-sync, or the reason that it did not start or end.
+    // The last line of ask-marcel-office-sync, or the reason that it did not start or end. Of more runs, the one of the first that
+    // failed.
     readonly lastLine: string;
     // The sources that are not in the store yet, each with its reason in plain words. Only when there are some: the next runs
     // bring them.
@@ -105,28 +109,74 @@ const heldLine = async (deps: StoreSetupDeps, window: StoreWindow): Promise<stri
   return isSame && (await isStoreSetUp(deps.files, deps.store)) ? HELD_REASON : HELD_AGAIN;
 };
 
-const lastLineOfRun = async (deps: StoreSetupDeps, window: StoreWindow, run: Awaited<ReturnType<Processes['run']>>): Promise<string> => {
+type Ran = Awaited<ReturnType<Processes['run']>>;
+
+const lastLineOfRun = async (deps: StoreSetupDeps, window: StoreWindow, run: Ran): Promise<string> => {
   if (!run.ok) return run.error.message;
-  return run.value.exitCode === HELD_EXIT ? heldLine(deps, window) : (run.value.output.trim().split('\n').at(-1) ?? '');
+  const { exitCode, output } = run.value;
+  if (exitCode === HELD_EXIT) return heldLine(deps, window);
+  return (
+    output
+      .trim()
+      .split('\n')
+      .at(exitCode === MISUSE_EXIT ? 0 : -1) ?? ''
+  );
 };
 
-type Synced = { readonly summary: StoreSetupSummary; readonly end: SyncEnd; readonly asked: AskedEnd };
+// One run of the sync tool, with the sources that it asked for.
+type Round = { readonly flags: ReadonlyArray<string>; readonly run: Ran; readonly ended: Date };
+type Rounds = readonly [Round, ...ReadonlyArray<Round>];
+
+const exitOf = (run: Ran): number | null => (run.ok ? run.value.exitCode : null);
+const isDone = ({ run }: Round): boolean => run.ok && DONE.has(run.value.exitCode);
+// The program does not start, the time is over or another sync has the store: a further run would end in the same way.
+const isLastRound = ({ run }: Round): boolean => !run.ok || run.value.exitCode === HELD_EXIT;
+
+// The run that the summary and the record tell about: the first one that failed, else the first one that left something behind.
+const toldOf = (rounds: Rounds): Round => rounds.find((round) => !isDone(round)) ?? rounds.find(({ run }) => exitOf(run) !== 0) ?? rounds.at(-1) ?? rounds[0];
+
+// The runs of the set-up one after the other, inside one limit of time.
+const runRounds = async (deps: StoreSetupDeps, base: ReadonlyArray<string>, sources: ReadonlyArray<string>, started: Date): Promise<Rounds> => {
+  const roundOf = async (flags: ReadonlyArray<string>, from: Date): Promise<Round> => {
+    const timeoutMs = Math.max(1, SYNC_LIMIT_MS - (from.getTime() - started.getTime()));
+    const run = await deps.processes.run([...base, ...flags], { cwd: deps.workspace, timeoutMs });
+    const round = { flags, run, ended: deps.clock.now() };
+    // The sync keeps the choice of every To Do list in its settings, so no later collect gives it again.
+    if (isDone(round) && namesAllLists(flags)) await keepGiven(deps);
+    return round;
+  };
+  const [first, ...further] = setupRoundsOf(sources);
+  let last = await roundOf(first, started);
+  const rounds: [Round, ...Round[]] = [last];
+  for (const flags of further) {
+    if (isLastRound(last)) break;
+    last = await roundOf(flags, last.ended);
+    rounds.push(last);
+  }
+  return rounds;
+};
+
+const askedEndAt = (round: Round | undefined): AskedRun['end'] => (round === undefined ? 'refused' : askedEndOf(round.run, DONE));
+
+// `isHeld`: the store refused the first run, so this set-up did nothing.
+type Synced = { readonly summary: StoreSetupSummary; readonly end: SyncEnd; readonly asked: ReadonlyArray<AskedRun>; readonly isHeld: boolean };
 
 const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, started: Date): Promise<Synced> => {
   const zone = await storeZone(deps, started);
-  const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...windowFlags(window), ...zone.flags, '--yes', ...sources];
-  const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
-  const ended = deps.clock.now();
-  const done = run.ok && DONE.has(run.value.exitCode);
-  // The sync keeps the choice of every To Do list in its settings, so no later collect gives it again.
-  if (done && namesAllLists(sources)) await keepGiven(deps);
-  const lastLine = await lastLineOfRun(deps, window, run);
+  const base = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...windowFlags(window), ...zone.flags, '--yes'];
+  const rounds = await runRounds(deps, base, sources, started);
+  const told = toldOf(rounds);
+  const { ended } = rounds.at(-1) ?? told;
+  const done = isDone(told);
+  const lastLine = await lastLineOfRun(deps, window, told.run);
   deps.logger.info('store.setup', { ok: done, sources: sources.length });
   const seconds = Math.round((ended.getTime() - started.getTime()) / MS_IN_SECOND);
   return {
     summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine, ...zone.said },
-    end: { endedAt: ended.toISOString(), ok: done, exitCode: run.ok ? run.value.exitCode : null, lastLine },
-    asked: askedEndOf(run, DONE),
+    end: { endedAt: ended.toISOString(), ok: done, exitCode: exitOf(told.run), lastLine },
+    // The sync tool did not hear of a name whose run did not come any more.
+    asked: setupRoundsOf(sources).map((flags, at) => ({ flags, end: askedEndAt(rounds[at]) })),
+    isHeld: exitOf(rounds[0].run) === HELD_EXIT,
   };
 };
 
@@ -135,7 +185,7 @@ type Started = { readonly sync: StoreSync; readonly before: StoreSync | undefine
 
 // After the record has the end of the sync: the summary with what the first copy still misses.
 const settled = async (deps: StoreSetupDeps, { summary, asked }: Synced, startedAt: string): Promise<StoreSetupSummary> => {
-  await settleAsked(deps, { flags: summary.sources, end: asked, startedAt });
+  await settleAsked(deps, { runs: asked, startedAt });
   const copy = await firstCopyNow(deps, undefined);
   const missing = notCopiedOf(copy.missing);
   return missing.length === 0 ? summary : { ...summary, notCopied: missing };
@@ -158,9 +208,9 @@ const wait = async (deps: StoreSetupDeps, window: StoreWindow, sources: Readonly
   if (!started.ok) return started;
   const { sync, before } = started.value;
   const synced = await runOfficeSync(deps, window, sources, new Date(sync.startedAt));
-  const { end } = synced;
+  const { end, isHeld } = synced;
   // A sync that the store refused did nothing: the record of the sync before it stays.
-  const written = await writeStoreSync(deps, before !== undefined && end.exitCode === HELD_EXIT ? before : { ...sync, end });
+  const written = await writeStoreSync(deps, before !== undefined && isHeld ? before : { ...sync, end });
   if (!written.ok) deps.logger.warn('store-sync.unkept', { cause: written.error.cause });
   return ok(await settled(deps, synced, sync.startedAt));
 };

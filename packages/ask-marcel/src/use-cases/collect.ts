@@ -130,7 +130,7 @@ const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: Re
     const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...zone, '--yes', ...flags];
     const started = deps.clock.now().getTime();
     const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
-    const lost = await settleAsked(deps, { flags, end: askedEndOf(run, SYNC_DONE), startedAt: sync?.startedAt ?? '', isLast: true });
+    const lost = await settleAsked(deps, { runs: [{ flags, end: askedEndOf(run, SYNC_DONE) }], startedAt: sync?.startedAt ?? '', isLast: true });
     const seconds = Math.round((deps.clock.now().getTime() - started) / MS_IN_SECOND);
     return lost.map(({ name }): SourceRun => ({ source: `the first copy of ${name}`, status: 'failed', seconds, reason: run.ok ? endOf(run.value) : run.error.message }));
   });
