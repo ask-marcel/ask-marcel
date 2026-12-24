@@ -80,6 +80,14 @@ describe('a name that the sync tool did not find', () => {
     expect(plainReason('no team you belong to is access denied')).toBe(NOT_FOUND);
   });
 
+  it('a chat name that fits more than one chat says so, also in a set-up that brought nothing else', async () => {
+    const failure = 'failed at findChat: Sam names 2 chats, give more of the name or the id: Sam and Lee (19:a), access denied (19:b)';
+    const reason = 'More than one chat has this name. Give more of the name, then ask for it again.';
+
+    expect(await missingAfter(withCalendar(), ['--chat', 'Sam'], 1, failure)).toEqual([{ source: 'one chat', reason }]);
+    expect(await missingAfter(diskOf({}), ['--chat', 'Sam'], 1, failure)).toEqual([{ source: 'one chat', reason }]);
+  });
+
   it('a second set-up gives the reason of now, and one that the store refused keeps the one of before', async () => {
     const files = withCalendar();
     const flags = ['--team', 'Garden'];

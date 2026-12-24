@@ -132,6 +132,13 @@ const messagesFor = async (deps: PlanDeps, cleanUp: CleanUp | null): Promise<Res
   return index.ok ? ok(index.value.messages) : err({ step: STEP, cause: index.error.kind, message: `no message index in the store (${index.error.message})` });
 };
 
+// With no mail in the copy, nothing can check a move, so the list stays empty. The answer of `plan` says how many moves are left out.
+const withNoMail = (cleanUp: CleanUp | null, now: Date): Checked => ({
+  moveList: moveListText({ version: 1, at: now.toISOString(), moves: [] }),
+  state: { kind: 'no-mail', leftOut: cleanUp === null ? 0 : cleanUp.moves.length + cleanUp.otherMoves.length },
+  inboxThreads: null,
+});
+
 // The clean-up of the text against the Inbox list of the run (`inbox.json` of `changes`) and the folder table, and the
 // text of the move list. No clean-up gives an empty list, so that a list of an earlier plan of the run never stays.
 const checkedCleanUp = async (
@@ -140,6 +147,7 @@ const checkedCleanUp = async (
   run: string,
   { now, hasMail }: { readonly now: Date; readonly hasMail: boolean }
 ): Promise<Result<Checked, StepError>> => {
+  if (!hasMail) return ok(withNoMail(text.cleanUp, now));
   const list = await inboxListAt(deps.files, `${run}/inbox.json`);
   const rules = await folderRulesAt(deps.files, `${deps.home}/memory/folder-rules.md`);
   const checked = checkCleanUp(text.cleanUp, list, rules);
@@ -149,7 +157,7 @@ const checkedCleanUp = async (
   const moves = moveListOf(text.cleanUp, messages.value, inboxFoldersOf(rules), now.toISOString());
   if (!moves.ok) return err({ step: STEP, cause: 'invalid-text', message: moves.error.message });
   const moveList = moveListText(moves.value);
-  return ok({ moveList, state: hasMail ? checked.value : { kind: 'no-mail' }, inboxThreads: list === undefined || list.folders.length === 0 ? null : list.threads.length });
+  return ok({ moveList, state: checked.value, inboxThreads: list === undefined || list.folders.length === 0 ? null : list.threads.length });
 };
 
 const placeOf = (deps: PlanDeps, now: Date, zone: string, startedAt: string): Place => {
