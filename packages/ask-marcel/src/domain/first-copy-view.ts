@@ -1,5 +1,5 @@
 import { cut } from './failed-part.ts';
-import type { Awaited, FirstCopy } from './first-copy.ts';
+import type { Awaited, FirstCopy, NoMail } from './first-copy.ts';
 import { isPlace, whyMissing } from './first-copy.ts';
 import { SWITCHED_OFF } from './plain-reason.ts';
 import type { Told } from './told.ts';
@@ -21,6 +21,8 @@ export type CopyNews = {
   readonly arrived: ReadonlyArray<string>;
   // The calendar is not in the store: not yet, Microsoft refuses it, or nobody asked for it. Or the program cannot tell.
   readonly noCalendar?: 'awaited' | 'refused' | 'absent' | 'unsure';
+  // The store has no mail, and why.
+  readonly noMail?: NoMail;
   // The list of the sync tool is damaged, so another source can be missing too.
   readonly isDamaged?: true;
   // The items of the sources that came late and that are only counted, by their source (`late-source.ts`).
@@ -121,8 +123,20 @@ const asSentence = (text: string): string => `${text.slice(0, 1).toUpperCase()}$
 
 const DAMAGED = 'the list of the missing sources is damaged, so Ask Marcel cannot tell if your copy has each source.';
 
-// The lines of the plan header: one for each reason.
-export const firstCopyLines = ({ awaited, refused, isDamaged }: CopyNews): ReadonlyArray<string> => {
+// The words of a store that has no mail.
+const NO_MAIL: Readonly<Record<NoMail, string>> = {
+  awaited: 'Your mail is not in the copy yet.',
+  refused: 'Ask Marcel has no access to your mail.',
+  absent: 'Your mail is not in the copy.',
+};
+export const mailWords = (noMail: NoMail): string => NO_MAIL[noMail];
+
+// Mail that is still to come has its line with the other missing sources.
+const mailLines = (noMail: NoMail | undefined): ReadonlyArray<string> =>
+  noMail === undefined || noMail === 'awaited' ? [] : [`- **${mailWords(noMail)}** This plan knows nothing of it.`];
+
+// One line for each reason.
+const sourceLines = ({ awaited, refused, isDamaged }: CopyNews): ReadonlyArray<string> => {
   const byReason = Map.groupBy(awaited, (one) => whyMissing(one));
   const missing = [...byReason].map(([reason, sources]) => `- **Not in your copy yet: ${namesOf(sources.map(({ name }) => name))}.** ${asSentence(reason)}`);
   const waiting = isDamaged === true ? [...missing, `- **Not known:** ${DAMAGED}`] : missing;
@@ -130,6 +144,9 @@ export const firstCopyLines = ({ awaited, refused, isDamaged }: CopyNews): Reado
     ? waiting
     : [...waiting, `- **No access: ${namesOf(refused.map((one) => refusedNameOf(one)))}.** Microsoft refuses it. ${SWITCHED_OFF} Ask Marcel goes on without it.`];
 };
+
+// The lines of the plan header.
+export const firstCopyLines = (news: CopyNews): ReadonlyArray<string> => [...sourceLines(news), ...mailLines(news.noMail)];
 
 // The words of a day with no meeting, when the store has no calendar to know it from.
 const NO_CALENDAR = {
@@ -141,6 +158,13 @@ const NO_CALENDAR = {
 export const calendarWords = (news: CopyNews | undefined): string | undefined => (news?.noCalendar === undefined ? undefined : NO_CALENDAR[news.noCalendar]);
 
 const named = (text: string): string => cut(text, DIGEST_NAME);
+
+// The agent reads no mail in the digest, and must not take that for a day with no mail.
+export const withNoMail = (digest: string, { noMail }: CopyNews): string => {
+  if (noMail === undefined) return digest;
+  const [title = '', ...rest] = digest.split('\n');
+  return [title, '', `${mailWords(noMail)} Never say that there was no new mail.`, ...rest].join('\n');
+};
 
 // The section of the digest, after its title.
 export const withFirstCopy = (digest: string, news: CopyNews, isBehind: boolean): string => {
