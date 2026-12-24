@@ -281,6 +281,10 @@ describe('the record of the late sources', () => {
 
     await world.run('2026-12-04', { chosen: chosenOf([missing('team', 'North', { since: '2026-12-03' })]) });
     expect(world.late()[0]?.since).toBe('2026-11-30');
+
+    // One of the two has no day, so nobody knows the first one.
+    await world.run('2026-12-05', { chosen: chosenOf([missing('team', 'North'), { kind: 'team', name: 'East' }]) });
+    expect(world.late()[0]?.since).toBeNull();
   });
 
   it('a folder that cannot be listed changes nothing in it', async () => {
