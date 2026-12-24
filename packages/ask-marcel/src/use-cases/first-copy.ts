@@ -105,7 +105,7 @@ export const hasCalendar = async (places: Places): Promise<boolean | undefined> 
 export const firstCopyNow = async (places: Places, sync: StoreSync | undefined): Promise<FirstCopy> => {
   const { chosen, unsure } = await listOfTool(places);
   const waiting = await stillWaiting(places, (await askedBefore(places, sync)) ?? []);
-  return { ...chosen, ...(unsure !== undefined && { unsure }), missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one))] };
+  return { ...chosen, ...(unsure !== undefined && { unsure }), missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one, sync?.startedAt))] };
 };
 
 // The source flags that a collect gives the sync tool one time, after an update.
