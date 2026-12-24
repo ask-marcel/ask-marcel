@@ -80,13 +80,17 @@ export const askedSourcesOf = (flags: AskedFlags, since?: string): ReadonlyArray
 // The sync tool takes one site in a run, by its id or by its address.
 const placeOf = ([flag]: AskedFlags): string | undefined => (flag === '--site-id' ? '--site-url' : flag);
 
-// The runs of a set-up. The sync tool takes a flag that names one source one time in a run: the first run has all the flags
-// with the first name of each, and each further name has a run of its own. The same name twice is one.
+const isNamed = (part: AskedFlags): boolean => sourceOf(part).some((source) => hasOwnName(source));
+
+// The runs of a set-up. The sync tool takes one name of a kind in a run, so with two names of a kind each name has a run of its
+// own, after one run with all the flags that have no name: a wrong name does not hold them. The same name twice is one.
 export const setupRoundsOf = (flags: AskedFlags): readonly [AskedFlags, ...ReadonlyArray<AskedFlags>] => {
   const all = partsOf(flags);
   const parts = all.filter((part, at) => all.findIndex((other) => sameFlags(other, part)) === at);
-  const isFurther = (part: AskedFlags, at: number): boolean => parts.findIndex((other) => placeOf(other) === placeOf(part)) < at;
-  return [parts.filter((part, at) => !isFurther(part, at)).flat(), ...parts.filter((part, at) => isFurther(part, at))];
+  if (new Set(parts.map((part) => placeOf(part))).size === parts.length) return [parts.flat()];
+  const known = parts.filter((part) => !isNamed(part)).flat();
+  const [first = [], ...further] = [known, ...parts.filter((part) => isNamed(part))].filter((round) => round.length > 0);
+  return [first, ...further];
 };
 
 export const withAsked = (waiting: ReadonlyArray<AskedSource>, asked: ReadonlyArray<AskedSource>): ReadonlyArray<AskedSource> => [

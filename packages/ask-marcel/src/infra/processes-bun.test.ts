@@ -199,14 +199,17 @@ console.log('exit code', run.ok && run.value.exitCode);`
   );
 
   it(
-    'of a long output, the first and the last line stay: a refused command line gives its reason before a long help text',
+    'of a long output, the start stays only when the command line was refused: its reason is before a long help text',
     async () => {
-      const program = [process.execPath, '-e', 'console.log("no such flag"); console.log("help ".repeat(2000)); console.error("the end")'];
+      const said = 'console.log("no such flag"); console.log("0123456789".repeat(1000)); console.error("the end"); process.exit';
+      const outputOf = async (exitCode: number): Promise<string> => {
+        const run = await createBunProcesses().run([process.execPath, '-e', `${said}(${exitCode})`], HERE);
+        return run.ok ? run.value.output : '';
+      };
+      const whole = `no such flag\n${'0123456789'.repeat(1000)}\nthe end\n`;
 
-      const run = await createBunProcesses().run(program, HERE);
-      const lines = run.ok ? run.value.output.trim().split('\n') : [];
-
-      expect([lines[0], lines.at(-1)]).toEqual(['no such flag', 'the end']);
+      expect(await outputOf(2)).toBe(`${whole.slice(0, 999)}\n${whole.slice(-3000)}`);
+      expect(await outputOf(3)).toBe(whole.slice(-4000));
     },
     TEST_LIMIT
   );
