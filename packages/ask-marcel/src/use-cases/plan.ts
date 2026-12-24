@@ -21,6 +21,7 @@ import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
 import type { Clock } from './ports/clock.ts';
+import type { CommandStart } from '../domain/shell-line.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -47,7 +48,7 @@ export type PlanDeps = {
   // The IANA zone of this computer: the last choice, after the profile and the store.
   readonly computerZone: string;
   // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
-  readonly setUpCommand?: ReadonlyArray<string> | null;
+  readonly setUpCommand?: CommandStart | null;
 };
 
 export type PlanSummary = {

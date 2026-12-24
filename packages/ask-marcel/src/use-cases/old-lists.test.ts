@@ -29,7 +29,7 @@ const SETTINGS = `${STORE}/.sync-settings.json`;
 const LATER = { earlier: { firstDay: '2026-11-26', sources: ['Mailbox'] } };
 const DONE = { endedAt: '2026-11-29T08:20:00.000Z', ok: true, exitCode: 0, lastLine: 'done' };
 const SET_UP = ['/tools/ask-marcel', 'store-setup', '--workspace', '/my work'];
-const FROM_ANYWHERE = { setUpCommand: SET_UP };
+const FROM_ANYWHERE = { setUpCommand: { words: SET_UP, shell: 'sh' } } as const;
 type Asked = { readonly nothingNew: boolean; readonly digest: string; readonly lines: ReadonlyArray<string> };
 
 const placesAt = (files: FilesFake, hour: number): Pick<ChangesDeps, 'files' | 'logger' | 'clock' | 'home' | 'workspace'> => ({
@@ -77,7 +77,7 @@ const collected = async (seed: Seed): Promise<FilesFake> => {
 const WHY = 'An older version made this copy. When Microsoft refused something at that time, it could leave out places, and nobody was told.';
 const EFFECT = 'It takes every place of these kinds: also what you deleted from the copy, what is new since then, and what you did not choose.';
 const NAMES = 'SharePoint sites, SharePoint lists, OneNote notebooks, Planner plans';
-const COMMAND = '`/tools/ask-marcel store-setup --workspace "/my work" --since 2026-11-26 --sites all --lists all --notebooks all --plans all --background`';
+const COMMAND = "`/tools/ask-marcel store-setup --workspace '/my work' --since 2026-11-26 --sites all --lists all --notebooks all --plans all --background` in a terminal";
 
 describe('the lists that an older sync tool took as whole', () => {
   it('nothing is read again by itself, and the plan and the digest say why, what comes back and the command', async () => {
@@ -87,7 +87,7 @@ describe('the lists that an older sync tool took as whole', () => {
     const { digest, lines } = await runAt(files, 7);
 
     expect(lines).toEqual([
-      `- **Can be missing in your copy: some ${NAMES}.** ${WHY} To read the lists again and copy what is missing, say yes, or run: ${COMMAND}. ${EFFECT} Without your yes, nothing is copied.`,
+      `- **Can be missing in your copy: some ${NAMES}.** ${WHY} To read the lists again and copy what is missing, say yes, or run ${COMMAND}. ${EFFECT} Without your yes, nothing is copied.`,
     ]);
     expect(digest).toContain(
       `\n\n## Ask the owner: places that an older version can have left out\n\n- Can be missing in the copy: some ${NAMES}. ${WHY}\n- The command that reads the lists again and copies what is missing: ${COMMAND}\n- ${EFFECT}\n\nTell the owner this in plain words, then ask one choice question: "Read these lists again?"`
@@ -238,6 +238,57 @@ describe('the lists that an older sync tool took as whole', () => {
     expect(await planLinesAt(files, 7)).toStrictEqual([]);
   });
 
+  it('nothing asks again while the set-up of the yes runs, and after a crash the next collect goes on with it', async () => {
+    const files = await collected({ ...older(['--sites', 'all', '--plans', 'all'], LATER), chosen: chosenText({}) });
+    await runAt(files, 7);
+
+    await setupOf(files).background({ since: '2026-11-26' }, ['--sites', 'all']);
+
+    const plans = '- **Can be missing in your copy: some Planner plans.** ';
+    const inPlan = await planLinesAt(files, 7);
+    expect([inPlan.length, inPlan[0]?.startsWith(plans)]).toEqual([1, true]);
+    const next = await runAt(files, 8);
+    expect(next.lines[0]).toStartWith(plans);
+    // The process is gone, with no end in the record.
+    expect(await collectOn(files)).toEqual([UPDATE, `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --yes --sites all`]);
+    const last = await runAt(files, 9);
+    expect(last.lines[0]).toStartWith(plans);
+  });
+
+  it('a yes for every kind that runs now leaves no question', async () => {
+    const files = await collected({ ...older(['--sites', 'all'], LATER), chosen: chosenText({}) });
+    await runAt(files, 7);
+
+    await setupOf(files).background({ since: '2026-11-26' }, ['--sites', 'all']);
+
+    expect(await planLinesAt(files, 7)).toStrictEqual([]);
+    expect(isAsked(await runAt(files, 8))).toEqual(SILENT);
+  });
+
+  it('the question comes back when the set-up of the yes stopped, also after the run that asked is closed', async () => {
+    const files = await collected({ ...older(['--sites', 'all'], LATER), chosen: chosenText({}) });
+    await runAt(files, 7);
+    const command = `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --since 2026-11-26 --yes --sites all`;
+    const again = setupOf(files, { [command]: ok({ exitCode: 1, output: 'the disk is full' }) });
+    const started = await again.background({ since: '2026-11-26' }, ['--sites', 'all']);
+    await closeAt(files, 7);
+
+    await again.child({ since: '2026-11-26' }, ['--sites', 'all'], started.ok ? started.value.startedAt : '');
+
+    expect(isAsked(await runAt(files, 8))).toEqual(ASKS);
+  });
+
+  it('the question comes back when a crash stopped the set-up of the yes, and the next collect stops too', async () => {
+    const files = await collected({ ...older(['--sites', 'all'], LATER), chosen: chosenText({}) });
+    await runAt(files, 7);
+    await setupOf(files).background({ since: '2026-11-26' }, ['--sites', 'all']);
+    await closeAt(files, 7);
+
+    await collectOn(files, { [`ask-marcel-office-sync --out ${STORE} --keep-runs 30 --yes --sites all`]: ok({ exitCode: 1, output: 'the disk is full' }) });
+
+    expect(isAsked(await runAt(files, 8))).toEqual(ASKS);
+  });
+
   it('a plan has no line when the sync tool in use is an older one since the digest', async () => {
     const files = await collected(older(EVERY));
     expect(isAsked(await runAt(files, 7))).toEqual(ASKS);
@@ -293,7 +344,7 @@ describe('the lists that an older sync tool took as whole', () => {
 
   it('the command keeps a window that moves, and the question waits while no first day is known', async () => {
     const moving = await runAt(await collected(older(EVERY, { window: { sinceDays: 30 } })), 7);
-    expect(moving.lines[0]).toContain(' --workspace "/my work" --since-days 30 --sites all ');
+    expect(moving.lines[0]).toContain(" --workspace '/my work' --since-days 30 --sites all ");
 
     const files = await collected(older(EVERY));
     const record = await files.readText(MARKER);

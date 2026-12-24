@@ -1,8 +1,8 @@
-import type { AskedFlags } from '../domain/asked-source.ts';
-import type { OldLists, Question } from '../domain/old-lists.ts';
-import { closedLists, isToTell, oldListsLine, oldListsText, parseOldLists, questionOf, shownLists, withOldLists, withoutRead } from '../domain/old-lists.ts';
+import type { OldLists, Question, SetUpEnd } from '../domain/old-lists.ts';
+import { afterSetUp, closedLists, isToTell, notAskedNow, oldListsLine, oldListsText, parseOldLists, questionOf, shownLists, withOldLists } from '../domain/old-lists.ts';
 import { parseStoreSync } from '../domain/store-sync.ts';
-import type { SyncWindow } from '../domain/store-sync.ts';
+import type { CommandStart } from '../domain/shell-line.ts';
+import type { StoreSync, SyncWindow } from '../domain/store-sync.ts';
 import type { Files } from './ports/files.ts';
 import { HELD_EXIT } from './store-busy.ts';
 import { windowOfStore } from './store-settings.ts';
@@ -30,24 +30,28 @@ export const noteOldLists = async ({ files, home }: Places, lists: OldLists): Pr
   if (!noted.ok && noted.error.kind === 'not-found') await files.writeText(pathOf(home), oldListsText(lists));
 };
 
-export const settleOldLists = async (places: Places, flags: AskedFlags): Promise<void> => {
+export const settleOldLists = async (places: Places, end: SetUpEnd): Promise<void> => {
   const before = await listsAt(places);
-  await keep(places, before, withoutRead(before, flags));
+  await keep(places, before, afterSetUp(before, end));
 };
 
-type Start = ReadonlyArray<string> | null | undefined;
+type Start = CommandStart | null | undefined;
 
-// Of the last set-up, for a store with no window of its own. One that the store refused changed nothing.
-const windowOfSetUp = async (files: Files, home: string): Promise<SyncWindow | undefined> => {
+const lastSetUp = async ({ files, home }: Places): Promise<StoreSync | undefined> => {
   const sync = parseStoreSync(await textAt(files, `${home}/store-sync.json`));
-  return sync.ok && sync.value.end?.exitCode !== HELD_EXIT ? sync.value.window : undefined;
+  return sync.ok ? sync.value : undefined;
 };
+
+// For a store with no window of its own. A set-up that the store refused changed nothing.
+const windowOfSetUp = (record: StoreSync | undefined): SyncWindow | undefined => (record?.end?.exitCode === HELD_EXIT ? undefined : record?.window);
 
 // The command needs a sync tool that names the refused places, and the first day of the copy. Without one of them the question waits.
-const questionAt = async ({ files, home, store }: StorePlaces, lists: OldLists, start: Start): Promise<Question | undefined> => {
+const questionAt = async (places: StorePlaces, lists: OldLists, start: Start): Promise<Question | undefined> => {
   if (start === null || start === undefined) return undefined;
-  const window = (await windowOfStore(files, store)) ?? (await windowOfSetUp(files, home));
-  return window === undefined ? undefined : questionOf(lists, start, window);
+  const record = await lastSetUp(places);
+  const asked = notAskedNow(lists, record);
+  const window = (await windowOfStore(places.files, places.store)) ?? windowOfSetUp(record);
+  return window === undefined || asked.kinds.length === 0 ? undefined : questionOf(asked, start, window);
 };
 
 type OldNews = { readonly isTold: boolean; readonly inDigest: (digest: string) => string };
@@ -67,7 +71,7 @@ export const oldListsNews = async (places: StorePlaces, startedAt: string, start
 // For `plan`: the line, when `changes` of this run asked.
 export const oldListsForPlan = async (places: StorePlaces, startedAt: string, start: Start): Promise<string | null> => {
   const lists = await listsAt(places);
-  if (lists.kinds.length === 0 || lists.shownIn !== startedAt) return null;
+  if (lists.shownIn !== startedAt) return null;
   const question = await questionAt(places, lists, start);
   return question === undefined ? null : oldListsLine(question);
 };
