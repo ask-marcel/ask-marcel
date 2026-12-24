@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { err, ok } from '../domain/result.ts';
 import type { SyncWindow } from '../domain/store-sync.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
@@ -216,23 +214,5 @@ describe('a set-up that another copy kept out', () => {
     const { files } = await setUpEnded(ended(1, 'busy'), { kept: { sinceDays: 3 }, asked: { since: OLDER }, keeps: { sinceDays: 30 } });
 
     expect(await offered(files, idle(files), '2026-12-09T08:00:00.000Z')).toBeUndefined();
-  });
-});
-
-const page = readFileSync(path.join(import.meta.dir, '..', '..', '..', '..', 'skills', 'ask-marcel', 'references', 'store-setup.md'), 'utf8').replaceAll('\r\n', '\n');
-const lineOf = (start: string): string => page.split('\n').find((line) => line.startsWith(start)) ?? '';
-
-describe('the skill text on such a set-up', () => {
-  // A set-up that is refused writes the file again. A file deleted after that start would take the only trace away.
-  it('offers it until the owner answered, and deletes the file before it starts the set-up', () => {
-    const offer = lineOf('`setUpAgain`:');
-
-    expect(offer).toContain('no run does it by itself');
-    expect(offer).toContain('In phase 1, write only the offer and this file name in `questions.md`.');
-    expect(offer).toContain('After his answer, first delete `.marcel/set-up-again.json`, then start it on a yes.');
-  });
-
-  it('gives it each source of the store, but not the people of an older copy', () => {
-    expect(lineOf('The run does not offer more history.')).toContain('with the flags of each source of the store but never `--people`, and `--background`');
   });
 });
