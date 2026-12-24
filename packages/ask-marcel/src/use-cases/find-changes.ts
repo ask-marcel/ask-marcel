@@ -9,7 +9,7 @@ import type { RunState } from '../domain/run-state.ts';
 import { fileChanges } from '../domain/store-files.ts';
 import type { ChangedItem, OwnWrite } from '../domain/write-log.ts';
 import { changedItemOf, makerOf, NO_ITEM, parseWriteLog } from '../domain/write-log.ts';
-import { isMailAwaited } from './first-copy.ts';
+import { noMailOf } from './first-copy.ts';
 import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { MessageIndex, Store } from './ports/store.ts';
@@ -31,12 +31,12 @@ export const readIndex = async (access: StoreAccess, path: string, step: string,
   return index.ok ? index : err({ step, cause: index.error.kind, message: `${what} (${index.error.message})` });
 };
 
-// The messages of the store. A store whose mail did not come yet, or that has none, has no list of them: it holds no message.
-// Any other store with no list stops the run.
+// The messages of the store. A store whose mail did not come yet, or that has none (`noMailOf`), has no list of them: it holds no
+// message. Any other store with no list stops the run.
 export const readMessages = async (access: StoreAccess): Promise<Result<MessageIndex, StepError>> => {
   const index = await readIndex(access, `${access.storeFolder}/Mailbox/_meta/messages.jsonl`, 'readMessageIndex', 'no message index in the store');
   if (index.ok || index.error.cause !== 'not-found') return index;
-  return (await isMailAwaited({ files: access.files, store: access.storeFolder, home: access.home })) ? ok(NO_MESSAGES) : index;
+  return (await noMailOf({ files: access.files, store: access.storeFolder, home: access.home })) === undefined ? index : ok(NO_MESSAGES);
 };
 
 // The write log of the skill. No log yet: no write to leave out.
@@ -79,7 +79,8 @@ export const findChanges = async (
   const files = await access.store.listFiles(access.storeFolder);
   if (!files.ok) return err({ step: 'listStoreFiles', cause: files.error.kind, message: files.error.message });
   const cursor = Date.parse(state.cursor);
-  const mail = messageChanges(snapshot.value.messages, index.messages, prunedBefore);
+  // A store that has no mail any more says nothing about the mails of the last run: the owner did not delete them.
+  const mail = messageChanges(index === NO_MESSAGES ? [] : snapshot.value.messages, index.messages, prunedBefore);
   const all = [...mail.changes, ...fileChanges(files.value, cursor), ...(await outputChanges(access, outputs, cursor))];
   const changes = await withoutOwn(access, index, all, cursor);
   return ok({ since: state.cursor, changes, ownWrites: all.length - changes.length, pruned: mail.pruned, emptied: mail.emptied });
