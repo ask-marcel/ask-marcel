@@ -1,6 +1,7 @@
 import { cut } from './failed-part.ts';
 import type { Awaited, FirstCopy } from './first-copy.ts';
-import { isPlace, SWITCHED_OFF, whyMissing } from './first-copy.ts';
+import { isPlace, whyMissing } from './first-copy.ts';
+import { SWITCHED_OFF } from './plain-reason.ts';
 import type { Told } from './told.ts';
 import { asClosed, asShown, isDue, toldIn } from './told.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';

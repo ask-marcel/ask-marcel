@@ -27,7 +27,19 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
 // A request or a path in the raw text can hold a name too. `(HTTP 403)` holds none, and it can be the only cause.
 const REQUEST = /\((?!HTTP \d{3}\))[^()]*\)|\/\S+/g;
 
+// The sources of the owner alone: for them there is no other person to ask. A chat has other people, so a single one is not here.
+const OWN_KINDS: ReadonlySet<string> = new Set(['mailbox', 'calendar', 'todo']);
+const REFUSED = 'Microsoft refused the access.';
+export const SWITCHED_OFF = 'Perhaps it is switched off for your account.';
+
 export const plainReason = (raw: string): string => {
   const cause = raw.replaceAll(REQUEST, ' ');
   return REASONS.find(([pattern]) => pattern.test(cause))?.[1] ?? NOT_KNOWN;
+};
+
+// The same, for a source with its name. `part`: one chat, or one channel, of it.
+export const reasonFor = ({ kind, part }: { readonly kind: string; readonly part?: string }, raw: string): string => {
+  const why = plainReason(raw);
+  const isOwn = OWN_KINDS.has(kind) || (kind === 'chats' && part === undefined);
+  return isOwn && why.startsWith(REFUSED) ? `${REFUSED} ${SWITCHED_OFF} ${AGAIN}` : why;
 };
