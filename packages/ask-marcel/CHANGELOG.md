@@ -22,7 +22,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   `check` give `notCopied`: each source that is not there yet, with its reason in plain words. `check` is not ready while the
   mail is missing, and a run with no mail yet makes its plan from the other sources. Before, the first refusal ended the
   set-up, and a second one replaced the list of what you asked for. A store that already has such holes gets them with the
-  next `collect`, one time.
+  next `collect`, one time. A set-up that another sync, a crash or a program that did not start kept from its sources is
+  asked for again in the next `collect` too.
+- After a restart of the computer, another program can have the process id in the lock of the store. `check` and `collect`
+  then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
 - `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
