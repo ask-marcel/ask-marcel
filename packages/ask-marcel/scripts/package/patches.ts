@@ -17,6 +17,10 @@
  *                locator file is shared with each other program that signs in, so inside the one exe the
  *                two patches make all of them start the same exe:
  *                `ask-marcel.exe tool ask-marcel-office-auth token ...`. ASKMARCEL_TOKEN_COMMAND still wins.
+ *   names        A message of the tools names the sign-in command, for example `ask-marcel-office-auth login`. Nobody
+ *                who has only the zip can run that name, so inside the one exe the message gives the whole
+ *                line for a terminal: `"<path>/ask-marcel" tool ask-marcel-office-auth login` (see one-exe.ts).
+ *                The copy of read and write in ask-marcel-office-sync keeps the short name in its own hints.
  *   child        ask-marcel-office-sync converts each file in a child process that it starts as
  *                `<runtime> <folder>/convert-child.ts`. An exe has no such file, so the child is the
  *                same exe with the flag --sync-convert-child (see one-exe.ts).
@@ -48,6 +52,18 @@ export const LOCATOR_BUNDLE: Patch = {
     '    return { ok: true, value: { command: deps.execPath, args: ["tool", "ask-marcel-office-auth", "token"] } };',
     '  }',
     '  const recorded = await fromLocatorFile(deps, paths);',
+  ].join('\n'),
+};
+export const NAMES: Patch = {
+  name: 'names',
+  file: /[\\/]domain[\\/]bin-names\.ts$/,
+  from: 'names.bins[role])',
+  // A function, because `$` has a meaning in a replacement text, and a path can hold it.
+  to: [
+    '() => {',
+    '    const call = (globalThis as { askMarcelToolCall?: (tool: string) => string }).askMarcelToolCall;',
+    "    return role === 'auth' && call !== undefined ? call(names.bins[role]) : names.bins[role];",
+    '  })',
   ].join('\n'),
 };
 export const CHILD: Patch = {
