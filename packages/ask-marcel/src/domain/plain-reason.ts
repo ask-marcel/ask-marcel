@@ -5,7 +5,10 @@
 const AGAIN = 'Ask Marcel tries again by itself.';
 const NOT_KNOWN = 'Ask Marcel does not know why. If this line stays for some days, ask for help.';
 const NO_NETWORK = `there was no network. ${AGAIN}`;
+// The sync tool looks for the name that a set-up gave it, in the lists of the owner.
+export const NOT_FOUND = 'Ask Marcel did not find it. Look at the name, then ask for it again.';
 const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^no (?:team|group|To Do list|notebook|plan|site|chat) (?:you|of yours) /, NOT_FOUND],
   [/^no \w+ chosen for /, 'no part of it is chosen for the copy.'],
   [/^another list has the folder |^the folder of the title /, 'another one has the same name. Give one of them a new name.'],
   [/^no record of the /, NOT_KNOWN],
