@@ -1,7 +1,7 @@
 import type { FirstCopy } from '../domain/first-copy.ts';
 import type { CopyNews, ToldCopy } from '../domain/first-copy-view.ts';
 import { closedCopy, copyNewsOf, isCopyBehind, parseToldCopy, shownCopy, toldCopyText } from '../domain/first-copy-view.ts';
-import { firstCopyAt, hasCalendar } from './first-copy.ts';
+import { firstCopyAt, hasCalendar, noMailNow } from './first-copy.ts';
 import type { Files } from './ports/files.ts';
 
 type Places = { readonly files: Files; readonly store: string; readonly home: string };
@@ -19,7 +19,8 @@ const readNews = async (places: Places, startedAt: string): Promise<Read> => {
   const copy = await firstCopyAt(places);
   const told = parseToldCopy(await textAt(places.files, toldPath(places.home)));
   const run = { startedAt, pending: await textAt(places.files, `${places.home}/pending-run.json`) };
-  return { copy, told, run, news: copyNewsOf(copy, told, run, await hasCalendar(places)) };
+  const noMail = await noMailNow(places);
+  return { copy, told, run, news: { ...copyNewsOf(copy, told, run, await hasCalendar(places)), ...(noMail !== undefined && { noMail }) } };
 };
 
 // For `changes`: what is missing, and if the last plan does not say it.

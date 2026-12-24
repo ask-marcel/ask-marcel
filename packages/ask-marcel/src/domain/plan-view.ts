@@ -84,6 +84,7 @@ const countsLine = (cleanUp: CleanUpCounts): string => {
 };
 
 const cleanUpLine = (view: PlanView): string => {
+  if (view.cleanUp.kind === 'no-mail') return 'none, because the copy has no mail';
   if (view.text.cleanUp === null) return 'missing';
   const cleanUp = cleanUpCounts(view.text.cleanUp);
   return view.cleanUp.kind === 'not-checked' ? `not checked (${view.cleanUp.why}) · ${countsLine(cleanUp)}` : countsLine(cleanUp);
@@ -91,7 +92,7 @@ const cleanUpLine = (view: PlanView): string => {
 
 // The clean-up as a table. The moves wait for the last question of the run, so the plan says "proposed".
 const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
-  if (view.text.cleanUp === null) return [];
+  if (view.text.cleanUp === null || view.cleanUp.kind === 'no-mail') return [];
   const cleanUp = cleanUpCounts(view.text.cleanUp);
   const checked = view.cleanUp.kind === 'ok' ? `${view.cleanUp.atCollect} at the collect` : 'not checked';
   const rows = [
