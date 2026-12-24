@@ -14,7 +14,9 @@ export type SyncWindow = { readonly since: string } | { readonly sinceDays: numb
 // first day of the earlier window, or null when it is not known or is `all`. `sources` are the source folders.
 export type Earlier = { readonly firstDay: string | null; readonly sources: ReadonlyArray<string> };
 
-export type SyncEnd = { readonly endedAt: string; readonly ok: boolean; readonly exitCode: number | null; readonly lastLine: string };
+// `hasCopied`: a set-up that did not end well, and only because of sources that it asked for by their name. The store has its window and
+// all the rest, and the open names come later (`late-source.ts`).
+export type SyncEnd = { readonly endedAt: string; readonly ok: boolean; readonly exitCode: number | null; readonly lastLine: string; readonly hasCopied?: true };
 
 export type StoreSync = {
   readonly pid: number;
@@ -54,19 +56,21 @@ export const firstDayOf = (window: SyncWindow, now: Date): string | null => {
   return isDay(window.since) ? window.since : null;
 };
 
-// The first day that the copy holds, or 'all'. A set-up that did not end well and that extends a store can have its older days only in
+// Has the store all that the set-up asked for, or all but some names?
+const isInStore = ({ end }: StoreSync): boolean => end !== null && (end.ok || end.hasCopied === true);
+
+// The first day that the copy holds, or 'all'. A set-up that did not bring its days and that extends a store can have its older days only in
 // part, so the day of before counts. Undefined: not known.
 export const copyFromOf = (sync: StoreSync | undefined): string | undefined => {
   if (sync === undefined) return undefined;
-  const { window, startedAt, earlier, end } = sync;
-  if (earlier !== null && end?.ok !== true) return earlier.firstDay ?? undefined;
+  const { window, startedAt, earlier } = sync;
+  if (earlier !== null && !isInStore(sync)) return earlier.firstDay ?? undefined;
   const own = firstDayOf(window, new Date(startedAt));
   if (own === null) return 'all';
   return [own, earlier?.firstDay ?? own].toSorted((left, right) => left.localeCompare(right))[0];
 };
 
-// The earlier window of a new sync. A previous sync that ended well gives its window. A previous sync that did
-// not end well can have changed the store in part: its own earlier window stays. With no previous sync, the day
+// The earlier window of a new sync. A previous sync that ended well, or that only misses some names, gives its window. Another one can have changed the store in part: its own earlier window stays. With no previous sync, the day
 // of the oldest message of the store stands for the first day: an older message can only come from the new sync.
 export const earlierOf = (
   previous: { readonly sync: StoreSync; readonly status: SyncStatus } | undefined,
@@ -75,7 +79,7 @@ export const earlierOf = (
   now: Date
 ): Earlier | null => {
   if (roots.length === 0) return null;
-  if (previous?.status === 'done') return { firstDay: firstDayOf(previous.sync.window, now), sources: roots };
+  if (previous !== undefined && isInStore(previous.sync)) return { firstDay: firstDayOf(previous.sync.window, now), sources: roots };
   if (previous?.sync.earlier) return previous.sync.earlier;
   return { firstDay: oldestDay, sources: roots };
 };
@@ -142,7 +146,7 @@ const endFrom = (value: unknown): SyncEnd | null | undefined => {
   const fields = jsonFieldsOf(JSON.stringify(value ?? 0));
   const exitCode = Number.isSafeInteger(fields.exitCode) || fields.exitCode === null ? (fields.exitCode as number | null) : undefined;
   if (exitCode === undefined || typeof fields.ok !== 'boolean' || typeof fields.lastLine !== 'string' || !isTime(fields.endedAt)) return undefined;
-  return { endedAt: fields.endedAt, ok: fields.ok, exitCode, lastLine: fields.lastLine };
+  return { endedAt: fields.endedAt, ok: fields.ok, exitCode, lastLine: fields.lastLine, ...(fields.hasCopied === true && { hasCopied: true }) };
 };
 
 const NOT_A_RECORD = { message: 'not a store sync record' };

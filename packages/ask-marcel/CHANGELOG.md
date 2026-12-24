@@ -43,7 +43,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - A copy with no mail, for example of one site or of your teams only, gives its news and its plan in each run. The plan says that
   your mail is not in the copy. Before, each run with such a copy stopped with an error. `plan` then prints `cleanUp` as
   `none: the copy has no mail`, and `diff` names a draft that it cannot compare as `no-mail`.
-- `notCopied` says at once that Ask Marcel did not find a name of the set-up. Before, it said that this source comes by itself.
+- `notCopied` says at once that Ask Marcel did not find a name of the set-up, or that more than one chat has it. Before, it said
+  that this source comes by itself.
+- When only a name of a set-up failed, the older days and the other sources that came count as copied: `copyFrom` is right, and
+  the next set-up hides no change in them.
 - When Microsoft refuses your own mail, calendar, tasks or chats, the plan no longer says to ask its owner for access.
 - A close "by mail" while the mail is not in the copy says so, and what to do.
 - Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says
