@@ -80,6 +80,14 @@ export const withoutAsked = (waiting: ReadonlyArray<AskedSource>, gone: Readonly
   waiting.filter((source) => gone.every(({ flags }) => !sameFlags(flags, source.flags)));
 
 export const flagsOf = (sources: ReadonlyArray<AskedSource>): AskedFlags => sources.flatMap(({ flags }) => flags);
+// The runs that ask for them again. A source with a name of its own has a run of its own: the sync tool stops at a name that it does not
+// find, and it takes such a flag one time in a run.
+export const roundsOf = (sources: ReadonlyArray<AskedSource>): ReadonlyArray<AskedFlags> => {
+  const [known, named] = [sources.filter((source) => !hasOwnName(source)), sources.filter((source) => hasOwnName(source))];
+  return [flagsOf(known), ...named.map(({ flags }) => flags)].filter((flags) => flags.length > 0);
+};
+export const hasOwnName = ({ folder }: AskedSource): boolean => folder === undefined;
+
 export const asAwaited = ({ kind, name, isAll, since }: AskedSource): Awaited => ({
   kind,
   name,

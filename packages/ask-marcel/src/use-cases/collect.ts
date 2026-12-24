@@ -7,13 +7,13 @@ import type { Clock } from './ports/clock.ts';
 import { startUntold } from './find-no-access.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
-import type { Processes } from './ports/processes.ts';
+import type { Processes, ProcessRun } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { PruneSetting } from '../domain/store-prune.ts';
 import { pruneCommand } from '../domain/store-prune.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
-import { flagsToAsk, settleAsked } from './first-copy.ts';
+import { roundsToAsk, settleAsked } from './first-copy.ts';
 import { lookForLate } from './late-sources.ts';
 import { isStoreSetUp } from './store-set-up.ts';
 import { NO_ZONE, storeZone } from './store-zone.ts';
@@ -92,12 +92,13 @@ const scriptsOf = (plugins: ReadonlyArray<Plugin>): ReadonlyArray<Source | Sourc
 type Failure = { readonly status: 'failed' | 'busy'; readonly reason: string };
 
 // Why a source failed, in the words of the program: its last line says more than its exit code.
+const endOf = ({ exitCode, output }: ProcessRun): string => `exit code ${exitCode}: ${output.trim().split('\n').at(-1)}`;
 const failureOf = async (deps: CollectDeps, source: Source): Promise<Failure | undefined> => {
   const run = await deps.processes.run(source.command, { cwd: deps.workspace, timeoutMs: source.timeoutMs });
   if (!run.ok) return { status: 'failed', reason: run.error.message };
   if (source.done.has(run.value.exitCode)) return undefined;
   if (run.value.exitCode === source.heldExit) return { status: 'busy', reason: HELD_REASON };
-  return { status: 'failed', reason: `exit code ${run.value.exitCode}: ${run.value.output.trim().split('\n').at(-1)}` };
+  return { status: 'failed', reason: endOf(run.value) };
 };
 
 const runSource = async (deps: CollectDeps, source: Source): Promise<SourceRun> => {
@@ -123,24 +124,30 @@ const busy = (since: string): SourceRun => ({
 
 // The sources that a sync did not take, or that an older sync tool forgot: one sync that names them, and the tool of now
 // keeps them in its list. Its failure does not change the result of the update: `check` and the plan name what is missing.
-const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>): Promise<void> => {
-  const flags = await flagsToAsk(deps, sync);
-  if (flags.length === 0) return;
-  const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...zone, '--yes', ...flags];
-  const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
-  await settleAsked(deps, { flags, end: askedEndOf(run, SYNC_DONE), startedAt: sync?.startedAt ?? '', isLast: true });
+// A source that it does not find has a row of its own, one time.
+const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>): Promise<ReadonlyArray<SourceRun>> => {
+  const rows = await Array.fromAsync(await roundsToAsk(deps, sync), async (flags) => {
+    const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...zone, '--yes', ...flags];
+    const started = deps.clock.now().getTime();
+    const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
+    const lost = await settleAsked(deps, { flags, end: askedEndOf(run, SYNC_DONE), startedAt: sync?.startedAt ?? '', isLast: true });
+    const seconds = Math.round((deps.clock.now().getTime() - started) / MS_IN_SECOND);
+    return lost.map(({ name }): SourceRun => ({ source: `the first copy of ${name}`, status: 'failed', seconds, reason: run.ok ? endOf(run.value) : run.error.message }));
+  });
+  return rows.flat();
 };
 
-const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>, startedAt: string): Promise<SourceRun> => {
-  if (!(await isStoreSetUp(deps.files, deps.store))) return NOT_SET_UP;
+// The update, and then a row for each source of the first copy that the sync tool did not find.
+type Runs = readonly [SourceRun, ...ReadonlyArray<SourceRun>];
+const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>, startedAt: string): Promise<Runs> => {
+  if (!(await isStoreSetUp(deps.files, deps.store))) return [NOT_SET_UP];
   // What is missing now can come with this update, and then `changes` must know that it was missing.
   await lookForLate(deps, { state: undefined, at: startedAt });
   const choice = await todoListsFlags(deps, sync);
   const run = await runSource(deps, storeOf(deps, [...choice, ...zone]));
-  if (run.status !== 'done') return run;
+  if (run.status !== 'done') return [run];
   if (choice.length > 0) await keepGiven(deps);
-  await askAgain(deps, sync, zone);
-  return run;
+  return [run, ...(await askAgain(deps, sync, zone))];
 };
 
 const PRUNE = 'prune';
@@ -178,9 +185,9 @@ export const createCollect =
     // While a store sync runs, a second ask-marcel-office-sync on the same store is not started.
     const { read, held } = await readBusySync(deps, now);
     const zone = held === undefined ? await storeZone(deps, now) : NO_ZONE;
-    const store = held === undefined ? await storeRun(deps, read?.sync, zone.flags, startedAt) : busy(held.since);
+    const [store, ...lost] = held === undefined ? await storeRun(deps, read?.sync, zone.flags, startedAt) : ([busy(held.since)] as const);
     const storeBusy = store.status === 'busy';
-    const sources = [store, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
+    const sources = [store, ...lost, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
     const endedAt = deps.clock.now().toISOString();
     const failed = sources.filter((source) => source.status === 'failed').length;
     const stored = store.status === 'done';
