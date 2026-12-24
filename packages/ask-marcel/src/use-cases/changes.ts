@@ -40,6 +40,7 @@ import { findChanges, NO_MESSAGES, readMessages } from './find-changes.ts';
 import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
 import { judgeLate, lookForLate } from './late-sources.ts';
+import { oldListsNews } from './old-lists.ts';
 import { newTaskLists } from './new-task-lists.ts';
 import { rewrittenCards } from './planner-rewrites.ts';
 import { rewrittenTasks } from './todo-rewrites.ts';
@@ -113,6 +114,8 @@ export type ChangesDeps = {
   readonly accounted: ReadonlyArray<AccountedPlugin>;
   // The record of the last store sync, `.marcel/store-sync.json`.
   readonly marker: string;
+  // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
+  readonly setUpCommand?: ReadonlyArray<string> | null;
 };
 
 // Takes the path of the JSON that `collect` printed: the run folder is named after the start of that collect.
@@ -241,8 +244,9 @@ const report = async (
   const { list, writes, isCut } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, startedAt, at, now });
   const copy = await firstCopyNews({ files: deps.files, store: deps.storeFolder, home: deps.home }, startedAt);
   const cutChats = await cutChatsNews(deps.files, deps.home, startedAt, isCut);
+  const oldLists = await oldListsNews({ ...deps, store: deps.storeFolder }, startedAt, deps.setUpCommand);
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
-  const isBehind = [failed.isPlanBehind, copy.isBehind, cutChats.isTold].includes(true);
+  const isBehind = [failed.isPlanBehind, copy.isBehind, cutChats.isTold, oldLists.isTold].includes(true);
   const summary = {
     stamp,
     baseline,
@@ -262,7 +266,7 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const base = withPluginsChanged(baseline ? BASELINE_DIGEST : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
-  const said = failed.inDigest(cutChats.inDigest(base), isChatExact);
+  const said = failed.inDigest(oldLists.inDigest(cutChats.inDigest(base)), isChatExact);
   const digest = withFirstCopy(withNoMail(said, copy.news), { ...copy.news, older: found.older }, copy.isBehind);
   const full = {
     ...summary,

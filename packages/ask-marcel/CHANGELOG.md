@@ -28,6 +28,12 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   set-up, and a second one replaced the list of what you asked for. A store that already has such holes gets them with the
   next `collect`, one time. A set-up that another sync, a crash or a program that did not start kept from its sources is
   asked for again in the next `collect` too.
+- A copy that an older version made can lack a place that Microsoft refused at that time: the older sync tool left it out and
+  told nobody. The plan says this one time, names the kinds (sites, Loop workspaces, lists, notebooks, plans, Teams, group
+  inboxes), and gives one command that reads the lists again. Ask Marcel runs it only after your yes, because it takes every
+  place of these kinds, also what you deleted from the copy.
+- A set-up with every team (or site, list, notebook, plan) that stopped before the sync tool wrote down the question is asked
+  for again. Before, one team in the copy was enough to forget the others.
 - After a restart of the computer, another program can have the process id in the lock of the store. `check` and `collect`
   then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
 - A wrong name in a set-up no longer holds the other sources, and the next plan names it. `check` gives `copyFrom`, the first day
