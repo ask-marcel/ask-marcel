@@ -41,6 +41,6 @@ The program goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.loca
 | Windows | `Get-AuthenticodeSignature "<exe>"` must give `Valid`. |
 | Linux, Mac | If the program does not start: `chmod +x <bin>/ask-marcel`. |
 | Mac | Not tested. Gatekeeper blocks a downloaded program: after a yes, run `xattr -dr com.apple.quarantine "<bin>"`, or the user allows it in Privacy & Security. |
-| Linux | The sign-in needs Edge, Chrome or Chromium, and a screen. Else: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen (Playwright: `bin/node_modules/playwright/package.json`), with `<bin>/ask-marcel tool` before `ask-marcel-office-auth`. |
+| Linux | The sign-in needs a screen. Else: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen, with `<bin>/ask-marcel tool` before `ask-marcel-office-auth`. No Edge and no Chrome: `references/browser.md`. |
 
 Then tell the user the version, the folder, and to say "first Ask Marcel run" in a new session of the work folder.
