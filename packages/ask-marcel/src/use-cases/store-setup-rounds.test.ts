@@ -57,7 +57,7 @@ describe('a set-up that names more than one source of a kind', () => {
     const same = await setUp('--team North --plan Offsite --team North');
 
     expect(sites.lines).toEqual([lineOf('--site-id x1'), lineOf('--site-url https://contoso.example/sites/offers')]);
-    expect(same.lines).toEqual([lineOf('--team North --plan Offsite')]);
+    expect(same.lines).toEqual([lineOf('--team North'), lineOf('--plan Offsite')]);
   });
 
   it('a wrong first name does not hold the mail', async () => {
