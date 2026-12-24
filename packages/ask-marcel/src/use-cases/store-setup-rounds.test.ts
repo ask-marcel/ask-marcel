@@ -33,14 +33,15 @@ const setUp = async (
   return { summary: summary.ok ? summary.value : undefined, lines: linesOf(processes), files };
 };
 
-const NORTH = '--mailbox --team North';
-const TWO = `${NORTH} --team South`;
+const MAIL = '--mailbox';
+const NORTH = '--team North';
+const TWO = `${MAIL} ${NORTH} --team South`;
 const THREE = `${TWO} --team West`;
 
 describe('a set-up that names more than one source of a kind', () => {
-  it('runs the sync tool one time more for each further name, and all the rest goes in the first run', async () => {
+  it('runs the sync tool first with all the flags that have no name, and then one time for each name', async () => {
     const teams = await setUp('--mailbox --team North --team South --sites all --team West --plan Offsite');
-    expect(teams.lines).toEqual([lineOf('--mailbox --team North --sites all --plan Offsite'), lineOf('--team South'), lineOf('--team West')]);
+    expect(teams.lines).toEqual([lineOf('--mailbox --sites all'), lineOf(NORTH), lineOf('--team South'), lineOf('--team West'), lineOf('--plan Offsite')]);
     expect(teams.summary).toEqual({
       ok: true,
       startedAt: NOW,
@@ -59,6 +60,24 @@ describe('a set-up that names more than one source of a kind', () => {
     expect(same.lines).toEqual([lineOf('--team North --plan Offsite')]);
   });
 
+  it('a wrong first name does not hold the mail', async () => {
+    const wrong = { [lineOf('--team Nroth')]: ended(1, 'no team is named Nroth') };
+    const { summary, lines } = await setUp('--team Nroth --team South --mailbox', wrong);
+
+    expect(lines).toEqual([lineOf(MAIL), lineOf('--team Nroth'), lineOf('--team South')]);
+    expect(summary).toMatchObject({ ok: false, lastLine: 'no team is named Nroth' });
+    expect(summary?.notCopied?.map(({ source }) => source)).toEqual(['Nroth']);
+  });
+
+  it('the end and the seconds are of the last run, also when a run in the middle failed', async () => {
+    const processes = createProcessesFake({ [lineOf(NORTH)]: ended(1, 'no team is named North') });
+    const files = diskOf({ folders: ['Mailbox', 'Teams'], chosen: chosenText({}) });
+    const summary = await setupWith(files, processes, 600).wait(WINDOW, TWO.split(' '));
+
+    expect(summary).toMatchObject({ ok: true, value: { ok: false, seconds: 1800, lastLine: 'no team is named North' } });
+    expect(recordOf(files).end).toMatchObject({ endedAt: '2026-11-30T08:30:00.000Z', exitCode: 1 });
+  });
+
   it('a wrong name does not hold the names after it, and the summary and the record give its reason', async () => {
     const { summary, lines, files } = await setUp(THREE, {
       [lineOf(NORTH)]: ended(3, 'The run left 2 items behind.\n'),
@@ -66,7 +85,7 @@ describe('a set-up that names more than one source of a kind', () => {
       [lineOf('--team West')]: ended(0, 'Teams: 12 converted.\n'),
     });
 
-    expect(lines).toEqual([lineOf(NORTH), lineOf('--team South'), lineOf('--team West')]);
+    expect(lines).toEqual([lineOf(MAIL), lineOf(NORTH), lineOf('--team South'), lineOf('--team West')]);
     expect(summary).toMatchObject({ ok: false, lastLine: 'no team is named South' });
     expect(summary?.notCopied?.map(({ source }) => source)).toEqual(['South']);
     expect(recordOf(files)).toMatchObject({ sources: THREE.split(' '), end: { ok: false, exitCode: 1, lastLine: 'no team is named South' } });
@@ -88,35 +107,35 @@ describe('a set-up that names more than one source of a kind', () => {
     const disk = diskOf({ sync: before, folders: ['Mailbox', 'Calendar', 'To Do', 'Chats', 'Teams'], chosen: chosenText({}) });
     const { summary, lines, files } = await setUp(THREE, { [lineOf('--team South')]: ended(4, 'delete .sync.lock') }, disk);
 
-    expect(lines).toEqual([lineOf(NORTH), lineOf('--team South')]);
+    expect(lines).toEqual([lineOf(MAIL), lineOf(NORTH), lineOf('--team South')]);
     expect(summary?.ok).toBe(false);
     expect(summary?.lastLine).toStartWith('another copy of Microsoft 365 runs now.');
-    // The first run did its work, so the record of the sync before does not come back.
+    // The first runs did their work, so the record of the sync before does not come back.
     expect(recordOf(files)).toMatchObject({ sources: THREE.split(' '), end: { ok: false, exitCode: 4 } });
     expect(await namesOf(files)).toEqual(['South', 'West']);
   });
 
   it('a set-up that the store refused from the start keeps the record of the sync before it, and runs no other name', async () => {
     const disk = diskOf({ sync: first, folders: ['Mailbox'] });
-    const { lines, files } = await setUp(TWO, { [lineOf(NORTH)]: ended(4) }, disk);
+    const { lines, files } = await setUp(TWO, { [lineOf(MAIL)]: ended(4) }, disk);
 
-    expect(lines).toEqual([lineOf(NORTH)]);
+    expect(lines).toEqual([lineOf(MAIL)]);
     expect(recordOf(files)).toEqual(first);
   });
 
   it('all the runs together have the limit of 4 hours, and a run that was stopped at it is the last one', async () => {
-    const processes = createProcessesFake({ [lineOf('--team South')]: err({ kind: 'timed-out', message: 'stopped after 10800 seconds' }) });
+    const processes = createProcessesFake({ [lineOf('--team South')]: err({ kind: 'timed-out', message: 'stopped after 7200 seconds' }) });
     const files = diskOf({ folders: ['Mailbox', 'Teams'], chosen: chosenText({}) });
     const summary = await setupWith(files, processes, 3600).wait(WINDOW, THREE.split(' '));
 
-    expect(processes.started.map(({ timeoutMs }) => timeoutMs)).toEqual([LIMIT, LIMIT - 3_600_000]);
-    expect(summary).toMatchObject({ ok: true, value: { ok: false, seconds: 7200, lastLine: 'stopped after 10800 seconds' } });
+    expect(processes.started.map(({ timeoutMs }) => timeoutMs)).toEqual([LIMIT, LIMIT - 3_600_000, LIMIT - 7_200_000]);
+    expect(summary).toMatchObject({ ok: true, value: { ok: false, seconds: 10_800, lastLine: 'stopped after 7200 seconds' } });
     expect(await namesOf(files)).toEqual(['South', 'West']);
 
     // A first run that ended just before the limit leaves no time, and a limit below zero is none at all.
     const late = createProcessesFake();
     await setupWith(diskOf({}), late, 20_000).wait(WINDOW, TWO.split(' '));
-    expect(late.started.map(({ timeoutMs }) => timeoutMs)).toEqual([LIMIT, 1]);
+    expect(late.started.map(({ timeoutMs }) => timeoutMs)).toEqual([LIMIT, 1, 1]);
   });
 
   it('the process of a set-up in the background does the same', async () => {
@@ -127,15 +146,15 @@ describe('a set-up that names more than one source of a kind', () => {
     await setup.child(WINDOW, TWO.split(' '), NOW);
 
     expect(processes.detached.map(({ command }) => command.join(' '))).toEqual([expect.stringContaining(TWO)]);
-    expect(linesOf(processes)).toEqual([lineOf(NORTH), lineOf('--team South')]);
+    expect(linesOf(processes)).toEqual([lineOf(MAIL), lineOf(NORTH), lineOf('--team South')]);
     expect(recordOf(files)).toMatchObject({ sources: TWO.split(' '), end: { ok: true, exitCode: 0 } });
   });
 
   it('the choice of every To Do list counts as given when its own run is done, whatever the runs after it do', async () => {
     const given = `${HOME}/todo-lists.json`;
-    const lists = '--todo-lists all --team North';
-    const kept = await setUp(`${lists} --team South`, { [lineOf('--team South')]: ended(1) });
-    const lost = await setUp(`${lists} --team South`, { [lineOf(lists)]: ended(1) });
+    const lists = '--todo-lists all';
+    const kept = await setUp(`${lists} ${NORTH} --team South`, { [lineOf('--team South')]: ended(1) });
+    const lost = await setUp(`${lists} ${NORTH} --team South`, { [lineOf(lists)]: ended(1) });
 
     expect(kept.files.written).toHaveProperty([given]);
     expect(lost.files.written).not.toHaveProperty([given]);

@@ -32,9 +32,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
 - A wrong name in a set-up no longer holds the other sources, and the next plan names it. `check` gives `copyFrom`, the first day
   that the copy holds.
-- `store-setup --team North --team South` copies the two teams, with one run of the sync tool for each. Before, only the last
-  one came, with no word. The same is true for each flag that names one source. When the sync tool refuses a command line,
-  `lastLine` gives the reason and not the end of the help text.
+- `store-setup --team North --team South` copies the two teams, with one run of the sync tool for each, and a wrong name holds
+  nothing else. Before, only the last one came, with no word. The same is true for each flag that names one source. When the
+  sync tool refuses a command line, `lastLine` gives the reason and not the end of the help text.
 - When Microsoft refuses your own mail, calendar, tasks or chats, the plan no longer says to ask its owner for access.
 - A close "by mail" while the mail is not in the copy says so, and what to do.
 - Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says
