@@ -13,6 +13,7 @@ import {
 } from './composition/exit-code.ts';
 import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
+import { setUpCommandOf } from './composition/set-up-command.ts';
 import { NEW_HOME } from './domain/old-names.ts';
 import type { Result } from './domain/result.ts';
 import { formatError } from './domain/utilities/format-error.ts';
@@ -137,7 +138,15 @@ const runStep = async (options: StepOptions): Promise<number> => {
     // The output folders of the script plugins are part of the change gate.
     const list = await listPluginsOf(options.pluginsFolder)();
     if (!list.ok) return answer(list, renderPlugins, () => EXIT_DONE);
-    const deps = { files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store };
+    const deps = {
+      files,
+      store: createOfficeStore(),
+      clock: createSystemClock(),
+      logger,
+      home: options.home,
+      storeFolder: options.store,
+      setUpCommand: await setUpCommandOf(tools, self, options),
+    };
     const plugins = { plugins: list.value.plugins, accounted: accountedOf(list.value.plugins) };
     const changes = createChanges({ ...deps, ...plugins, workspace: options.workspace, marker: options.marker });
     return answer(await changes(options.collectFile), renderChanges, () => EXIT_DONE);
@@ -199,7 +208,16 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     // The plan shows each time in one zone: the zone of this computer is the last choice, after the profile and the store.
     const computerZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     const places = { workspace: options.workspace, home: options.home, store: options.store };
-    const plan = createPlan({ files, reader: createOfficeStore(), clock: createSystemClock(), logger, ...places, version: packageJson.version, computerZone });
+    const plan = createPlan({
+      files,
+      reader: createOfficeStore(),
+      clock: createSystemClock(),
+      logger,
+      ...places,
+      version: packageJson.version,
+      computerZone,
+      setUpCommand: await setUpCommandOf(tools, self, options),
+    });
     return answer(await plan(options.collectFile, options.textFile), renderPlan, () => EXIT_DONE);
   }
   const places = { store: options.store, workspace: options.workspace, home: options.home, marker: options.marker };

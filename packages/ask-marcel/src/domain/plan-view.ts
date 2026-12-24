@@ -34,6 +34,8 @@ export type PlanView = {
   readonly failed?: Failed;
   // Teams gave a cut list of the chats (`cut-chats.ts`).
   readonly hasCutChats?: boolean;
+  // The question about the places that an older version can have left out (`old-lists.ts`).
+  readonly oldLists?: string | null;
   // The sources of the first copy that are not there (`first-copy-view.ts`).
   readonly firstCopy?: CopyNews;
   // The check of the sign-in by `collect`; an older collect made none.
@@ -118,6 +120,7 @@ const headerOf = (view: PlanView): string => {
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
     ...(view.hasCutChats === true ? [cutChatsLine] : []),
+    ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,
