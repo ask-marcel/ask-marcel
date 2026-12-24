@@ -21,7 +21,7 @@ const MARKER = 'work/.marcel/store-sync.json';
 const HOME = 'work/.marcel';
 const SELF = ['C:/pkg/bin/ask-marcel.exe'];
 const OWN_PID = 100;
-const SOURCES = ['--mailbox', '--calendar', '--team', 'Operations', '--sites', 'all'];
+const SOURCES = ['--mailbox', '--calendar', '--teams', 'all', '--sites', 'all'];
 const COMMAND = ['ask-marcel-office-sync', '--out', STORE, '--keep-runs', '30', '--since', '2026-11-01', '--yes', ...SOURCES];
 const LIMIT = 14_400_000;
 

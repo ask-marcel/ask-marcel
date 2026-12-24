@@ -1,7 +1,8 @@
 import type { AskedFlags, AskedSource, Waiting } from '../domain/asked-source.ts';
-import { asAwaited, askedSourcesOf, hasOwnName, holesOf, isInList, parseWaiting, roundsOf, waitingText, withAsked, withoutAsked } from '../domain/asked-source.ts';
+import { asAwaited, askedSourcesOf, hasOwnName, holesOf, isInList, parseWaiting, roundsOf, waitingText, withAsked, withHeard, withoutAsked } from '../domain/asked-source.ts';
 import type { Awaited, FirstCopy } from '../domain/first-copy.ts';
 import { CHOSEN_FILE, COMPLETE, parseFirstCopy, SET_UP_STOPPED, whyMissing } from '../domain/first-copy.ts';
+import { NOT_FOUND } from '../domain/plain-reason.ts';
 import { hasSource, isSourceFolder } from '../domain/store-sources.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { parseStoreSync } from '../domain/store-sync.ts';
@@ -81,8 +82,8 @@ export const carryAsked = async (places: Places, sync: StoreSync | undefined): P
 // How a sync that asked for sources ended. `done`: it got to its end. `taken`: it ran and stopped. `refused`: it did not
 // start, or another one held the store, and then it heard of nothing.
 export type AskedEnd = 'done' | 'taken' | 'refused';
-// One run of the sync tool: the sources that it asked for, and its end.
-export type AskedRun = { readonly flags: ReadonlyArray<string>; readonly end: AskedEnd };
+// One run of the sync tool: the sources that it asked for, its end, and its last line when it failed.
+export type AskedRun = { readonly flags: ReadonlyArray<string>; readonly end: AskedEnd; readonly failure?: string };
 export type Settled = { readonly runs: ReadonlyArray<AskedRun>; readonly startedAt: string; readonly isLast?: true };
 
 // After the runs that asked for sources, with one write for all of them: a crash between two writes would lose the later ones.
@@ -101,7 +102,11 @@ export const settleAsked = async (places: Places, { runs, startedAt, isLast }: S
     asked.flatMap(({ sources }) => sources)
   );
   const left = withoutAsked(waiting, [...goneAt('done'), ...taken]);
-  await keepWaiting(places, { sources: await stillWaiting(places, left), settled: startedAt });
+  const heard = withHeard(
+    await stillWaiting(places, left),
+    runs.filter(({ end }) => end !== 'refused')
+  );
+  await keepWaiting(places, { sources: heard, settled: startedAt });
   const list = (await listText(places)) ?? '';
   return taken.filter((one) => hasOwnName(one) && !isInList(list, one));
 };
@@ -127,7 +132,7 @@ export const firstCopyNow = async (places: Places, sync: StoreSync | undefined):
   return {
     ...chosen,
     ...(unsure !== undefined && { unsure }),
-    missing: [...chosen.missing, ...waiting.map((one) => ({ ...asAwaited(one), ...(isStopped && { reason: SET_UP_STOPPED }) }))],
+    missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one)).map((one) => (isStopped && whyMissing(one) !== NOT_FOUND ? { ...one, reason: SET_UP_STOPPED } : one))],
   };
 };
 

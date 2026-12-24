@@ -28,7 +28,7 @@ import {
 
 describe('the sources of a set-up that the sync tool did not take', () => {
   const TEAMS = ['--teams', 'all', '--team', 'Sales'];
-  const teamsRun = `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --since-days 3 --yes ${TEAMS.join(' ')}`;
+  const teamsRun = `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --since-days 3 --yes --teams all`;
   const whole: Seed = {
     sync: { ...first, end: { ...end, ok: true, exitCode: 0 } },
     // A team is there, so the folder of the teams proves nothing.
@@ -85,7 +85,8 @@ describe('the sources of a set-up that the sync tool did not take', () => {
 
   it('a sync that stopped took what its list names and what has a folder now', async () => {
     const files = diskOf({ ...whole, chosen: chosenText({ asked: [{ kind: 'team', name: 'every team', ask: { every: ['team'] } }] }) });
-    await setupOf(files, { [teamsRun]: ok({ exitCode: 1, output: 'HTTP 429' }) }).wait({ sinceDays: 3 }, TEAMS);
+    const failed = ok({ exitCode: 1, output: 'HTTP 429' });
+    await setupOf(files, { [teamsRun]: failed, [teamsRun.replace('--teams all', '--team Sales')]: failed }).wait({ sinceDays: 3 }, TEAMS);
     // Perhaps a wrong name stopped it, so the source with a name is asked for one time more.
     expect(await namesOf(files)).toEqual(['every team', 'Sales']);
     expect(await collectOn(files)).toEqual([UPDATE, ASK[1]]);

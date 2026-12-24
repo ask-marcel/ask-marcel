@@ -28,6 +28,7 @@ const MS_IN_SECOND = 1000;
 const DONE: ReadonlySet<number> = new Set([0, 3]);
 // The command line was refused: the output is the reason, and then the help text.
 const MISUSE_EXIT = 2;
+const FAILED_EXIT = 1;
 
 // How far back the store reaches, for all its sources (the chats too). ask-marcel-office-sync keeps it for every later update:
 // a first day (`--since <day|all>`), or a count of days before the day of each run (`--since-days <n>`).
@@ -144,6 +145,10 @@ const runRounds = async (deps: StoreSetupDeps, base: ReadonlyArray<string>, sour
   return rounds;
 };
 
+// The last line of a run that ran and failed. Of a command line that it refused, no line is about a source.
+const failureOf = (round: Round | undefined): Pick<AskedRun, 'failure'> =>
+  round?.run.ok === true && round.run.value.exitCode === FAILED_EXIT ? { failure: round.run.value.output.trim().split('\n').at(-1) ?? '' } : {};
+
 const askedEndAt = (round: Round | undefined): AskedRun['end'] => (round === undefined ? 'refused' : askedEndOf(round.run, DONE));
 
 // `isHeld`: the store refused the first run, so this set-up did nothing.
@@ -163,7 +168,7 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
     summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine, ...zone.said },
     end: { endedAt: ended.toISOString(), ok: done, exitCode: exitOf(told.run), lastLine },
     // The sync tool did not hear of a name whose run did not come any more.
-    asked: setupRoundsOf(sources).map((flags, at) => ({ flags, end: askedEndAt(rounds[at]) })),
+    asked: setupRoundsOf(sources).map((flags, at) => ({ flags, end: askedEndAt(rounds[at]), ...failureOf(rounds[at]) })),
     isHeld: exitOf(rounds[0].run) === HELD_EXIT,
   };
 };
