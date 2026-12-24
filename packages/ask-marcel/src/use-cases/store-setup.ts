@@ -3,7 +3,7 @@ import { keepRunsFlags } from '../domain/problem-file.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { StoreSync, SyncEnd } from '../domain/store-sync.ts';
-import { SYNC_LIMIT_MS } from '../domain/store-sync.ts';
+import { SYNC_LIMIT_MS, windowFlags } from '../domain/store-sync.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
@@ -83,8 +83,6 @@ export type StoreSetup = {
   readonly background: (window: StoreWindow, sources: ReadonlyArray<string>) => Promise<Result<BackgroundSummary, StepError>>;
   readonly child: (window: StoreWindow, sources: ReadonlyArray<string>, startedAt: string) => Promise<Result<StoreSetupSummary, StepError>>;
 };
-
-const windowFlags = (window: StoreWindow): ReadonlyArray<string> => ('since' in window ? ['--since', window.since] : ['--since-days', String(window.sinceDays)]);
 
 const refusal = (held: Holder): Result<never, StepError> =>
   err({
