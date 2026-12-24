@@ -22,6 +22,8 @@ export type Processes = {
   readonly start: (command: ReadonlyArray<string>, options: { readonly cwd: string }) => Result<number, ProcessError>;
   // Is there a process with this id? A process id can name another program after a restart: the caller also looks at the time.
   readonly isRunning: (pid: number) => boolean;
+  // Where the process ids of this program count. Undefined: not known.
+  readonly placeHere?: () => Promise<string | undefined>;
   // Which process has this id now, in the form of the lock of the store (`process-start.ts`). Undefined: not known.
   readonly startOf?: (pid: number) => Promise<ProcessMark | undefined>;
 };
