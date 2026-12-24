@@ -1,4 +1,4 @@
-import { plainReason } from './plain-reason.ts';
+import { reasonFor } from './plain-reason.ts';
 import { isTime } from './run-state.ts';
 import { oneLine } from './synced-source.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
@@ -36,6 +36,8 @@ const EVERY = /^(?:the lists of )?every /;
 const AT_STEP = /^failed at [^:]+: /;
 const NOT_REACHED = /^not in the copy yet/;
 const NEXT = 'Ask Marcel did not come to it yet. It goes on by itself.';
+// The set-up stopped before it had one source, so there is no copy that an update can go on with.
+export const SET_UP_STOPPED = 'the set-up of the copy stopped before it began. It must start again.';
 
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Record<string, unknown>;
 const listOf = (value: unknown): ReadonlyArray<unknown> => (Array.isArray(value) ? value : []);
@@ -75,17 +77,12 @@ export const parseFirstCopy = (text: string): FirstCopy | undefined => {
   return { missing: judged.flatMap((one) => (one.isRefused ? [] : [one.source])), refused: judged.flatMap((one) => (one.isRefused ? [one.source] : [])) };
 };
 
-// The words for a source of the owner that Microsoft refuses: there is no other person to ask.
-const REFUSED = 'Microsoft refused the access.';
-export const SWITCHED_OFF = 'Perhaps it is switched off for your account.';
-const OWN_KINDS: ReadonlySet<string> = new Set(['mailbox', 'calendar', 'todo', 'chats']);
-
 // Why a source is not there, in words for the owner.
 export const whyMissing = ({ kind, part, reason }: Pick<Awaited, 'kind' | 'part' | 'reason'>): string => {
   const cause = reason.replace(AT_STEP, '');
   if (cause === '' || NOT_REACHED.test(cause)) return NEXT;
-  const why = plainReason(cause);
-  return part === undefined && OWN_KINDS.has(kind) && why.startsWith(REFUSED) ? `${REFUSED} ${SWITCHED_OFF} Ask Marcel tries again by itself.` : why;
+  if (cause === SET_UP_STOPPED) return cause;
+  return reasonFor({ kind, ...(part !== undefined && { part }) }, cause);
 };
 
 // The folder of the store that holds the sources of a kind. The row of a refused list (`every team`) has its name as the source.
