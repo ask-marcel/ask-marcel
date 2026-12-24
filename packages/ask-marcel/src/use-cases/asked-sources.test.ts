@@ -49,6 +49,16 @@ describe('the sources of a set-up that the sync tool did not take', () => {
     expect(await collectOn(absent)).toEqual([UPDATE, ASK]);
   });
 
+  it('the time of the first question is kept, of a set-up that was refused and of one that a crash stopped', async () => {
+    const [refused, crashed] = [diskOf(whole), diskOf(whole)];
+    await setupOf(refused, { [teamsRun]: ok({ exitCode: 4, output: '' }) }).wait({ sinceDays: 3 }, TEAMS);
+    await setupOf(crashed).background({ sinceDays: 3 }, TEAMS);
+    await setupOf(crashed).wait({ sinceDays: 3 }, ['--notebooks', 'all']);
+
+    const kept = [refused, crashed].map((files) => JSON.parse(files.written[ASKED] ?? '').since);
+    expect(kept).toMatchObject([{ '--teams all': NOW }, { '--teams all': NOW }]);
+  });
+
   it('a sync that stopped took what its list names and what has a folder now', async () => {
     const files = diskOf({ ...whole, chosen: chosenText({ asked: [{ kind: 'team', name: 'every team', ask: { every: ['team'] } }] }) });
     await setupOf(files, { [teamsRun]: ok({ exitCode: 1, output: 'HTTP 429' }) }).wait({ sinceDays: 3 }, TEAMS);
