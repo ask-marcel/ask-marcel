@@ -16,6 +16,7 @@ export type MailChange = {
   readonly folder: string;
   readonly note: string;
   readonly changes: ReadonlyArray<FieldChange>;
+  readonly maybeOlder?: true;
 };
 // `maybeOwn`: the run wrote this item, and its note does not say when it changed last. Somebody else can have changed it
 // after the write.
@@ -26,7 +27,7 @@ export type FileChange = {
   readonly path: string;
   readonly at: string;
   readonly maybeOwn?: true;
-  // The note came with a late source of the first copy, and nothing tells when its item changed (`late-source.ts`).
+  // The note came with a late source of the first copy, and nothing tells if its item is news (`late-source.ts`).
   readonly maybeOlder?: true;
   // Which messages of a chat day note the run reads (`chat-news.ts`).
   readonly messages?: string;
