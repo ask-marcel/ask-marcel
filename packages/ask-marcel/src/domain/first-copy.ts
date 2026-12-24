@@ -24,8 +24,14 @@ export type Awaited = {
 
 // `missing`: not in the store yet. `refused`: Microsoft refused the access on three days. The sync tool still asks, but
 // nobody waits for it. `unsure`: the program cannot tell if this is all, because the list of the sync tool is not there (a
-// tool before 0.4.0 has none, and then mostly nothing is missing) or is damaged.
-export type FirstCopy = { readonly missing: ReadonlyArray<Awaited>; readonly refused: ReadonlyArray<Awaited>; readonly unsure?: 'no-list' | 'damaged' };
+// tool before 0.4.0 has none, and then mostly nothing is missing) or is damaged. `again`: there, but the next collect asks
+// for it one time more. Nobody needs to hear of it, and what it brings comes late.
+export type FirstCopy = {
+  readonly missing: ReadonlyArray<Awaited>;
+  readonly refused: ReadonlyArray<Awaited>;
+  readonly again?: ReadonlyArray<Awaited>;
+  readonly unsure?: 'no-list' | 'damaged';
+};
 
 export const COMPLETE: FirstCopy = { missing: [], refused: [] };
 
