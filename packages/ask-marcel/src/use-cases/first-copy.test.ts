@@ -38,6 +38,25 @@ describe('the sources of the first copy that are not there yet', () => {
     ]);
   });
 
+  it('a team whose other channels are still to be listed is missing itself, beside each channel that is missing', async () => {
+    const DAYS = ['2026-11-28', '2026-11-29', '2026-11-30'];
+    const [busy, gone] = [{ reason: 'failed at listChannels: HTTP 429' }, { reason: 'failed at listChannels: HTTP 403', refused: DAYS }];
+    const deals = { name: 'Deals', reason: 'its posts could not be listed: HTTP 503' };
+    const teams = [
+      { name: 'Sales', unlisted: true, ...busy, parts: [{ ...deals, refused: DAYS }] },
+      { name: 'North', unlisted: true, ...busy, parts: [deals] },
+      { name: 'South', unlisted: true, ...gone, parts: [deals] },
+      { name: 'East', unlisted: true, ...gone, parts: [{ ...deals, refused: DAYS }] },
+      // Its list is known: the reason is an old one.
+      { name: 'West', ...busy, parts: [deals] },
+    ];
+    const files = diskOf({ chosen: chosenText({ sources: teams.map((team) => ({ kind: 'team', ...team })) }) });
+
+    const found = await checked(files);
+
+    expect(found?.notCopied).toEqual(['Sales', 'North', 'North (Deals)', 'South (Deals)', 'West (Deals)'].map((source) => ({ source, reason: AGAIN })));
+  });
+
   it('a whole copy, a list that cannot be read and an entry with no name give nothing to name', async () => {
     const wanted = [
       chosenText({}),

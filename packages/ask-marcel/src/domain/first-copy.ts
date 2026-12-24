@@ -31,7 +31,8 @@ const isRefused = (fields: Readonly<Record<string, unknown>>): boolean => listOf
 
 type Judged = { readonly source: Awaited; readonly isRefused: boolean };
 
-// One entry: the source itself, or each part of it that is missing (`parts` of a team or a site, `of` of a list).
+// One entry: the source itself, or each part of it that is missing (`parts` of a team or a site, `of` of a list). With
+// `unlisted`, the owner asked for more of it than its parts, and the reason and the days of the entry are about its own list.
 const judgedIn = (value: unknown): ReadonlyArray<Judged> => {
   const fields = fieldsOf(value);
   const [kind, name] = [textOf(fields['kind']), textOf(fields['name'])];
@@ -39,8 +40,9 @@ const judgedIn = (value: unknown): ReadonlyArray<Judged> => {
   const parts = [...listOf(fields['parts']), ...listOf(fields['of'])].map((part) => fieldsOf(part)).filter((part) => textOf(part['name']) !== '');
   // A list of the groups or the sites (`of`) with nothing in it misses nothing.
   if (Array.isArray(fields['of']) && parts.length === 0) return [];
-  if (parts.length === 0) return [{ source: { kind, name, reason: textOf(fields['reason']) }, isRefused: isRefused(fields) }];
-  return parts.map((part) => ({ source: { kind, name: `${name} (${textOf(part['name'])})`, reason: textOf(part['reason']) }, isRefused: isRefused(part) }));
+  const whole = { source: { kind, name, reason: textOf(fields['reason']) }, isRefused: isRefused(fields) };
+  const ofParts = parts.map((part) => ({ source: { kind, name: `${name} (${textOf(part['name'])})`, reason: textOf(part['reason']) }, isRefused: isRefused(part) }));
+  return parts.length === 0 || fields['unlisted'] === true ? [whole, ...ofParts] : ofParts;
 };
 
 // Undefined for a text that is not this file.
