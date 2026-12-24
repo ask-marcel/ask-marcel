@@ -99,7 +99,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
    - `staleFollowUps`: ask the owner to close or to keep each row (`references/memory.md`, section 2). In phase 1, write the rows in `questions.md`.
    - `storeSetUp: false`: the store has no source. Do the 3-day first sync with no question (`references/store-setup.md`, section 1), never in phase 1. Tell the owner that the run waits. Then run `check` again.
    - Write commands: run `config --list` of `ask-marcel-office-write`. If a mail draft command is off, ask the owner, then turn it on (`references/write-help.md`, section 1).
-   - `storeSync`, `notCopied`: obey `references/store-setup.md`, section 3.
+   - `storeSync`, `notCopied`, `setUpAgain`: `references/store-setup.md`, section 3.
    - `store`: when `pruneDays` is `null` and `megabytes` is over 1024, or when `keptSkip` is not empty, obey `references/store-setup.md`, section 5.
 2. Read all the active memory files (`references/memory.md`).
 3. Run `plugins` in each run, also in a refresh. Keep the `plugins` list, the `research` list for the researcher, the `rules` list.

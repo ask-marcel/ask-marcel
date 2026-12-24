@@ -2,7 +2,7 @@
 
 The first start copies the last 3 days of the small sources to the store. Each later `collect` adds the new items, and `ask-marcel-office-sync` deletes nothing, so the store grows by itself (a size limit: section 5). Older items come from the live search and `ask-marcel-office-sync get` (`agents/researcher.md`). Only one sync runs at a time. Never start `store-setup` or a second `ask-marcel-office-sync` while `check` gives `storeSync.running: true`.
 
-Give one of `--days` and `--since` only: `store-setup` refuses two in one command.
+Give only one of `--days` and `--since`: `store-setup` refuses both.
 
 ## 1. The first sync: 3 days, no question
 
@@ -11,7 +11,7 @@ Do it when `check` gives `storeSetUp: false`: the store has no source, so `colle
 1. Check the sign-in (`INSTRUCTIONS.md`, step 1, "Sign-in"). `ask-marcel-office-sync` never opens a browser: with no sign-in, `store-setup` stops (`not_authenticated`).
 2. If `check` names `profile.md` in `missingMemory`, make the whole file now, before the sync (`memory.md`, section 4, "`profile.md`"). The store files each item under a day of its "Time zone:" line. Ask the folder roles and the other missing files during the sync, not before it.
 3. Ask no question about the sync. Run this command as a background command: `<ask-marcel> store-setup --workspace <workspace> --days 3 --mailbox --calendar --todo-lists all --chats all`. Never add or offer `--people` (`question-routes.md`, section 5).
-4. When the sync starts, the first line of the answer to the owner says three things in plain words. The run now waits for the first sync (the first copy of the last 3 days of your mail, calendar, tasks and chats to this computer). The owner has nothing to do, and can do other work. The run continues by itself when the sync ends: `check`, then the first plan. The summary comes after it. Never give "ask-marcel-office-sync" or "background" alone as the status. The time limit is 4 hours.
+4. When the sync starts, the first line of the answer to the owner says three things in plain words. The run now waits for the first sync (the first copy of the last 3 days of your mail, calendar, tasks and chats to this computer). The owner has nothing to do, and can do other work. The run continues by itself when the sync ends: `check`, then the first plan. The set-up summary comes after this line. Never give "ask-marcel-office-sync" or "background" alone as the status. The time limit is 4 hours.
 5. While the sync runs, start each answer with one status line: the run still waits for the first sync, since <time>. When the owner asks for the progress, give three facts only: the time since the start, the last line of the sync output, and the count of files in each source folder. Never guess the time left.
 6. When the sync ends, say so in the first line, and name each source of `notCopied` with its reason: the next runs bring it. With `ok` false and no `notCopied`, show `lastLine` and stop. Else run `check` again and continue the run. The first run after the set-up is the baseline (`INSTRUCTIONS.md`, step 3).
 
@@ -33,11 +33,11 @@ Do it when `check` gives `storeSetUp: false`: the store has no source, so `colle
 
 **The time zone.** `store-setup` and each `collect` give the zone of the profile to the store. The zone is an IANA name, never "India Standard Time": with such a name, the store keeps the zone that it has. When the output has `zoneKept`, the store did not take the zone: the plan header tells the owner. On a trip, change nothing. Change the line only when the owner says that the zone changed.
 
-The run does not offer more history. If the owner asks for it ("go back 30 days"), run `store-setup --workspace <workspace> --days <n>` with the flags of each source of the store, and `--background`. With a size limit, change the limit first (section 5).
+The run does not offer more history. If the owner asks for it ("go back 30 days"), run `store-setup --workspace <workspace> --days <n>` with the flags of each source of the store but never `--people`, and `--background`. With a size limit, change the limit first (section 5).
 
 ## 3. A run while a sync runs
 
-`check` gives `storeSync`: `null` when no sync was recorded, else `status` (`running`, `done` or `failed`), `running`, `background`, `startedAt`, `sources`, `endedAt`, `exitCode` and `lastLine`.
+`check` gives `storeSync`: `null` with no record, else `status` (`running`, `done` or `failed`), `running`, `background`, `startedAt`, `sources`, `endedAt`, `exitCode` and `lastLine`.
 
 | `status` | What the run does |
 |:---|:---|
@@ -45,7 +45,9 @@ The run does not offer more history. If the owner asks for it ("go back 30 days"
 | `done` | Continue as usual. `changes` gives `extensionBaseline`: the count of the items that the sync added, left out of news one time. |
 | `failed` | The sync failed or stopped with no result. Tell the owner `notCopied` of `check`: `collect` asks for these sources again by itself. With no `notCopied`, say nothing. |
 
-While a sync runs, `store-setup` refuses a second sync with exit code 1: "a store sync runs since <time> (process <pid>): wait for its end (check gives storeSync), then run store-setup again".
+`setUpAgain`: a set-up for older days did not begin, and no run does it by itself. Offer it to the owner, with its days and `sources`. After his answer, delete `.marcel/set-up-again.json`. In phase 1, write only the offer and this file name in `questions.md`.
+
+While a sync runs, `store-setup` refuses a second one with exit code 1. Wait for its end, then run `store-setup` again.
 
 ## 4. The first plan: the open threads of the last 14 days
 
@@ -59,11 +61,11 @@ Use `next-page` when the result has more. Give a thread to the triage when its n
 
 A size limit keeps only the items of the last `<n>` days in the store, in each source: mail threads, events, tasks, chat days, channel posts, group inbox threads, OneNote pages and library files. A prune never removes people or SharePoint lists.
 
-A prune changes only the copy on this computer: it changes nothing in Microsoft 365. `ask-marcel-office-sync get "<key>"` brings back a pruned mail thread or file. A pruned chat day, post or page does not come back by itself.
+A prune changes only the copy on this computer, nothing in Microsoft 365. `ask-marcel-office-sync get "<key>"` brings back a pruned mail thread or file. A pruned chat day, post or page does not come back by itself.
 
 What stays after a prune:
 
-- Each thread with a mail in a kept folder. The kept folders are the folders with the roles "own action" and "waiting for others" (`memory.md`, section 3), never the Inbox. When the owner has no folder for a role, give no folder for it.
+- Each thread with a mail in a kept folder. The kept folders are the folders with the roles "own action" and "waiting for others" (`memory.md`, section 3), never the Inbox. With no folder for a role, give none.
 - Each thread with a context file. The program writes this keep list itself.
 - Each thread with an open flag or an unsent draft, and each open task.
 - An open follow-up or decision stays only with a context file, or with a mail in a kept folder.
@@ -74,10 +76,10 @@ The steps:
 
 1. Offer the limit at the end of the first run, after section 2, and when the owner asks. Never in phase 1: write the question in `questions.md`.
 2. Run the dry run: `<ask-marcel> store-prune --workspace <workspace> --days 30 --keep-folder "<own action folder>" --keep-folder "<waiting for others folder>"`. It deletes nothing and keeps no setting. For each source, `summary` gives the counts to prune and to keep, and the size to free.
-3. Tell the owner in plain words what the limit does, what stays, and the lines of `summary`. Name each source that it covers. Say that a OneNote page that nobody edited for `<n>` days leaves the store. Then ask one choice question: "Keep only the last 30 days on this computer, in each source: mail, calendar, tasks, chats, team posts, group inboxes, OneNote pages and files? The older items stay in Microsoft 365." Options: "30 days (Recommended)", "90 days", "No limit". For a number other than 30, do the dry run again with that number, and ask again.
-4. On a yes, run the same command with `--apply`. It prunes, and keeps the setting in `.marcel/store-prune.json`. Tell the owner the lines "pruned" and "freed" of `summary`. Then each `collect` prunes after each store update that is done: its result has the row `{ "source": "prune", "status": "done" }`.
-5. The yes holds for that number and those folders. A new number or a new kept folder (for example a new folder for a role) needs a new dry run and a new yes.
-6. When the owner asks for no limit, run `<ask-marcel> store-prune --off --workspace <workspace>`. It removes the limit and deletes nothing.
+3. Tell the owner in plain words what the limit does, what stays, and the lines of `summary`. Name each source that it covers. Say that a OneNote page that nobody edited for `<n>` days leaves the store. Then ask one choice question: "Keep only the last 30 days on this computer, in each source: mail, calendar, tasks, chats, team posts, group inboxes, OneNote pages and files? The older items stay in Microsoft 365." Options: "30 days (Recommended)", "90 days", "No limit". For another number, do the dry run again with it, and ask again.
+4. On a yes, run the same command with `--apply`. It prunes, and keeps the setting in `.marcel/store-prune.json`. Tell the owner the lines "pruned" and "freed" of `summary`. Then `collect` prunes after each store update that is done: its result has the row `{ "source": "prune", "status": "done" }`.
+5. The yes holds for that number and those folders. A new number or kept folder needs a new dry run and a new yes.
+6. For no limit, run `<ask-marcel> store-prune --off --workspace <workspace>`. It removes the limit and deletes nothing.
 
 `store-prune` refuses while a store sync runs, and on a store with no source: offer it again at the next run. A prune that fails keeps no setting. With a limit, a later `store-setup` copies no item older than the limit.
 
@@ -90,6 +92,6 @@ At each run, read `store` of `check`:
 
 ## 6. The first run after a package update
 
-After the update that keeps the quoted part of each mail, the store update writes each mail thread and each group thread again one time. They are not news: `changes` counts the group threads in `extensionBaseline`. This store update can take long on a large store. If it stops at the time limit of `collect`, the source `ask-marcel-office-sync` is failed and the cursor stays. Tell the owner that the next `collect` continues where this one stopped, and that nothing is lost.
+After the update that keeps the quoted part of each mail, the store update writes each mail and group thread again one time. They are not news: `changes` counts the group threads in `extensionBaseline`. On a large store it can take long. If it stops at the time limit of `collect`, the source `ask-marcel-office-sync` is failed and the cursor stays. Tell the owner that the next `collect` continues there, and that nothing is lost.
 
 The `version` of `paths` differs from the header of the last plan. Then `changes` can give many changed Planner and calendar notes: `ask-marcel-office-sync` writes ids into them one time. Treat these two sources as a baseline in that run: they give no news. A To Do note in the digest is news in that run too: the program leaves out each task that did not change.
