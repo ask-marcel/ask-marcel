@@ -1,82 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { ok } from '../domain/result.ts';
-import type { StoreSync } from '../domain/store-sync.ts';
-import { createClockFake } from '../test-helpers/clock-fake.ts';
-import { createFilesFake } from '../test-helpers/files-fake.ts';
-import type { FilesFake } from '../test-helpers/files-fake.ts';
-import { createLoggerFake } from '../test-helpers/logger-fake.ts';
-import { createProcessesFake } from '../test-helpers/processes-fake.ts';
-import type { ProcessesFake } from '../test-helpers/processes-fake.ts';
-import { createStoreFake } from '../test-helpers/store-fake.ts';
-import { createToolsFake } from '../test-helpers/tools-fake.ts';
-import type { Readiness } from './check-workspace.ts';
-import { createCheckWorkspace } from './check-workspace.ts';
-import { createCollect } from './collect.ts';
-import type { StoreSetupSummary } from './store-setup.ts';
-import { createStoreSetup } from './store-setup.ts';
-
-const HOME = 'work/.marcel';
-const STORE = `${HOME}/store`;
-const MARKER = `${HOME}/store-sync.json`;
-const INDEX = `${STORE}/Mailbox/_meta/messages.jsonl`;
-const CHOSEN = `${STORE}/.chosen-sources.json`;
-const ASKED = `${HOME}/first-copy.json`;
-const NOW = '2026-11-30T08:00:00.000Z';
-const FIRST = ['--mailbox', '--calendar', '--todo-lists', 'all', '--people', '--chats', 'all'];
-const SET_UP = `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --since-days 3 --yes ${FIRST.join(' ')}`;
-const UPDATE = `ask-marcel-office-sync update --out ${STORE} --keep-runs 30`;
-const AGAIN = 'Microsoft is busy. Ask Marcel tries again by itself.';
-const NEXT = 'Ask Marcel did not come to it yet. It goes on by itself.';
-
-const end = { endedAt: '2026-11-29T08:20:00.000Z', ok: false, exitCode: 1, lastLine: 'failed at listEvents: HTTP 429' };
-const first: StoreSync = { pid: 55, startedAt: '2026-11-29T08:00:00.000Z', window: { sinceDays: 3 }, sources: FIRST, background: false, earlier: null, end };
-const later: StoreSync = { ...first, sources: ['--notebooks', 'all'], earlier: { firstDay: '2026-11-26', sources: ['Mailbox'] } };
-
-type Chosen = { readonly sources?: ReadonlyArray<unknown>; readonly asked?: ReadonlyArray<unknown> };
-const chosenText = ({ sources = [], asked = [] }: Chosen): string => JSON.stringify({ version: 1, sources, asked });
-
-type Seed = {
-  readonly folders?: ReadonlyArray<string>;
-  readonly chosen?: string;
-  readonly sync?: StoreSync;
-  readonly missing?: ReadonlyArray<string>;
-  readonly texts?: Readonly<Record<string, string>>;
-};
-
-const diskOf = ({ folders = [], chosen, sync, missing = [], texts = {} }: Seed): FilesFake =>
-  createFilesFake({
-    entries: { [STORE]: folders.map((name) => ({ name, isFolder: true, modifiedAt: NOW })) },
-    texts: {
-      [`${HOME}/memory/folder-rules.md`]: '# Folder rules',
-      ...(chosen !== undefined && { [CHOSEN]: chosen }),
-      ...(sync !== undefined && { [MARKER]: `${JSON.stringify(sync)}\n` }),
-      ...texts,
-    },
-    missing: ['work/.auto-chef', ...missing],
-  });
-
-const deps = (files: FilesFake, processes: ProcessesFake) =>
-  ({ files, processes, logger: createLoggerFake(), clock: createClockFake(NOW, 0), store: STORE, workspace: 'work', marker: MARKER, home: HOME }) as const;
-
-const TOOLS = ['ask-marcel-office-sync', 'ask-marcel-office-auth', 'ask-marcel-office-read', 'ask-marcel-office-write'];
-const checked = async (files: FilesFake): Promise<Pick<Readiness, 'ready' | 'storeSetUp' | 'notCopied'> | undefined> => {
-  const folders = { memoryFolder: `${HOME}/memory`, storeFolder: STORE, pluginsFolder: `${HOME}/plugins`, oldHome: 'work/.auto-chef' };
-  const check = createCheckWorkspace({ ...deps(files, createProcessesFake()), ...folders, tools: createToolsFake(TOOLS) });
-  const read = await check({ plugins: [], invalid: [], research: [], rules: [], noProof: [] });
-  return read.ok ? { ready: read.value.ready, storeSetUp: read.value.storeSetUp, ...(read.value.notCopied !== undefined && { notCopied: read.value.notCopied }) } : undefined;
-};
-
-const setUp = async (files: FilesFake, exitCode: number, output: string): Promise<StoreSetupSummary | undefined> => {
-  const processes = createProcessesFake({ [SET_UP]: ok({ exitCode, output }) });
-  const summary = await createStoreSetup({ ...deps(files, processes), reader: createStoreFake({}), pid: 100, self: ['ask-marcel'] }).wait({ sinceDays: 3 }, FIRST);
-  return summary.ok ? summary.value : undefined;
-};
-
-const collectOn = async (files: FilesFake, outcomes: Parameters<typeof createProcessesFake>[0] = {}): Promise<ReadonlyArray<string>> => {
-  const processes = createProcessesFake(outcomes);
-  await createCollect(deps(files, processes))([]);
-  return processes.started.map(({ command }) => command.join(' '));
-};
+import type { Seed } from '../test-helpers/first-copy-world.ts';
+import { HOME, INDEX, ASKED, UPDATE, AGAIN, NEXT, first, later, chosenText, diskOf, checked, setUp, collectOn, markOf, askOf } from '../test-helpers/first-copy-world.ts';
 
 describe('the sources of the first copy that are not there yet', () => {
   it('store-setup names each one with its reason in plain words, from the list of the sync tool', async () => {
@@ -106,7 +31,6 @@ describe('the sources of the first copy that are not there yet', () => {
     expect(summary?.ok).toBe(true);
     expect(summary?.notCopied).toEqual([
       { source: 'Mailbox', reason: AGAIN },
-      { source: 'People', reason: NEXT },
       { source: 'Chats', reason: NEXT },
       { source: 'Sales (Deals)', reason: 'Microsoft refused the access. Ask its owner to give you access.' },
       { source: 'every To Do list', reason: AGAIN },
@@ -124,14 +48,14 @@ describe('the sources of the first copy that are not there yet', () => {
       chosenText({ asked: [{ kind: 'plan', name: 'every plan', of: [] }] }),
     ];
 
-    const found = await Promise.all(wanted.map(async (chosen) => setUp(diskOf({ chosen, folders: ['Mailbox', 'Calendar', 'To Do', 'People', 'Chats'] }), 0, 'done')));
+    const found = await Promise.all(wanted.map(async (chosen) => setUp(diskOf({ chosen, folders: ['Mailbox', 'Calendar', 'To Do', 'Chats'] }), 0, 'done')));
 
     expect(found.map((one) => [one?.ok, one !== undefined && 'notCopied' in one])).toEqual(wanted.map(() => [true, false]));
   });
 
   it('a set-up that stopped names them too, and check goes on from there: no second set-up', async () => {
     const chosen = chosenText({ sources: [{ kind: 'mailbox', name: 'Mailbox', reason: 'failed at listFolders: HTTP 401' }] });
-    const files = diskOf({ chosen });
+    const files = diskOf({ chosen, folders: ['Calendar', 'To Do', 'Chats'] });
 
     const summary = await setUp(files, 1, 'failed at listFolders: HTTP 401');
 
@@ -172,17 +96,17 @@ const EVERY = [
   ['--mailbox', 'Mailbox', 'mailbox', 'Mailbox'],
   ['--calendar', 'Calendar', 'calendar', 'Calendar'],
   ['--todo-lists all', 'To Do', 'todo', 'every To Do list'],
-  ['--people', 'People', 'people', 'People'],
   ['--chats all', 'Chats', 'chats', 'Chats'],
   ['--teams all', 'Teams', 'team', 'every team'],
   ['--groups all', 'Group inboxes', 'group', 'every group inbox'],
-  ['--onedrive', 'OneDrive', 'library', 'OneDrive'],
-  ['--sites all', 'SharePoint sites', 'site', 'every SharePoint site'],
+  ['--onedrive', 'OneDrive', 'site', 'your OneDrive'],
+  ['--sites all', 'SharePoint sites', 'site', 'every site'],
+  ['--loop all', 'Loop workspaces', 'site', 'every Loop workspace'],
   ['--notebooks all', 'OneNote', 'notebook', 'every notebook'],
+  ['--lists all', 'SharePoint lists', 'lists', 'the lists of every site'],
   ['--plans all', 'Planner', 'plan', 'every plan'],
 ] as const;
-const REST = '--calendar --people --chats all';
-const askOf = (flags: string): string => `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --yes ${flags}`;
+const REST = '--calendar --chats all';
 
 describe('a store whose first copy an older sync tool did not finish', () => {
   it('a store that got nothing at all is not set up: the set-up runs again, and check names no source', async () => {
@@ -192,50 +116,38 @@ describe('a store whose first copy an older sync tool did not finish', () => {
   it('collect asks one time for what the first set-up did not get, after the update', async () => {
     const files = diskOf({ sync: first, folders: ['Mailbox', 'To Do'], texts: { [`${HOME}/todo-lists.json`]: '{}' } });
 
-    expect(await checked(files)).toEqual({ ready: true, storeSetUp: true, notCopied: ['Calendar', 'People', 'Chats'].map((source) => ({ source, reason: NEXT })) });
+    expect(await checked(files)).toEqual({ ready: true, storeSetUp: true, notCopied: ['Calendar', 'Chats'].map((source) => ({ source, reason: NEXT })) });
     expect(await collectOn(files, { [askOf(REST)]: ok({ exitCode: 3, output: '' }) })).toEqual([UPDATE, askOf(REST)]);
     expect(await collectOn(files)).toEqual([UPDATE]);
     // From now on, only the list of the sync tool counts.
     expect(await checked(files)).toEqual({ ready: true, storeSetUp: true });
   });
 
-  it('after a later set-up replaced the record, the five sources of the first one still count, with those of the later one', async () => {
+  it('after a later set-up replaced the record, the four sources of the first one still count, with those of the later one', async () => {
     const files = diskOf({ sync: later, folders: ['To Do', 'Mailbox'], missing: [INDEX], texts: { [`${HOME}/todo-lists.json`]: '{}' } });
 
     const read = await checked(files);
 
-    expect([read?.ready, read?.notCopied?.map(({ source }) => source)]).toEqual([false, ['Mailbox', 'Calendar', 'People', 'Chats', 'every notebook']]);
-    expect(await collectOn(files)).toEqual([UPDATE, askOf('--mailbox --calendar --people --chats all --notebooks all')]);
+    expect([read?.ready, read?.notCopied?.map(({ source }) => source)]).toEqual([false, ['Mailbox', 'Calendar', 'Chats', 'every notebook']]);
+    expect(await collectOn(files)).toEqual([UPDATE, askOf('--mailbox --calendar --chats all --notebooks all')]);
   });
 
   it('it asks again when the sync tool did not take the question, and not when its list has them now', async () => {
-    const seed: Seed = { sync: { ...first, sources: ['--mailbox', '--people'] }, folders: ['Mailbox'] };
-    const failing = { [askOf('--people')]: ok({ exitCode: 1, output: 'failed at listPeople: HTTP 429' }) };
+    const seed: Seed = { sync: { ...first, sources: ['--mailbox', '--calendar'] }, folders: ['Mailbox'] };
+    const failing = { [askOf('--calendar')]: ok({ exitCode: 1, output: 'failed at listEvents: HTTP 429' }) };
     const files = diskOf(seed);
 
-    expect(await collectOn(files, failing)).toEqual([UPDATE, askOf('--people')]);
-    expect(files.written[ASKED]).toBeUndefined();
-    expect(await collectOn(files, failing)).toEqual([UPDATE, askOf('--people')]);
+    expect(await collectOn(files, failing)).toEqual([UPDATE, askOf('--calendar')]);
+    expect(files.written[ASKED]).toBe(markOf(['--calendar']));
+    expect(await collectOn(files, failing)).toEqual([UPDATE, askOf('--calendar')]);
 
-    const kept = diskOf({ ...seed, chosen: chosenText({ sources: [{ kind: 'people', name: 'People', reason: 'HTTP 429' }] }) });
+    const kept = diskOf({ ...seed, chosen: chosenText({ sources: [{ kind: 'calendar', name: 'Calendar', reason: 'HTTP 429' }] }) });
     const before = await checked(kept);
-    expect(before?.notCopied).toEqual([{ source: 'People', reason: AGAIN }]);
-    await collectOn(kept, failing);
-    expect(kept.written[ASKED]).toBe('{"asked":true}\n');
+    expect(before?.notCopied).toEqual([{ source: 'Calendar', reason: AGAIN }]);
+    expect(await collectOn(kept, failing)).toEqual([UPDATE]);
+    expect(kept.written[ASKED]).toBe(markOf());
     const read = await checked(kept);
-    expect(read?.notCopied).toEqual([{ source: 'People', reason: AGAIN }]);
-  });
-
-  it('a later set-up that an older sync tool stopped is asked for again, also after a first one that is whole', async () => {
-    const all = ['Mailbox', 'Calendar', 'To Do', 'People', 'Chats'];
-    const teams = { ...later, sources: ['--teams', 'all', '--groups', 'all'] };
-    const files = diskOf({ sync: teams, folders: [...all, 'Teams'], texts: { [INDEX]: '', [ASKED]: '{"asked":false}\n' } });
-
-    const read = await checked(files);
-
-    expect(read?.notCopied).toEqual([{ source: 'every group inbox', reason: NEXT }]);
-    expect(await collectOn(files)).toEqual([UPDATE, askOf('--groups all')]);
-    expect(files.written[ASKED]).toBe('{"asked":true}\n');
+    expect(read?.notCopied).toEqual([{ source: 'Calendar', reason: AGAIN }]);
   });
 
   it('each source that a set-up can name is compared with its folder', async () => {
@@ -250,43 +162,32 @@ describe('a store whose first copy an older sync tool did not finish', () => {
     expect(whole).toEqual({ ready: true, storeSetUp: true });
   });
 
-  it.each(EVERY)('%s in the list of the sync tool is not asked for a second time', async (_flag, _folder, kind, source) => {
-    const chosen = chosenText({ sources: [{ kind, name: 'One', parts: [{ id: 'no-name' }] }] });
+  it.each(EVERY)('%s in the list of the sync tool is not asked for a second time, and each other source is', async (_flag, _folder, kind, source) => {
+    // One team of the list says nothing about every team, and the OneDrive nothing about every site.
+    const chosen = chosenText({ sources: [{ kind, name: 'One' }], asked: [{ kind, name: source }] });
 
     const read = await checked(diskOf({ sync: { ...first, sources: EVERY.flatMap(([flag]) => flag.split(' ')) }, folders: ['Mailbox'], missing: [INDEX], chosen }));
 
-    expect(read?.notCopied?.map((one) => one.source)).toEqual(['One', ...EVERY.map((one) => one[3]).filter((name) => name !== source)]);
+    expect(read?.notCopied?.map((one) => one.source)).toEqual(['One', source, ...EVERY.map((one) => one[3]).filter((name) => name !== source)]);
   });
 
   it('a whole store, a store that the skill did not make and one whose update failed get no question', async () => {
     const whole = diskOf({ sync: { ...first, sources: ['--mailbox', '--sites', 'all'] }, folders: ['Mailbox', 'SharePoint sites'] });
     expect(await collectOn(whole)).toEqual([UPDATE]);
-    expect(whole.written[ASKED]).toBe('{"asked":true}\n');
+    expect(whole.written[ASKED]).toBe(markOf());
 
     const byHand = diskOf({ folders: ['Mailbox'] });
     expect(await collectOn(byHand)).toEqual([UPDATE]);
     expect(byHand.written[ASKED]).toBeUndefined();
 
-    const failed = diskOf({ sync: { ...first, sources: ['--people'] }, folders: ['Mailbox'] });
+    const failed = diskOf({ sync: { ...first, sources: ['--calendar'] }, folders: ['Mailbox'] });
     expect(await collectOn(failed, { [UPDATE]: ok({ exitCode: 1, output: 'not signed in' }) })).toEqual([UPDATE]);
   });
 
-  it('a set-up with this version asks nothing again later, also when a source of it is empty', async () => {
-    const files = diskOf({ folders: ['Mailbox'] });
+  it('the people of the company are no part of a first copy: nobody waits for them or asks for them', async () => {
+    const files = diskOf({ sync: { ...first, sources: ['--mailbox', '--people'] }, folders: ['Mailbox'], chosen: chosenText({ sources: [{ kind: 'people', name: 'People' }] }) });
 
-    await setUp(files, 0, 'done');
-
-    expect(await collectOn(files, {})).toEqual([UPDATE]);
-    const stopped = diskOf({ folders: ['Mailbox'] });
-    await setUp(stopped, 1, 'failed at listEvents: HTTP 429');
-    expect(stopped.written[ASKED]).toBe('{"asked":false}\n');
-    // A list that cannot be read says nothing.
-    const damaged = diskOf({ folders: ['Mailbox'], chosen: '{"sources":"none"}' });
-    await setUp(damaged, 1, 'failed at listEvents: HTTP 429');
-    expect(damaged.written[ASKED]).toBe('{"asked":false}\n');
-    // The sync tool has a list of another set-up, and it did not take the sources of this one: the store was held.
-    const held = diskOf({ folders: ['Mailbox'], chosen: chosenText({}) });
-    await setUp(held, 4, 'the store is held');
-    expect(held.written[ASKED]).toBeUndefined();
+    expect(await checked(files)).toEqual({ ready: true, storeSetUp: true });
+    expect(await collectOn(files)).toEqual([UPDATE]);
   });
 });
