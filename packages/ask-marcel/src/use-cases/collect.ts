@@ -13,10 +13,10 @@ import type { PruneSetting } from '../domain/store-prune.ts';
 import { pruneCommand } from '../domain/store-prune.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
-import { chosenSources, flagsToAsk, keepAsked } from './first-copy.ts';
+import { flagsToAsk, settleAsked } from './first-copy.ts';
 import { isStoreSetUp } from './store-set-up.ts';
 import { NO_ZONE, storeZone } from './store-zone.ts';
-import { HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
+import { askedEndOf, HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
 import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 
@@ -120,15 +120,14 @@ const busy = (since: string): SourceRun => ({
   reason: `a store sync runs since ${since}: the plan uses the store as it is`,
 });
 
-// The sources that an older sync tool did not get and forgot: one sync that names them, and the tool of now keeps them in
-// its list. Its failure does not change the result of the update: `check` and the plan name what is missing.
+// The sources that a sync did not take, or that an older sync tool forgot: one sync that names them, and the tool of now
+// keeps them in its list. Its failure does not change the result of the update: `check` and the plan name what is missing.
 const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>): Promise<void> => {
   const flags = await flagsToAsk(deps, sync);
   if (flags.length === 0) return;
   const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...zone, '--yes', ...flags];
   const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
-  const isDone = run.ok && SYNC_DONE.has(run.value.exitCode);
-  if (isDone || (await chosenSources(deps)) !== undefined) await keepAsked(deps);
+  await settleAsked(deps, { flags, end: askedEndOf(run, SYNC_DONE), startedAt: sync?.startedAt ?? '', isLast: true });
 };
 
 const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>): Promise<SourceRun> => {

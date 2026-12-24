@@ -1,9 +1,10 @@
+import type { AskedSource, Waiting } from '../domain/asked-source.ts';
+import { asAwaited, askedSourcesOf, flagsOf, holesOf, isInList, parseWaiting, waitingText, withAsked, withoutAsked } from '../domain/asked-source.ts';
 import type { Awaited, FirstCopy } from '../domain/first-copy.ts';
-import { asAwaited, CHOSEN_FILE, COMPLETE, flagsOf, holesOf, parseFirstCopy, whyMissing } from '../domain/first-copy.ts';
+import { CHOSEN_FILE, COMPLETE, parseFirstCopy, whyMissing } from '../domain/first-copy.ts';
 import { isSourceFolder } from '../domain/store-sources.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { parseStoreSync } from '../domain/store-sync.ts';
-import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Files } from './ports/files.ts';
 
 const MAILBOX = 'mailbox';
@@ -16,20 +17,14 @@ export const chosenSources = async ({ files, store }: Omit<Places, 'home'>): Pro
   return text.ok ? parseFirstCopy(text.value) : undefined;
 };
 
-// Says that the sync tool heard of each source of the set-ups. From then on its own list counts, and a source that the owner
-// takes out of the store does not come back. A later set-up that it stopped and did not keep takes the mark back (`dropAsked`).
-const markPath = (home: string): string => `${home}/first-copy.json`;
-export const keepAsked = async ({ files, home }: Pick<Places, 'files' | 'home'>): Promise<void> => {
-  await files.writeText(markPath(home), `${JSON.stringify({ asked: true })}\n`);
-};
-export const dropAsked = async ({ files, home }: Pick<Places, 'files' | 'home'>): Promise<void> => {
-  await files.writeText(markPath(home), `${JSON.stringify({ asked: false })}\n`);
-};
-const hasMark = async ({ files, home }: Places): Promise<boolean> => {
-  const mark = await files.readText(markPath(home));
-  return mark.ok && jsonFieldsOf(mark.value)['asked'] === true;
+type AskedSources = ReadonlyArray<AskedSource>;
+
+const listText = async ({ files, store }: Omit<Places, 'home'>): Promise<string | undefined> => {
+  const text = await files.readText(`${store}/${CHOSEN_FILE}`);
+  return text.ok && parseFirstCopy(text.value) !== undefined ? text.value : undefined;
 };
 
+// The top folders of the store that hold a source, or nothing when the program cannot tell.
 const foldersOf = async ({ files, store }: Places): Promise<ReadonlySet<string> | undefined> => {
   const listed = await files.listEntries(store);
   if (!listed.ok) return undefined;
@@ -39,30 +34,73 @@ const foldersOf = async ({ files, store }: Places): Promise<ReadonlySet<string> 
   return new Set(index.ok && index.value ? names : names.filter((name) => name !== 'Mailbox'));
 };
 
-type Holes = ReturnType<typeof holesOf>;
+// The file of the sources that a set-up asked for and that the sync tool perhaps did not take. From then on a source that the
+// owner takes out of the store does not come back.
+const waitingPath = (home: string): string => `${home}/first-copy.json`;
+const waitingAt = async ({ files, home }: Places): Promise<Waiting | undefined> => {
+  const text = await files.readText(waitingPath(home));
+  return text.ok ? parseWaiting(text.value) : undefined;
+};
+const keepWaiting = async ({ files, home }: Places, waiting: Waiting): Promise<void> => {
+  await files.writeText(waitingPath(home), waitingText(waiting));
+};
 
-// The sources that an older sync tool did not get and forgot. None when the program cannot tell, or when they were asked
-// for again (`isAsked`). The ones of the list (`chosen`) are no holes: the sync tool knows them.
-const holesIn = async (places: Places, sync: StoreSync | undefined, chosen: FirstCopy): Promise<{ readonly holes: Holes; readonly isAsked: boolean }> => {
-  if (sync === undefined || (await hasMark(places))) return { holes: [], isAsked: true };
+// What the set-ups asked for until now. `sync`: the record of the last one. One with no end was stopped by a crash, and
+// nobody knows what the sync tool heard of it. With no file, only the sources that an older sync tool did not get and
+// forgot. Undefined: the program cannot tell.
+const askedBefore = async (places: Places, sync: StoreSync | undefined): Promise<AskedSources | undefined> => {
+  const waiting = await waitingAt(places);
+  if (sync === undefined) return waiting?.sources;
+  if (waiting !== undefined) return sync.end === null && sync.startedAt !== waiting.settled ? withAsked(waiting.sources, askedSourcesOf(sync.sources)) : waiting.sources;
   const folders = await foldersOf(places);
-  if (folders === undefined) return { holes: [], isAsked: true };
-  const known = new Set([...chosen.missing, ...chosen.refused].map(({ kind }) => kind));
-  return { holes: holesOf(sync.sources, sync.earlier === null, folders).filter(({ kind }) => !known.has(kind)), isAsked: false };
+  return folders === undefined ? undefined : holesOf(sync.sources, sync.earlier === null, folders);
+};
+
+// Without the sources that the sync tool has in its list, and without one that is in the store. The folder of `--teams all`
+// proves nothing here: it can have one single team in it.
+const stillWaiting = async (places: Places, waiting: AskedSources): Promise<AskedSources> => {
+  const [list = '', folders] = [await listText(places), await foldersOf(places)];
+  return waiting.filter((one) => !isInList(list, one) && (one.isAll === true || folders?.has(one.folder ?? '') !== true));
+};
+
+// Before a set-up writes its record over the one of `sync`: what that one still waits for goes into the file.
+export const carryAsked = async (places: Places, sync: StoreSync | undefined): Promise<void> => {
+  const before = sync === undefined ? undefined : await askedBefore(places, sync);
+  if (before !== undefined && sync !== undefined) await keepWaiting(places, { sources: before, settled: sync.startedAt });
+};
+
+// How a sync that asked for sources ended. `done`: it got to its end. `taken`: it ran and stopped. `refused`: it did not
+// start, or another one held the store, and then it heard of nothing.
+export type AskedEnd = 'done' | 'taken' | 'refused';
+export type Settled = { readonly flags: ReadonlyArray<string>; readonly end: AskedEnd; readonly startedAt: string; readonly isLast?: true };
+
+// After a sync that asked for `flags`. One that stopped has in its list what is missing, so a source with a folder that the
+// list does not name is there. `isLast`: a source with a name of its own is asked for one time more only, because a wrong name never comes.
+// `startedAt`: the start of the last set-up.
+export const settleAsked = async (places: Places, { flags, end, startedAt, isLast }: Settled): Promise<void> => {
+  const asked = askedSourcesOf(flags);
+  const [folders, hasList] = [await foldersOf(places), (await listText(places)) !== undefined];
+  const isTaken = ({ folder }: AskedSource): boolean => (folder === undefined ? hasList || isLast === true : folders?.has(folder) === true);
+  const gone = asked.filter((one) => end === 'done' || (end === 'taken' && isTaken(one)));
+  const before = await waitingAt(places);
+  const waiting = withAsked(before?.sources ?? [], asked);
+  await keepWaiting(places, { sources: await stillWaiting(places, withoutAsked(waiting, gone)), settled: startedAt });
 };
 
 // The first copy as it is now.
 export const firstCopyNow = async (places: Places, sync: StoreSync | undefined): Promise<FirstCopy> => {
   const chosen = (await chosenSources(places)) ?? COMPLETE;
-  const { holes } = await holesIn(places, sync, chosen);
-  return { ...chosen, missing: [...chosen.missing, ...holes.map((hole) => asAwaited(hole))] };
+  const waiting = await stillWaiting(places, (await askedBefore(places, sync)) ?? []);
+  return { ...chosen, missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one))] };
 };
 
-// The source flags that a collect gives the sync tool one time, after an update. With nothing to ask for, it keeps the mark.
+// The source flags that a collect gives the sync tool one time, after an update.
 export const flagsToAsk = async (places: Places, sync: StoreSync | undefined): Promise<ReadonlyArray<string>> => {
-  const { holes, isAsked } = await holesIn(places, sync, (await chosenSources(places)) ?? COMPLETE);
-  if (!isAsked && holes.length === 0) await keepAsked(places);
-  return flagsOf(holes);
+  const before = await askedBefore(places, sync);
+  if (before === undefined) return [];
+  const sources = await stillWaiting(places, before);
+  if (sync !== undefined) await keepWaiting(places, { sources, settled: sync.startedAt });
+  return flagsOf(sources);
 };
 
 // What `store-setup` and `check` print, with each reason in plain words.

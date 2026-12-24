@@ -3,17 +3,20 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { StoreSync, SyncEnd } from '../domain/store-sync.ts';
 import { SYNC_LIMIT_MS } from '../domain/store-sync.ts';
+import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
-import type { NotCopied } from './first-copy.ts';
-import { chosenSources, dropAsked, keepAsked, notCopiedOf } from './first-copy.ts';
+import type { AskedEnd, NotCopied } from './first-copy.ts';
+import { carryAsked, firstCopyNow, notCopiedOf, settleAsked } from './first-copy.ts';
 import type { Holder } from './store-busy.ts';
-import { HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
+import { askedEndOf, HELD_AGAIN, HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
 import { earlierNow, readSyncRecord, writeStoreSync } from './store-sync.ts';
+import { isStoreSetUp } from './store-set-up.ts';
+import { storeSettingsPath } from './store-settings.ts';
 import { keepGiven, namesAllLists } from './all-todo-lists.ts';
 import { windowInLimit } from '../domain/store-prune.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
@@ -86,19 +89,28 @@ const refusal = (held: Holder): Result<never, StepError> =>
     message: `a store sync runs since ${held.since} (process ${held.pid}): wait for its end (check gives storeSync), then run store-setup again`,
   });
 
-const lastLineOfRun = (run: Awaited<ReturnType<Processes['run']>>): string => {
+// The window that the store keeps for each update. Undefined: it has none, or the program cannot tell.
+const windowOfStore = async (deps: StoreSetupDeps): Promise<StoreWindow | undefined> => {
+  const text = await deps.files.readText(await storeSettingsPath(deps.files, deps.store));
+  const { since, sinceDays } = jsonFieldsOf(text.ok ? text.value : '');
+  if (typeof sinceDays === 'number') return { sinceDays };
+  return typeof since === 'string' ? { since } : undefined;
+};
+
+// The next run asks for the sources by itself (`first-copy.ts`), but with the window that the store has. So for another
+// window, and for a store that no run can update yet, somebody must start the set-up again.
+const heldLine = async (deps: StoreSetupDeps, window: StoreWindow): Promise<string> => {
+  const kept = await windowOfStore(deps);
+  const isSame = kept === undefined || JSON.stringify(windowFlags(kept)) === JSON.stringify(windowFlags(window));
+  return isSame && (await isStoreSetUp(deps.files, deps.store)) ? HELD_REASON : HELD_AGAIN;
+};
+
+const lastLineOfRun = async (deps: StoreSetupDeps, window: StoreWindow, run: Awaited<ReturnType<Processes['run']>>): Promise<string> => {
   if (!run.ok) return run.error.message;
-  return run.value.exitCode === HELD_EXIT ? HELD_REASON : (run.value.output.trim().split('\n').at(-1) ?? '');
+  return run.value.exitCode === HELD_EXIT ? heldLine(deps, window) : (run.value.output.trim().split('\n').at(-1) ?? '');
 };
 
-// What the first copy still misses, by the list of the sync tool.
-const leftOut = async (deps: StoreSetupDeps): Promise<Pick<StoreSetupSummary, 'notCopied'>> => {
-  const chosen = await chosenSources(deps);
-  const missing = notCopiedOf(chosen?.missing ?? []);
-  return missing.length === 0 ? {} : { notCopied: missing };
-};
-
-type Synced = { readonly summary: StoreSetupSummary; readonly end: SyncEnd };
+type Synced = { readonly summary: StoreSetupSummary; readonly end: SyncEnd; readonly asked: AskedEnd };
 
 const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, started: Date): Promise<Synced> => {
   const zone = await storeZone(deps, started);
@@ -108,23 +120,25 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
   const done = run.ok && DONE.has(run.value.exitCode);
   // The sync keeps the choice of every To Do list in its settings, so no later collect gives it again.
   if (done && namesAllLists(sources)) await keepGiven(deps);
-  const lastLine = lastLineOfRun(run);
+  const lastLine = await lastLineOfRun(deps, window, run);
   deps.logger.info('store.setup', { ok: done, sources: sources.length });
   const seconds = Math.round((ended.getTime() - started.getTime()) / MS_IN_SECOND);
   return {
-    summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine, ...(await leftOut(deps)), ...zone.said },
+    summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine, ...zone.said },
     end: { endedAt: ended.toISOString(), ok: done, exitCode: run.ok ? run.value.exitCode : null, lastLine },
+    asked: askedEndOf(run, DONE),
   };
 };
 
 // `before`: the record that the new one replaced.
 type Started = { readonly sync: StoreSync; readonly before: StoreSync | undefined };
 
-// The sync tool knows each source of the set-up when it ended well, or when it keeps a list. A sync that
-// the store refused told it nothing.
-const keepKnown = async (deps: StoreSetupDeps, { ok: done, exitCode }: SyncEnd): Promise<void> => {
-  if (exitCode === HELD_EXIT) return;
-  await (done || (await chosenSources(deps)) !== undefined ? keepAsked(deps) : dropAsked(deps));
+// After the record has the end of the sync: the summary with what the first copy still misses.
+const settled = async (deps: StoreSetupDeps, { summary, asked }: Synced, startedAt: string): Promise<StoreSetupSummary> => {
+  await settleAsked(deps, { flags: summary.sources, end: asked, startedAt });
+  const copy = await firstCopyNow(deps, undefined);
+  const missing = notCopiedOf(copy.missing);
+  return missing.length === 0 ? summary : { ...summary, notCopied: missing };
 };
 
 // The record of a new sync, after the refusal of a second one. It names `pid` while the sync runs.
@@ -134,6 +148,7 @@ const startRecord = async (deps: StoreSetupDeps, window: StoreWindow, sources: R
   if (held !== undefined) return refusal(held);
   const earlier = await earlierNow({ files: deps.files, reader: deps.reader, store: deps.store, now }, previous);
   const sync: StoreSync = { pid: deps.pid, startedAt: now.toISOString(), window, sources, background, earlier, end: null };
+  await carryAsked(deps, previous?.sync);
   const written = await writeStoreSync(deps, sync);
   return written.ok ? ok({ sync, before: previous?.sync }) : written;
 };
@@ -142,12 +157,12 @@ const wait = async (deps: StoreSetupDeps, window: StoreWindow, sources: Readonly
   const started = await startRecord(deps, window, sources, false);
   if (!started.ok) return started;
   const { sync, before } = started.value;
-  const { summary, end } = await runOfficeSync(deps, window, sources, new Date(sync.startedAt));
+  const synced = await runOfficeSync(deps, window, sources, new Date(sync.startedAt));
+  const { end } = synced;
   // A sync that the store refused did nothing: the record of the sync before it stays.
   const written = await writeStoreSync(deps, before !== undefined && end.exitCode === HELD_EXIT ? before : { ...sync, end });
   if (!written.ok) deps.logger.warn('store-sync.unkept', { cause: written.error.cause });
-  await keepKnown(deps, end);
-  return ok(summary);
+  return ok(await settled(deps, synced, sync.startedAt));
 };
 
 const background = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>): Promise<Result<BackgroundSummary, StepError>> => {
@@ -169,15 +184,15 @@ const background = async (deps: StoreSetupDeps, window: StoreWindow, sources: Re
 
 // The end goes into the record of this sync only: a record of a later sync stays as it is.
 const child = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, startedAt: string): Promise<Result<StoreSetupSummary, StepError>> => {
-  const { summary, end } = await runOfficeSync(deps, window, sources, deps.clock.now());
+  const synced = await runOfficeSync(deps, window, sources, deps.clock.now());
   const recorded = await readSyncRecord(deps);
   if (recorded !== undefined && recorded.startedAt !== startedAt) {
     deps.logger.warn('store-sync.replaced', { startedAt });
-    return ok(summary);
+    return ok(synced.summary);
   }
   const sync: StoreSync = recorded ?? { pid: deps.pid, startedAt, window, sources, background: true, earlier: null, end: null };
-  const written = await writeStoreSync(deps, { ...sync, pid: deps.pid, end });
-  await keepKnown(deps, end);
+  const written = await writeStoreSync(deps, { ...sync, pid: deps.pid, end: synced.end });
+  const summary = await settled(deps, synced, startedAt);
   return written.ok ? ok(summary) : written;
 };
 
