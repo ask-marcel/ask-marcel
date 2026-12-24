@@ -220,6 +220,15 @@ describe('the lists that an older sync tool took as whole', () => {
     expect(isAsked(await runAt(files, 7))).toEqual(SILENT);
   });
 
+  it('the command keeps the count of days of a store that has one', async () => {
+    const files = await collected(older(['--sites', 'all']));
+    await files.writeText(SETTINGS, JSON.stringify({ sinceDays: 30 }));
+
+    const { lines } = await runAt(files, 7);
+
+    expect(lines[0]).toContain("store-setup --workspace '/my work' --since-days 30 --sites all --background`");
+  });
+
   it('a kind that a set-up read again since then is asked for no more', async () => {
     const files = await collected({ ...older(EVERY, LATER), chosen: chosenText({}) });
 
