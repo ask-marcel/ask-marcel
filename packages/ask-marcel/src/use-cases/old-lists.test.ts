@@ -289,6 +289,32 @@ describe('the lists that an older sync tool took as whole', () => {
     expect(isAsked(await runAt(files, 8))).toEqual(ASKS);
   });
 
+  it('a no stays a no when the set-up of another kind stopped, and an unheard question keeps every kind', async () => {
+    const command = `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --since 2026-11-26 --yes --sites all`;
+    const afterStop = async (pending: string): Promise<ReadonlyArray<string>> => {
+      const files = await collected({ ...older(['--sites', 'all', '--plans', 'all'], LATER), chosen: chosenText({}) });
+      await runAt(files, 7);
+      await closeAt(files, 7);
+      await files.writeText(`${HOME}/pending-run.json`, pending);
+      await setupOf(files, { [command]: ok({ exitCode: 1, output: 'the disk is full' }) }).wait({ since: '2026-11-26' }, ['--sites', 'all']);
+      const { lines } = await runAt(files, 8);
+      return lines.map((line) => line.split('**', 2)[1] ?? '');
+    };
+
+    expect(await afterStop('')).toEqual(['Can be missing in your copy: some SharePoint sites.']);
+    expect(await afterStop(JSON.stringify({ run: `${HOME}/runs/2026-11-30T07-00-00Z` }))).toEqual(['Can be missing in your copy: some SharePoint sites, Planner plans.']);
+  });
+
+  it('a set-up of the owner that stopped before the first question takes no kind out of it', async () => {
+    const files = await collected({ ...older(['--sites', 'all', '--plans', 'all'], LATER), chosen: chosenText({}) });
+    const command = `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --since 2026-11-26 --yes --sites all`;
+    await setupOf(files, { [command]: ok({ exitCode: 1, output: 'the disk is full' }) }).wait({ since: '2026-11-26' }, ['--sites', 'all']);
+
+    const { lines } = await runAt(files, 7);
+
+    expect(lines[0]).toStartWith('- **Can be missing in your copy: some SharePoint sites, Planner plans.** ');
+  });
+
   it('a plan has no line when the sync tool in use is an older one since the digest', async () => {
     const files = await collected(older(EVERY));
     expect(isAsked(await runAt(files, 7))).toEqual(ASKS);

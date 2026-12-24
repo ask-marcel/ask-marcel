@@ -17,6 +17,8 @@ const textAt = async (files: Files, path: string): Promise<string> => {
   return text.ok ? text.value : '';
 };
 
+const pendingAt = async ({ files, home }: Places): Promise<string> => textAt(files, `${home}/pending-run.json`);
+
 const listsAt = async ({ files, home }: Places): Promise<OldLists> => parseOldLists(await textAt(files, pathOf(home)));
 
 const keep = async ({ files, home }: Places, before: OldLists, after: OldLists): Promise<void> => {
@@ -32,7 +34,7 @@ export const noteOldLists = async ({ files, home }: Places, lists: OldLists): Pr
 
 export const settleOldLists = async (places: Places, end: SetUpEnd): Promise<void> => {
   const before = await listsAt(places);
-  await keep(places, before, afterSetUp(before, end));
+  await keep(places, before, afterSetUp(before, end, await pendingAt(places)));
 };
 
 type Start = CommandStart | null | undefined;
@@ -60,7 +62,7 @@ const NOTHING: OldNews = { isTold: false, inDigest: (digest) => digest };
 // For `changes`: must the run ask? The mark is on the disk before the digest.
 export const oldListsNews = async (places: StorePlaces, startedAt: string, start: Start): Promise<OldNews> => {
   const before = await listsAt(places);
-  const pending = await textAt(places.files, `${places.home}/pending-run.json`);
+  const pending = await pendingAt(places);
   if (!isToTell(before, startedAt, pending)) return NOTHING;
   const question = await questionAt(places, before, start);
   if (question === undefined) return NOTHING;

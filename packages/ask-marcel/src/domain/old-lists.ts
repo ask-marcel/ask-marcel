@@ -57,11 +57,15 @@ export const withoutRead = (lists: OldLists, flags: AskedFlags): OldLists => {
 };
 
 // After a set-up: `read` are the flags of its runs that got to their end, `stopped` those of the runs that stopped. The owner said yes
-// to a kind that stopped, and nobody knows how far it came, so the question comes back.
+// to a kind that stopped, and nobody knows how far it came, so the question comes back. A kind that the owner heard of and that no run
+// asked for got a no, and a no stays a no. `pending`: the record of a scheduled run, whose question the owner did not hear yet.
 export type SetUpEnd = { readonly startedAt: string; readonly read: AskedFlags; readonly stopped: AskedFlags };
-export const afterSetUp = (lists: OldLists, { startedAt, read, stopped }: SetUpEnd): OldLists => {
+export const afterSetUp = (lists: OldLists, { startedAt, read, stopped }: SetUpEnd, pending: string): OldLists => {
   const left = withoutRead(lists, read);
-  return withoutRead(left, stopped).kinds.length === left.kinds.length ? left : { ...NO_OLD_LISTS, kinds: left.kinds, about: startedAt };
+  const refused = withoutRead(left, stopped).kinds;
+  if (refused.length === left.kinds.length) return left;
+  const isAnswered = left.shownIn !== null && !isDue({ ...left, closed: true }, startedAt, pending);
+  return { ...NO_OLD_LISTS, kinds: isAnswered ? left.kinds.filter((kind) => !refused.includes(kind)) : left.kinds, about: startedAt };
 };
 
 // Without the kinds that a later set-up with no end asks for: it runs now, on the yes of the owner, or a crash stopped it, and then the
