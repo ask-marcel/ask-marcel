@@ -427,6 +427,25 @@ describe('the rows of the problem file about a source of the first copy', () => 
     expect(summary.failedSources).toEqual(['Sales (EMEA)', 'SharePoint sites', 'Offers (lists)', 'Sales, channel General', 'Tasks', 'Northern', 'North']);
   });
 
+  it('a team whose other channels are still to be listed is named one time, and a channel of it that failed is a failed source', async () => {
+    const cannotList = 'failed at listChannels: HTTP 429';
+    const row = (more: object): string => rowOf({ source_kind: 'team', source: 'Sales', message: cannotList, ...more });
+    const files = withRows(
+      [{ kind: 'team', name: 'Sales', unlisted: true, reason: cannotList, parts: [{ name: 'Deals', reason: cannotList }] }],
+      [],
+      [
+        row({ place: 'Sales', item: 'Sales' }),
+        row({ place: 'Deals', item: 'Deals' }),
+        row({ place: 'General', item: 'General', message: 'its posts could not be listed: HTTP 429' }),
+      ]
+    );
+
+    const { header, summary } = await runAt(files, '08');
+
+    expect(header[0]).toContain('**Not in your copy yet: Sales, Sales (Deals).**');
+    expect(summary.failedSources).toEqual(['Sales, channel General']);
+  });
+
   it('the row of a refused source is no refused file', async () => {
     const files = withRows([{ ...refused, refused: DAYS }, { kind: 'site', name: 'Offers', parts: [{ name: 'Archive', refused: DAYS }] }, ...CHATS], [], []);
     const rows = [
