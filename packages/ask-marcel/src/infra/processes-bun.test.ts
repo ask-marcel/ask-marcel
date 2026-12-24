@@ -197,4 +197,20 @@ console.log('exit code', run.ok && run.value.exitCode);`
     },
     TEST_LIMIT
   );
+
+  it(
+    'of a long output, the start stays only when the command line was refused: its reason is before a long help text',
+    async () => {
+      const said = 'console.log("no such flag"); console.log("0123456789".repeat(1000)); console.error("the end"); process.exit';
+      const outputOf = async (exitCode: number): Promise<string> => {
+        const run = await createBunProcesses().run([process.execPath, '-e', `${said}(${exitCode})`], HERE);
+        return run.ok ? run.value.output : '';
+      };
+      const whole = `no such flag\n${'0123456789'.repeat(1000)}\nthe end\n`;
+
+      expect(await outputOf(2)).toBe(`${whole.slice(0, 999)}\n${whole.slice(-3000)}`);
+      expect(await outputOf(3)).toBe(whole.slice(-4000));
+    },
+    TEST_LIMIT
+  );
 });

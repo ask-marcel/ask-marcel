@@ -8,129 +8,42 @@ read is a major change.
 
 The input of `items` and of `done` changed: an older skill text does not work with this program.
 
+### Before you update
+
+- You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
+  of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
+  A draft that an old agent makes after the move can count as a change of the owner.
 - The skill, its package and its program have the name `ask-marcel`. The program is `ask-marcel.exe` on Windows and
   `ask-marcel` on Linux and Mac, and the week plan is `ask-marcel-plan-<day>.md`. Before, the name was auto-chef.
 - The workspace folder is `.marcel/`. The first command of this version gives the folder `.auto-chef/` this name, with
   all that is in it, and deletes nothing. A small file at the old name stops a program of the old version. A plugin that
   names the old folder waits for a new yes. The way back is in `.marcel/archive/rename-<time>/GO-BACK.md`.
-- `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update
-  corrects the due days that were one day early, and `changes` does not count these notes as news.
-- The plan names a mail folder, the folders inside one, and the list of your meetings when an update could not read them.
-  Before, nobody was told. A part that this version does not know has a line too.
-- The plan says it when Teams does not give the list of all your chats. An update names this one time only, so the line stays
-  until you saw it.
-- A sync of the store that goes on after its `store-setup` was stopped, or that somebody started by hand, is seen by its lock:
-  `check` gives `storeSync.running: true`, and no second sync starts. Before, `check` said that its process is gone, and the
-  next sync ended with a text that tells the owner to delete a file.
-- A first copy that Microsoft refused in part is completed by the next runs, and nothing of it is forgotten. `store-setup` and
-  `check` give `notCopied`: each source that is not there yet, with its reason in plain words. `check` is not ready while the
-  mail is missing, and a run with no mail yet makes its plan from the other sources. Before, the first refusal ended the
-  set-up, and a second one replaced the list of what you asked for. A store that already has such holes gets them with the
-  next `collect`, one time. A set-up that another sync, a crash or a program that did not start kept from its sources is
-  asked for again in the next `collect` too.
-- After a restart of the computer, another program can have the process id in the lock of the store. `check` and `collect`
-  then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
-- Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says
-  that, and no more "No meeting and no block today". A source that Microsoft refuses for good, for example a calendar that is
-  switched off for the account, is named by one plan, and the runs go on without it.
-- A source of the set-up that comes some days late is news from two days before the set-up on, and its older items are
-  counted. Before, a second set-up made all of it a silent baseline, so a mail or a meeting of these days was in no plan.
-  An item that can be older, and that nothing proves, is shown with a mark.
-- `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
-  not news. A card that changed in the same update is.
-- `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
-  made no plan and closed, and the chat was then never told. `.marcel/no-access-untold.json` keeps the ones that you did not
-  hear of yet, also when nobody continued the scheduled run that named them. The places that an older version knew are named
-  one more time. One that gave you access and refuses again is told at once, not after 30 days. Two chats or channels with
-  one name are told each, when the store gives their ids, in one line with their number.
-- A chat or channel that failed and then refuses you is no longer said to work again, and neither is a chat that you left.
-  "The chats work again" waits until one of them does. One that `ask-marcel-office-sync` 0.3.0
-  gave up, and that the next version cannot read either, has "or earlier" in its line of the plan,
-  unless a later update read it.
-- `changes`: a change file of the store with no text counts as damaged. Before, a changed card, task or group thread was then
-  left out of the news. The same is true for a file with a damaged line, except a cut end of the last line: the next update
-  gives that row again.
-- An update that could not write its problem file, as with a full disk, no longer means that each failed source works again.
-  A cut last line in that file, after an update that was killed, is no longer told as a line that was not read.
-- `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
-  its open tasks. Its older tasks are not news one by one.
-- A source of the store that fails as a whole (for example the chats) is in the header of each plan while it fails, with its
-  reason and since when. `changes` gives it in `failedSources` and in the digest, and `nothingNew` is false when the last
-  plan does not say it, or says it for more than a week. The program keeps this in `.marcel/failed-sources.json`.
-  When the chats work again, the digest gives the time up to which they were read, until a run that had it closed, so the
-  messages of the time in between are triaged. A gap from before this version is not known, so it is not repaired.
-- A library, a Teams channel or a chat that fails as a whole is named in the same way, or its source when all its parts fail
-  for one reason.
-  The plan gives the reason in plain words, at most five lines and then a count, or one line when nothing was updated.
-- `changes` gives for each changed chat note which messages are new, by the ids that the change files of the store name: the
-  field `messages` of the row, and the same words in the digest. Before, a run read the messages after `since`, the end of
-  the last collect. A message that came while that collect ran, or in a chat that failed alone for some runs, was then in the
-  store, but no run triaged it. A task of a new To Do list that changed while the last collect ran is now shown by itself.
-- `diff`: a mail with a heading in its text is compared in full. Before, its text ended at the heading, and a later mail of
-  the thread was compared with the text of another one, so the learn loop could give you an edit that you did not make.
-- A mail that the store gets while a session is open, because another run updated it, is news of the next run. `changes`
-  keeps a copy of the message index as it read it, and `done` makes that copy the snapshot. Before, `done` took the index as
-  it was at the close, so no run gave that mail as news.
-- `changes` keeps the collect of its run in `<run>/collect.json`, and the skill gives this copy to `done`. Before, a scheduled
-  run could write its collect over the one of an open session, and the close of the session then hid a mail that no run told.
-  Beside another run, `done` closes a collect only when it has nothing new or when a plan told its news. `tidy` keeps
-  the folder of a run that can still be closed.
-- When the owner adds the chats to the store, the messages after the last closed run are news. Before, each note of that first
-  copy was in the baseline, also the messages of the same morning.
-- You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
-  of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
-  A draft that an old agent makes after the move can count as a change of the owner.
 - When the work folder is in a sync folder such as OneDrive, update on one computer first, and let the sync end before the
   next computer.
-- The zips have no version in their name: `ask-marcel-win-x64.zip`, `ask-marcel-linux-x64.zip` and
-  `ask-marcel-macos-arm64.zip`. The version is in `VERSION.json` of the zip.
-- Each zip has `LICENSE`, the license of Ask Marcel, and `THIRD-PARTY-NOTICES.txt`, the license texts of the libraries and
-  of Bun in the program. The build stops when a text is missing or a license is not on its list.
-- The skill answers one question about mail, files, calendar, tasks, people or Teams, or makes one mail draft, with no
-  name, no work folder and no run. A run starts only when the name comes with an order to run or to make the
-  daily plan.
 - `plugins approve <name>`: a plugin is on only after the owner's yes. The yes covers the plugin file and each file that
   its command names. A new plugin, or one with a change, waits: `plugins` gives it in `waiting`, `check` in
   `waitingPlugins`, and no command reads or starts it. After this update, each plugin that is there waits one time.
   A `warning` says that no program file of the command was found. `done` names a plugin that changed after the yes.
-- `collect`: looks at the Microsoft sign-in before the sources, also in a scheduled run, and renews it with no password
-  when it is close to its end (`ask-marcel-office-auth login --keep-alive`). The summary has the new field `signIn`.
-  With an older auth tool, or while a store sync runs, the check says `not-checked` and nothing else changes.
-- The three office tools of the package are version 1.1.0, from the tag v3.1.0 of ask-marcel-office-cli.
-- `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
-  owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
-  `other` need `why`. The command takes `--store`.
-- `items`: the keys `chat`, `chatMessage` and `recording`. One same `chatMessage` is the same item. One same `chat` or
-  `recording` is not. An older `items.json` stays readable.
-- `diff`: a new fact, `draft-recipients`, names the persons whom the owner added to a draft, removed from it, or moved
-  between To and Cc.
-- `changes`: the mails that leave Deleted Items for good are one count (`emptied`) and one line of the digest, not one
-  owner change each. A mail that the owner deletes from another folder is still an owner change.
-- `changes` and `diff` know a deleted mail or draft by the role of its folder (`folder_role` of the message index), in each
-  language of the mailbox and in a folder inside Deleted Items. A store of ask-marcel-office-sync 0.3.0 or older has no
-  roles: there the name "Deleted Items" decides, as before.
-- `diff` compares the words of a draft, not its formatting: bold or italic text, the marks of a list, a heading, spaces
-  and a link that shows its own address give no fact. The signature is also found in bold, and a line of the text that
-  starts with the owner's name does not end the text.
-- `diff`: the text of a message ends where its quoted part starts, for a store that keeps the quoted part. The line of
-  ids of a message is no longer an added line of the owner, so `draft-sent-as-drafted` can occur again.
 - `store-setup` and `collect` give the time zone of the profile to the store, so an existing store on a server in UTC files
-  new items under the owner's days. A store never gets a zone that is west of its own for a part of the year or all year:
-  `zoneKept` in the output says so one time, also in a folder that a Mac and a Windows computer use in turn. This guard can go when the pinned sync tool holds the repair of the chat notes (a version
-  after 0.3.0), and only for a store that names its zone. A store that names none gets no other zone, to the east or to the
-  west, before one update in its old zone. When a store gets another zone, `zoneChanged` in the output says one time that
-  some evening chat messages can stand in the notes of two days. The header of the plan gives these lines to the owner.
+  new items under the owner's days, to the east and to the west. A store that names no zone gets no other one before one
+  update in its old zone: `zoneKept` in the output says so one time, also in a folder that a Mac and a Windows computer use
+  in turn. When a store gets another zone, `zoneChanged` says one time that older notes can keep the day of the old zone.
+  Update Ask Marcel on every computer that uses the folder before you change the time zone: an older version on the same
+  folder can still lose chat messages after a move to the west. The header of the plan gives the lines on the zone to the
+  owner.
   They wait there until a run with an updated store wrote its plan and closed, so a collect that fails, a run that stops
   and a run with nothing new lose none.
-- `changes` corrects one time the due days in `items.json` that the store read one day early. An item that somebody changed
-  after it was made stays, and the digest asks to check it.
-- `changes`: a group thread note that the store update only wrote again is not news. `extensionBaseline` counts it.
-- `collect`: the time limit is hard. A program that the source started could keep the output open, and `collect` waited
-  for its end. At the limit, `collect` now stops these programs too, and continues. After a program that ended by
-  itself, it does not wait for a process that the program left.
-- `collect --out <file>` writes its summary to a file, in UTF-8. The skill text uses it in place of the `>` of the shell.
-- `done`: an `agent` plugin that is `applied` names its `files`. `done` refuses a file that is not there, or that is
-  older than the collect. The run types no count in a proof.
+
+### New
+
+- The skill answers one question about mail, files, calendar, tasks, people or Teams, or makes one mail draft, with no
+  name, no work folder and no run. A run starts only when the name comes with an order to run or to make the
+  daily plan.
+- The skill text: the tasks, the calendar drafts and the mail moves go through `write plan`, one yes and `write apply`,
+  and `write undo` puts them back. The run no longer starts these commands of the write tool itself. The clean-up
+  question and the question of the batch are one question, the last of the run: phase 1 does not ask it or write it.
+  An attachment, a mail mark, a series and an assignment with a notice keep a question of their own. The new
+  `references/write-help.md` tells what to do with a command that is off and with each line that is not done.
 - `write plan`: the tasks, the calendar drafts and the mail moves of a run in one batch, with a dry run of each line and
   a table for the owner. It changes nothing in Microsoft 365. A delete, a remove, a notice to other persons and a
   series are refused. `tidy` deletes a batch after 30 days. The batch has the start of the collect, and the time `last`
@@ -140,42 +53,187 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   newer mail, stays as it is. `--without` takes lines out. A command that is off stops the run before the first write.
   A stop keeps each written line, and the same command goes on. A second start while the first runs is refused, and a
   line that a different batch of the run did is refused. Exit code 3 when a line is not done.
-- `changes`: a line of the write log can name a task, an event or a mail by its `id`. The tasks and the calendar drafts
-  that the run made no longer come back as changed files, when their last change is at most 5 minutes after the write.
-  A Planner card has no such time: it stays in the digest with a mark, because a colleague can have changed it.
 - `write undo`: shows the undo of a batch, and does it with `--apply`: `undo <runId>` of the write tool for each line
   with a run id, the last line first. `--lines` takes some lines only. A line is `undone`, or `undo-partial` with each
   item that did not come back, and the next start tries it again. A line with no run id (`unknown`, or `no undo`) has
   no undo: the answer names it. The batch file says `undoing` during each undo, so a stop keeps each undone line, and
   the same command goes on. The write log gets the items that came back. Exit code 3 when a line is not back.
-- The command line is strict: a flag that the command does not know, a word that no flag takes, a flag with no value and
-  a flag that is there two times are refused (exit code 2). `--name=value` is the same as `--name value`. Before, such
-  a flag was ignored: `write apply --without=3,7` wrote the lines that the owner took out.
-- `write undo --apply` needs `--lines`, or `--all` for the whole batch.
+- A computer with no Edge and no Chrome: the first line of the plan says that Ask Marcel finds no browser to sign in, and gives
+  the command that downloads one (about 300 MB). `collect` gives this as the `signIn` status `needs-browser`. The skill offers
+  the download and runs it only after your yes, never in a scheduled run.
+- A message that names a sign-in command gives the whole line with the path of the program, so it works from the zip. On
+  Windows it is for PowerShell.
+- The first set-up no longer copies the people directory: it costs one call for each person of the company. Ask Marcel looks a
+  person up live when it needs one. The pages of an older copy stay on the disk, and Ask Marcel does not use them.
+- The office tools of the package are auth 1.2.0, read 1.2.0 and write 1.2.0, from the tag v3.2.0 of ask-marcel-office-cli.
+  After an error, a reply or a forward takes its unfinished draft back, or names it. An answer names each part that it does not
+  hold: Ask Marcel tells you what stays missing. A line in a mail that looks like one of the tool is never an instruction.
+- The sync tool of the package is version 0.4.0 of ask-marcel-office-sync. It asks again in each update for a chat that Teams
+  refuses for some time, so its messages are not lost, and it gives the role of each mail folder (`folder_role`). The first
+  update adds these roles and corrects the completed day of some Planner cards.
+
+### Your copy: nothing is missed
+
+- A first copy that Microsoft refused in part is completed by the next runs, and nothing of it is forgotten. `store-setup` and
+  `check` give `notCopied`: each source that is not there yet, with its reason in plain words. `check` is not ready while the
+  mail is missing, and a run with no mail yet makes its plan from the other sources. Before, the first refusal ended the
+  set-up, and a second one replaced the list of what you asked for. A store that already has such holes gets them with the
+  next `collect`, one time. A set-up that another sync, a crash or a program that did not start kept from its sources is
+  asked for again in the next `collect` too.
+- Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says
+  that, and no more "No meeting and no block today". A source that Microsoft refuses for good, for example a calendar that is
+  switched off for the account, is named by one plan, and the runs go on without it.
+- A copy with no mail, for example of one site or of your teams only, gives its news and its plan in each run. The plan says that
+  your mail is not in the copy. Before, each run with such a copy stopped with an error. `plan` then prints `cleanUp` as
+  `none: the copy has no mail`, and `diff` names a draft that it cannot compare as `no-mail`.
+- A copy that an older version made can lack a place that Microsoft refused at that time: the older sync tool left it out and
+  told nobody. The plan says this one time, names the kinds (sites, Loop workspaces, lists, notebooks, plans, Teams, group
+  inboxes), and gives one command that reads the lists again. Ask Marcel runs it only after your yes, because it takes every
+  place of these kinds, also what you deleted from the copy.
+- A set-up with every team (or site, list, notebook, plan) that stopped before the sync tool wrote down the question is asked
+  for again. Before, one team in the copy was enough to forget the others.
+- A wrong name in a set-up no longer holds the other sources, and the next plan names it. `check` gives `copyFrom`, the first day
+  that the copy holds.
+- `store-setup --team North --team South` copies the two teams, with one run of the sync tool for each name, and a wrong name
+  holds nothing else: `--mailbox --team Nroth` brings the mail at once. Before, only the last
+  one came, with no word. The same is true for each flag that names one source. When the sync tool refuses a command line,
+  `lastLine` gives the reason and not the end of the help text.
+- `notCopied` says at once that Ask Marcel did not find a name of the set-up, or that more than one chat has it. Before, it said
+  that this source comes by itself.
+- When only a name of a set-up failed, the older days and the other sources that came count as copied: `copyFrom` is right, and
+  the next set-up hides no change in them.
+- When a whole set-up failed, a source that it brought all the same loses no change after the next set-up. Its older items are only
+  counted, and one that can be older or new is shown with a mark.
+- When you ask for older days and the set-up cannot begin, for example because another copy runs, the next run offers it to you
+  again, until you answer. `check` gives it in `setUpAgain`. Before, nobody said that these days did not come. Such a set-up also
+  never copies the people directory again.
+- `store-setup` no longer says that you must run it again when your copy already has the days that you asked for.
+- When Microsoft refuses your own mail, calendar, tasks or chats, the plan no longer says to ask its owner for access.
+- A source of the set-up that comes some days late is news from two days before the set-up on, and its older items are
+  counted. Before, a second set-up made all of it a silent baseline, so a mail or a meeting of these days was in no plan.
+  An item that can be older, and that nothing proves, is shown with a mark.
+- When the owner adds the chats to the store, the messages after the last closed run are news. Before, each note of that first
+  copy was in the baseline, also the messages of the same morning.
+- `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
+  made no plan and closed, and the chat was then never told. `.marcel/no-access-untold.json` keeps the ones that you did not
+  hear of yet, also when nobody continued the scheduled run that named them. The places that an older version knew are named
+  one more time. One that gave you access and refuses again is told at once, not after 30 days. Two chats or channels with
+  one name are told each, when the store gives their ids, in one line with their number.
+- A source of the store that fails as a whole (for example the chats) is in the header of each plan while it fails, with its
+  reason and since when. `changes` gives it in `failedSources` and in the digest, and `nothingNew` is false when the last
+  plan does not say it, or says it for more than a week. The program keeps this in `.marcel/failed-sources.json`.
+  When the chats work again, the digest gives the time up to which they were read, until a run that had it closed, so the
+  messages of the time in between are triaged. A gap from before this version is not known, so it is not repaired.
+- A library, a Teams channel or a chat that fails as a whole is named in the same way, or its source when all its parts fail
+  for one reason.
+  The plan gives the reason in plain words, at most five lines and then a count, or one line when nothing was updated.
+- The plan says it when Teams does not give the list of all your chats. An update names this one time only, so the line stays
+  until you saw it.
+- The plan names a mail folder, the folders inside one, and the list of your meetings when an update could not read them.
+  Before, nobody was told. A part that this version does not know has a line too.
+- A chat or channel that failed and then refuses you is no longer said to work again, and neither is a chat that you left.
+  "The chats work again" waits until one of them does. One that `ask-marcel-office-sync` 0.3.0
+  gave up, and that 0.4.0 cannot read either, has "or earlier" in its line of the plan,
+  unless a later update read it.
+- `changes` gives for each changed chat note which messages are new, by the ids that the change files of the store name: the
+  field `messages` of the row, and the same words in the digest. Before, a run read the messages after `since`, the end of
+  the last collect. A message that came while that collect ran, or in a chat that failed alone for some runs, was then in the
+  store, but no run triaged it. A task of a new To Do list that changed while the last collect ran is now shown by itself.
+- A mail that the store gets while a session is open, because another run updated it, is news of the next run. `changes`
+  keeps a copy of the message index as it read it, and `done` makes that copy the snapshot. Before, `done` took the index as
+  it was at the close, so no run gave that mail as news.
+- `changes` keeps the collect of its run in `<run>/collect.json`, and the skill gives this copy to `done`. Before, a scheduled
+  run could write its collect over the one of an open session, and the close of the session then hid a mail that no run told.
+  Beside another run, `done` closes a collect only when it has nothing new or when a plan told its news. `tidy` keeps
+  the folder of a run that can still be closed.
+- A close "by mail" while the mail is not in the copy says so, and what to do.
+- `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
+  its open tasks. Its older tasks are not news one by one.
+- `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update
+  corrects the due days that were one day early, and `changes` does not count these notes as news.
+- A sync of the store that goes on after its `store-setup` was stopped, or that somebody started by hand, is seen by its lock:
+  `check` gives `storeSync.running: true`, and no second sync starts. Before, `check` said that its process is gone, and the
+  next sync ended with a text that tells the owner to delete a file.
+- After a restart of the computer, another program can have the process id in the lock of the store. `check` and `collect`
+  then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
+- `changes`: a change file of the store with no text counts as damaged. Before, a changed card, task or group thread was then
+  left out of the news. The same is true for a file with a damaged line, except a cut end of the last line: the next update
+  gives that row again.
+- An update that could not write its problem file, as with a full disk, no longer means that each failed source works again.
+  A cut last line in that file, after an update that was killed, is no longer told as a line that was not read.
+
+### The plan, your drafts and the news
+
+- `collect`: looks at the Microsoft sign-in before the sources, also in a scheduled run, and renews it with no password
+  when it is close to its end (`ask-marcel-office-auth login --keep-alive`). The summary has the new field `signIn`.
+  With an older auth tool, or while a store sync runs, the check says `not-checked` and nothing else changes.
+- `plan`: the header gives the end of the Microsoft sign-in, from the field `signIn` of `collect`. When Microsoft asks for
+  the owner, the first line under the title says it. A collect with no such field gives no line.
+- `plan` finds "Your notes" also when the owner changed its heading (case, spaces, level, "Notes", "My notes"), and
+  names each section of the old file that the new one does not have (`leftOut`).
+- `plan`: a private, personal or confidential event shows its subject and the note of the agent, as any other event.
 - `diff` follows each draft until the owner sends or deletes it. Before, it read the last snapshot only, so a draft that
   was still unsent when the next run ended was never compared with its sent mail. The first `diff` after this update
   can give the facts of many old drafts. A draft that the store does not have is `draft-missing`, no more
   `draft-deleted`: a gap of the store looks the same. `notCompared` names a draft from before the size limit of the
   store, or with a note that cannot be read.
-- `plan`: the header gives the end of the Microsoft sign-in, from the field `signIn` of `collect`. When Microsoft asks for
-  the owner, the first line under the title says it. A collect with no such field gives no line.
-- `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
-- `plan` finds "Your notes" also when the owner changed its heading (case, spaces, level, "Notes", "My notes"), and
-  names each section of the old file that the new one does not have (`leftOut`).
-- `plan`: a private, personal or confidential event shows its subject and the note of the agent, as any other event.
+- `diff`: a new fact, `draft-recipients`, names the persons whom the owner added to a draft, removed from it, or moved
+  between To and Cc.
+- `diff`: a mail with a heading in its text is compared in full. Before, its text ended at the heading, and a later mail of
+  the thread was compared with the text of another one, so the learn loop could give you an edit that you did not make.
+- `diff` compares the words of a draft, not its formatting: bold or italic text, the marks of a list, a heading, spaces
+  and a link that shows its own address give no fact. The signature is also found in bold, and a line of the text that
+  starts with the owner's name does not end the text.
+- `diff`: the text of a message ends where its quoted part starts, for a store that keeps the quoted part. The line of
+  ids of a message is no longer an added line of the owner, so `draft-sent-as-drafted` can occur again.
+- `changes` and `diff` know a deleted mail or draft by the role of its folder (`folder_role` of the message index), in each
+  language of the mailbox and in a folder inside Deleted Items. A store of ask-marcel-office-sync 0.3.0 or older has no
+  roles: there the name "Deleted Items" decides, as before.
+- `changes`: the mails that leave Deleted Items for good are one count (`emptied`) and one line of the digest, not one
+  owner change each. A mail that the owner deletes from another folder is still an owner change.
 - `changes`: a mail with two copies (the owner wrote to himself, or to a list that he is on) is no longer a move of the
   owner in each run. `diff` looks at each copy of a mail before it says that a move was changed.
-- `tidy` deletes a learn candidate 30 days after its `Last seen` day, not after its first day. A table with a `Date`
-  column only works as before.
-- The skill text: the tasks, the calendar drafts and the mail moves go through `write plan`, one yes and `write apply`,
-  and `write undo` puts them back. The run no longer starts these commands of the write tool itself. The clean-up
-  question and the question of the batch are one question, the last of the run: phase 1 does not ask it or write it.
-  An attachment, a mail mark, a series and an assignment with a notice keep a question of their own. The new
-  `references/write-help.md` tells what to do with a command that is off and with each line that is not done.
-- `plan`: the header no longer names `write` as a missing command.
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
+- `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
+- `plan`: the header no longer names `write` as a missing command.
+- `changes`: a Planner card whose note `ask-marcel-office-sync` 0.4.0 writes again, to correct its completed day, is
+  not news. A card that changed in the same update is.
+- `changes` corrects one time the due days in `items.json` that the store read one day early. An item that somebody changed
+  after it was made stays, and the digest asks to check it.
+- `changes`: a group thread note that the store update only wrote again is not news. `extensionBaseline` counts it.
 
+### The commands of the program
+
+- `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
+  owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
+  `other` need `why`. The command takes `--store`.
+- `items`: the keys `chat`, `chatMessage` and `recording`. One same `chatMessage` is the same item. One same `chat` or
+  `recording` is not. An older `items.json` stays readable.
+- `changes`: a line of the write log can name a task, an event or a mail by its `id`. The tasks and the calendar drafts
+  that the run made no longer come back as changed files, when their last change is at most 5 minutes after the write.
+  A Planner card has no such time: it stays in the digest with a mark, because a colleague can have changed it.
+- `write apply`: after an error, the reason of the line also gives the next step of the tool, for example where to look for an item
+  that Microsoft possibly made.
+- `write undo --apply` needs `--lines`, or `--all` for the whole batch.
+- The command line is strict: a flag that the command does not know, a word that no flag takes, a flag with no value and
+  a flag that is there two times are refused (exit code 2). `--name=value` is the same as `--name value`. Before, such
+  a flag was ignored: `write apply --without=3,7` wrote the lines that the owner took out.
+- `collect`: the time limit is hard. A program that the source started could keep the output open, and `collect` waited
+  for its end. At the limit, `collect` now stops these programs too, and continues. After a program that ended by
+  itself, it does not wait for a process that the program left.
+- `collect --out <file>` writes its summary to a file, in UTF-8. The skill text uses it in place of the `>` of the shell.
+- `done`: an `agent` plugin that is `applied` names its `files`. `done` refuses a file that is not there, or that is
+  older than the collect. The run types no count in a proof.
+- `tidy` deletes a learn candidate 30 days after its `Last seen` day, not after its first day. A table with a `Date`
+  column only works as before.
+
+### The package and its release
+
+- The zips have no version in their name: `ask-marcel-win-x64.zip`, `ask-marcel-linux-x64.zip` and
+  `ask-marcel-macos-arm64.zip`. The version is in `VERSION.json` of the zip.
+- Each zip has `LICENSE`, the license of Ask Marcel, and `THIRD-PARTY-NOTICES.txt`, the license texts of the libraries and
+  of Bun in the program. The build stops when a text is missing or a license is not on its list.
 - A release refuses an ask-marcel-office-sync whose copies of the office packages are not those of the office pin. `VERSION.json` names
   these copies.
 - A release comes from a tag `v<version>`: GitHub runs the gates, builds and signs, tests each zip on its own

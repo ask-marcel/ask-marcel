@@ -11,7 +11,8 @@ export type CollectView = {
   readonly agentPlugins: ReadonlyArray<string>;
   // The check of the sign-in before the sources.
   readonly signIn?:
-    { readonly status: 'ok'; readonly renewed: boolean; readonly endsAt: string | null } | { readonly status: 'needs-owner' | 'not-checked'; readonly reason: string };
+    | { readonly status: 'ok'; readonly renewed: boolean; readonly endsAt: string | null }
+    | { readonly status: 'needs-owner' | 'needs-browser' | 'not-checked'; readonly reason: string };
   readonly zoneKept?: string;
   readonly zoneChanged?: string;
 };

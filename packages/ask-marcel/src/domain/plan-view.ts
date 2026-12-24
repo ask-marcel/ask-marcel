@@ -34,6 +34,8 @@ export type PlanView = {
   readonly failed?: Failed;
   // Teams gave a cut list of the chats (`cut-chats.ts`).
   readonly hasCutChats?: boolean;
+  // The question about the places that an older version can have left out (`old-lists.ts`).
+  readonly oldLists?: string | null;
   // The sources of the first copy that are not there (`first-copy-view.ts`).
   readonly firstCopy?: CopyNews;
   // The check of the sign-in by `collect`; an older collect made none.
@@ -84,6 +86,7 @@ const countsLine = (cleanUp: CleanUpCounts): string => {
 };
 
 const cleanUpLine = (view: PlanView): string => {
+  if (view.cleanUp.kind === 'no-mail') return 'none, because the copy has no mail';
   if (view.text.cleanUp === null) return 'missing';
   const cleanUp = cleanUpCounts(view.text.cleanUp);
   return view.cleanUp.kind === 'not-checked' ? `not checked (${view.cleanUp.why}) · ${countsLine(cleanUp)}` : countsLine(cleanUp);
@@ -91,7 +94,7 @@ const cleanUpLine = (view: PlanView): string => {
 
 // The clean-up as a table. The moves wait for the last question of the run, so the plan says "proposed".
 const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
-  if (view.text.cleanUp === null) return [];
+  if (view.text.cleanUp === null || view.cleanUp.kind === 'no-mail') return [];
   const cleanUp = cleanUpCounts(view.text.cleanUp);
   const checked = view.cleanUp.kind === 'ok' ? `${view.cleanUp.atCollect} at the collect` : 'not checked';
   const rows = [
@@ -117,6 +120,7 @@ const headerOf = (view: PlanView): string => {
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
     ...(view.hasCutChats === true ? [cutChatsLine] : []),
+    ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,

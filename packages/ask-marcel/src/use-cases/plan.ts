@@ -14,12 +14,14 @@ import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { hasCutChats } from './cut-chats.ts';
+import { oldListsForPlan } from './old-lists.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
 import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
 import type { Clock } from './ports/clock.ts';
+import type { CommandStart } from '../domain/shell-line.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -45,6 +47,8 @@ export type PlanDeps = {
   readonly version: string;
   // The IANA zone of this computer: the last choice, after the profile and the store.
   readonly computerZone: string;
+  // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
+  readonly setUpCommand?: CommandStart | null;
 };
 
 export type PlanSummary = {
@@ -132,9 +136,22 @@ const messagesFor = async (deps: PlanDeps, cleanUp: CleanUp | null): Promise<Res
   return index.ok ? ok(index.value.messages) : err({ step: STEP, cause: index.error.kind, message: `no message index in the store (${index.error.message})` });
 };
 
+// With no mail in the copy, nothing can check a move, so the list stays empty. The answer of `plan` says how many moves are left out.
+const withNoMail = (cleanUp: CleanUp | null, now: Date): Checked => ({
+  moveList: moveListText({ version: 1, at: now.toISOString(), moves: [] }),
+  state: { kind: 'no-mail', leftOut: cleanUp === null ? 0 : cleanUp.moves.length + cleanUp.otherMoves.length },
+  inboxThreads: null,
+});
+
 // The clean-up of the text against the Inbox list of the run (`inbox.json` of `changes`) and the folder table, and the
 // text of the move list. No clean-up gives an empty list, so that a list of an earlier plan of the run never stays.
-const checkedCleanUp = async (deps: PlanDeps, text: PlanText, run: string, now: Date): Promise<Result<Checked, StepError>> => {
+const checkedCleanUp = async (
+  deps: PlanDeps,
+  text: PlanText,
+  run: string,
+  { now, hasMail }: { readonly now: Date; readonly hasMail: boolean }
+): Promise<Result<Checked, StepError>> => {
+  if (!hasMail) return ok(withNoMail(text.cleanUp, now));
   const list = await inboxListAt(deps.files, `${run}/inbox.json`);
   const rules = await folderRulesAt(deps.files, `${deps.home}/memory/folder-rules.md`);
   const checked = checkCleanUp(text.cleanUp, list, rules);
@@ -166,7 +183,8 @@ export const createPlan =
     const storeConfig = await storeSettingsPath(deps.files, deps.store);
     const zone = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig }, deps.computerZone);
     const place = placeOf(deps, now, zone.zone, collected.value.record.startedAt);
-    const cleanUp = await checkedCleanUp(deps, text.value, place.run, now);
+    const firstCopy = await firstCopyForPlan(deps, collected.value.record.startedAt);
+    const cleanUp = await checkedCleanUp(deps, text.value, place.run, { now, hasMail: firstCopy.news.noMail === undefined });
     if (!cleanUp.ok) return cleanUp;
     const carried = await carriedOf(deps, place);
     if (!carried.ok) return carried;
@@ -175,7 +193,6 @@ export const createPlan =
     const { parts } = carried.value;
     const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record, storeConfig);
     const failed = await failedStateAt(deps.files, deps.home);
-    const firstCopy = await firstCopyForPlan(deps, collected.value.record.startedAt);
     const view = {
       now,
       zone,
@@ -186,6 +203,7 @@ export const createPlan =
       sources: sourcesOf(collected.value.text),
       failed,
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
+      oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
       firstCopy: firstCopy.news,
       signIn: signInOf(collected.value.text),
       noAccess,

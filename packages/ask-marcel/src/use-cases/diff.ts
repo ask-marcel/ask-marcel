@@ -16,15 +16,15 @@ import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
-import { readMessages } from './find-changes.ts';
+import { NO_MESSAGES, readMessages } from './find-changes.ts';
 import { readCollect } from './read-collect.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { readSnapshots } from './read-snapshot.ts';
 import { writeFiles } from './write-files.ts';
 
 // A draft that `diff` can say nothing about. `pruned`: the store does not have it, and the size limit of the store can
-// have deleted the sent mail. `unread`: the store note of its message cannot be read.
-export type NotCompared = { readonly id: string; readonly subject: string; readonly why: 'pruned' | 'unread' };
+// have deleted the sent mail. `unread`: the store note of its message cannot be read. `no-mail`: the store has no mail.
+export type NotCompared = { readonly id: string; readonly subject: string; readonly why: 'pruned' | 'unread' | 'no-mail' };
 export type DiffSummary = { readonly snapshot: string | null; readonly facts: number; readonly factsFile: string; readonly notCompared?: ReadonlyArray<NotCompared> };
 export type DiffDeps = { readonly files: Files; readonly store: Store; readonly clock: Clock; readonly logger: Logger; readonly home: string; readonly storeFolder: string };
 
@@ -116,10 +116,15 @@ export const createDiff =
       return err({ step: 'readSnapshot', cause: 'invalid-snapshot', message: `no time in ${last.folder}/meta.json: a sent draft would count as missing` });
     const index = await readMessages(deps);
     if (!index.ok) return index;
+    const open = openDraftsOf(snapshots.value, Date.parse(collected.value.record.startedAt));
+    // With no mail in the store, nothing says what became of a draft. Each one stays open.
+    if (index.value === NO_MESSAGES) {
+      const drafts = open.filter(({ isOfLastRun }) => isOfLastRun).map((draft) => ({ draft, fact: undefined, why: 'no-mail' as const }));
+      return report(deps, stamp, last.stamp, [], drafts);
+    }
     const setting = await readPruneSetting(deps.files, deps.home);
     if (!setting.ok) return setting;
     const limit = setting.value === undefined ? Number.NEGATIVE_INFINITY : prunedBefore(deps.clock.now(), setting.value);
-    const open = openDraftsOf(snapshots.value, Date.parse(collected.value.record.startedAt));
     const judged = await judge(deps, open, { index: index.value.messages, limit });
     if (!judged.ok) return judged;
     const facts = [...judged.value.flatMap(({ fact, recipients }) => [fact ?? [], recipients ?? []].flat()), ...moveFacts(last.moves, index.value.messages)];

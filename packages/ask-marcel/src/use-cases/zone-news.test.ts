@@ -16,11 +16,17 @@ import { createPlan } from './plan.ts';
 const [WORKSPACE, HOME, STORE] = ['work', 'work/.marcel', 'work/.marcel/store'];
 const [PROFILE, SETTINGS, NEWS] = [`${HOME}/memory/profile.md`, `${STORE}/.sync-settings.json`, `${HOME}/zone-news.json`];
 const [TEXT, PLAN, PENDING] = [`${HOME}/plan-text.json`, 'work/ask-marcel-plan-2026-12-21.md', `${HOME}/pending-run.json`];
-const CHANGED = 'the zone of the store changes from UTC to Asia/Singapore: in this run or a later one, some evening chat messages can stand in the notes of two days';
-const KEPT = 'the store keeps the zone UTC, not America/New_York of the profile: a move to the west can lose chat messages from the notes';
+const CHANGED = 'the zone of the store changes from UTC to Asia/Singapore: notes that are there already can keep the day of the old zone';
+const KEPT = 'the store does not say yet which zone it keeps, so America/New_York of the profile waits for a later update';
 
+// The store names its zone, UTC, but not in the tests with America/New_York: such a store keeps its zone.
 const seedOf = (zone: string, more: FilesFakeSeed = {}): FilesFakeSeed => ({
-  texts: { [PROFILE]: `- Time zone: ${zone}\n`, [SETTINGS]: JSON.stringify({ timezone: 'UTC' }), [TEXT]: '{}', [`${STORE}/Mailbox/_meta/messages.jsonl`]: '' },
+  texts: {
+    [PROFILE]: `- Time zone: ${zone}\n`,
+    [SETTINGS]: zone === 'America/New_York' ? '{}' : JSON.stringify({ timezone: 'UTC' }),
+    [TEXT]: '{}',
+    [`${STORE}/Mailbox/_meta/messages.jsonl`]: '',
+  },
   folders: { [WORKSPACE]: [] },
   entries: { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: '2026-12-23T00:00:00.000Z' }] },
   ...more,
@@ -138,20 +144,20 @@ describe('the lines on the zone of the store', () => {
   it('a reason that is no longer true does not come any more, and comes when it is true again', async () => {
     const files = createFilesFake(seedOf('America/New_York'));
     await runAt(files, 1).collect();
-    await files.writeText(PROFILE, '- Time zone: UTC\n');
+    await files.writeText(SETTINGS, JSON.stringify({ timezone: 'America/New_York' }));
     expect(await fullRun(files, 2)).toEqual([]);
 
-    await files.writeText(PROFILE, '- Time zone: America/New_York\n');
+    await files.writeText(SETTINGS, '{}');
     expect([await fullRun(files, 3), await fullRun(files, 4)]).toEqual([[lineOf(KEPT)], []]);
   });
 
-  it('a change of the zone waits too when the profile then names a zone more to the west', async () => {
+  it('of two changes of the zone before a plan, the plan gives the last one', async () => {
     const files = createFilesFake(seedOf('Asia/Singapore'));
     await runAt(files, 1).collect();
     await files.writeText(PROFILE, '- Time zone: Europe/Paris\n');
 
-    const kept = 'the store keeps the zone Asia/Singapore, not Europe/Paris of the profile: a move to the west can lose chat messages from the notes';
-    expect([await fullRun(files, 2), await fullRun(files, 3)]).toEqual([[lineOf(CHANGED), lineOf(kept)], []]);
+    const last = 'the zone of the store changes from Asia/Singapore to Europe/Paris: notes that are there already can keep the day of the old zone';
+    expect([await fullRun(files, 2), await fullRun(files, 3)]).toEqual([[lineOf(last)], []]);
   });
 
   it.each(['- Name: Test Owner\n', '- Time zone: Singapore Standard Time\n'])('a reason that waits goes when the profile names no zone any more (%j)', async (profile) => {
@@ -202,9 +208,9 @@ describe('the lines on the zone of the store', () => {
   it('a reason that the owner knows does not come again after a time when it was not true', async () => {
     const files = createFilesFake(seedOf('America/New_York'));
     expect(await fullRun(files, 1)).toEqual([lineOf(KEPT)]);
-    await files.writeText(PROFILE, '- Time zone: UTC\n');
+    await files.writeText(SETTINGS, JSON.stringify({ timezone: 'America/New_York' }));
     await fullRun(files, 2);
-    await files.writeText(PROFILE, '- Time zone: America/New_York\n');
+    await files.writeText(SETTINGS, '{}');
 
     expect(await fullRun(files, 3)).toEqual([]);
   });

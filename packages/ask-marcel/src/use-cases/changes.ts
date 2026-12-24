@@ -9,8 +9,8 @@ import { isPlanBehind, withFailedSources } from '../domain/failed-source.ts';
 import { withNoAccess } from '../domain/no-access-whole.ts';
 import type { WholePlace } from '../domain/problem-file.ts';
 import type { LateFolder } from '../domain/late-source.ts';
-import { lateOf } from '../domain/late-source.ts';
-import { withFirstCopy } from '../domain/first-copy-view.ts';
+import { cameFolders, lateOf } from '../domain/late-source.ts';
+import { withFirstCopy, withNoMail } from '../domain/first-copy-view.ts';
 import type { DayFix } from '../domain/task-days.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
 import { parseReceipt, pluginsChangedOf } from '../domain/plugin-receipt.ts';
@@ -26,6 +26,7 @@ import type { Earlier } from '../domain/store-sync.ts';
 import { extensionFor, isExtensionMessage, isExtensionNote } from '../domain/store-sync.ts';
 import { cutChatsNews } from './cut-chats.ts';
 import type { Clock } from './ports/clock.ts';
+import type { CommandStart } from '../domain/shell-line.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -40,6 +41,7 @@ import { findChanges, NO_MESSAGES, readMessages } from './find-changes.ts';
 import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
 import { judgeLate, lookForLate } from './late-sources.ts';
+import { oldListsNews } from './old-lists.ts';
 import { newTaskLists } from './new-task-lists.ts';
 import { rewrittenCards } from './planner-rewrites.ts';
 import { rewrittenTasks } from './todo-rewrites.ts';
@@ -113,6 +115,8 @@ export type ChangesDeps = {
   readonly accounted: ReadonlyArray<AccountedPlugin>;
   // The record of the last store sync, `.marcel/store-sync.json`.
   readonly marker: string;
+  // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
+  readonly setUpCommand?: CommandStart | null;
 };
 
 // Takes the path of the JSON that `collect` printed: the run folder is named after the start of that collect.
@@ -136,11 +140,11 @@ type Kept = Found & {
 // `older`: the items of the late sources of the first copy that are only counted.
 type Judged = Kept & { readonly days: ReadonlyArray<DayFix>; readonly older: ReadonlyMap<string, number> };
 
-const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
-  if (earlier === undefined) return { ...found, extensionBaseline: 0 };
+const withoutExtension = (found: Kept, earlier: Earlier | undefined): Kept => {
+  if (earlier === undefined) return found;
   const changes = found.changes.filter((change) => !isAdded(earlier, change));
   const newChats = found.changes.flatMap((change) => (change.source === 'file' && isChatNote(change.path) && isAdded(earlier, change) ? [change] : []));
-  return { ...found, changes, newChats, extensionBaseline: found.changes.length - changes.length };
+  return { ...found, changes, newChats, extensionBaseline: found.extensionBaseline + found.changes.length - changes.length };
 };
 
 // A late source of the first copy is no extension: its last days are news (`late-source.ts`). So its items are judged by themselves, and
@@ -160,6 +164,21 @@ const withoutRewrites = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => 
   const rewritten = threads.union(tasks).union(cards);
   const changes = kept.changes.filter((change) => change.source !== 'file' || !rewritten.has(change.path));
   return { ...kept, changes, extensionBaseline: kept.extensionBaseline + kept.changes.length - changes.length };
+};
+
+const sumOf = (one: ReadonlyMap<string, number>, other: ReadonlyMap<string, number>): ReadonlyMap<string, number> =>
+  new Map([...one, ...[...other].map(([source, count]) => [source, count + (one.get(source) ?? 0)] as const)]);
+
+// Without what the copy brought and no person changed: the late sources, the notes that were only written again, the sources that
+// came in a set-up that failed, and then the rest of the last extension.
+type Known = Omit<LateItems, 'found'> & { readonly kept: Kept };
+const takeKnown = async (deps: ChangesDeps, found: Found, late: ReadonlyArray<LateFolder>, cursor: string): Promise<Known> => {
+  const sync = await readSyncRecord(deps);
+  const first = await takeLate(deps, found, late);
+  const { extensionBaseline, ...news } = await withoutRewrites(deps, { ...first.found, extensionBaseline: 0 });
+  const came = await takeLate(deps, news, cameFolders(sync, cursor));
+  const kept = withoutExtension({ ...came.found, extensionBaseline }, extensionFor(sync, cursor));
+  return { kept, late: [...first.late, ...came.late], older: sumOf(first.older, came.older), count: first.count + came.count };
 };
 
 // Without the older tasks of a To Do list that is copied for the first time: the digest names the list in one line.
@@ -226,8 +245,9 @@ const report = async (
   const { list, writes, isCut } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, startedAt, at, now });
   const copy = await firstCopyNews({ files: deps.files, store: deps.storeFolder, home: deps.home }, startedAt);
   const cutChats = await cutChatsNews(deps.files, deps.home, startedAt, isCut);
+  const oldLists = await oldListsNews({ ...deps, store: deps.storeFolder }, startedAt, deps.setUpCommand);
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
-  const isBehind = [failed.isPlanBehind, copy.isBehind, cutChats.isTold].includes(true);
+  const isBehind = [failed.isPlanBehind, copy.isBehind, cutChats.isTold, oldLists.isTold].includes(true);
   const summary = {
     stamp,
     baseline,
@@ -247,7 +267,8 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const base = withPluginsChanged(baseline ? BASELINE_DIGEST : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
-  const digest = withFirstCopy(failed.inDigest(cutChats.inDigest(base), isChatExact), { ...copy.news, older: found.older }, copy.isBehind);
+  const said = failed.inDigest(oldLists.inDigest(cutChats.inDigest(base)), isChatExact);
+  const digest = withFirstCopy(withNoMail(said, copy.news), { ...copy.news, older: found.older }, copy.isBehind);
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
@@ -305,12 +326,10 @@ export const createChanges =
     const limit = setting.value === undefined ? undefined : prunedBefore(deps.clock.now(), setting.value);
     const found = await findChanges(deps, state.value, index.value, outputFolders(deps.plugins, deps.workspace), limit);
     if (!found.ok) return found;
-    const extension = extensionFor(await readSyncRecord(deps), state.value.cursor);
-    const taken = await takeLate(deps, found.value, late);
-    const kept = await withoutRewrites(deps, withoutExtension(taken.found, extension));
+    const taken = await takeKnown(deps, found.value, late, state.value.cursor);
     const days = await correctTaskDays(deps, Date.parse(state.value.cursor));
     if (!days.ok) return days;
-    const listed = await withoutNewLists(deps, kept, collectStartOf(state.value));
+    const listed = await withoutNewLists(deps, taken.kept, collectStartOf(state.value));
     const chats = await withChatMessages(deps, [...listed.changes, ...taken.late], Date.parse(state.value.cursor), deps.clock.now());
     const all = await withNewChats(deps, { ...listed, changes: chats.changes }, collectStartOf(state.value));
     const counts = { extensionBaseline: all.extensionBaseline + taken.count, older: taken.older };

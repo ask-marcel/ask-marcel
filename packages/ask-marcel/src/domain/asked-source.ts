@@ -8,6 +8,7 @@ export type AskedFlags = ReadonlyArray<string>;
 // `folder`: the folder that a copy makes in the store, when the flag alone tells it. `isAll`: the folder can also come from
 // one single source of the kind, so it does not prove that each one is there. `kind` and `name`: the words of the list of the
 // sync tool (its `chosen-entries.ts`). `since`: when the first set-up asked for it. Not there: the program does not know.
+// `reason`: the raw text of the failure of this source, or not there when the last set-up did not say one.
 export type AskedSource = {
   readonly flags: AskedFlags;
   readonly folder?: string;
@@ -15,6 +16,7 @@ export type AskedSource = {
   readonly kind: string;
   readonly name: string;
   readonly since?: string;
+  readonly reason?: string;
 };
 
 const one = (flag: string, folder: string, kind: string, name: string): AskedSource => ({ flags: [flag], folder, kind, name });
@@ -61,15 +63,32 @@ const sourceOf = (flags: AskedFlags): ReadonlyArray<AskedSource> => {
   return named === undefined || value === undefined ? [] : [{ flags, kind: named.kind, name: named.nameOf(value) }];
 };
 
-// Each source of a line of flags: `--mailbox --team Sales` are two. `--people` is none: the people of the company are no part
-// of a first copy, and nobody waits for them.
-export const askedSourcesOf = (flags: AskedFlags, since?: string): ReadonlyArray<AskedSource> => {
+// Each flag of a line with its value.
+const partsOf = (flags: AskedFlags): ReadonlyArray<AskedFlags> => {
   const starts = flags
     .keys()
     .filter((at) => flags[at]?.startsWith('--'))
     .toArray();
-  const parts = starts.map((at, index) => flags.slice(at, starts[index + 1]));
-  return parts.flatMap((part) => sourceOf(part)).map((source) => ({ ...source, ...(since !== undefined && { since }) }));
+  return starts.map((at, index) => flags.slice(at, starts[index + 1]));
+};
+
+// Each source of a line of flags: `--mailbox --team Sales` are two. `--people` is none: the people of the company are no part
+// of a first copy, and nobody waits for them.
+export const askedSourcesOf = (flags: AskedFlags, since?: string): ReadonlyArray<AskedSource> =>
+  partsOf(flags)
+    .flatMap((part) => sourceOf(part))
+    .map((source) => ({ ...source, ...(since !== undefined && { since }) }));
+
+const isNamed = (part: AskedFlags): boolean => sourceOf(part).some((source) => hasOwnName(source));
+
+// The runs of a set-up: one with all the flags that have no name, and then one for each name. The sync tool takes one name of a kind
+// in a run, and it stops at a wrong one, which then holds nothing else. The same name twice is one.
+export const setupRoundsOf = (flags: AskedFlags): readonly [AskedFlags, ...ReadonlyArray<AskedFlags>] => {
+  const all = partsOf(flags);
+  const parts = all.filter((part, at) => all.findIndex((other) => sameFlags(other, part)) === at);
+  const known = parts.filter((part) => !isNamed(part)).flat();
+  const [first = [], ...further] = [known, ...parts.filter((part) => isNamed(part))].filter((round) => round.length > 0);
+  return [first, ...further];
 };
 
 export const withAsked = (waiting: ReadonlyArray<AskedSource>, asked: ReadonlyArray<AskedSource>): ReadonlyArray<AskedSource> => [
@@ -80,10 +99,31 @@ export const withoutAsked = (waiting: ReadonlyArray<AskedSource>, gone: Readonly
   waiting.filter((source) => gone.every(({ flags }) => !sameFlags(flags, source.flags)));
 
 export const flagsOf = (sources: ReadonlyArray<AskedSource>): AskedFlags => sources.flatMap(({ flags }) => flags);
-export const asAwaited = ({ kind, name, isAll, since }: AskedSource): Awaited => ({
+// A run of the sync tool that failed (`failure`: its last line), or that said nothing of a source.
+export type HeardRun = { readonly flags: AskedFlags; readonly failure?: string };
+
+// The sources with what the last run says of each one: its failure is about a source that it asked for alone. Of more than one it says
+// nothing. A source that no run asked for stays as it is.
+export const withHeard = (sources: ReadonlyArray<AskedSource>, runs: ReadonlyArray<HeardRun>): ReadonlyArray<AskedSource> =>
+  sources.map((source) => {
+    const run = runs.find(({ flags }) => partsOf(flags).some((part) => sameFlags(part, source.flags)));
+    if (run === undefined) return source;
+    const { flags, failure = '' } = run;
+    return { ...source, reason: partsOf(flags).length === 1 ? failure : '' };
+  });
+
+// The runs that ask for them again. A source with a name of its own has a run of its own: the sync tool stops at a name that it does not
+// find, and it takes such a flag one time in a run.
+export const roundsOf = (sources: ReadonlyArray<AskedSource>): ReadonlyArray<AskedFlags> => {
+  const [known, named] = [sources.filter((source) => !hasOwnName(source)), sources.filter((source) => hasOwnName(source))];
+  return [flagsOf(known), ...named.map(({ flags }) => flags)].filter((flags) => flags.length > 0);
+};
+export const hasOwnName = ({ folder }: AskedSource): boolean => folder === undefined;
+
+export const asAwaited = ({ kind, name, isAll, since, reason = '' }: AskedSource): Awaited => ({
   kind,
   name,
-  reason: '',
+  reason,
   source: name,
   ...(since !== undefined && { since }),
   ...(isAll === true && { isList: true }),
@@ -115,21 +155,26 @@ export const isInList = (text: string, { flags, kind, name }: AskedSource): bool
 };
 
 // `.marcel/first-copy.json`: the sources that a set-up asked for, as long as the program does not know that the sync tool took
-// them. `settled`: the start of the last set-up that this file knows the end of. `since`: the time of each source, by its flags.
+// them. `settled`: the start of the last set-up that this file knows the end of. `since` and `why`: the time and the failure of each
+// source, by its flags.
 // A file that is damaged is no such file.
 export type Waiting = { readonly sources: ReadonlyArray<AskedSource>; readonly settled: string };
 
+const wordOf = (words: unknown, flags: AskedFlags): unknown => (new Object(words) as Readonly<Record<string, unknown>>)[flags.join(' ')];
 export const parseWaiting = (text: string): Waiting | undefined => {
-  const { waiting, settled, since } = jsonFieldsOf(text);
+  const { waiting, settled, since, why } = jsonFieldsOf(text);
   if (typeof settled !== 'string' || !Array.isArray(waiting)) return undefined;
-  const timeOf = (flags: AskedFlags): string | undefined => {
-    const time = (new Object(since) as Readonly<Record<string, unknown>>)[flags.join(' ')];
-    return isTime(time) ? time : undefined;
+  const sourcesIn = (flags: AskedFlags): ReadonlyArray<AskedSource> => {
+    const [time, reason] = [wordOf(since, flags), wordOf(why, flags)];
+    return askedSourcesOf(flags, isTime(time) ? time : undefined).map((source) => (typeof reason === 'string' ? { ...source, reason } : source));
   };
-  const sources = waiting.flatMap((flags: unknown) => (Array.isArray(flags) && flags.every((flag) => typeof flag === 'string') ? askedSourcesOf(flags, timeOf(flags)) : []));
+  const sources = waiting.flatMap((flags: unknown) => (Array.isArray(flags) && flags.every((flag) => typeof flag === 'string') ? sourcesIn(flags) : []));
   return { sources, settled };
 };
 export const waitingText = ({ sources, settled }: Waiting): string => {
-  const since = Object.fromEntries(sources.flatMap((source) => (source.since === undefined ? [] : [[source.flags.join(' '), source.since]])));
-  return `${JSON.stringify({ waiting: sources.map(({ flags }) => flags), settled, ...(Object.keys(since).length > 0 && { since }) })}\n`;
+  const wordsOf = (key: 'since' | 'reason'): Readonly<Record<string, unknown>> =>
+    Object.fromEntries(sources.flatMap((source) => ((source[key] ?? '') === '' ? [] : [[source.flags.join(' '), source[key]]])));
+  const [since, why] = [wordsOf('since'), wordsOf('reason')];
+  const words = { ...(Object.keys(since).length > 0 && { since }), ...(Object.keys(why).length > 0 && { why }) };
+  return `${JSON.stringify({ waiting: sources.map(({ flags }) => flags), settled, ...words })}\n`;
 };

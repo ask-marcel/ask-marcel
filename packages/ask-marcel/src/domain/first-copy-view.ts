@@ -1,6 +1,7 @@
 import { cut } from './failed-part.ts';
-import type { Awaited, FirstCopy } from './first-copy.ts';
-import { isPlace, SWITCHED_OFF, whyMissing } from './first-copy.ts';
+import type { Awaited, FirstCopy, NoMail } from './first-copy.ts';
+import { isPlace, whyMissing } from './first-copy.ts';
+import { SWITCHED_OFF } from './plain-reason.ts';
 import type { Told } from './told.ts';
 import { asClosed, asShown, isDue, toldIn } from './told.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
@@ -20,6 +21,8 @@ export type CopyNews = {
   readonly arrived: ReadonlyArray<string>;
   // The calendar is not in the store: not yet, Microsoft refuses it, or nobody asked for it. Or the program cannot tell.
   readonly noCalendar?: 'awaited' | 'refused' | 'absent' | 'unsure';
+  // The store has no mail, and why.
+  readonly noMail?: NoMail;
   // The list of the sync tool is damaged, so another source can be missing too.
   readonly isDamaged?: true;
   // The items of the sources that came late and that are only counted, by their source (`late-source.ts`).
@@ -105,22 +108,45 @@ export const shownCopy = (copy: FirstCopy, news: CopyNews, told: ToldCopy, { sta
 export const closedCopy = (told: ToldCopy, startedAt: string): ToldCopy => ({ ...told, refused: told.refused.map((one) => asClosed(one, startedAt)) });
 
 const shown = (name: string): string => cut(name, MAX_NAME).replaceAll(/[\\`*_[\]<>|~]/g, String.raw`\$&`);
-const namesOf = (sources: ReadonlyArray<Awaited>): string => {
-  const names = sources.slice(0, NAMES).map(({ name }) => shown(name));
-  const more = sources.length > NAMES ? ` and ${sources.length - NAMES} more` : '';
+// What Microsoft refuses for good. When only the list of a team or a site is refused, some of its channels or libraries can be in the copy.
+const refusedNameOf = ({ kind, name, isRest }: Awaited): string => {
+  const parts = kind === 'team' ? 'channels' : 'libraries';
+  return isRest === true ? `the other ${parts} of ${name}` : name;
+};
+
+const namesOf = (all: ReadonlyArray<string>): string => {
+  const names = all.slice(0, NAMES).map((name) => shown(name));
+  const more = all.length > NAMES ? ` and ${all.length - NAMES} more` : '';
   return `${names.join(', ')}${more}`;
 };
 const asSentence = (text: string): string => `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
 
 const DAMAGED = 'the list of the missing sources is damaged, so Ask Marcel cannot tell if your copy has each source.';
 
-// The lines of the plan header: one for each reason.
-export const firstCopyLines = ({ awaited, refused, isDamaged }: CopyNews): ReadonlyArray<string> => {
-  const byReason = Map.groupBy(awaited, (one) => whyMissing(one));
-  const missing = [...byReason].map(([reason, sources]) => `- **Not in your copy yet: ${namesOf(sources)}.** ${asSentence(reason)}`);
-  const waiting = isDamaged === true ? [...missing, `- **Not known:** ${DAMAGED}`] : missing;
-  return refused.length === 0 ? waiting : [...waiting, `- **No access: ${namesOf(refused)}.** Microsoft refuses it. ${SWITCHED_OFF} Ask Marcel goes on without it.`];
+// The words of a store that has no mail.
+const NO_MAIL: Readonly<Record<NoMail, string>> = {
+  awaited: 'Your mail is not in the copy yet.',
+  refused: 'Ask Marcel has no access to your mail.',
+  absent: 'Your mail is not in the copy.',
 };
+export const mailWords = (noMail: NoMail): string => NO_MAIL[noMail];
+
+// Mail that is still to come has its line with the other missing sources.
+const mailLines = (noMail: NoMail | undefined): ReadonlyArray<string> =>
+  noMail === undefined || noMail === 'awaited' ? [] : [`- **${mailWords(noMail)}** This plan knows nothing of it.`];
+
+// One line for each reason.
+const sourceLines = ({ awaited, refused, isDamaged }: CopyNews): ReadonlyArray<string> => {
+  const byReason = Map.groupBy(awaited, (one) => whyMissing(one));
+  const missing = [...byReason].map(([reason, sources]) => `- **Not in your copy yet: ${namesOf(sources.map(({ name }) => name))}.** ${asSentence(reason)}`);
+  const waiting = isDamaged === true ? [...missing, `- **Not known:** ${DAMAGED}`] : missing;
+  return refused.length === 0
+    ? waiting
+    : [...waiting, `- **No access: ${namesOf(refused.map((one) => refusedNameOf(one)))}.** Microsoft refuses it. ${SWITCHED_OFF} Ask Marcel goes on without it.`];
+};
+
+// The lines of the plan header.
+export const firstCopyLines = (news: CopyNews): ReadonlyArray<string> => [...sourceLines(news), ...mailLines(news.noMail)];
 
 // The words of a day with no meeting, when the store has no calendar to know it from.
 const NO_CALENDAR = {
@@ -133,13 +159,20 @@ export const calendarWords = (news: CopyNews | undefined): string | undefined =>
 
 const named = (text: string): string => cut(text, DIGEST_NAME);
 
+// The agent reads no mail in the digest, and must not take that for a day with no mail.
+export const withNoMail = (digest: string, { noMail }: CopyNews): string => {
+  if (noMail === undefined) return digest;
+  const [title = '', ...rest] = digest.split('\n');
+  return [title, '', `${mailWords(noMail)} Never say that there was no new mail.`, ...rest].join('\n');
+};
+
 // The section of the digest, after its title.
 export const withFirstCopy = (digest: string, news: CopyNews, isBehind: boolean): string => {
   const lines = [
     ...news.awaited.map((one) => `- ${named(one.name)} is not in the copy yet. Reason: ${whyMissing(one)}`),
     ...(news.isDamaged === true ? [`- Not known: ${DAMAGED}`] : []),
     ...news.arrived.map((one) => `- ${named(one)} is in the copy now.`),
-    ...news.refused.map((one) => `- ${named(one.name)}: Microsoft refuses it for good. ${SWITCHED_OFF} The plan says it one time, and the run goes on without it.`),
+    ...news.refused.map((one) => `- ${named(refusedNameOf(one))}: Microsoft refuses it for good. ${SWITCHED_OFF} The plan says it one time, and the run goes on without it.`),
   ];
   const counts = [...(news.older ?? [])].map(([source, count]) => `${named(source)}: ${count}`);
   if (counts.length > 0) lines.push(`- Older items that came with the first copy: ${counts.join(', ')}. They are in the store, and no news one by one.`);

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 import { isOtherProcess } from '../domain/process-start.ts';
-import { askSystem, startOfProcess } from './process-start.ts';
+import { askSystem, placeHere, startOfProcess } from './process-start.ts';
 
 const answering = (text: string | undefined): { readonly asked: string[][]; readonly ask: typeof askSystem } => {
   const asked: string[][] = [];
@@ -51,6 +51,28 @@ describe('the start of a process', () => {
     expect(start?.where.endsWith(` ${readlinkSync('/proc/self/ns/pid')}`)).toBe(true);
     expect(named).toContain('(a) b (c)');
     expect(start?.process.split(' ').at(-1)).toBe(fields[19]);
+  });
+
+  it('the place of this program is the one in its own mark, also on a computer with no id', async () => {
+    const own = await startOfProcess(process.pid);
+    expect(await placeHere()).toBe(own?.where ?? 'none');
+    expect(await placeHere('win32')).toMatch(/^[\da-f]{16}$/);
+  });
+
+  it.skipIf(process.platform !== 'linux')('Linux with no id of the computer, as in many containers, takes the start of the computer for its place', async () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'contoso-machine-'));
+    const file = path.join(folder, 'machine-id');
+    const none = await placeHere('linux', file);
+    writeFileSync(file, '\n');
+    const empty = await placeHere('linux', file);
+    writeFileSync(file, 'a1\n');
+    const named = await placeHere('linux', file);
+    rmSync(folder, { recursive: true, force: true });
+
+    const boot = readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim();
+    const short = new Bun.CryptoHasher('sha256').update(boot).digest('hex').slice(0, 16);
+    expect([none, empty]).toEqual([`${short} ${readlinkSync('/proc/self/ns/pid')}`, none]);
+    expect(named).not.toBe(none);
   });
 
   it('Windows gives it in steps from the year 1601, with the one of this process', async () => {

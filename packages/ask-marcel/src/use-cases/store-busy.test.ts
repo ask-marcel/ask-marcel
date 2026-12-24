@@ -129,6 +129,17 @@ describe('a store that a sync writes in now', () => {
     expect(await Promise.all(doubts)).toEqual([true, true, true, true, true]);
   });
 
+  it('a lock from another computer or container does not count here: the sync tool looks if its run works', async () => {
+    const lock = JSON.stringify({ pid: SYNC, started: HELD, command: 'sync', process: 'boot a 500', where: 'there' });
+    const heldAt = async (place: string | undefined): Promise<boolean> => {
+      const processes = { ...createProcessesFake({}, { running: [SYNC] }), startOf: async () => ({ process: 'boot a 500', where: 'there' }), placeHere: async () => place };
+      const holder = await busyNow(deps(filesWith(undefined, lock), processes), new Date(NOW));
+      return holder !== undefined;
+    };
+
+    expect([await heldAt('here'), await heldAt('there'), await heldAt(undefined)]).toEqual([false, true, true]);
+  });
+
   it('a lock with no start asks no program of the system', async () => {
     const asked: number[] = [];
     const processes = {
@@ -212,7 +223,7 @@ describe('a store that a sync writes in now', () => {
     expect(summary.ok && [summary.value.ok, summary.value.lastLine]).toEqual([false, PLAIN]);
     expect(files.written[MARKER]).toBe(json(ended));
 
-    // For another first day than the store has, the next runs are no help. The same for a store that no run can update.
+    // For an earlier first day than the store has, the next runs are no help. The same for a store that no run can update.
     const [settings, again] = [`${STORE}/.sync-settings.json`, 'another copy of Microsoft 365 runs now. When it ended, run store-setup again.'];
     const lineWith = async (text: string): Promise<string | undefined> => {
       const kept = filesWith(ended, undefined);
@@ -222,8 +233,8 @@ describe('a store that a sync writes in now', () => {
     };
     expect(await Promise.all([lineWith('{"sinceDays":3}'), lineWith('{"sinceDays":4}'), lineWith('{"since":"2026-11-01"}'), lineWith('{"timezone":"UTC"}')])).toEqual([
       PLAIN,
-      again,
-      again,
+      PLAIN,
+      PLAIN,
       PLAIN,
     ]);
     const empty = await setupOf(createFilesFake(), processes).wait({ sinceDays: 3 }, SOURCES);

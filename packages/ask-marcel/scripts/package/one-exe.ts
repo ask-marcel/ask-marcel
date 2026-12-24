@@ -14,21 +14,27 @@
  * For `tool`, process.argv becomes [runtime, script, ...arguments], so that each tool reads its arguments as
  * a separate program does. `globalThis.askMarcelInsideTools` names the tools inside: ask-marcel starts them as
  * `ask-marcel.exe tool <name>`, and read and write start their token helper the same way (the patches `locator` and `locator-sync`).
+ * `globalThis.askMarcelToolCall` gives the line that a person copies to start a tool (the patch `names`).
  */
+import path from 'node:path';
 import type { Patch } from './patches.ts';
 
 // One tool inside the exe: its name, the main module of its repository, and the patches of its bundle.
 export type InsideTool = { readonly tool: string; readonly entry: string; readonly patches: ReadonlyArray<Patch> };
+
+const TOOL_CALL = path.join(import.meta.dir, '..', '..', 'src', 'domain', 'tool-call.ts');
 
 const slashes = (file: string): string => JSON.stringify(file.replaceAll('\\', '/'));
 
 export const oneExeEntryText = (main: string, syncChild: string, tools: ReadonlyArray<InsideTool>): string =>
   [
     '// Made by scripts/build-package.ts: the entry of ask-marcel.exe (see scripts/package/one-exe.ts).',
+    `import { toolCallOf } from ${slashes(TOOL_CALL)};`,
     'const TOOLS = {',
     ...tools.map(({ tool, entry }) => `  ${JSON.stringify(tool)}: () => import(${slashes(entry)}),`),
     '};',
     'globalThis.askMarcelInsideTools = Object.keys(TOOLS);',
+    'globalThis.askMarcelToolCall = (tool) => toolCallOf({ program: process.execPath, tool, platform: process.platform });',
     "const [runtime = '', script = '', first, name = '', ...rest] = process.argv;",
     "if (first === '--sync-convert-child') {",
     `  const { answerConversion } = await import(${slashes(syncChild)});`,
