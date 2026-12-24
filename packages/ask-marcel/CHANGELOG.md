@@ -15,8 +15,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   names the old folder waits for a new yes. The way back is in `.marcel/archive/rename-<time>/GO-BACK.md`.
 - `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update
   corrects the due days that were one day early, and `changes` does not count these notes as news.
-- The plan names a mail folder, the folders inside one, the list of your meetings and the chats that Teams does not list when an
-  update could not read them. Before, nobody was told. A part that this version does not know has a line too.
+- The plan names a mail folder, the folders inside one, and the list of your meetings when an update could not read them.
+  Before, nobody was told. A part that this version does not know has a line too.
+- The plan says it when Teams does not give the list of all your chats. An update names this one time only, so the line stays
+  until you saw it.
 - A sync of the store that goes on after its `store-setup` was stopped, or that somebody started by hand, is seen by its lock:
   `check` gives `storeSync.running: true`, and no second sync starts. Before, `check` said that its process is gone, and the
   next sync ended with a text that tells the owner to delete a file.

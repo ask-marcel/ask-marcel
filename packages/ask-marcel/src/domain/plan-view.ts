@@ -3,6 +3,7 @@ import { isShown, meetingType } from './agenda.ts';
 import type { CleanUpCounts, CleanUpState } from './clean-up.ts';
 import { cleanUpCounts } from './clean-up.ts';
 import type { Failed } from './failed-source.ts';
+import { cutChatsLine } from './cut-chats.ts';
 import { failedLines } from './failed-source.ts';
 import type { CopyNews } from './first-copy-view.ts';
 import { calendarWords, firstCopyLines } from './first-copy-view.ts';
@@ -31,6 +32,8 @@ export type PlanView = {
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: string; readonly reason?: string }>;
   // The sources of the store that the last update could not read (`failed-source.ts`).
   readonly failed?: Failed;
+  // Teams gave a cut list of the chats (`cut-chats.ts`).
+  readonly hasCutChats?: boolean;
   // The sources of the first copy that are not there (`first-copy-view.ts`).
   readonly firstCopy?: CopyNews;
   // The check of the sign-in by `collect`; an older collect made none.
@@ -113,6 +116,7 @@ const headerOf = (view: PlanView): string => {
     `- Sources: ${sourcesLine(view)}`,
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
+    ...(view.hasCutChats === true ? [cutChatsLine] : []),
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,

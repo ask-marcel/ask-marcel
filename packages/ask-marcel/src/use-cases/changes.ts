@@ -24,6 +24,7 @@ import { isChatNote } from '../domain/chat-news.ts';
 import { indexCopyPath, runStamp } from '../domain/run-stamp.ts';
 import type { Earlier } from '../domain/store-sync.ts';
 import { extensionFor, isExtensionMessage, isExtensionNote } from '../domain/store-sync.ts';
+import { cutChatsNews } from './cut-chats.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
@@ -222,10 +223,11 @@ const report = async (
   const now = deps.clock.now();
   const failed = await failedOf(deps, now, { startedAt, cursor: found.since });
   // At the first run, each problem file counts. After it, each one written after the cursor (`since`).
-  const { list, writes } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, startedAt, at, now });
+  const { list, writes, isCut } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, startedAt, at, now });
   const copy = await firstCopyNews({ files: deps.files, store: deps.storeFolder, home: deps.home }, startedAt);
+  const cutChats = await cutChatsNews(deps.files, deps.home, startedAt, isCut);
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
-  const isBehind = [failed.isPlanBehind, copy.isBehind].includes(true);
+  const isBehind = [failed.isPlanBehind, copy.isBehind, cutChats.isTold].includes(true);
   const summary = {
     stamp,
     baseline,
@@ -245,7 +247,7 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const base = withPluginsChanged(baseline ? BASELINE_DIGEST : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
-  const digest = withFirstCopy(failed.inDigest(base, isChatExact), { ...copy.news, older: found.older }, copy.isBehind);
+  const digest = withFirstCopy(failed.inDigest(cutChats.inDigest(base), isChatExact), { ...copy.news, older: found.older }, copy.isBehind);
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,

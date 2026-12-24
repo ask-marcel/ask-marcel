@@ -13,6 +13,7 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
+import { hasCutChats } from './cut-chats.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
 import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
@@ -184,6 +185,7 @@ export const createPlan =
       version: deps.version,
       sources: sourcesOf(collected.value.text),
       failed,
+      hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
       firstCopy: firstCopy.news,
       signIn: signInOf(collected.value.text),
       noAccess,
