@@ -90,7 +90,7 @@ export const judgeLate = async (deps: Reading, late: ReadonlyArray<LateFolder>, 
   const older = judged.flatMap(({ change, as }) => (as === 'older' ? placeOf(change) : []));
   const shown = judged.flatMap(({ change, as }): Change | ReadonlyArray<Change> => {
     if (as === 'older') return [];
-    return as === 'unsure' && change.source === 'file' ? { ...change, maybeOlder: true } : change;
+    return as === 'unsure' ? { ...change, maybeOlder: true } : change;
   });
   return { changes: shown, older: new Map([...Map.groupBy(older, (source) => source)].map(([source, all]) => [source, all.length])) };
 };

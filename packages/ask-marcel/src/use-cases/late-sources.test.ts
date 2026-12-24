@@ -82,7 +82,7 @@ describe('a source of the first copy that comes later than the others', () => {
 
     expect([second.paths, refused.paths, marked(second), marked(refused)]).toEqual([[card.path], [card.path], [], []]);
     expect([came.paths, marked(came), olderLine(came)]).toEqual([['Planner/North/To do/old.md', 'Planner/North/To do/done.md'], ['Planner/North/To do/old.md'], undefined]);
-    expect(came.digest).toContain('Planner/North/To do/old.md (can be older: it came late with the first copy, and nothing says when it changed)');
+    expect(came.digest).toContain('Planner/North/To do/old.md (can be older: it came late with the first copy)');
   });
 
   it('a missing OneDrive makes no site late, and comes with its older files counted', async () => {
@@ -346,6 +346,59 @@ describe('a source that comes with a second sync', () => {
     // The notebook is new: it is a baseline, as before.
     expect([paths, summary.extensionBaseline]).toEqual([['Calendar/2026-12-09/new.md'], 2]);
     expect(digest).toContain('with the first copy: Calendar: 1. They');
+  });
+
+  // The last closed run was on 10 December, after the last set-up.
+  const closed = { cursor: '2026-12-10T08:05:00.000Z', snapshot: 'state/messages-2026-12-10T08-00-00Z.jsonl' };
+  const extended: StoreSync = {
+    ...sync,
+    startedAt: '2026-12-10T07:00:00.000Z',
+    sources: ['--teams', 'all'],
+    earlier: { firstDay: '2026-11-28', sources: ['Mailbox', 'To Do'] },
+    end: { endedAt: '2026-12-10T07:30:00.000Z', ok: true, exitCode: 0, lastLine: '' },
+  };
+  const afterTwo = async (texts: Readonly<Record<string, string>>): Promise<LateWorld> => {
+    const world = createLateWorld({ [`${HOME}/store-sync.json`]: JSON.stringify(extended), [`${HOME}/state.json`]: JSON.stringify(closed), ...texts });
+    await world.sync('2026-12-10T07:20:00.000Z', { notes: [added('To Do/Home/undated/task.md', OLD), added('Teams/Sales/General/2026-10-01/plan.md', OLD)], mails: [] });
+    return world;
+  };
+  const [changed, sure, old] = ['Calendar/2026-12-20/changed.md', 'Calendar/2026-12-20/sure.md', 'Calendar/2026-12-20/old.md'];
+  const events = [added(changed, '2026-12-04T10:00:00Z'), added(sure, '2026-12-09T00:00:00Z'), added(old, OLD)];
+
+  it('what the first of two set-ups missed is shown, with a mark when nothing tells the day of the first one', async () => {
+    const world = await afterTwo({});
+
+    const open = await world.run('2026-12-11', { notes: events }, false);
+    const again = await world.run('2026-12-12');
+
+    for (const ran of [open, again]) expect([sorted(ran.paths), sorted(marked(ran)), ran.summary.extensionBaseline]).toEqual([[changed, old, sure], [changed, old], 0]);
+    expect(open.digest).toContain(`${changed} (can be older: it came late with the first copy)`);
+    expect(world.late()).toMatchObject([{ folder: 'Calendar', since: null }]);
+  });
+
+  it('mail that a second set-up brings is shown with the same mark', async () => {
+    const world = createLateWorld({ [`${HOME}/store-sync.json`]: JSON.stringify(extended), [`${HOME}/state.json`]: JSON.stringify(closed) });
+    await world.sync('2026-12-10T07:20:00.000Z', { notes: [added('To Do/Home/undated/task.md', OLD)] });
+
+    const { paths, changes, digest } = await world.run('2026-12-11', { mails: [mail('early', '2026-12-04T10:00:00Z'), mail('late', '2026-12-10T10:00:00Z')] });
+
+    expect([sorted(paths), changes.flatMap(({ key = '', maybeOlder }) => (maybeOlder === true ? key : []))]).toEqual([['early', 'late'], ['early']]);
+    expect(digest.split('\n').filter((line) => line.includes('(can be older: it came late with the first copy). Thread: '))).toHaveLength(1);
+  });
+
+  it('the program keeps the day of the first question over a second set-up', async () => {
+    const waiting = { waiting: [['--calendar']], settled: extended.startedAt, since: { '--calendar': '2026-12-01T07:00:00.000Z' } };
+    const known = await afterTwo({ [`${HOME}/first-copy.json`]: JSON.stringify(waiting) });
+    const damaged = await afterTwo({ [`${HOME}/first-copy.json`]: JSON.stringify({ ...waiting, since: { '--calendar': 'x' } }) });
+
+    const ran = await known.run('2026-12-11', { notes: events });
+    const doubt = await damaged.run('2026-12-11', { notes: events });
+
+    expect([sorted(ran.paths), marked(ran), ran.summary.extensionBaseline]).toEqual([[changed, sure], [], 1]);
+    expect([sorted(doubt.paths), sorted(marked(doubt))]).toEqual([
+      [changed, old, sure],
+      [changed, old],
+    ]);
   });
 
   it('what an older sync tool forgot, and a collect asks for again, is news too', async () => {

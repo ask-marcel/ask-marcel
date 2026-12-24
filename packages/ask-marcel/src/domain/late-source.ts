@@ -36,9 +36,9 @@ export const DEPTHS: ReadonlyMap<string, number> = new Map(Iterator.from(PLACES.
 
 // `.marcel/late-sources.json`: one entry for each top folder that a source is missing in. The name in the list is not the
 // name of the folder, so the folders themselves say what came. `since`: the first day on which the owner asked for one of
-// them. `folders`: the folders of the sources, each with the time of the look that saw it first, or null when it was there from
-// the start.
-export type LatePlace = { readonly folder: string; readonly since: string; readonly folders: Readonly<Record<string, string | null>> };
+// them, or null when the program does not know it. `folders`: the folders of the sources, each with the time of the look that
+// saw it first, or null when it was there from the start.
+export type LatePlace = { readonly folder: string; readonly since: string | null; readonly folders: Readonly<Record<string, string | null>> };
 
 const FIRST_DAYS = 2;
 const MAILBOX = 'Mailbox';
@@ -51,6 +51,12 @@ const isOpen = (arrivedAt: string | null, cursor: string | undefined): boolean =
 
 // What one look at the store saw. `present`: the folders of the sources in each top folder. One that cannot be listed is not in it.
 export type Look = { readonly at: string; readonly cursor: string | undefined; readonly present: ReadonlyMap<string, ReadonlyArray<string>> };
+
+// The first of the times, or null when one of them is not known: it can be the first one.
+const firstOf = (times: ReadonlyArray<string | null>): string | null => {
+  const known = times.filter((time) => time !== null).toSorted((left, right) => Date.parse(left) - Date.parse(right));
+  return known.length === times.length ? (known[0] ?? null) : null;
+};
 
 // The places after a look. A source that Microsoft refuses for good stays in the count: it can come one day too, and it
 // changes nothing for the folders that are there.
@@ -70,14 +76,14 @@ export const placesAfter = (before: ReadonlyArray<LatePlace>, copy: FirstCopy, {
     const folders = Object.fromEntries(seen.map((name) => [name, timeOf(name)]));
     // A damaged list does not say that nothing is missing.
     const isDone = copy.unsure !== 'damaged' && !awaited.has(folder) && Object.values(folders).every((arrivedAt) => !isOpen(arrivedAt, cursor));
-    const asked = [...copy.missing, ...copy.refused].flatMap((one) => (placesOf([one]).has(folder) ? (one.since ?? at) : []));
-    const [since = at] = [...asked, ...(place === undefined ? [] : [place.since])].toSorted((left, right) => Date.parse(left) - Date.parse(right));
+    const asked = [...copy.missing, ...copy.refused].flatMap((one) => (placesOf([one]).has(folder) ? (one.since ?? null) : []));
+    const since = firstOf([...asked, ...(place === undefined ? [] : [place.since])]);
     return isDone ? [] : { folder, since, folders };
   });
 };
 
 // A folder that came after the last closed run. `since` is of its place.
-export type LateFolder = { readonly folder: string; readonly since: string; readonly arrivedAt: string };
+export type LateFolder = { readonly folder: string; readonly since: string | null; readonly arrivedAt: string };
 
 export const lateFolders = (places: ReadonlyArray<LatePlace>, cursor: string): ReadonlyArray<LateFolder> =>
   places.flatMap(({ since, folders }) =>
@@ -125,19 +131,25 @@ const itemTimeOf = (note: string): string | undefined => {
 };
 
 // `news`: it changed after the border, or it came to a folder that was there. `older`: it is as it was before the border.
-// `unsure`: nothing tells when it changed (a Planner card has no such time).
+// `unsure`: nothing tells when it changed (a Planner card has no such time), or on which day the owner asked for it.
 export type Judgement = 'news' | 'older' | 'unsure';
 
-export const judgeMail = ({ since }: LateFolder, at: string): Judgement => (at < dayBefore(new Date(since), FIRST_DAYS) ? 'older' : 'news');
+// What changed from this day on is news. With no day of the question, it is surely not after the day on which the folder came.
+const borderOf = ({ since, arrivedAt }: LateFolder): string => dayBefore(new Date(since ?? arrivedAt), FIRST_DAYS);
+
+export const judgeMail = (late: LateFolder, at: string): Judgement => {
+  if (at >= borderOf(late)) return 'news';
+  return late.since === null ? 'unsure' : 'older';
+};
 
 // `rows`: what the change files after the last closed run say about the note. `note`: its text.
-export const judgeNote = ({ since, arrivedAt }: LateFolder, rows: ReadonlyArray<NoteRow>, note: string): Judgement => {
+export const judgeNote = (late: LateFolder, rows: ReadonlyArray<NoteRow>, note: string): Judgement => {
   if (rows.some(({ kind }) => kind !== 'added')) return 'news';
-  const border = dayBefore(new Date(since), FIRST_DAYS);
+  const border = borderOf(late);
   const times = rows.map(({ when }) => when);
   if ((itemTimeOf(note) ?? '') >= border || times.some((time) => time !== null && time >= border)) return 'news';
   // What came after its folder can be new there, also with an old time: a file that moved keeps its time.
-  const isProved = rows.length > 0 && rows.every(({ run, when }) => when !== null && Date.parse(run) <= Date.parse(arrivedAt));
+  const isProved = late.since !== null && rows.length > 0 && rows.every(({ run, when }) => when !== null && Date.parse(run) <= Date.parse(late.arrivedAt));
   return isProved ? 'older' : 'unsure';
 };
 
@@ -148,7 +160,7 @@ export const parseLatePlaces = (text: string): ReadonlyArray<LatePlace> => {
   if (!Array.isArray(places)) return [];
   return places.flatMap((value: unknown) => {
     const { folder, since, folders } = new Object(value) as Readonly<Record<string, unknown>>;
-    if (typeof folder !== 'string' || !isTime(since)) return [];
+    if (typeof folder !== 'string' || (since !== null && !isTime(since))) return [];
     return { folder, since, folders: Object.fromEntries(Object.entries(new Object(folders)).filter((entry) => isEntry(entry))) };
   });
 };

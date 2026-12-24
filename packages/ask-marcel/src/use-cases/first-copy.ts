@@ -59,9 +59,10 @@ const keepWaiting = async ({ files, home }: Places, waiting: Waiting): Promise<v
 const askedBefore = async (places: Places, sync: StoreSync | undefined): Promise<AskedSources | undefined> => {
   const waiting = await waitingAt(places);
   if (sync === undefined) return waiting?.sources;
-  if (waiting !== undefined) return sync.end === null && sync.startedAt !== waiting.settled ? withAsked(waiting.sources, askedSourcesOf(sync.sources)) : waiting.sources;
+  if (waiting !== undefined)
+    return sync.end === null && sync.startedAt !== waiting.settled ? withAsked(waiting.sources, askedSourcesOf(sync.sources, sync.startedAt)) : waiting.sources;
   const folders = await foldersOf(places);
-  return folders === undefined ? undefined : holesOf(sync.sources, sync.earlier === null, folders);
+  return folders === undefined ? undefined : holesOf({ ...sync, isFirst: sync.earlier === null }, folders);
 };
 
 // Without the sources that the sync tool has in its list, and without one that is in the store. The folder of `--teams all`
@@ -86,7 +87,7 @@ export type Settled = { readonly flags: ReadonlyArray<string>; readonly end: Ask
 // list does not name is there. `isLast`: a source with a name of its own is asked for one time more only, because a wrong name never comes.
 // `startedAt`: the start of the last set-up.
 export const settleAsked = async (places: Places, { flags, end, startedAt, isLast }: Settled): Promise<void> => {
-  const asked = askedSourcesOf(flags);
+  const asked = askedSourcesOf(flags, startedAt);
   const [folders, hasList] = [await foldersOf(places), (await listText(places)) !== undefined];
   const isTaken = ({ folder }: AskedSource): boolean => (folder === undefined ? hasList || isLast === true : folders?.has(folder) === true);
   const gone = asked.filter((one) => end === 'done' || (end === 'taken' && isTaken(one)));
@@ -105,7 +106,7 @@ export const hasCalendar = async (places: Places): Promise<boolean | undefined> 
 export const firstCopyNow = async (places: Places, sync: StoreSync | undefined): Promise<FirstCopy> => {
   const { chosen, unsure } = await listOfTool(places);
   const waiting = await stillWaiting(places, (await askedBefore(places, sync)) ?? []);
-  return { ...chosen, ...(unsure !== undefined && { unsure }), missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one, sync?.startedAt))] };
+  return { ...chosen, ...(unsure !== undefined && { unsure }), missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one))] };
 };
 
 // The source flags that a collect gives the sync tool one time, after an update.
