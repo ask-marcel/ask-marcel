@@ -78,6 +78,7 @@ const deps = (files: FilesFake, hour: string, before: ReadonlyArray<IndexedMessa
 
 const folderOf = (name: string): FolderEntry => ({ name, isFolder: true, modifiedAt: '2026-11-30T09:00:00.000Z' });
 
+const moveOf = (thread: string): object => ({ thread, folder: 'Archive', rule: null, summary: 'The offer is closed.' });
 const collectAt = async (files: FilesFake, hour: string): Promise<void> => {
   const collect = { ok: true, startedAt: `2026-12-01T${hour}:00:00.000Z`, endedAt: `2026-12-01T${hour}:05:00.000Z`, sources: [], agentPlugins: [] };
   await files.writeText(COLLECT, JSON.stringify(collect));
@@ -145,6 +146,18 @@ describe('a copy with no mail', () => {
 
     expect(plan).toContain('- **Not in your copy yet: Mailbox.**');
     expect([digest.includes('Never say that there was no new mail.'), cleanUp]).toEqual([false, 'missing']);
+  });
+
+  it('mail moves of the agent stop no plan: it leaves them out, and says why', async () => {
+    const cleanUp = { moves: [moveOf('a'), moveOf('b')], stay: [], otherMoves: [{ ...moveOf('c'), from: 'Projects' }] };
+    const files = diskOf({ folders: ['Teams'], sources: [] });
+
+    const ran = await runAt(files, '08', { cleanUp });
+
+    expect(ran.cleanUp).toBe('none: the copy has no mail. Mail moves left out: 3. Give no `cleanUp`');
+    expect(ran.plan).toContain('\n- Mail clean-up: none, because the copy has no mail\n');
+    expect(ran.plan).not.toContain('## Mail clean-up');
+    expect(JSON.parse(files.written[`${HOME}/runs/2026-12-01T08-00-00Z/moves.json`] ?? '')).toMatchObject({ moves: [] });
   });
 
   it('with an empty clean-up of the agent the plan says the same, and it has no table of it', async () => {

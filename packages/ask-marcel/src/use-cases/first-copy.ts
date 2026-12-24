@@ -2,7 +2,7 @@ import type { AskedFlags, AskedSource, Waiting } from '../domain/asked-source.ts
 import { asAwaited, askedSourcesOf, hasOwnName, holesOf, isInList, parseWaiting, roundsOf, waitingText, withAsked, withHeard, withoutAsked } from '../domain/asked-source.ts';
 import type { Awaited, FirstCopy, NoMail } from '../domain/first-copy.ts';
 import { CHOSEN_FILE, COMPLETE, parseFirstCopy, SET_UP_STOPPED, whyMissing } from '../domain/first-copy.ts';
-import { NOT_FOUND } from '../domain/plain-reason.ts';
+import { isWrongName } from '../domain/plain-reason.ts';
 import { hasSource, isSourceFolder } from '../domain/store-sources.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { parseStoreSync } from '../domain/store-sync.ts';
@@ -132,7 +132,7 @@ export const firstCopyNow = async (places: Places, sync: StoreSync | undefined):
   return {
     ...chosen,
     ...(unsure !== undefined && { unsure }),
-    missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one)).map((one) => (isStopped && whyMissing(one) !== NOT_FOUND ? { ...one, reason: SET_UP_STOPPED } : one))],
+    missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one)).map((one) => (isStopped && !isWrongName(whyMissing(one)) ? { ...one, reason: SET_UP_STOPPED } : one))],
   };
 };
 

@@ -85,6 +85,6 @@ Never write a count or a message id. `plan` finds the messages of each move in t
 - A target of `moves` or `otherMoves` is not a folder of `folder-rules.md`, it is the Inbox, or it has no role.
 - The `from` of an `otherMoves` entry is the Inbox. Put the thread in `moves`, or let it stay in `stay`.
 
-Correct the threads, and run `plan` again. `plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort) and `inboxThreads`. The header line of the plan gives the counts, or these words.
+Correct the threads, and run `plan` again. `plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort, and `plan` leaves out each move) and `inboxThreads`. The header line of the plan gives the counts, or these words.
 
 `plan` prints `leftOut` when the old week file had a section that the new one does not have. Read it in `<run>/plan-before.md`, or in the file of `previous` at the first plan of a week. If the owner wrote it, put it back as an entry of `sections`, run `plan` again, and tell the owner that "Your notes" is the place that each run keeps.
