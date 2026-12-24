@@ -106,9 +106,15 @@ export const shownCopy = (copy: FirstCopy, news: CopyNews, told: ToldCopy, { sta
 export const closedCopy = (told: ToldCopy, startedAt: string): ToldCopy => ({ ...told, refused: told.refused.map((one) => asClosed(one, startedAt)) });
 
 const shown = (name: string): string => cut(name, MAX_NAME).replaceAll(/[\\`*_[\]<>|~]/g, String.raw`\$&`);
-const namesOf = (sources: ReadonlyArray<Awaited>): string => {
-  const names = sources.slice(0, NAMES).map(({ name }) => shown(name));
-  const more = sources.length > NAMES ? ` and ${sources.length - NAMES} more` : '';
+// What Microsoft refuses for good. When only the list of a team or a site is refused, some of its channels or libraries can be in the copy.
+const refusedNameOf = ({ kind, name, isRest }: Awaited): string => {
+  const parts = kind === 'team' ? 'channels' : 'libraries';
+  return isRest === true ? `the other ${parts} of ${name}` : name;
+};
+
+const namesOf = (all: ReadonlyArray<string>): string => {
+  const names = all.slice(0, NAMES).map((name) => shown(name));
+  const more = all.length > NAMES ? ` and ${all.length - NAMES} more` : '';
   return `${names.join(', ')}${more}`;
 };
 const asSentence = (text: string): string => `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
@@ -118,9 +124,11 @@ const DAMAGED = 'the list of the missing sources is damaged, so Ask Marcel canno
 // The lines of the plan header: one for each reason.
 export const firstCopyLines = ({ awaited, refused, isDamaged }: CopyNews): ReadonlyArray<string> => {
   const byReason = Map.groupBy(awaited, (one) => whyMissing(one));
-  const missing = [...byReason].map(([reason, sources]) => `- **Not in your copy yet: ${namesOf(sources)}.** ${asSentence(reason)}`);
+  const missing = [...byReason].map(([reason, sources]) => `- **Not in your copy yet: ${namesOf(sources.map(({ name }) => name))}.** ${asSentence(reason)}`);
   const waiting = isDamaged === true ? [...missing, `- **Not known:** ${DAMAGED}`] : missing;
-  return refused.length === 0 ? waiting : [...waiting, `- **No access: ${namesOf(refused)}.** Microsoft refuses it. ${SWITCHED_OFF} Ask Marcel goes on without it.`];
+  return refused.length === 0
+    ? waiting
+    : [...waiting, `- **No access: ${namesOf(refused.map((one) => refusedNameOf(one)))}.** Microsoft refuses it. ${SWITCHED_OFF} Ask Marcel goes on without it.`];
 };
 
 // The words of a day with no meeting, when the store has no calendar to know it from.
@@ -140,7 +148,7 @@ export const withFirstCopy = (digest: string, news: CopyNews, isBehind: boolean)
     ...news.awaited.map((one) => `- ${named(one.name)} is not in the copy yet. Reason: ${whyMissing(one)}`),
     ...(news.isDamaged === true ? [`- Not known: ${DAMAGED}`] : []),
     ...news.arrived.map((one) => `- ${named(one)} is in the copy now.`),
-    ...news.refused.map((one) => `- ${named(one.name)}: Microsoft refuses it for good. ${SWITCHED_OFF} The plan says it one time, and the run goes on without it.`),
+    ...news.refused.map((one) => `- ${named(refusedNameOf(one))}: Microsoft refuses it for good. ${SWITCHED_OFF} The plan says it one time, and the run goes on without it.`),
   ];
   const counts = [...(news.older ?? [])].map(([source, count]) => `${named(source)}: ${count}`);
   if (counts.length > 0) lines.push(`- Older items that came with the first copy: ${counts.join(', ')}. They are in the store, and no news one by one.`);
