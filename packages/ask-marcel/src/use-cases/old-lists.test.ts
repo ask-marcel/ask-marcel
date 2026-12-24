@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'bun:test';
-import { ok } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import type { FilesFake } from '../test-helpers/files-fake.ts';
 import type { Seed } from '../test-helpers/first-copy-world.ts';
-import { ASKED, FIRST, HOME, INDEX, MARKER, STORE, UPDATE, chosenText, collectOn, diskOf, first, setupOf } from '../test-helpers/first-copy-world.ts';
+import { ASKED, FIRST, HOME, INDEX, MARKER, STORE, UPDATE, chosenText, collectOn, deps as depsOf, diskOf, first, setupOf } from '../test-helpers/first-copy-world.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
+import { createProcessesFake } from '../test-helpers/processes-fake.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
 import type { ChangesDeps } from './changes.ts';
 import { createChanges } from './changes.ts';
 import { createDone } from './done.ts';
 import { createPlan } from './plan.ts';
+import { createStoreSetup } from './store-setup.ts';
 
 const [COLLECT, TEXT, WORKSPACE] = [`${HOME}/collect.json`, `${HOME}/text.json`, 'work'];
 const SNAPSHOT = 'state/messages-2026-11-30T06-00-00Z.jsonl';
@@ -313,6 +315,23 @@ describe('the lists that an older sync tool took as whole', () => {
     const { lines } = await runAt(files, 7);
 
     expect(lines[0]).toStartWith('- **Can be missing in your copy: some SharePoint sites, Planner plans.** ');
+  });
+
+  it('the yes is not lost when the program of the background does not start', async () => {
+    const files = await collected({ ...older(['--sites', 'all'], LATER), chosen: chosenText({}) });
+    await runAt(files, 7);
+    const processes = createProcessesFake({}, { startWith: err({ kind: 'not-started', message: 'cannot start' }) });
+    const setup = createStoreSetup({ ...depsOf(files, processes), reader: createStoreFake({}), pid: 100, self: ['ask-marcel'] });
+
+    expect(await setup.background({ since: '2026-11-26' }, ['--sites', 'all'])).toMatchObject({ ok: false });
+    // The plan of this run still has the command.
+    expect(await planLinesAt(files, 7)).toHaveLength(1);
+    await closeAt(files, 7);
+
+    expect(await collectOn(files)).toEqual([UPDATE, `ask-marcel-office-sync --out ${STORE} --keep-runs 30 --yes --sites all`]);
+    expect(await collectOn(files)).toEqual([UPDATE]);
+    const { lines } = await runAt(files, 8);
+    expect(lines).toStrictEqual([]);
   });
 
   it('a plan has no line when the sync tool in use is an older one since the digest', async () => {
