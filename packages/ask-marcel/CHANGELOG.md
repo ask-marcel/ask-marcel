@@ -24,6 +24,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   set-up, and a second one replaced the list of what you asked for. A store that already has such holes gets them with the
   next `collect`, one time. A set-up that another sync, a crash or a program that did not start kept from its sources is
   asked for again in the next `collect` too.
+- A store whose set-up asked for every site gets this question one time more, in the first `collect` of this version. The older sync
+  tool could leave out a site that Microsoft refused at that moment, and told nobody. A site that comes with it is treated as
+  one that comes late: its older files are counted, and are no news one by one.
 - After a restart of the computer, another program can have the process id in the lock of the store. `check` and `collect`
   then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
 - Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says

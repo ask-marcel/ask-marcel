@@ -1,5 +1,5 @@
 import type { AskedSource, Waiting } from '../domain/asked-source.ts';
-import { asAwaited, askedSourcesOf, flagsOf, holesOf, isInList, parseWaiting, waitingText, withAsked, withoutAsked } from '../domain/asked-source.ts';
+import { asAwaited, askedSourcesOf, flagsOf, holesOf, isInList, parseWaiting, perhapsShortOf, waitingText, withAsked, withoutAsked } from '../domain/asked-source.ts';
 import type { Awaited, FirstCopy } from '../domain/first-copy.ts';
 import { CHOSEN_FILE, COMPLETE, parseFirstCopy, whyMissing } from '../domain/first-copy.ts';
 import { isSourceFolder } from '../domain/store-sources.ts';
@@ -65,6 +65,14 @@ const askedBefore = async (places: Places, sync: StoreSync | undefined): Promise
   return folders === undefined ? undefined : holesOf({ ...sync, isFirst: sync.earlier === null }, folders);
 };
 
+// What is there and is asked for one time more. Only as long as there is no file of what is waited for: the first collect or
+// set-up of this version makes it.
+const askedOnceMore = async (places: Places, sync: StoreSync | undefined): Promise<AskedSources> => {
+  if (sync === undefined || (await waitingAt(places)) !== undefined) return [];
+  const folders = await foldersOf(places);
+  return folders === undefined ? [] : perhapsShortOf({ ...sync, isFirst: sync.earlier === null }, folders);
+};
+
 // Without the sources that the sync tool has in its list, and without one that is in the store. The folder of `--teams all`
 // proves nothing here: it can have one single team in it.
 const stillWaiting = async (places: Places, waiting: AskedSources): Promise<AskedSources> => {
@@ -75,7 +83,8 @@ const stillWaiting = async (places: Places, waiting: AskedSources): Promise<Aske
 // Before a set-up writes its record over the one of `sync`: what that one still waits for goes into the file.
 export const carryAsked = async (places: Places, sync: StoreSync | undefined): Promise<void> => {
   const before = sync === undefined ? undefined : await askedBefore(places, sync);
-  if (before !== undefined && sync !== undefined) await keepWaiting(places, { sources: before, settled: sync.startedAt });
+  const again = await askedOnceMore(places, sync);
+  if (before !== undefined && sync !== undefined) await keepWaiting(places, { sources: [...before, ...again], settled: sync.startedAt });
 };
 
 // How a sync that asked for sources ended. `done`: it got to its end. `taken`: it ran and stopped. `refused`: it did not
@@ -106,14 +115,15 @@ export const hasCalendar = async (places: Places): Promise<boolean | undefined> 
 export const firstCopyNow = async (places: Places, sync: StoreSync | undefined): Promise<FirstCopy> => {
   const { chosen, unsure } = await listOfTool(places);
   const waiting = await stillWaiting(places, (await askedBefore(places, sync)) ?? []);
-  return { ...chosen, ...(unsure !== undefined && { unsure }), missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one))] };
+  const again = await askedOnceMore(places, sync);
+  return { ...chosen, ...(unsure !== undefined && { unsure }), again: again.map((one) => asAwaited(one)), missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one))] };
 };
 
 // The source flags that a collect gives the sync tool one time, after an update.
 export const flagsToAsk = async (places: Places, sync: StoreSync | undefined): Promise<ReadonlyArray<string>> => {
   const before = await askedBefore(places, sync);
   if (before === undefined) return [];
-  const sources = await stillWaiting(places, before);
+  const sources = await stillWaiting(places, [...before, ...(await askedOnceMore(places, sync))]);
   if (sync !== undefined) await keepWaiting(places, { sources, settled: sync.startedAt });
   return flagsOf(sources);
 };

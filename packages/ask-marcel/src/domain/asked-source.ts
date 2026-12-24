@@ -102,6 +102,13 @@ export const holesOf = ({ sources: asked, startedAt, isFirst }: SetUp, folders: 
   return isFirst ? holes.map((source) => ({ ...source, since: startedAt })) : holes;
 };
 
+// Every site, when an older set-up asked for it and it is there. The sync tool of that time took a list of the sites that
+// Microsoft gave in part as whole, and told nobody. So a site can be missing for good, and the sources are asked for one
+// time more.
+const EVERY_SITE: AskedFlags = ['--sites', 'all'];
+export const perhapsShortOf = ({ sources, startedAt, isFirst }: SetUp, folders: ReadonlySet<string>): ReadonlyArray<AskedSource> =>
+  askedSourcesOf(sources, isFirst ? startedAt : undefined).filter(({ flags, folder = '' }) => sameFlags(flags, EVERY_SITE) && folders.has(folder));
+
 // Does the list of the sync tool (`text`) name the source? A source that one flag names is there with that name or that id.
 export const isInList = (text: string, { flags, kind, name }: AskedSource): boolean => {
   const { sources, asked } = jsonFieldsOf(text);

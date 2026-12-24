@@ -45,7 +45,9 @@ const MAILBOX = 'Mailbox';
 
 const placesOf = (awaited: ReadonlyArray<Awaited>): ReadonlySet<string> => new Set(awaited.flatMap(({ kind }) => (PLACES.get(kind) ?? []).map(({ folder }) => folder)));
 
-export const awaitedPlaces = ({ missing, refused }: FirstCopy): ReadonlySet<string> => placesOf([...missing, ...refused]);
+const awaitedIn = ({ missing, refused, again = [] }: FirstCopy): ReadonlyArray<Awaited> => [...missing, ...refused, ...again];
+
+export const awaitedPlaces = (copy: FirstCopy): ReadonlySet<string> => placesOf(awaitedIn(copy));
 
 const isOpen = (arrivedAt: string | null, cursor: string | undefined): boolean => arrivedAt !== null && (cursor === undefined || Date.parse(arrivedAt) > Date.parse(cursor));
 
@@ -76,7 +78,7 @@ export const placesAfter = (before: ReadonlyArray<LatePlace>, copy: FirstCopy, {
     const folders = Object.fromEntries(seen.map((name) => [name, timeOf(name)]));
     // A damaged list does not say that nothing is missing.
     const isDone = copy.unsure !== 'damaged' && !awaited.has(folder) && Object.values(folders).every((arrivedAt) => !isOpen(arrivedAt, cursor));
-    const asked = [...copy.missing, ...copy.refused].flatMap((one) => (placesOf([one]).has(folder) ? (one.since ?? null) : []));
+    const asked = awaitedIn(copy).flatMap((one) => (placesOf([one]).has(folder) ? (one.since ?? null) : []));
     const since = firstOf([...asked, ...(place === undefined ? [] : [place.since])]);
     return isDone ? [] : { folder, since, folders };
   });
