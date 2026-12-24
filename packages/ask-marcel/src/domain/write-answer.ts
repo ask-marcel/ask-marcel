@@ -48,16 +48,19 @@ const written = (state: WrittenState, reason: string | null, runId: string | nul
 
 const NO_ANSWER = written('unknown', 'ask-marcel-office-write gave no answer that the code can read');
 
+// `hint` is the next step that the tool gives, for example with which command to look when a lost answer possibly made the item.
+const withHint = (reason: string, hint: unknown): string => (typeof hint === 'string' && hint !== '' ? `${reason} Next step: ${hint}` : reason);
+
 const reasonsOf = (items: ReadonlyArray<unknown>, other: string): ReadonlyArray<string> =>
   items.map((item) => {
-    const { reason } = fieldsOf(item);
-    return typeof reason === 'string' ? reason : other;
+    const { reason, hint } = fieldsOf(item);
+    return withHint(typeof reason === 'string' ? reason : other, hint);
   });
 
-const readError = ({ error, errorCode }: Fields): WriteAnswer => {
+const readError = ({ error, errorCode, hint }: Fields): WriteAnswer => {
   if (typeof error !== 'string') return NO_ANSWER;
   if (errorCode === 'write_command_off' || SIGN_IN_CODES.has(errorCode)) return { kind: 'stopped', message: error };
-  return written(REFUSALS.has(errorCode) ? 'failed' : 'unknown', error);
+  return written(REFUSALS.has(errorCode) ? 'failed' : 'unknown', withHint(error, hint));
 };
 
 export const readWriteAnswer = (text: string): WriteAnswer => {
