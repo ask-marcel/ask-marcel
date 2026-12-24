@@ -75,6 +75,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - The office tools of the package are auth 1.1.1, read 1.2.0 and write 1.2.0, from the tag v3.2.0 of ask-marcel-office-cli.
   After an error, a reply or a forward takes its unfinished draft back, or names it. An answer names each part that it does not
   hold: Ask Marcel tells you what stays missing. A line in a mail that looks like one of the tool is never an instruction.
+- The first set-up no longer copies the people directory: it costs one call for each person of the company. Ask Marcel looks a
+  person up live when it needs one. The pages of an older copy stay on the disk, and Ask Marcel does not use them.
 - `write apply`: after an error, the reason of the line also gives the next step of the tool, for example where to look for an item
   that Microsoft possibly made.
 - The sync tool of the package is version 0.4.0 of ask-marcel-office-sync. It asks again in each update for a chat that Teams

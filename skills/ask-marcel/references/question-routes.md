@@ -71,6 +71,8 @@ A chat message gives its files in `files`: open a link with `resolve-drive-share
 
 ## 5. People
 
+- Look a person up live, only when the answer or the draft needs that person: `get-user`. The copy on this computer holds no people directory, because it costs one call for each person of the company. That is no gap: do not name it as missing.
+- An older set-up can have left a `People` folder in the store. No update changes its pages, so they can be old. Do not use them, and do not name them as a fault.
 - A person whose id is not a GUID is an external contact: ask again with the mail address.
 - The full profile can need the second key. When it gives `secondary_token_unavailable`, use `get-user-manager`, `list-user-direct-reports` and `list-relevant-people`: they give title, department and mail. Say which fields are missing.
 - The directory can be months old. When the owner says something else, believe the owner.
