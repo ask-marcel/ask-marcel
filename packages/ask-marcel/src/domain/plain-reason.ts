@@ -12,6 +12,7 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^this computer does not know the time zone /, 'this computer does not know the time zone of your chats. Update Ask Marcel, or use the computer that made the copy.'],
   [/\bENOSPC\b/, 'your disk is full. Make some space.'],
   [/write-failed|\b(?:EACCES|EPERM|EBUSY)\b/, 'Ask Marcel could not write to your disk. If this line stays for some days, ask for help.'],
+  [/\binstall-browser\b/, 'Ask Marcel has no browser that it can open to sign in. Start a run with Ask Marcel to repair it.'],
   [/auth login|refresh failed|not signed in|sign in again|HTTP 401\b/i, 'your sign-in to Microsoft ended. Sign in again.'],
   [/[nN]otFound\b|HTTP 404\b/, 'Microsoft does not find it any more. It was perhaps moved or deleted.'],
   [/\b(?:ENOTFOUND|EAI_AGAIN|ECONN[A-Z]+|ENETUNREACH)\b/, NO_NETWORK],
