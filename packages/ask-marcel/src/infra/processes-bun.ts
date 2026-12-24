@@ -2,6 +2,7 @@ import { descendantsOf } from '../domain/process-tree.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { formatError } from '../domain/utilities/format-error.ts';
+import { startOfProcess } from './process-start.ts';
 import type { ProcessError, Processes, ProcessOptions, ProcessRun } from '../use-cases/ports/processes.ts';
 
 const MS_IN_SECOND = 1000;
@@ -132,4 +133,5 @@ export const createBunProcesses = (resolve: Resolve = (program) => [program]): P
   run: async (command, options) => runProcess(resolve, command, options),
   start: (command, options) => startProcess(command, options.cwd),
   isRunning,
+  startOf: startOfProcess,
 });
