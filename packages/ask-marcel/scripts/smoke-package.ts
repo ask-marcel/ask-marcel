@@ -222,6 +222,18 @@ const insideNamed = INSIDE.every((tool) => toolsOf(userTools).some((view) => vie
 passed &&= userOk && insideNamed;
 console.log(`\n== npx install: ask-marcel paths from the per-user folder: ${userOk ? 'ok' : 'FAILED'}\n${outputOf(fromUser)}`);
 
-rmSync(root, { recursive: true, force: true });
+// Windows can hold a program for a moment after its end, for example while the virus scan reads it. A process that stays fails.
+const CLEAR_MS = 10_000;
+const clearStart = Date.now();
+const isCleared = (): boolean => {
+  try {
+    rmSync(root, { recursive: true, force: true });
+    return true;
+  } catch (error) {
+    if (Date.now() - clearStart > CLEAR_MS) throw error;
+    return false;
+  }
+};
+while (!isCleared()) await Bun.sleep(500);
 console.log(`\nsmoke: ${passed ? 'ok' : 'FAILED'}`);
 process.exit(passed ? 0 : 1);
