@@ -12,8 +12,9 @@ export const CHOSEN_FILE = '.chosen-sources.json';
 export type Awaited = { readonly kind: string; readonly name: string; readonly reason: string; readonly source: string; readonly part?: string; readonly isList?: true };
 
 // `missing`: not in the store yet. `refused`: Microsoft refused the access on three days. The sync tool still asks, but
-// nobody waits for it.
-export type FirstCopy = { readonly missing: ReadonlyArray<Awaited>; readonly refused: ReadonlyArray<Awaited> };
+// nobody waits for it. `unsure`: the program cannot tell if this is all, because the list of the sync tool is not there (a
+// tool before 0.4.0 has none, and then mostly nothing is missing) or is damaged.
+export type FirstCopy = { readonly missing: ReadonlyArray<Awaited>; readonly refused: ReadonlyArray<Awaited>; readonly unsure?: 'no-list' | 'damaged' };
 
 export const COMPLETE: FirstCopy = { missing: [], refused: [] };
 

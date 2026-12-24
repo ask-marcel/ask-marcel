@@ -11,10 +11,18 @@ const MAILBOX = 'mailbox';
 
 type Places = { readonly files: Files; readonly store: string; readonly home: string };
 
-// What the sync tool itself says. Undefined: it keeps no list, or not one that can be read.
-export const chosenSources = async ({ files, store }: Omit<Places, 'home'>): Promise<FirstCopy | undefined> => {
+// What the sync tool itself says.
+const listOfTool = async ({ files, store }: Omit<Places, 'home'>): Promise<{ readonly chosen: FirstCopy; readonly unsure?: 'no-list' | 'damaged' }> => {
   const text = await files.readText(`${store}/${CHOSEN_FILE}`);
-  return text.ok ? parseFirstCopy(text.value) : undefined;
+  if (!text.ok) return { chosen: COMPLETE, unsure: text.error.kind === 'not-found' ? 'no-list' : 'damaged' };
+  const chosen = parseFirstCopy(text.value);
+  return chosen === undefined ? { chosen: COMPLETE, unsure: 'damaged' } : { chosen };
+};
+
+// The same. Undefined: it keeps no list, or not one that can be read.
+export const chosenSources = async (places: Omit<Places, 'home'>): Promise<FirstCopy | undefined> => {
+  const { chosen, unsure } = await listOfTool(places);
+  return unsure === undefined ? chosen : undefined;
 };
 
 type AskedSources = ReadonlyArray<AskedSource>;
@@ -87,11 +95,17 @@ export const settleAsked = async (places: Places, { flags, end, startedAt, isLas
   await keepWaiting(places, { sources: await stillWaiting(places, withoutAsked(waiting, gone)), settled: startedAt });
 };
 
+// Does the store have a calendar? Undefined: the program cannot tell.
+export const hasCalendar = async (places: Places): Promise<boolean | undefined> => {
+  const folders = await foldersOf(places);
+  return folders?.has('Calendar');
+};
+
 // The first copy as it is now.
 export const firstCopyNow = async (places: Places, sync: StoreSync | undefined): Promise<FirstCopy> => {
-  const chosen = (await chosenSources(places)) ?? COMPLETE;
+  const { chosen, unsure } = await listOfTool(places);
   const waiting = await stillWaiting(places, (await askedBefore(places, sync)) ?? []);
-  return { ...chosen, missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one))] };
+  return { ...chosen, ...(unsure !== undefined && { unsure }), missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one))] };
 };
 
 // The source flags that a collect gives the sync tool one time, after an update.
