@@ -8,6 +8,7 @@ const NO_NETWORK = `there was no network. ${AGAIN}`;
 const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^no \w+ chosen for /, 'no part of it is chosen for the copy.'],
   [/^another list has the folder |^the folder of the title /, 'another one has the same name. Give one of them a new name.'],
+  [/^Teams said that there are more chats/, 'Teams did not give the list of all your chats. A chat that is not in the list is not in your copy.'],
   [/^no record of the /, NOT_KNOWN],
   [/^this computer does not know the time zone /, 'this computer does not know the time zone of your chats. Update Ask Marcel, or use the computer that made the copy.'],
   [/\bENOSPC\b/, 'your disk is full. Make some space.'],

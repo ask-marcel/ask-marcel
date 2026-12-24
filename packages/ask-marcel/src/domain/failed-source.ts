@@ -1,5 +1,5 @@
 import type { FailedRow } from './failed-part.ts';
-import { cut, isKept, isPartOf, keyOf, nameOf, partRow, refusedPart, shownNameOf, wholeRows } from './failed-part.ts';
+import { cut, isKept, isPartOf, isToldOnce, keyOf, nameOf, partRow, refusedPart, shownNameOf, wholeRows } from './failed-part.ts';
 import { plainReason } from './plain-reason.ts';
 import type { WholePlace } from './problem-file.ts';
 import { idIn } from './problem-file.ts';
@@ -193,7 +193,7 @@ export const toldState = (state: FailedState, at: string): FailedState => ({ ...
 const worksAgain = (state: FailedState): ReadonlyArray<string> => {
   const failing = state.sources.map((one) => keyOf(one));
   const isFailing = (key: string): boolean => failing.some((one) => one === key || isPartOf(one, key) || isPartOf(key, one));
-  return (state.told?.keys ?? []).filter((key) => !isFailing(key)).map((key) => key.slice(key.indexOf(': ') + 2));
+  return (state.told?.keys ?? []).filter((key) => !isFailing(key) && !isToldOnce(key)).map((key) => key.slice(key.indexOf(': ') + 2));
 };
 
 // Must a run make the plan again, also with nothing new? When the last plan does not name the sources that fail now, one
