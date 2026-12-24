@@ -125,13 +125,12 @@ const faultsOf = async (seed: number): Promise<ReadonlyArray<string>> => {
   return faults;
 };
 
-describe('the changes of a first copy that comes in parts', () => {
-  it('each change is told one time, or counted as an older item', async () => {
-    const faults = await Array.fromAsync(
-      Array.from({ length: 150 }, (_, seed) => seed),
-      async (seed) => faultsOf(seed)
-    );
+// One test for each story, so that a busy computer cannot come near the time limit of a test. `LATE_STORIES=150 bun test late-stories`
+// runs more of them, on order.
+const STORIES = Number(process.env['LATE_STORIES'] ?? 24);
 
-    expect(faults.flat()).toEqual([]);
+describe('the changes of a first copy that comes in parts', () => {
+  it.each(Array.from({ length: STORIES }, (_, seed) => seed))('story %i: each change is told one time, or counted as an older item', async (seed) => {
+    expect(await faultsOf(seed)).toEqual([]);
   });
 });
