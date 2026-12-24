@@ -2,7 +2,7 @@
   "bun": "1.4.5",
   "sync": {
     "repository": "ask-marcel/ask-marcel-office-sync",
-    "commit": "a5276a9d726d02ac613d0d88cfb764363f52b588"
+    "commit": "PLACEHOLDER-the-commit-of-the-tag-v0.4.0-comes-here"
   },
   "office": {
     "repository": "ask-marcel/ask-marcel-office-cli",
