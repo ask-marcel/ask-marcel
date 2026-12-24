@@ -1,5 +1,7 @@
 import type { AskedFlags } from './asked-source.ts';
 import { askedSourcesOf } from './asked-source.ts';
+import type { CommandStart } from './shell-line.ts';
+import { shellLine, shownLine } from './shell-line.ts';
 import type { StoreSync, SyncWindow } from './store-sync.ts';
 import { windowFlags } from './store-sync.ts';
 import type { Told } from './told.ts';
@@ -21,30 +23,30 @@ const KINDS: ReadonlyMap<string, { readonly folder: string; readonly words: stri
   ['--groups', { folder: 'Group inboxes', words: 'group inboxes', stops: true }],
 ]);
 
-// `kinds`: the flags of the kinds that can lack a place.
-export type OldLists = Told & { readonly kinds: ReadonlyArray<string> };
+// `kinds`: the flags of the kinds that can lack a place. `about`: the start of the last set-up that left them so.
+export type OldLists = Told & { readonly kinds: ReadonlyArray<string>; readonly about: string | null };
 
 const wholeKindsOf = (flags: AskedFlags): ReadonlyArray<string> =>
   askedSourcesOf(flags)
     .filter(({ isAll }) => isAll === true)
     .flatMap((one) => one.flags.filter((flag) => KINDS.has(flag)));
 
-export const NO_OLD_LISTS: OldLists = { kinds: [], shownIn: null, closed: false };
+export const NO_OLD_LISTS: OldLists = { kinds: [], about: null, shownIn: null, closed: false };
 
 // Of the last set-up of an older version. The set-ups before it have no record, only the places that they made (`earlier`): perhaps
 // one of them took every place, so such a kind counts too. A kind with no folder is asked for by itself (`holesOf`).
-export const oldListsOf = ({ sources, earlier, end }: Pick<StoreSync, 'sources' | 'earlier' | 'end'>, folders: ReadonlySet<string>): OldLists => {
+export const oldListsOf = ({ startedAt, sources, earlier, end }: Pick<StoreSync, 'startedAt' | 'sources' | 'earlier' | 'end'>, folders: ReadonlySet<string>): OldLists => {
   const asked = new Set(wholeKindsOf(sources));
   const before = new Set((earlier?.sources ?? []).map((place) => place.split('/', 1)[0]));
   const canLack = (flag: string, folder: string, stops: boolean): boolean => (asked.has(flag) ? !stops || end?.ok !== true : before.has(folder));
   const kinds = [...KINDS].filter(([flag, { folder, stops }]) => folders.has(folder) && canLack(flag, folder, stops === true)).map(([flag]) => flag);
-  return { ...NO_OLD_LISTS, kinds };
+  return { ...NO_OLD_LISTS, kinds, about: startedAt };
 };
 
 export const parseOldLists = (text: string): OldLists => {
   const fields = jsonFieldsOf(text);
   const kinds = Array.isArray(fields.kinds) ? fields.kinds.filter((kind) => typeof kind === 'string' && KINDS.has(kind)) : [];
-  return { kinds, ...toldIn(fields) };
+  return { kinds, about: typeof fields.about === 'string' ? fields.about : null, ...toldIn(fields) };
 };
 export const oldListsText = (lists: OldLists): string => `${JSON.stringify(lists)}\n`;
 
@@ -54,16 +56,26 @@ export const withoutRead = (lists: OldLists, flags: AskedFlags): OldLists => {
   return { ...lists, kinds: lists.kinds.filter((kind) => !read.has(kind)) };
 };
 
+// After a set-up: `read` are the flags of its runs that got to their end, `stopped` those of the runs that stopped. The owner said yes
+// to a kind that stopped, and nobody knows how far it came, so the question comes back.
+export type SetUpEnd = { readonly startedAt: string; readonly read: AskedFlags; readonly stopped: AskedFlags };
+export const afterSetUp = (lists: OldLists, { startedAt, read, stopped }: SetUpEnd): OldLists => {
+  const left = withoutRead(lists, read);
+  return withoutRead(left, stopped).kinds.length === left.kinds.length ? left : { ...NO_OLD_LISTS, kinds: left.kinds, about: startedAt };
+};
+
+// Without the kinds that a later set-up with no end asks for: it runs now, on the yes of the owner, or a crash stopped it, and then the
+// next `collect` asks for its sources again. They stay in the file until a set-up read them.
+export const notAskedNow = (lists: OldLists, record: StoreSync | undefined): OldLists =>
+  record === undefined || record.end !== null || record.startedAt === lists.about ? lists : withoutRead(lists, record.sources);
+
 export const isToTell = (lists: OldLists, startedAt: string, pending: string): boolean => lists.kinds.length > 0 && isDue(lists, startedAt, pending);
 export const shownLists = (lists: OldLists, startedAt: string, pending: string): OldLists => asShown(lists, startedAt, pending);
 export const closedLists = (lists: OldLists, startedAt: string): OldLists => asClosed(lists, startedAt);
 
-const PLAIN = /^[\w./:=\\-]+$/;
-const quoted = (word: string): string => (PLAIN.test(word) ? word : `"${word}"`);
-
 // `start`: how the program starts a set-up of this workspace. `window`: the first day of the copy, which stays as it is.
-const commandOf = (start: ReadonlyArray<string>, window: SyncWindow, kinds: ReadonlyArray<string>): string =>
-  [...start, ...windowFlags(window), ...kinds.flatMap((kind) => [kind, 'all']), '--background'].map((word) => quoted(word)).join(' ');
+const commandOf = ({ words, shell }: CommandStart, window: SyncWindow, kinds: ReadonlyArray<string>): string =>
+  shownLine(shellLine([...words, ...windowFlags(window), ...kinds.flatMap((kind) => [kind, 'all']), '--background'], shell), shell);
 
 const namesOf = (kinds: ReadonlyArray<string>): string => kinds.map((kind) => KINDS.get(kind)?.words ?? kind).join(', ');
 
@@ -71,17 +83,17 @@ const WHY = 'An older version made this copy. When Microsoft refused something a
 const EFFECT = 'It takes every place of these kinds: also what you deleted from the copy, what is new since then, and what you did not choose.';
 
 export type Question = { readonly names: string; readonly command: string };
-export const questionOf = ({ kinds }: OldLists, start: ReadonlyArray<string>, window: SyncWindow): Question => ({
+export const questionOf = ({ kinds }: OldLists, start: CommandStart, window: SyncWindow): Question => ({
   names: namesOf(kinds),
   command: commandOf(start, window, kinds),
 });
 
 export const oldListsLine = ({ names, command }: Question): string =>
-  `- **Can be missing in your copy: some ${names}.** ${WHY} To read the lists again and copy what is missing, say yes, or run: \`${command}\`. ${EFFECT} Without your yes, nothing is copied.`;
+  `- **Can be missing in your copy: some ${names}.** ${WHY} To read the lists again and copy what is missing, say yes, or run ${command}. ${EFFECT} Without your yes, nothing is copied.`;
 
 export const withOldLists = (digest: string, { names, command }: Question): string => {
   const [title = '', ...rest] = digest.split('\n');
-  const lines = [`- Can be missing in the copy: some ${names}. ${WHY}`, `- The command that reads the lists again and copies what is missing: \`${command}\``, `- ${EFFECT}`];
+  const lines = [`- Can be missing in the copy: some ${names}. ${WHY}`, `- The command that reads the lists again and copies what is missing: ${command}`, `- ${EFFECT}`];
   const ask =
     'Tell the owner this in plain words, then ask one choice question: "Read these lists again?" Options: "No, keep the copy as it is", "Yes, read them again". Run the command only on a yes. When the owner wants only some of the kinds, leave out the flags of the others. In phase 1, write the question in `questions.md` and start nothing.';
   const plan = 'Do not stop this run as one with nothing new: make the plan.';

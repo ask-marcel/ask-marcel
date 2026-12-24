@@ -26,6 +26,7 @@ import type { Earlier } from '../domain/store-sync.ts';
 import { extensionFor, isExtensionMessage, isExtensionNote } from '../domain/store-sync.ts';
 import { cutChatsNews } from './cut-chats.ts';
 import type { Clock } from './ports/clock.ts';
+import type { CommandStart } from '../domain/shell-line.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -115,7 +116,7 @@ export type ChangesDeps = {
   // The record of the last store sync, `.marcel/store-sync.json`.
   readonly marker: string;
   // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
-  readonly setUpCommand?: ReadonlyArray<string> | null;
+  readonly setUpCommand?: CommandStart | null;
 };
 
 // Takes the path of the JSON that `collect` printed: the run folder is named after the start of that collect.
