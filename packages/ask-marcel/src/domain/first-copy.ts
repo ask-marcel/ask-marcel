@@ -43,16 +43,17 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? oneLine(
 
 const isRefused = (fields: Readonly<Record<string, unknown>>): boolean => listOf(fields['refused']).length >= LASTING_DAYS;
 
+const sinceOf = ({ since }: Readonly<Record<string, unknown>>): { readonly since?: string } => (isTime(since) ? { since } : {});
+
 type Judged = { readonly source: Awaited; readonly isRefused: boolean };
 
 // One entry: the source itself, or each part of it that is missing (`parts` of a team or a site, `of` of a list). With
 // `unlisted`, the owner asked for more of it than its parts, and the reason and the days of the entry are about its own list.
+// `isList`: an entry of `asked`. With another name than `every ...` it is one source (`your OneDrive`).
 const judgedIn = (value: unknown, isList: boolean): ReadonlyArray<Judged> => {
   const fields = fieldsOf(value);
   const [kind, name] = [textOf(fields['kind']), textOf(fields['name'])];
-  // The other entries of `asked` are one source each (`your OneDrive`).
-  const { since } = fields;
-  const list = { ...(isList && EVERY.test(name) && { isList: true as const }), ...(isTime(since) && { since }) };
+  const list = { ...(isList && EVERY.test(name) && { isList: true as const }), ...sinceOf(fields) };
   if (kind === '' || name === '' || kind === PEOPLE) return [];
   const parts = [...listOf(fields['parts']), ...listOf(fields['of'])].map((part) => fieldsOf(part)).filter((part) => textOf(part['name']) !== '');
   // A list of the groups or the sites (`of`) with nothing in it misses nothing.

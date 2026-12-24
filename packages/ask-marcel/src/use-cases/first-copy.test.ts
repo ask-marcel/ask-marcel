@@ -157,7 +157,8 @@ describe('a store whose first copy an older sync tool did not finish', () => {
     const files = diskOf(seed);
 
     expect(await collectOn(files, failing)).toEqual([UPDATE, askOf('--calendar')]);
-    expect(files.written[ASKED]).toBe(markOf(['--calendar']));
+    const day = first.startedAt;
+    expect(JSON.parse(files.written[ASKED] ?? '')).toEqual({ waiting: [['--calendar']], settled: day, since: { '--calendar': day } });
     expect(await collectOn(files, failing)).toEqual([UPDATE, askOf('--calendar')]);
 
     const kept = diskOf({ ...seed, chosen: chosenText({ sources: [{ kind: 'calendar', name: 'Calendar', reason: 'HTTP 429' }] }) });
