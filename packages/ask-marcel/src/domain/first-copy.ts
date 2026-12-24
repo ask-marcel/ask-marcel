@@ -1,4 +1,5 @@
 import { plainReason } from './plain-reason.ts';
+import { isTime } from './run-state.ts';
 import { oneLine } from './synced-source.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
@@ -9,7 +10,7 @@ export const CHOSEN_FILE = '.chosen-sources.json';
 // A source of the first copy, or a part of it (`name` has the part in brackets, as the sync tool says it). `reason`: the
 // raw text of the last refusal, or '' when no update came to it.
 // `source` and `part`: its names in the store. `isList`: every source of the kind, so no single one is known. `isRest`:
-// what is still to be listed of a team or a site, beside its parts.
+// what is still to be listed of a team or a site, beside its parts. `since`: the day on which the owner asked for it.
 export type Awaited = {
   readonly kind: string;
   readonly name: string;
@@ -18,6 +19,7 @@ export type Awaited = {
   readonly part?: string;
   readonly isList?: true;
   readonly isRest?: true;
+  readonly since?: string;
 };
 
 // `missing`: not in the store yet. `refused`: Microsoft refused the access on three days. The sync tool still asks, but
@@ -49,7 +51,8 @@ const judgedIn = (value: unknown, isList: boolean): ReadonlyArray<Judged> => {
   const fields = fieldsOf(value);
   const [kind, name] = [textOf(fields['kind']), textOf(fields['name'])];
   // The other entries of `asked` are one source each (`your OneDrive`).
-  const list = isList && EVERY.test(name) ? { isList: true as const } : {};
+  const { since } = fields;
+  const list = { ...(isList && EVERY.test(name) && { isList: true as const }), ...(isTime(since) && { since }) };
   if (kind === '' || name === '' || kind === PEOPLE) return [];
   const parts = [...listOf(fields['parts']), ...listOf(fields['of'])].map((part) => fieldsOf(part)).filter((part) => textOf(part['name']) !== '');
   // A list of the groups or the sites (`of`) with nothing in it misses nothing.

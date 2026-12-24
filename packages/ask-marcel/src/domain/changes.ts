@@ -26,6 +26,8 @@ export type FileChange = {
   readonly path: string;
   readonly at: string;
   readonly maybeOwn?: true;
+  // The note came with a late source of the first copy, and nothing tells when its item changed (`late-source.ts`).
+  readonly maybeOlder?: true;
   // Which messages of a chat day note the run reads (`chat-news.ts`).
   readonly messages?: string;
 };
