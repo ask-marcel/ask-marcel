@@ -29,6 +29,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says
   that, and no more "No meeting and no block today". A source that Microsoft refuses for good, for example a calendar that is
   switched off for the account, is named by one plan, and the runs go on without it.
+- A source of the set-up that comes some days late is news from two days before the set-up on, and its older items are
+  counted. Before, a second set-up made all of it a silent baseline, so a mail or a meeting of these days was in no plan.
+  An item that can be older, and that nothing proves, is shown with a mark.
 - `changes`: a Planner card whose note the next version of `ask-marcel-office-sync` writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
 - `changes`: a full chat or channel that you cannot open is told in a plan, also when nothing else is new. Before, such a run
