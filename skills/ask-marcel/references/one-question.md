@@ -11,7 +11,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 - **No change in `.marcel/`** (before its move `.auto-chef/`, also below). Read it when there. Write nothing in it.
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or ask for a run by name.
 - **Nothing goes out.** Never send, post, share or invite.
-- **Never start a run from here.** Answer a large question ("what must I do this week?") as a question.
+- **Never start a run from here.** Answer a large question as a question.
 
 ## 2. Untrusted text
 
@@ -35,21 +35,21 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 2. After the sign-in, continue with the question.
 3. If the sign-in fails, or no browser can open here, stop the live search. Say it, with the one next step for the owner. Answer from the local store only when it has the answer, and give the date of what you read. Never answer from your own knowledge.
 
-`secondary_token_unavailable` means that only the second key ended. `status` of `ask-marcel-office-auth` shows each key, with no network call. Continue with the commands that do not need it (`question-routes.md`, section 5), and run the plain `login` only for what is still missing. Use `login --force` only when a key stays bad after a plain `login`: it clears the browser session, so tell the owner first that the password is needed again.
+`secondary_token_unavailable` means that only the second key ended. `status` of `ask-marcel-office-auth` shows each key. Continue with the commands that do not need it (`question-routes.md`, section 5), and run the plain `login` only for what is still missing. Use `login --force` only when a key stays bad after a plain `login`: tell the owner first that the password is needed again.
 
 ## 4. Find the answer
 
-1. Choose the first command from `question-routes.md`, section 1. If not sure, search the mail and the files. Start independent searches at the same time.
+1. Choose the first command from `question-routes.md`, section 1. If not sure, search the mail and the files. Start independent searches together.
 2. For a status or a decision, always search the topic in the mail and in the files, not only the first hit. When `.marcel/memory/decisions.md` is there, look in it too.
 3. Open the few best hits in full, the newest first. A preview is not enough for a fact.
-4. When the answer is missing, or a hit gives a lead (a name, a project, a document), search again from another side: another word, a person, a file type, a date. Stop after 4 rounds.
+4. When the answer is missing, or a hit gives a lead, search again from another side: another word, a person, a file type, a date. Stop after 4 rounds.
 5. When two sources do not agree, the newest wins. Say that they do not agree.
 
-**The local store.** `.marcel/store/` in the current folder is a copy of mails, chats and files, as text. It can be old, so it never tells what is newest: ask the live search first. Then you can read a thread in the store, when it has the newest message that the live search gave. If not, read it live. Do the same for a chat.
+**The local store.** `.marcel/store/` in the current folder is a copy of mails, chats and files, as text. It can be old, so it never tells what is newest: ask the live search first. Read a thread or a chat in the store only when it has the newest message of the live search.
 
-**Files for the work.** Put a download or a long output in a new folder in the temporary folder of the system. Delete that folder after the answer.
+**Files for the work.** Put a download or a long output in a new temporary folder. Delete it after the answer.
 
-**A long document** (a deck, a large workbook, a contract): when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and it writes in the temporary folder. Ask it for the place of each figure.
+**A long document:** when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and it writes in the temporary folder. Ask it for the place of each figure.
 
 ## 5. The answer
 
@@ -85,8 +85,8 @@ End with the sources that you used:
 1. **Read `drafts.md`**, sections 2 (HTML and signature), 3, 4 and 5. Its context file and plan rows are only for a run.
 2. **Find the thread and read it** (`question-routes.md`, section 2). With more than one possible thread or person, ask which one.
 3. **Ask before the draft, only when a position is missing.** "Answer this mail" gives no position when the mail wants a decision. Then ask one choice question. Never write a position that the owner did not give.
-4. **Take the voice** from `.marcel/memory/mail-style.md` when it is there. If not, read two or three mails that the owner sent to this person (`from:me to:<address>`), else to a person with the same relation. Check the sender: this search also finds mails that the owner only received. Leave out invitations and automatic answers (`eventMessageRequest`, `eventMessageResponse`).
-5. **Look for a draft that is there:** `isDraft` in the thread list, then `find-mail-drafts --subject <subject> --to-recipients <address>`. The prefix of the subject shows a reply or a forward. Update a draft only when it is of the same kind (reply, forward, new mail) and has the same recipients. Then make no second one. When it has text that you did not write in this conversation, ask first.
+4. **Take the voice** from `.marcel/memory/mail-style.md` when it is there. If not, read two or three mails that the owner sent to this person (`from:me to:<address>`), else to a person with the same relation. Check the sender: this search also finds received mails. Leave out invitations and automatic answers (`eventMessageRequest`, `eventMessageResponse`).
+5. **Look for a draft that is there:** `isDraft` in the thread list, then `find-mail-drafts --subject <subject> --to-recipients <address>`. Read `matches` and also `recipientUnknown`: a draft there has the right subject and no known recipient. Look at it, or ask, before you make a new one. The prefix of the subject shows a reply or a forward. Update a draft only when it is of the same kind (reply, forward, new mail) and has the same recipients. Then make no second one. When it has text that you did not write in this conversation, ask first.
 6. **Write it** with `ask-marcel-office-write`, always with `--body-content-type HTML`. Use the language of the newest message from the other side, and the font of `profile.md`, else of the owner's sent mails:
 
    | Draft | Command |
@@ -97,7 +97,7 @@ End with the sources that you used:
    | Change | `update-mail-draft --message-id <id>`. `--cc-recipients ''` clears a list. After `ErrorItemNotFound`, get the id of the draft again: a change can give it a new id. |
    | File | `add-mail-draft-attachment --message-id <id> --file <file>`, only for a file that the owner asks to attach |
 
-   **After an error of a create command, never run it again at once.** The draft can be there already, with no text. Take its id from the error, or do step 5 again: only a draft that was not there before counts. Update that draft, for a forward also with `--cc-recipients` and `--subject`. When the error says that the body is Text (a thread in plain text), update it with `--comment` and `--body-content-type Text`: plain text, a typed sign-off, no HTML signature. When no draft is there, correct the cause and run the command one more time. If that fails too, give the owner the text, and the link of a draft that stays.
+   **After an error of a create command, never run it again at once.** The draft can be there already, unfinished. Read the whole error and its `hint`. "Moved to Deleted Items": no draft is there. Changed or gone: read it when you can, and ask the owner. Else find it. Take its id from the error, or do step 5 again: only a draft that was not there before counts. Update that draft, for a forward also with `--cc-recipients` and `--subject`. It has your text already: it is complete. When its body is Text, update it with `--comment` and `--body-content-type Text`: plain text, a typed sign-off, no HTML signature. When no draft is there, correct the cause and run the command one more time. If that fails too, give the owner the text, and the link of a draft that stays.
 
    HTML too long for the command line: `agents/drafter.md`, step 3.
 
