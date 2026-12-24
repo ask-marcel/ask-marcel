@@ -8,8 +8,17 @@ export const CHOSEN_FILE = '.chosen-sources.json';
 
 // A source of the first copy, or a part of it (`name` has the part in brackets, as the sync tool says it). `reason`: the
 // raw text of the last refusal, or '' when no update came to it.
-// `source` and `part`: its names in the store. `isList`: every source of the kind, so no single one is known.
-export type Awaited = { readonly kind: string; readonly name: string; readonly reason: string; readonly source: string; readonly part?: string; readonly isList?: true };
+// `source` and `part`: its names in the store. `isList`: every source of the kind, so no single one is known. `isRest`:
+// what is still to be listed of a team or a site, beside its parts.
+export type Awaited = {
+  readonly kind: string;
+  readonly name: string;
+  readonly reason: string;
+  readonly source: string;
+  readonly part?: string;
+  readonly isList?: true;
+  readonly isRest?: true;
+};
 
 // `missing`: not in the store yet. `refused`: Microsoft refused the access on three days. The sync tool still asks, but
 // nobody waits for it. `unsure`: the program cannot tell if this is all, because the list of the sync tool is not there (a
@@ -50,7 +59,8 @@ const judgedIn = (value: unknown, isList: boolean): ReadonlyArray<Judged> => {
     const part = textOf(of['name']);
     return { source: { kind, name: `${name} (${part})`, reason: textOf(of['reason']), source: name, part, ...list }, isRefused: isRefused(of) };
   });
-  return parts.length === 0 || fields['unlisted'] === true ? [whole, ...ofParts] : ofParts;
+  if (parts.length === 0) return [whole];
+  return fields['unlisted'] === true ? [{ ...whole, source: { ...whole.source, isRest: true } }, ...ofParts] : ofParts;
 };
 
 // Undefined for a text that is not this file.
@@ -99,7 +109,7 @@ const isAbout = (one: Awaited, row: Named): boolean => {
   if (one.kind !== row.kind) return false;
   if (one.isList === true) return row.source === FOLDERS.get(row.kind);
   const names = [one.source, `${one.source}${WORDS.get(row.kind) ?? ''}`];
-  return names.includes(row.source) && (one.part === undefined || one.part === row.part);
+  return names.includes(row.source) && (one.part === row.part || (one.part === undefined && one.isRest !== true));
 };
 
 // Is a row of the problem file about a source that is not there yet? `part`: the channel or the library, as the skill names it
