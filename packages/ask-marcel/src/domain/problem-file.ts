@@ -89,10 +89,15 @@ const readLine = (path: string, line: string): Read => {
   return place !== null && isWhole(row) ? { whole: { sourceKind, source, place, ...idIn(fields) } } : { file: { sourceKind, source, place, day, file: item, messageId, url } };
 };
 
+// An update that was killed can leave the start of a row as the last line, with no line break after it. The row comes again
+// in the next update.
+const isCutRow = (line: string): boolean => line.startsWith('{') && objectOf(line) === undefined;
+
+const withoutCutEnd = (lines: ReadonlyArray<string>): ReadonlyArray<string> => (isCutRow(lines.at(-1) ?? '') ? lines.slice(0, -1) : lines);
+
 // The `no-access` rows of one problem file, and the lines that it could not read. The other lists are left out.
 export const readProblemFile = (path: string, text: string): ProblemReading => {
-  const reads = text
-    .split(/\r?\n/)
+  const reads = withoutCutEnd(text.split(/\r?\n/))
     .filter((line) => line.trim() !== '')
     .map((line) => readLine(path, line));
   return {
