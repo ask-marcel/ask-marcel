@@ -1,8 +1,8 @@
-import type { AskedSource, Waiting } from '../domain/asked-source.ts';
-import { asAwaited, askedSourcesOf, flagsOf, holesOf, isInList, parseWaiting, waitingText, withAsked, withoutAsked } from '../domain/asked-source.ts';
+import type { AskedFlags, AskedSource, Waiting } from '../domain/asked-source.ts';
+import { asAwaited, askedSourcesOf, hasOwnName, holesOf, isInList, parseWaiting, roundsOf, waitingText, withAsked, withoutAsked } from '../domain/asked-source.ts';
 import type { Awaited, FirstCopy } from '../domain/first-copy.ts';
-import { CHOSEN_FILE, COMPLETE, parseFirstCopy, whyMissing } from '../domain/first-copy.ts';
-import { isSourceFolder } from '../domain/store-sources.ts';
+import { CHOSEN_FILE, COMPLETE, parseFirstCopy, SET_UP_STOPPED, whyMissing } from '../domain/first-copy.ts';
+import { hasSource, isSourceFolder } from '../domain/store-sources.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 import { parseStoreSync } from '../domain/store-sync.ts';
 import type { Files } from './ports/files.ts';
@@ -84,16 +84,19 @@ export type AskedEnd = 'done' | 'taken' | 'refused';
 export type Settled = { readonly flags: ReadonlyArray<string>; readonly end: AskedEnd; readonly startedAt: string; readonly isLast?: true };
 
 // After a sync that asked for `flags`. One that stopped has in its list what is missing, so a source with a folder that the
-// list does not name is there. `isLast`: a source with a name of its own is asked for one time more only, because a wrong name never comes.
-// `startedAt`: the start of the last set-up.
-export const settleAsked = async (places: Places, { flags, end, startedAt, isLast }: Settled): Promise<void> => {
+// list does not name is there. A source with a name of its own has no folder that proves it, and one wrong name stops a sync before it
+// takes the others: it is asked for one time more, and `isLast` says that this was that time, because a wrong name never comes.
+// `startedAt`: the start of the last set-up. It gives the sources that nobody asks for any more and that the sync tool did not take.
+export const settleAsked = async (places: Places, { flags, end, startedAt, isLast }: Settled): Promise<ReadonlyArray<AskedSource>> => {
   const asked = askedSourcesOf(flags, startedAt);
-  const [folders, hasList] = [await foldersOf(places), (await listText(places)) !== undefined];
-  const isTaken = ({ folder }: AskedSource): boolean => (folder === undefined ? hasList || isLast === true : folders?.has(folder) === true);
+  const folders = await foldersOf(places);
+  const isTaken = ({ folder }: AskedSource): boolean => (folder === undefined ? isLast : folders?.has(folder)) === true;
   const gone = asked.filter((one) => end === 'done' || (end === 'taken' && isTaken(one)));
   const before = await waitingAt(places);
   const waiting = withAsked(before?.sources ?? [], asked);
   await keepWaiting(places, { sources: await stillWaiting(places, withoutAsked(waiting, gone)), settled: startedAt });
+  const list = (await listText(places)) ?? '';
+  return end === 'taken' ? gone.filter((one) => hasOwnName(one) && !isInList(list, one)) : [];
 };
 
 // Does the store have a calendar? Undefined: the program cannot tell.
@@ -102,20 +105,32 @@ export const hasCalendar = async (places: Places): Promise<boolean | undefined> 
   return folders?.has('Calendar');
 };
 
+// Has the store a source, or a list of what the owner asked for? Then each update goes on with it. A folder that cannot be listed has none.
+export const hasAnySource = async ({ files, store }: Omit<Places, 'home'>, chosen: FirstCopy): Promise<boolean> => {
+  const entries = await files.listEntries(store);
+  return (entries.ok && hasSource(entries.value)) || chosen.missing.length + chosen.refused.length > 0;
+};
+
 // The first copy as it is now.
 export const firstCopyNow = async (places: Places, sync: StoreSync | undefined): Promise<FirstCopy> => {
   const { chosen, unsure } = await listOfTool(places);
   const waiting = await stillWaiting(places, (await askedBefore(places, sync)) ?? []);
-  return { ...chosen, ...(unsure !== undefined && { unsure }), missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one))] };
+  // A set-up that ended and brought nothing: no update goes on with it.
+  const isStopped = sync?.end !== null && !(await hasAnySource(places, chosen));
+  return {
+    ...chosen,
+    ...(unsure !== undefined && { unsure }),
+    missing: [...chosen.missing, ...waiting.map((one) => ({ ...asAwaited(one), ...(isStopped && { reason: SET_UP_STOPPED }) }))],
+  };
 };
 
-// The source flags that a collect gives the sync tool one time, after an update.
-export const flagsToAsk = async (places: Places, sync: StoreSync | undefined): Promise<ReadonlyArray<string>> => {
+// The source flags that a collect gives the sync tool after an update, for each run one list.
+export const roundsToAsk = async (places: Places, sync: StoreSync | undefined): Promise<ReadonlyArray<AskedFlags>> => {
   const before = await askedBefore(places, sync);
   if (before === undefined) return [];
   const sources = await stillWaiting(places, before);
   if (sync !== undefined) await keepWaiting(places, { sources, settled: sync.startedAt });
-  return flagsOf(sources);
+  return roundsOf(sources);
 };
 
 // What `store-setup` and `check` print, with each reason in plain words.
