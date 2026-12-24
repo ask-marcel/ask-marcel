@@ -18,6 +18,7 @@ describe('the people of the company', () => {
 
     expect(commands.filter((command) => command.includes('--todo-lists all'))).toHaveLength(1);
     expect(commands.filter((command) => command.includes('--people'))).toEqual([]);
+    expect(readFileSync(path.join(SKILL, '..', '..', 'packages', 'ask-marcel', 'README.md'), 'utf8')).not.toContain('all --people');
     expect(textOf('references', 'store-setup.md')).toContain('Never add or offer `--people`');
   });
 
@@ -27,6 +28,6 @@ describe('the people of the company', () => {
   });
 
   it('the pages of an older copy are not used, and are no fault', () => {
-    expect(people).toContain('No update changes its pages, so they can be old. Do not use them, and do not name them as a fault.');
+    expect(people).toContain('Its pages can be old. Do not use them, and do not name them as a fault.');
   });
 });
