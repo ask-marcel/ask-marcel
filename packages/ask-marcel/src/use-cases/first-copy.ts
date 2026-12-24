@@ -124,7 +124,7 @@ export const settleAsked = async (places: Places, { runs, startedAt, isLast }: S
   const goneAt = (at: AskedEnd): AskedSources => asked.filter(({ end }) => end === at).flatMap(({ sources }) => sources);
   const taken = goneAt('taken').filter((one) => isTaken(one));
   // Each set-up of the sync tool since 0.4.0 writes the list. An older tool can lose a place once more.
-  if (hasList) await settleOldLists(places, flagsOf(goneAt('done')));
+  await settleOldLists(places, { startedAt, read: hasList ? flagsOf(goneAt('done')) : [], stopped: flagsOf(goneAt('taken')) });
   const before = await waitingAt(places);
   const waiting = withAsked(
     before?.sources ?? [],
