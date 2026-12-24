@@ -45,8 +45,8 @@ export const setUpAgainAt = async (places: Places): Promise<SetUpAgain | undefin
 
 type Asked = { readonly window: SyncWindow; readonly startedAt: string; readonly sources: ReadonlyArray<string> };
 
-// At the start of each set-up. One for the days that the store has takes no offer away that the owner did not answer yet. A store
-// that no run can update gets its whole set-up again anyway.
+// At the start of each set-up, also of one that is refused at once because a sync runs. One for the days that the store has takes
+// no offer away that the owner did not answer yet. A store that no run can update gets its whole set-up again anyway.
 export const keepSetUp = async (places: Places, { window, startedAt, sources }: Asked): Promise<void> => {
   const path = setUpAgainPath(places.home);
   if ((await isStoreSetUp(places.files, places.store)) && (await asksOlderDays(places, window, new Date(startedAt)))) {

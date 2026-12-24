@@ -183,7 +183,10 @@ const settled = async (deps: StoreSetupDeps, { summary, asked }: Synced, started
 const startRecord = async (deps: StoreSetupDeps, window: StoreWindow, sources: ReadonlyArray<string>, background: boolean): Promise<Result<Started, StepError>> => {
   const now = deps.clock.now();
   const { read: previous, held } = await readBusySync(deps, now);
-  if (held !== undefined) return refusal(held);
+  if (held !== undefined) {
+    await keepSetUp(deps, { window, startedAt: now.toISOString(), sources });
+    return refusal(held);
+  }
   const earlier = await earlierNow({ files: deps.files, reader: deps.reader, store: deps.store, now }, previous);
   const sync: StoreSync = { pid: deps.pid, startedAt: now.toISOString(), window, sources, background, earlier, end: null };
   await carryAsked(deps, previous?.sync);
