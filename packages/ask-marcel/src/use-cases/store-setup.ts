@@ -1,4 +1,4 @@
-import { setupRoundsOf } from '../domain/asked-source.ts';
+import { askedSourcesOf, hasOwnName, setupRoundsOf } from '../domain/asked-source.ts';
 import { keepRunsFlags } from '../domain/problem-file.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
@@ -149,6 +149,13 @@ const runRounds = async (deps: StoreSetupDeps, base: ReadonlyArray<string>, sour
 const failureOf = (round: Round | undefined): Pick<AskedRun, 'failure'> =>
   round?.run.ok === true && round.run.value.exitCode === FAILED_EXIT ? { failure: round.run.value.output.trim().split('\n').at(-1) ?? '' } : {};
 
+// Did the window and every source with no name of its own come, although a run failed? The first run has these sources. With only names,
+// one run that is done brought the window.
+const hasCopied = (rounds: Rounds): boolean => {
+  const [first] = rounds;
+  return askedSourcesOf(first.flags).some((source) => hasOwnName(source)) ? rounds.some((round) => isDone(round)) : isDone(first);
+};
+
 const askedEndAt = (round: Round | undefined): AskedRun['end'] => (round === undefined ? 'refused' : askedEndOf(round.run, DONE));
 
 // `isHeld`: the store refused the first run, so this set-up did nothing.
@@ -166,7 +173,7 @@ const runOfficeSync = async (deps: StoreSetupDeps, window: StoreWindow, sources:
   const seconds = Math.round((ended.getTime() - started.getTime()) / MS_IN_SECOND);
   return {
     summary: { ok: done, startedAt: started.toISOString(), seconds, ...window, sources, lastLine, ...zone.said },
-    end: { endedAt: ended.toISOString(), ok: done, exitCode: exitOf(told.run), lastLine },
+    end: { endedAt: ended.toISOString(), ok: done, exitCode: exitOf(told.run), lastLine, ...(!done && hasCopied(rounds) && { hasCopied: true }) },
     // The sync tool did not hear of a name whose run did not come any more.
     asked: setupRoundsOf(sources).map((flags, at) => ({ flags, end: askedEndAt(rounds[at]), ...failureOf(rounds[at]) })),
     isHeld: exitOf(rounds[0].run) === HELD_EXIT,
