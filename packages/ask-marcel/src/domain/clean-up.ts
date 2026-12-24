@@ -23,7 +23,8 @@ export type CleanUpCounts = {
 };
 
 // What `plan` knows about the clean-up of the agent.
-export type CleanUpState = { readonly kind: 'ok'; readonly atCollect: number } | { readonly kind: 'missing' } | { readonly kind: 'not-checked'; readonly why: string };
+export type CleanUpState =
+  { readonly kind: 'ok'; readonly atCollect: number } | { readonly kind: 'missing' } | { readonly kind: 'no-mail' } | { readonly kind: 'not-checked'; readonly why: string };
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -145,5 +146,6 @@ export const checkCleanUp = (cleanUp: CleanUp | null, list: InboxList | undefine
 // The word that `plan` prints for the agent.
 export const cleanUpStatus = (state: CleanUpState): string => {
   if (state.kind === 'not-checked') return `not checked: ${state.why}`;
+  if (state.kind === 'no-mail') return 'none: the copy has no mail';
   return state.kind;
 };

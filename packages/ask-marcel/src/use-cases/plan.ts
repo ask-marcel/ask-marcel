@@ -134,7 +134,12 @@ const messagesFor = async (deps: PlanDeps, cleanUp: CleanUp | null): Promise<Res
 
 // The clean-up of the text against the Inbox list of the run (`inbox.json` of `changes`) and the folder table, and the
 // text of the move list. No clean-up gives an empty list, so that a list of an earlier plan of the run never stays.
-const checkedCleanUp = async (deps: PlanDeps, text: PlanText, run: string, now: Date): Promise<Result<Checked, StepError>> => {
+const checkedCleanUp = async (
+  deps: PlanDeps,
+  text: PlanText,
+  run: string,
+  { now, hasMail }: { readonly now: Date; readonly hasMail: boolean }
+): Promise<Result<Checked, StepError>> => {
   const list = await inboxListAt(deps.files, `${run}/inbox.json`);
   const rules = await folderRulesAt(deps.files, `${deps.home}/memory/folder-rules.md`);
   const checked = checkCleanUp(text.cleanUp, list, rules);
@@ -144,7 +149,7 @@ const checkedCleanUp = async (deps: PlanDeps, text: PlanText, run: string, now: 
   const moves = moveListOf(text.cleanUp, messages.value, inboxFoldersOf(rules), now.toISOString());
   if (!moves.ok) return err({ step: STEP, cause: 'invalid-text', message: moves.error.message });
   const moveList = moveListText(moves.value);
-  return ok({ moveList, state: checked.value, inboxThreads: list === undefined || list.folders.length === 0 ? null : list.threads.length });
+  return ok({ moveList, state: hasMail ? checked.value : { kind: 'no-mail' }, inboxThreads: list === undefined || list.folders.length === 0 ? null : list.threads.length });
 };
 
 const placeOf = (deps: PlanDeps, now: Date, zone: string, startedAt: string): Place => {
@@ -166,7 +171,8 @@ export const createPlan =
     const storeConfig = await storeSettingsPath(deps.files, deps.store);
     const zone = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig }, deps.computerZone);
     const place = placeOf(deps, now, zone.zone, collected.value.record.startedAt);
-    const cleanUp = await checkedCleanUp(deps, text.value, place.run, now);
+    const firstCopy = await firstCopyForPlan(deps, collected.value.record.startedAt);
+    const cleanUp = await checkedCleanUp(deps, text.value, place.run, { now, hasMail: firstCopy.news.noMail === undefined });
     if (!cleanUp.ok) return cleanUp;
     const carried = await carriedOf(deps, place);
     if (!carried.ok) return carried;
@@ -175,7 +181,6 @@ export const createPlan =
     const { parts } = carried.value;
     const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record, storeConfig);
     const failed = await failedStateAt(deps.files, deps.home);
-    const firstCopy = await firstCopyForPlan(deps, collected.value.record.startedAt);
     const view = {
       now,
       zone,

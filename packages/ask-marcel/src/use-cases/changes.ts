@@ -10,7 +10,7 @@ import { withNoAccess } from '../domain/no-access-whole.ts';
 import type { WholePlace } from '../domain/problem-file.ts';
 import type { LateFolder } from '../domain/late-source.ts';
 import { lateOf } from '../domain/late-source.ts';
-import { withFirstCopy } from '../domain/first-copy-view.ts';
+import { withFirstCopy, withNoMail } from '../domain/first-copy-view.ts';
 import type { DayFix } from '../domain/task-days.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
 import { parseReceipt, pluginsChangedOf } from '../domain/plugin-receipt.ts';
@@ -247,7 +247,8 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const base = withPluginsChanged(baseline ? BASELINE_DIGEST : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
-  const digest = withFirstCopy(failed.inDigest(cutChats.inDigest(base), isChatExact), { ...copy.news, older: found.older }, copy.isBehind);
+  const said = failed.inDigest(cutChats.inDigest(base), isChatExact);
+  const digest = withFirstCopy(withNoMail(said, copy.news), { ...copy.news, older: found.older }, copy.isBehind);
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,

@@ -36,9 +36,14 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   again, until you answer. `check` gives it in `setUpAgain`. Before, nobody said that these days did not come. Such a set-up also
   never copies the people directory again.
 - `store-setup` no longer says that you must run it again when your copy already has the days that you asked for.
-- `store-setup --team North --team South` copies the two teams, with one run of the sync tool for each, and a wrong name holds
-  nothing else. Before, only the last one came, with no word. The same is true for each flag that names one source. When the
-  sync tool refuses a command line, `lastLine` gives the reason and not the end of the help text.
+- `store-setup --team North --team South` copies the two teams, with one run of the sync tool for each name, and a wrong name
+  holds nothing else: `--mailbox --team Nroth` brings the mail at once. Before, only the last
+  one came, with no word. The same is true for each flag that names one source. When the sync tool refuses a command line,
+  `lastLine` gives the reason and not the end of the help text.
+- A copy with no mail, for example of one site or of your teams only, gives its news and its plan in each run. The plan says that
+  your mail is not in the copy. Before, each run with such a copy stopped with an error. `plan` then prints `cleanUp` as
+  `none: the copy has no mail`, and `diff` names a draft that it cannot compare as `no-mail`.
+- `notCopied` says at once that Ask Marcel did not find a name of the set-up. Before, it said that this source comes by itself.
 - When Microsoft refuses your own mail, calendar, tasks or chats, the plan no longer says to ask its owner for access.
 - A close "by mail" while the mail is not in the copy says so, and what to do.
 - Each plan says which sources of the first copy are not there yet, and why. With no calendar in the copy, the plan says
