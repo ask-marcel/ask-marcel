@@ -1,3 +1,4 @@
+import type { ProcessMark } from '../../domain/process-start.ts';
 import type { Result } from '../../domain/result.ts';
 
 // A program that ended, whatever its exit code: the caller decides which codes are a success.
@@ -21,6 +22,6 @@ export type Processes = {
   readonly start: (command: ReadonlyArray<string>, options: { readonly cwd: string }) => Result<number, ProcessError>;
   // Is there a process with this id? A process id can name another program after a restart: the caller also looks at the time.
   readonly isRunning: (pid: number) => boolean;
-  // When the process with this id started, in the form of the lock of the store (`process-start.ts`). Undefined: not known.
-  readonly startOf?: (pid: number) => Promise<string | undefined>;
+  // Which process has this id now, in the form of the lock of the store (`process-start.ts`). Undefined: not known.
+  readonly startOf?: (pid: number) => Promise<ProcessMark | undefined>;
 };
