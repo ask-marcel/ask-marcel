@@ -32,6 +32,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   then no longer say that a sync runs, for a lock of `ask-marcel-office-sync` 0.4.0 or later.
 - A wrong name in a set-up no longer holds the other sources, and the next plan names it. `check` gives `copyFrom`, the first day
   that the copy holds.
+- When you ask for older days and the set-up cannot begin, for example because another copy runs, the next run offers it to you
+  again, until you answer. `check` gives it in `setUpAgain`. Before, nobody said that these days did not come. Such a set-up also
+  never copies the people directory again.
 - `store-setup --team North --team South` copies the two teams, with one run of the sync tool for each, and a wrong name holds
   nothing else. Before, only the last one came, with no word. The same is true for each flag that names one source. When the
   sync tool refuses a command line, `lastLine` gives the reason and not the end of the help text.
