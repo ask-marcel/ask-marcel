@@ -32,6 +32,8 @@ const cutRow = (more: Readonly<Record<string, unknown>> = {}): string =>
     ...more,
   });
 
+const FOLDER = cutRow({ source_kind: 'mailbox', source: 'Mailbox', item: 'folder Projects', message: 'its new mail was not read, and the next run asks again: timeout' });
+
 type Gate = { readonly summary: ChangesSummary; readonly digest: string };
 type World = {
   readonly files: FilesFake;
@@ -135,6 +137,19 @@ describe('a list of chats that Teams cuts short', () => {
     await world.update(8);
 
     expect(await toldBy(world, 8)).toEqual(TOLD);
+  });
+
+  it.each([
+    ['first', [cutRow()], [FOLDER]],
+    ['second', [FOLDER], [cutRow()]],
+  ])('is told when two updates had problems before the run looked, and only the %s names the list', async (_, first, second) => {
+    const world = newWorld();
+    await world.update(7, first);
+    await world.update(8, second);
+
+    const [isNothingNew, isInDigest, lines] = await toldBy(world, 8);
+
+    expect([isNothingNew, isInDigest, lines]).toEqual([false, true, expect.arrayContaining([LINE])]);
   });
 
   it('is told in the first run of all', async () => {
