@@ -22,6 +22,8 @@ export type CopyNews = {
   readonly noCalendar?: 'awaited' | 'refused' | 'absent' | 'unsure';
   // The list of the sync tool is damaged, so another source can be missing too.
   readonly isDamaged?: true;
+  // The items of the sources that came late and that are only counted, by their source (`late-source.ts`).
+  readonly older?: ReadonlyMap<string, number>;
 };
 
 const NAMES = 5;
@@ -139,6 +141,8 @@ export const withFirstCopy = (digest: string, news: CopyNews, isBehind: boolean)
     ...news.arrived.map((one) => `- ${named(one)} is in the copy now.`),
     ...news.refused.map((one) => `- ${named(one.name)}: Microsoft refuses it for good. ${SWITCHED_OFF} The plan says it one time, and the run goes on without it.`),
   ];
+  const counts = [...(news.older ?? [])].map(([source, count]) => `${named(source)}: ${count}`);
+  if (counts.length > 0) lines.push(`- Older items that came with the first copy: ${counts.join(', ')}. They are in the store, and no news one by one.`);
   if (lines.length === 0) return digest;
   const plan = isBehind ? ['', 'Do not stop this run as one with nothing new: make the plan.'] : [];
   const [title = '', ...rest] = digest.split('\n');
