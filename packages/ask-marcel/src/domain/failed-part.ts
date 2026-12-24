@@ -16,15 +16,12 @@ const CAUSES: ReadonlyArray<{ readonly kind: string; readonly start: string; rea
 ];
 
 // The other parts: their cause, or for the agenda their file, and their name from the item of the row.
-const CUT_CHATS = 'the chats that Teams does not list';
-const CUT_CHATS_CAUSE = 'Teams said that there are more chats';
-type Other = { readonly kind: string; readonly start: string; readonly item?: string; readonly keepsStart?: true; readonly nameOf: (item: string) => string };
+type Other = { readonly kind: string; readonly start: string; readonly item?: string; readonly nameOf: (item: string) => string };
 const OTHERS: ReadonlyArray<Other> = [
   { kind: 'mailbox', start: 'its new mail was not read, and the next run asks again: ', nameOf: (item) => item },
   { kind: 'mailbox', start: 'the folders inside it were not listed, and the next run asks again: ', nameOf: (item) => item.replace(/^folder /, 'folders inside ') },
   { kind: 'mailbox', start: 'it stopped, and the next run goes on from there: ', nameOf: (item) => item },
   { kind: 'calendar', start: '', item: '_agenda.jsonl', nameOf: () => 'the list of your meetings' },
-  { kind: 'chats', start: CUT_CHATS_CAUSE, keepsStart: true, nameOf: () => CUT_CHATS },
 ];
 
 // The causes of a single file, message, page or card. Such an item has no line.
@@ -37,20 +34,24 @@ const ITEM_CAUSES: ReadonlyArray<string> = [
   'the name of a person on this card could not be read: ',
   'the names of its labels could not be read: ',
   'the library cannot read this file: ',
+  'the pages could not be read: ',
+  'the text could not be read: ',
+  'the slides could not be rendered: ',
+  'the file arrived, but it could not be converted: ',
 ];
 const KNOWN_CAUSES = [...CAUSES.map(({ start }) => start), ...ITEM_CAUSES];
 // A cause of ask-marcel-office-sync itself, in this form, that this version does not know: it is told, and never dropped.
 const UNKNOWN_CAUSE = /^(?:its|the) [^:]+ (?:could not|cannot|was not|were not|did not) [^:]*:/;
 
 const LISTED_PART = /^(?:library|channel|chat) /;
-const PART_AFTER_SOURCE = new RegExp(`^, (?:(?:library|channel|chat|folder|folders inside|part) |the search for mail |the list of your meetings$|${CUT_CHATS}$)`);
+const PART_AFTER_SOURCE = /^, (?:(?:library|channel|chat|folder|folders inside|part) |the search for mail |the list of your meetings$)/;
 
 type PartRow = Required<Omit<FailedRow, 'id'>>;
 const startOf = ({ kind, part, reason }: PartRow): { readonly part: string; readonly length: number } | undefined => {
   const listed = CAUSES.find((cause) => cause.kind === kind && reason.startsWith(cause.start));
   if (listed !== undefined) return { part: `${listed.word} ${oneLine(part)}`, length: listed.start.length };
   const other = OTHERS.find((one) => one.kind === kind && reason.startsWith(one.start) && (one.item === undefined || one.item === part));
-  if (other !== undefined) return { part: other.nameOf(oneLine(part)), length: other.keepsStart === true ? 0 : other.start.length };
+  if (other !== undefined) return { part: other.nameOf(oneLine(part)), length: other.start.length };
   return undefined;
 };
 
@@ -64,9 +65,6 @@ export const partRow = (row: PartRow): ReadonlyArray<FailedRow> => {
   const found = startOf(row) ?? unknownOf(row);
   return found === undefined ? [] : [{ kind: row.kind, source: oneLine(row.source), part: found.part, reason: oneLine(row.reason.slice(found.length)) }];
 };
-
-// An update names a cut list of chats one time, and then no more while it stays so. It does not "work again".
-export const isToldOnce = (key: string): boolean => key.endsWith(`, ${CUT_CHATS}`);
 
 // The part that a full chat or channel is, by the words of the list with no access.
 export const refusedPart = ({ sourceKind, source, place }: WholePlace): Named => {

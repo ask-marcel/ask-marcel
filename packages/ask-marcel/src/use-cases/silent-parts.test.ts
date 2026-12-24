@@ -127,25 +127,7 @@ describe('a part of a source that is no library, channel or chat', () => {
 
     const { lines } = await told(chat('Budget'), chat('Lunch'), row('chats', 'Chats', 'Chats', CUT));
 
-    expect(lines[0]).toBe(`- **Not updated: Chats**, ${SINCE}`);
-    expect(lines).toHaveLength(2);
-  });
-});
-
-describe('a list of chats that Teams cuts short', () => {
-  it('is told one time with its own words, and is not said to work again', async () => {
-    const run = newStore();
-    await run([]);
-
-    const [first, next] = [await run([row('chats', 'Chats', 'Chats', CUT)]), await run([])];
-
-    expect([first.lines, first.isPlanDue]).toEqual([
-      [
-        '- **Not updated: Chats, the chats that Teams does not list**, since 2026-12-01 08:00. Reason: Teams did not give the list of all your chats. A chat that is not in the list is not in your copy.',
-      ],
-      true,
-    ]);
-    expect([next.digest.includes('any more'), next.isPlanDue]).toEqual([false, false]);
+    expect(lines).toEqual([`- **Not updated: Chats**, ${SINCE}`]);
   });
 });
 
@@ -158,6 +140,10 @@ describe('a single item that failed', () => {
     ['the replies of a post', row('team', 'Garden', 'General/Post', `its replies could not be read: ${BUSY}`)],
     ['the name of a person', row('plan', 'Budget', 'Card', `the name of a person on this card could not be read: ${BUSY}`)],
     ['the names of the labels', row('plan', 'Budget', 'Budget', `the names of its labels could not be read: ${BUSY}`)],
+    ['a file with no pages', row('site', 'Garden', 'Docs/plan.pdf', `the pages could not be read: ${BUSY}`)],
+    ['an attachment with no text', row('mailbox', 'Mailbox', 'offer.docx', `the text could not be read: ${BUSY}`)],
+    ['a file with no slides', row('site', 'Garden', 'Docs/deck.pptx', `the slides could not be rendered: ${BUSY}`)],
+    ['a file that is damaged', row('site', 'Garden', 'Docs/plan.pdf', `the file arrived, but it could not be converted: ${BUSY}`)],
     ['a file', row('site', 'Garden', 'Budget.xlsx', `the library cannot read this file: ${BUSY}`)],
     ['a cause of Microsoft', row('site', 'Garden', 'Budget.xlsx', 'the server closed: timeout')],
     ['a cause later in the text', row('site', 'Garden', 'Budget.xlsx', `transient: its parts could not be read: ${BUSY}`)],
