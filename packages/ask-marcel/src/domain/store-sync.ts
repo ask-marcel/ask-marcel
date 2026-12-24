@@ -12,7 +12,16 @@ export type SyncWindow = { readonly since: string } | { readonly sinceDays: numb
 
 // What the store held when the sync started, for a sync that extends a store that has sources. `firstDay` is the
 // first day of the earlier window, or null when it is not known or is `all`. `sources` are the source folders.
-export type Earlier = { readonly firstDay: string | null; readonly sources: ReadonlyArray<string> };
+// `came`: the sources that came later, in set-ups that failed, each with the start of its set-up. `copies`: when these set-ups wrote.
+// Such a source can be there in part, so its items are judged one by one (`cameFolders` in `late-source.ts`).
+export type CameSource = { readonly source: string; readonly since: string };
+export type CopyTime = { readonly from: string; readonly to: string };
+export type Earlier = {
+  readonly firstDay: string | null;
+  readonly sources: ReadonlyArray<string>;
+  readonly came?: ReadonlyArray<CameSource>;
+  readonly copies?: ReadonlyArray<CopyTime>;
+};
 
 // `hasCopied`: a set-up that did not end well, and only because of sources that it asked for by their name. The store has its window and
 // all the rest, and the open names come later (`late-source.ts`).
@@ -70,8 +79,24 @@ export const copyFromOf = (sync: StoreSync | undefined): string | undefined => {
   return [own, earlier?.firstDay ?? own].toSorted((left, right) => left.localeCompare(right))[0];
 };
 
-// The earlier window of a new sync. A previous sync that ended well, or that only misses some names, gives its window. Another one can have changed the store in part: its own earlier window stays. With no previous sync, the day
-// of the oldest message of the store stands for the first day: an older message can only come from the new sync.
+// When a sync wrote. One with no end wrote until its limit at most.
+export const copyTimeOf = ({ startedAt, end }: StoreSync): CopyTime => ({
+  from: startedAt,
+  to: end?.endedAt ?? new Date(Date.parse(startedAt) + SYNC_LIMIT_MS).toISOString(),
+});
+
+// The earlier window of a sync that failed, with the sources that came since its start.
+const withCame = (sync: StoreSync, earlier: Earlier, roots: ReadonlyArray<string>): Earlier => {
+  const before = earlier.came ?? [];
+  const known = new Set([...earlier.sources, ...before.map(({ source }) => source)]);
+  const came = [...before, ...roots.flatMap((source) => (known.has(source) ? [] : { source, since: sync.startedAt }))];
+  return came.length === 0 ? earlier : { ...earlier, came, copies: [...(earlier.copies ?? []), copyTimeOf(sync)] };
+};
+
+// The earlier window of a new sync. A previous sync that ended well, or that only misses some names, gives its window.
+// Another one can have changed the store in part: its own earlier window stays, and what came since is noted. With no
+// previous sync, the day of the oldest message of the store stands for the first day: an older message can only come from
+// the new sync.
 export const earlierOf = (
   previous: { readonly sync: StoreSync; readonly status: SyncStatus } | undefined,
   roots: ReadonlyArray<string>,
@@ -80,7 +105,7 @@ export const earlierOf = (
 ): Earlier | null => {
   if (roots.length === 0) return null;
   if (previous !== undefined && isInStore(previous.sync)) return { firstDay: firstDayOf(previous.sync.window, now), sources: roots };
-  if (previous?.sync.earlier) return previous.sync.earlier;
+  if (previous?.sync.earlier) return withCame(previous.sync, previous.sync.earlier, roots);
   return { firstDay: oldestDay, sources: roots };
 };
 
@@ -134,11 +159,29 @@ const isWindow = (fields: Readonly<Record<string, unknown>>): SyncWindow | undef
 
 const isTexts = (value: unknown): value is ReadonlyArray<string> => Array.isArray(value) && value.every((item) => typeof item === 'string');
 
+// No list, or one whose entries all have these texts and these times.
+const isListOf = (value: unknown, texts: ReadonlyArray<string>, times: ReadonlyArray<string>): boolean => {
+  if (value === undefined) return true;
+  if (!Array.isArray(value)) return false;
+  return value.every((entry: unknown) => {
+    const fields = jsonFieldsOf(JSON.stringify(entry));
+    return texts.every((name) => typeof fields[name] === 'string') && times.every((name) => isTime(fields[name]));
+  });
+};
+
+type CameFields = Pick<Earlier, 'came' | 'copies'>;
+const isCame = (fields: Readonly<Record<string, unknown>>): fields is CameFields => isListOf(fields.came, ['source'], ['since']) && isListOf(fields.copies, [], ['from', 'to']);
+
+const firstDayIn = ({ firstDay }: Readonly<Record<string, unknown>>): string | null | undefined =>
+  firstDay === null || (typeof firstDay === 'string' && isDay(firstDay)) ? firstDay : undefined;
+
 const earlierFrom = (value: unknown): Earlier | null | undefined => {
   if (value === null) return null;
   const fields = jsonFieldsOf(JSON.stringify(value ?? 0));
-  const firstDay = fields.firstDay === null || (typeof fields.firstDay === 'string' && isDay(fields.firstDay)) ? fields.firstDay : undefined;
-  return firstDay !== undefined && isTexts(fields.sources) ? { firstDay, sources: fields.sources } : undefined;
+  const [firstDay, sources] = [firstDayIn(fields), fields.sources];
+  if (firstDay === undefined || !isTexts(sources) || !isCame(fields)) return undefined;
+  const { came, copies } = fields;
+  return { firstDay, sources, ...(came !== undefined && { came }), ...(copies !== undefined && { copies }) };
 };
 
 const endFrom = (value: unknown): SyncEnd | null | undefined => {
