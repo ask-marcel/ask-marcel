@@ -30,6 +30,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   left out of the news. The same is true for a file with a damaged line, except a cut end of the last line: the next update
   gives that row again.
 - An update that could not write its problem file, as with a full disk, no longer means that each failed source works again.
+  A cut last line in that file, after an update that was killed, is no longer told as a line that was not read.
 - `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
   its open tasks. Its older tasks are not news one by one.
 - A source of the store that fails as a whole (for example the chats) is in the header of each plan while it fails, with its
