@@ -8,6 +8,8 @@ import { nameOf } from '../domain/failed-part.ts';
 import { isPlanBehind, withFailedSources } from '../domain/failed-source.ts';
 import { withNoAccess } from '../domain/no-access-whole.ts';
 import type { WholePlace } from '../domain/problem-file.ts';
+import type { LateFolder } from '../domain/late-source.ts';
+import { lateOf } from '../domain/late-source.ts';
 import { withFirstCopy } from '../domain/first-copy-view.ts';
 import type { DayFix } from '../domain/task-days.ts';
 import type { AccountedPlugin, PluginChange } from '../domain/plugin-receipt.ts';
@@ -36,6 +38,7 @@ import { findNoAccess } from './find-no-access.ts';
 import { findChanges, NO_MESSAGES, readMessages } from './find-changes.ts';
 import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
+import { judgeLate, lookForLate } from './late-sources.ts';
 import { newTaskLists } from './new-task-lists.ts';
 import { rewrittenCards } from './planner-rewrites.ts';
 import { rewrittenTasks } from './todo-rewrites.ts';
@@ -129,13 +132,23 @@ type Kept = Found & {
   readonly newChats?: ReadonlyArray<FileChange>;
 };
 // `newChats`: the chat day notes that the extension added. `days`: the due days of To Do tasks that the store update corrected.
-type Judged = Kept & { readonly days: ReadonlyArray<DayFix> };
+// `older`: the items of the late sources of the first copy that are only counted.
+type Judged = Kept & { readonly days: ReadonlyArray<DayFix>; readonly older: ReadonlyMap<string, number> };
 
 const withoutExtension = (found: Found, earlier: Earlier | undefined): Kept => {
   if (earlier === undefined) return { ...found, extensionBaseline: 0 };
   const changes = found.changes.filter((change) => !isAdded(earlier, change));
   const newChats = found.changes.flatMap((change) => (change.source === 'file' && isChatNote(change.path) && isAdded(earlier, change) ? [change] : []));
   return { ...found, changes, newChats, extensionBaseline: found.changes.length - changes.length };
+};
+
+// A late source of the first copy is no extension: its last days are news (`late-source.ts`). So its items are judged by themselves, and
+// the steps after this one take only the other ones. `count`: how many are only counted.
+type LateItems = { readonly found: Found; readonly late: ReadonlyArray<Change>; readonly older: ReadonlyMap<string, number>; readonly count: number };
+const takeLate = async (deps: ChangesDeps, found: Found, late: ReadonlyArray<LateFolder>): Promise<LateItems> => {
+  const { changes, older } = await judgeLate(deps, late, found.changes, Date.parse(found.since));
+  const rest = found.changes.filter((change) => lateOf(late, change) === undefined);
+  return { found: { ...found, changes: rest }, late: changes, older, count: older.values().reduce((sum, one) => sum + one, 0) };
 };
 
 // Without the notes of tasks, of cards and of group threads that ask-marcel-office-sync wrote again with no change at the source.
@@ -217,7 +230,7 @@ const report = async (
     stamp,
     baseline,
     // A corrected day makes the plan again, and so does a new chat or channel that refuses the owner.
-    nothingNew: !baseline && news + owner + newLists.length + found.days.length + list.whole.length === 0 && !isBehind,
+    nothingNew: !baseline && news + owner + newLists.length + found.days.length + list.whole.length + found.older.size === 0 && !isBehind,
     since: found.since,
     news,
     owner,
@@ -232,7 +245,7 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const base = withPluginsChanged(baseline ? BASELINE_DIGEST : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
-  const digest = withFirstCopy(failed.inDigest(base, isChatExact), copy.news, copy.isBehind);
+  const digest = withFirstCopy(failed.inDigest(base, isChatExact), { ...copy.news, older: found.older }, copy.isBehind);
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
@@ -276,12 +289,13 @@ export const createChanges =
     const when = { startedAt, stamp, at: endedAt, copies: [...copies, ...empty] };
     const state = await readRunState(deps.files, deps.home);
     if (!state.ok) return state;
+    const late = await lookForLate({ files: deps.files, store: deps.storeFolder, home: deps.home }, { state: state.value, at: endedAt });
     if (state.value === undefined)
       return report(
         deps,
         when,
         index.value,
-        { since: dayStart(deps.clock.now(), FIRST_RUN_DAYS), changes: [], ownWrites: 0, extensionBaseline: 0, pruned: 0, emptied: 0, days: [] },
+        { since: dayStart(deps.clock.now(), FIRST_RUN_DAYS), changes: [], ownWrites: 0, extensionBaseline: 0, pruned: 0, emptied: 0, days: [], older: new Map() },
         true
       );
     const setting = await readPruneSetting(deps.files, deps.home);
@@ -290,11 +304,13 @@ export const createChanges =
     const found = await findChanges(deps, state.value, index.value, outputFolders(deps.plugins, deps.workspace), limit);
     if (!found.ok) return found;
     const extension = extensionFor(await readSyncRecord(deps), state.value.cursor);
-    const kept = await withoutRewrites(deps, withoutExtension(found.value, extension));
+    const taken = await takeLate(deps, found.value, late);
+    const kept = await withoutRewrites(deps, withoutExtension(taken.found, extension));
     const days = await correctTaskDays(deps, Date.parse(state.value.cursor));
     if (!days.ok) return days;
     const listed = await withoutNewLists(deps, kept, collectStartOf(state.value));
-    const chats = await withChatMessages(deps, listed.changes, Date.parse(state.value.cursor), deps.clock.now());
+    const chats = await withChatMessages(deps, [...listed.changes, ...taken.late], Date.parse(state.value.cursor), deps.clock.now());
     const all = await withNewChats(deps, { ...listed, changes: chats.changes }, collectStartOf(state.value));
-    return report(deps, when, index.value, { ...listed, ...all, isChatExact: chats.isExact, days: days.value }, false);
+    const counts = { extensionBaseline: all.extensionBaseline + taken.count, older: taken.older };
+    return report(deps, when, index.value, { ...listed, ...all, ...counts, isChatExact: chats.isExact, days: days.value }, false);
   };
