@@ -28,18 +28,26 @@ const digestOf = (text: string): string => new Bun.CryptoHasher('sha256').update
 // The start time is field 22. The name of the program is field 2, in brackets, and can hold spaces and brackets.
 const FIELDS_AFTER_NAME = 19;
 
-const onLinux = async (id: string): Promise<ProcessMark | undefined> => {
+const MACHINE_FILE = '/etc/machine-id';
+
+// Many containers have no id of their computer, or an empty one. The id of the start of the computer stands for it.
+const computerOf = async (machineFile: string, boot: string): Promise<string> => {
+  const file = Bun.file(machineFile);
+  const text = (await file.exists()) ? await file.text() : '';
+  const machine = text.trim();
+  return digestOf(machine === '' ? boot : `${machine} ${hostname()}`);
+};
+
+const onLinux = async (id: string, machineFile: string): Promise<ProcessMark | undefined> => {
   try {
-    const files = [`/proc/${id}/stat`, '/proc/sys/kernel/random/boot_id', '/etc/machine-id'].map(async (path) => Bun.file(path).text());
-    const [stat = '', boot = '', machine = ''] = await Promise.all(files);
+    const files = [`/proc/${id}/stat`, '/proc/sys/kernel/random/boot_id'].map(async (path) => Bun.file(path).text());
+    const [stat = '', boot = ''] = await Promise.all(files);
     const namespace = await readlink('/proc/self/ns/pid');
     const count = stat
       .slice(stat.lastIndexOf(')') + 2)
       .split(' ', 20)
       .at(FIELDS_AFTER_NAME);
-    return count === undefined || machine.trim() === ''
-      ? undefined
-      : { process: bootMark(boot.trim(), count), where: placeMark(digestOf(`${machine.trim()} ${hostname()}`), namespace) };
+    return count === undefined ? undefined : { process: bootMark(boot.trim(), count), where: placeMark(await computerOf(machineFile, boot.trim()), namespace) };
   } catch {
     return undefined;
   }
@@ -81,9 +89,16 @@ const askedStart = async (ask: AskSystem, { command, timeOf }: Asked, pid: numbe
   return isTrue ? { process: new Date(other).toISOString(), where: placeMark(digestOf(hostname())) } : undefined;
 };
 
+// Where a process id counts, for this program (`where` in the lock of the store).
+export const placeHere = async (platform: string = process.platform, machineFile: string = MACHINE_FILE): Promise<string | undefined> => {
+  if (platform !== 'linux') return placeMark(digestOf(hostname()));
+  const own = await onLinux('self', machineFile);
+  return own?.where;
+};
+
 // Linux gives the start from a file. Windows and macOS ask a program of the system, only for a lock with a living process id.
 // Undefined: the start is not known.
 export const startOfProcess = async (pid: number, platform: string = process.platform, ask: AskSystem = askSystem): Promise<ProcessMark | undefined> => {
-  if (platform === 'linux') return onLinux(String(pid));
+  if (platform === 'linux') return onLinux(String(pid), MACHINE_FILE);
   return askedStart(ask, platform === 'win32' ? WINDOWS : PS, pid);
 };
