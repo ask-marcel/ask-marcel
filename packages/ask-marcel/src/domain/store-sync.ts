@@ -54,6 +54,17 @@ export const firstDayOf = (window: SyncWindow, now: Date): string | null => {
   return isDay(window.since) ? window.since : null;
 };
 
+// The first day that the copy holds, or 'all'. A set-up that did not end well and that extends a store can have its older days only in
+// part, so the day of before counts. Undefined: not known.
+export const copyFromOf = (sync: StoreSync | undefined): string | undefined => {
+  if (sync === undefined) return undefined;
+  const { window, startedAt, earlier, end } = sync;
+  if (earlier !== null && end?.ok !== true) return earlier.firstDay ?? undefined;
+  const own = firstDayOf(window, new Date(startedAt));
+  if (own === null) return 'all';
+  return [own, earlier?.firstDay ?? own].toSorted((left, right) => left.localeCompare(right))[0];
+};
+
 // The earlier window of a new sync. A previous sync that ended well gives its window. A previous sync that did
 // not end well can have changed the store in part: its own earlier window stays. With no previous sync, the day
 // of the oldest message of the store stands for the first day: an older message can only come from the new sync.
