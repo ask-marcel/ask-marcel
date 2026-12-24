@@ -1,6 +1,6 @@
 import type { FailedRow } from './failed-part.ts';
 import { cut, isKept, isPartOf, keyOf, nameOf, partRow, refusedPart, shownNameOf, wholeRows } from './failed-part.ts';
-import { plainReason } from './plain-reason.ts';
+import { plainReason, reasonFor } from './plain-reason.ts';
 import type { WholePlace } from './problem-file.ts';
 import { idIn } from './problem-file.ts';
 import { isTime } from './run-state.ts';
@@ -224,7 +224,7 @@ const lastFailed = ({ sources, isAll }: Failed): FailedSource | undefined => {
 export const failedLines = (failed: Failed, zone: string): ReadonlyArray<string> => {
   const told = (one: FailedSource): string => {
     const local = localOf(one.since, zone);
-    return sentence(one, `${local.day} ${local.time}`, plainReason(one.reason));
+    return sentence(one, `${local.day} ${local.time}`, reasonFor(one, one.reason));
   };
   const last = lastFailed(failed);
   if (last !== undefined) return [`- **Nothing was updated**, ${told(last)}`];
