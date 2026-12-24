@@ -27,6 +27,9 @@ export type Awaited = {
 // tool before 0.4.0 has none, and then mostly nothing is missing) or is damaged.
 export type FirstCopy = { readonly missing: ReadonlyArray<Awaited>; readonly refused: ReadonlyArray<Awaited>; readonly unsure?: 'no-list' | 'damaged' };
 
+// Why the store has no mail: it is still to come, Microsoft refuses it for good, or nobody asked for it.
+export type NoMail = 'awaited' | 'refused' | 'absent';
+
 export const COMPLETE: FirstCopy = { missing: [], refused: [] };
 
 const LASTING_DAYS = 3;

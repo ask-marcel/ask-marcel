@@ -1,6 +1,6 @@
 import type { AskedFlags, AskedSource, Waiting } from '../domain/asked-source.ts';
 import { asAwaited, askedSourcesOf, hasOwnName, holesOf, isInList, parseWaiting, roundsOf, waitingText, withAsked, withHeard, withoutAsked } from '../domain/asked-source.ts';
-import type { Awaited, FirstCopy } from '../domain/first-copy.ts';
+import type { Awaited, FirstCopy, NoMail } from '../domain/first-copy.ts';
 import { CHOSEN_FILE, COMPLETE, parseFirstCopy, SET_UP_STOPPED, whyMissing } from '../domain/first-copy.ts';
 import { NOT_FOUND } from '../domain/plain-reason.ts';
 import { hasSource, isSourceFolder } from '../domain/store-sources.ts';
@@ -159,8 +159,20 @@ export const firstCopyAt = async (places: Places): Promise<FirstCopy> => {
   return firstCopyNow(places, sync?.ok === true ? sync.value : undefined);
 };
 
-// Does the store wait for the mail, or does Microsoft refuse it for good? Then it has no list of messages, and no run stops for that.
-export const isMailAwaited = async (places: Places): Promise<boolean> => {
-  const { missing, refused } = await firstCopyAt(places);
-  return [...missing, ...refused].some(({ kind }) => kind === MAILBOX);
+// Why a store with no list of its messages has none, and then no run stops for that: the mail is still to come, Microsoft refuses it
+// for good, or nobody asked for it: the sync tool keeps its list, which names no mail, and the store has no folder of the mail.
+// Undefined: the program cannot tell, or the store lost the list of its messages.
+export const noMailOf = async (places: Places): Promise<NoMail | undefined> => {
+  const copy = await firstCopyAt(places);
+  if (isMailMissing(copy)) return 'awaited';
+  if (copy.refused.some(({ kind }) => kind === MAILBOX)) return 'refused';
+  if (copy.unsure !== undefined) return undefined;
+  const listed = await places.files.listEntries(places.store);
+  return listed.ok && listed.value.every(({ name }) => name !== 'Mailbox') ? 'absent' : undefined;
+};
+
+// The same, for a program that did not look for the list of messages.
+export const noMailNow = async (places: Places): Promise<NoMail | undefined> => {
+  const index = await places.files.exists(`${places.store}/Mailbox/_meta/messages.jsonl`);
+  return index.ok && !index.value ? noMailOf(places) : undefined;
 };
