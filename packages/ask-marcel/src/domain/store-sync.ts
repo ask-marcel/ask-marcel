@@ -10,6 +10,8 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 // How far back the store reaches: a first day (`since`, a day or `all`), or a count of days before each run.
 export type SyncWindow = { readonly since: string } | { readonly sinceDays: number };
 
+export const windowFlags = (window: SyncWindow): ReadonlyArray<string> => ('since' in window ? ['--since', window.since] : ['--since-days', String(window.sinceDays)]);
+
 // What the store held when the sync started, for a sync that extends a store that has sources. `firstDay` is the
 // first day of the earlier window, or null when it is not known or is `all`. `sources` are the source folders.
 // `came`: the sources that came later, in set-ups that failed, each with the start of its set-up. `copies`: when these set-ups wrote.
