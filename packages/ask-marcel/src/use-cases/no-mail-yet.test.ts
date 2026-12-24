@@ -98,10 +98,10 @@ describe('a store whose mail is not there yet', () => {
     expect(await outcomeOf({ [RECORD]: sync(['--mailbox', '--calendar']) })).toBe('a run');
   });
 
-  it('it stops when nothing says that the mail is awaited: a store with a mailbox must have its list', async () => {
+  it('it stops when nothing says why the store has no mail, and it goes on when the list of the sync tool names none', async () => {
     const calendar = JSON.stringify({ version: 1, sources: [{ kind: 'calendar', name: 'Calendar' }] });
 
-    expect(await outcomeOf({ [CHOSEN]: calendar })).toBe('readMessageIndex');
+    expect(await outcomeOf({ [CHOSEN]: calendar })).toBe('a run');
     expect(await outcomeOf({ [RECORD]: sync(['--calendar']) })).toBe('readMessageIndex');
     expect(await outcomeOf({ [RECORD]: 'no record' })).toBe('readMessageIndex');
   });
