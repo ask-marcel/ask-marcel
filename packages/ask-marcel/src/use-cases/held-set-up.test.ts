@@ -76,10 +76,10 @@ const setUpOn = (files: FilesFake, processes: Processes): StoreSetup =>
   createStoreSetup({ ...depsOf(files, processes), reader: createStoreFake({}), pid: PID, self: ['ask-marcel'] });
 
 type Given = { readonly kept?: SyncWindow; readonly asked?: SyncWindow; readonly keeps?: SyncWindow };
-const setUpEnded = async (run: Run, { kept, asked = { since: OLDER }, keeps }: Given = {}): Promise<{ readonly files: FilesFake }> => {
+const setUpEnded = async (run: Run, { kept, asked = { since: OLDER }, keeps }: Given = {}): Promise<{ readonly files: FilesFake; readonly lastLine: string | undefined }> => {
   const files = disk(kept);
-  await setUpOn(files, programs(files, run, keeps)).wait(asked, SOURCES);
-  return { files };
+  const summary = await setUpOn(files, programs(files, run, keeps)).wait(asked, SOURCES);
+  return { files, lastLine: summary.ok ? summary.value.lastLine : undefined };
 };
 const idle = (files: FilesFake): Processes => programs(files, ended(0, 'done'));
 
@@ -156,13 +156,17 @@ describe('a set-up for older days', () => {
 });
 
 describe('a set-up that another copy kept out', () => {
+  const AGAIN = 'another copy of Microsoft 365 runs now. When it ended, run store-setup again.';
+  const BY_ITSELF = 'another copy of Microsoft 365 runs now. Ask Marcel tries again by itself.';
+
   it.each<[string, SyncWindow, SyncWindow]>([
     ['one day before the first day of the store', { since: KEPT }, { since: '2026-11-26' }],
     ['more days than the store keeps', { sinceDays: 3 }, { sinceDays: 4 }],
     ['everything', { since: KEPT }, { since: 'all' }],
   ])('must start again for %s', async (_days, kept, asked) => {
-    const { files } = await setUpEnded(HELD, { kept, asked });
+    const { files, lastLine } = await setUpEnded(HELD, { kept, asked });
 
+    expect(lastLine).toBe(AGAIN);
     expect(await offered(files, idle(files))).toMatchObject({ ...asked, sources: SOURCES });
   });
 
@@ -172,8 +176,9 @@ describe('a set-up that another copy kept out', () => {
     ['fewer days', { since: OLDER }, { sinceDays: 3 }],
     ['a store that has everything', { since: 'all' }, { since: 'all' }],
   ])('has nothing to do again for %s', async (_days, kept, asked) => {
-    const { files } = await setUpEnded(HELD, { kept, asked });
+    const { files, lastLine } = await setUpEnded(HELD, { kept, asked });
 
+    expect(lastLine).toBe(BY_ITSELF);
     expect(await offered(files, idle(files))).toBeUndefined();
   });
 
