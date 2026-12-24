@@ -19,16 +19,21 @@ const BUSY = 'failed at listEvents: HTTP 429';
 const DENIED = 'failed at listEvents: Access denied (HTTP 403)';
 
 const calendar = { kind: 'calendar', id: 'me', name: 'Calendar', reason: BUSY };
-const people = { kind: 'people', id: 'me', name: 'People', reason: BUSY };
+const tasks = { kind: 'todo', id: 'list-1', name: 'Home', reason: BUSY };
 const refused = { ...calendar, reason: DENIED, refused: DAYS };
+
+const refusedTasks = { ...tasks, refused: DAYS };
+const FIRST_TEXTS = {
+  [`${STORE}/Mailbox/_meta/messages.jsonl`]: '',
+  [`${HOME}/state.json`]: JSON.stringify({ cursor: '2026-12-01T00:00:00.000Z', snapshot: SNAPSHOT }),
+};
 
 const diskOf = (sources: ReadonlyArray<unknown>, texts: Readonly<Record<string, string>> = {}): FilesFake =>
   createFilesFake({
     folders: { [WORKSPACE]: [] },
     texts: {
       [CHOSEN]: JSON.stringify({ version: 1, sources, asked: [] }),
-      [`${STORE}/Mailbox/_meta/messages.jsonl`]: '',
-      [`${HOME}/state.json`]: JSON.stringify({ cursor: '2026-12-01T00:00:00.000Z', snapshot: SNAPSHOT }),
+      ...FIRST_TEXTS,
       ...texts,
     },
   });
@@ -60,7 +65,7 @@ const runAt = async (files: FilesFake, hour: string, until: Until = 'done', text
   return { summary: changes.value, digest, plan, header: plan.split('\n').filter((line) => line.startsWith('- **')) };
 };
 
-const WAITING = '- **Not in your copy yet: Calendar, People.** Microsoft is busy. Ask Marcel tries again by itself.';
+const WAITING = '- **Not in your copy yet: Calendar, Home.** Microsoft is busy. Ask Marcel tries again by itself.';
 // Microsoft refuses the chats, the team Sales and one channel of the team North for good.
 const CHATS = [
   { kind: 'chats', name: 'Chats', refused: DAYS },
@@ -71,13 +76,13 @@ const NO_ACCESS = '- **No access: Calendar.** Microsoft refuses it. Perhaps it i
 
 describe('what the owner hears of a first copy that is not complete', () => {
   it('each plan names the missing sources until they are there, one line for each reason', async () => {
-    const files = diskOf([calendar, people]);
+    const files = diskOf([calendar, tasks]);
 
     const first = await runAt(files, '08');
     const second = await runAt(files, '10');
 
     expect([first.header, second.header]).toEqual([[WAITING], [WAITING]]);
-    expect([first.summary.nothingNew, first.summary.notCopied]).toEqual([false, ['Calendar', 'People']]);
+    expect([first.summary.nothingNew, first.summary.notCopied]).toEqual([false, ['Calendar', 'Home']]);
     expect(first.digest).toBe(
       [
         '# Changes since 2026-12-01T00:00:00.000Z',
@@ -85,7 +90,7 @@ describe('what the owner hears of a first copy that is not complete', () => {
         '## Tell the owner: the first copy',
         '',
         '- Calendar is not in the copy yet. Reason: Microsoft is busy. Ask Marcel tries again by itself.',
-        '- People is not in the copy yet. Reason: Microsoft is busy. Ask Marcel tries again by itself.',
+        '- Home is not in the copy yet. Reason: Microsoft is busy. Ask Marcel tries again by itself.',
         '',
         'Do not stop this run as one with nothing new: make the plan.',
         '',
@@ -99,9 +104,9 @@ describe('what the owner hears of a first copy that is not complete', () => {
     expect(second.summary.nothingNew).toBe(true);
     expect(second.digest).not.toContain('make the plan');
 
-    await nowHas(files, [{ ...people, reason: 'failed at listPeople: fetch failed' }]);
+    await nowHas(files, [{ ...tasks, reason: 'failed at listTasks: fetch failed' }]);
     const third = await runAt(files, '12');
-    expect(third.header).toEqual(['- **Not in your copy yet: People.** There was no network. Ask Marcel tries again by itself.']);
+    expect(third.header).toEqual(['- **Not in your copy yet: Home.** There was no network. Ask Marcel tries again by itself.']);
     expect([third.summary.nothingNew, third.digest.includes('- Calendar is in the copy now.')]).toEqual([false, true]);
 
     await nowHas(files, []);
@@ -123,7 +128,7 @@ describe('what the owner hears of a first copy that is not complete', () => {
     expect(free.plan.split('Your calendar is not in the copy yet.')).toHaveLength(3);
     expect(busy.plan).toContain('Your calendar is not in the copy yet.\n\n| Time |');
 
-    await nowHas(files, [people]);
+    await nowHas(files, [tasks]);
     const known = await runAt(files, '10');
     expect(known.plan).toContain('No meeting and no block today.');
     expect(known.plan).toContain('No other meeting this week.');
@@ -194,13 +199,13 @@ describe('what the owner hears of a first copy that is not complete', () => {
 
   it('each refused source is told by itself, and one that is not the calendar says nothing of the day', async () => {
     const [none, noChats] = [
-      { kind: 'people', name: 'People', refused: DAYS },
+      { kind: 'todo', name: 'Home', refused: DAYS },
       { kind: 'chats', name: 'Chats', refused: DAYS },
     ];
     const files = diskOf([none]);
 
     const first = await runAt(files, '08');
-    expect(first.header).toEqual([NO_ACCESS.replace('Calendar', 'People')]);
+    expect(first.header).toEqual([NO_ACCESS.replace('Calendar', 'Home')]);
     expect(first.plan).toContain('No meeting and no block today.');
     await nowHas(files, [none, noChats]);
     const second = await runAt(files, '09');
@@ -238,17 +243,135 @@ describe('what the owner hears of a first copy that is not complete', () => {
     expect(header).toEqual([String.raw`- **Not in your copy yet: A\*b, Two, Three, Four, Five and 2 more.** Microsoft is busy. Ask Marcel tries again by itself.`]);
   });
 
-  it('a told file that is damaged knows nothing: the plan says it again', async () => {
+  it('a told file that is damaged knows nothing: the plan says it again, and calls no source there', async () => {
     const files = diskOf([refused], { [TOLD]: '{"awaited":"x","refused":[null,{"name":7}]}' });
-    const half = diskOf([], { [TOLD]: '{"awaited":[7,"Calendar"],"refused":"x"}' });
+    const parts = [7, 'Calendar', { kind: 'calendar', name: 'Calendar' }, { kind: 'calendar', source: 'Calendar' }, { name: 'Calendar', source: 'Calendar' }];
+    const half = diskOf([], { [TOLD]: JSON.stringify({ awaited: parts, refused: 'x' }) });
 
     const { header } = await runAt(files, '08');
     const { digest } = await runAt(half, '08');
 
-    expect(digest.split('\n').filter((line) => line.startsWith('- '))).toEqual(['- Calendar is in the copy now.']);
-
+    expect(digest).not.toContain('is in the copy now');
     expect(header).toEqual([NO_ACCESS]);
     expect(JSON.parse(files.written[TOLD] ?? '')).toEqual({ awaited: [], refused: [{ name: 'Calendar', shownIn: '2026-12-01T08:00:00.000Z', closed: true }] });
+  });
+});
+
+const arrivedIn = ({ digest }: Ran): ReadonlyArray<string> => digest.split('\n').filter((line) => line.endsWith(' is in the copy now.'));
+const listOf = async (files: FilesFake, sources: ReadonlyArray<unknown>, asked: ReadonlyArray<unknown> = []): Promise<void> => {
+  await files.writeText(CHOSEN, JSON.stringify({ version: 1, sources, asked }));
+};
+const team = (name: string, ...parts: ReadonlyArray<string>): object => ({ kind: 'team', name, ...(parts.length > 0 && { parts: parts.map((part) => ({ name: part })) }) });
+const EVERY_TEAM = { kind: 'team', name: 'every team', ask: { every: ['team'] } };
+
+const withFolders = (names: ReadonlyArray<string>, texts: Readonly<Record<string, string>>): FilesFake =>
+  createFilesFake({
+    folders: { [WORKSPACE]: [] },
+    texts: { ...FIRST_TEXTS, ...texts },
+    entries: { [STORE]: names.map((name) => ({ name, isFolder: true, modifiedAt: '2026-12-01T00:00:00.000Z' })) },
+  });
+
+describe('a source that came is told one time, and only when it is there', () => {
+  it('every team came when no team is missing any more', async () => {
+    const files = diskOf([]);
+    await listOf(files, [], [EVERY_TEAM]);
+    await runAt(files, '08');
+    await listOf(files, [team('Sales'), team('North')]);
+    const listed = await runAt(files, '09');
+    await listOf(files, [team('Sales')]);
+    const north = await runAt(files, '10');
+    await listOf(files, []);
+    const last = await runAt(files, '11');
+    const after = await runAt(files, '12');
+
+    expect([listed, north, last, after].map((run) => arrivedIn(run))).toEqual([
+      [],
+      ['- North is in the copy now.'],
+      // The two names come together, and each one is told one time.
+      ['- Sales is in the copy now.', '- every team is in the copy now.'],
+      [],
+    ]);
+  });
+
+  it('a team came when each of its channels is there, and another team that starts with its name says nothing', async () => {
+    const files = diskOf([team('Sales'), team('Sales (EMEA)')]);
+    await runAt(files, '08');
+    await nowHas(files, [team('Sales', 'Deals', 'Offers'), team('Sales (EMEA)')]);
+    const listed = await runAt(files, '09');
+    await nowHas(files, [team('Sales', 'Deals'), team('Sales (EMEA)')]);
+    const half = await runAt(files, '10');
+    await nowHas(files, [team('Sales (EMEA)')]);
+    const whole = await runAt(files, '11');
+
+    // The channel Offers is one of a team that is not whole.
+    expect([listed, half, whole].map((run) => arrivedIn(run))).toEqual([[], [], ['- Sales is in the copy now.']]);
+  });
+
+  it('a source of another kind with the same name, and a source that is refused for good, is not there', async () => {
+    const files = diskOf([team('North'), { kind: 'plan', name: 'North' }, calendar]);
+    await runAt(files, '08');
+    await nowHas(files, [{ kind: 'plan', name: 'North' }, refused]);
+    const second = await runAt(files, '09');
+    await nowHas(files, []);
+    const third = await runAt(files, '10');
+
+    expect(arrivedIn(second)).toEqual(['- North is in the copy now.']);
+    expect(arrivedIn(third)).toEqual(['- North is in the copy now.', '- Calendar is in the copy now.']);
+  });
+
+  it('two sources of two kinds with one name, that come together, are told each', async () => {
+    const files = diskOf([team('North'), { kind: 'plan', name: 'North' }]);
+    await runAt(files, '08');
+    await nowHas(files, []);
+
+    expect(arrivedIn(await runAt(files, '09'))).toHaveLength(2);
+  });
+
+  it('with a list that is damaged or gone, no source came and no day is free: a later plan tells it', async () => {
+    const damaged = diskOf([calendar, refusedTasks]);
+    await runAt(damaged, '08');
+    await damaged.writeText(CHOSEN, '{"version":1,"sour');
+    const cut = await runAt(damaged, '09');
+    await nowHas(damaged, [refusedTasks]);
+    const again = await runAt(damaged, '10');
+
+    const words = 'the list of the missing sources is damaged, so Ask Marcel cannot tell if your copy has each source.';
+    expect([arrivedIn(cut), cut.header]).toEqual([[], [`- **Not known:** ${words}`]]);
+    expect(cut.digest).toContain(`- Not known: ${words}`);
+    expect(cut.plan.split('Ask Marcel cannot tell if your calendar is in the copy.')).toHaveLength(3);
+    // The refusal was told before the list was damaged: it is not told a second time.
+    expect([arrivedIn(again), again.header]).toEqual([['- Calendar is in the copy now.'], []]);
+
+    const gone = createFilesFake({
+      folders: { [WORKSPACE]: [] },
+      texts: { ...FIRST_TEXTS, [TOLD]: JSON.stringify({ awaited: [{ ...calendar, source: 'Calendar' }], refused: [] }) },
+    });
+    const noList = await runAt(gone, '08');
+    expect([arrivedIn(noList), noList.header]).toEqual([[], []]);
+    await listOf(gone, []);
+    const known = await runAt(gone, '09');
+    expect(arrivedIn(known)).toEqual(['- Calendar is in the copy now.']);
+  });
+
+  it('a list that cannot be read is no whole copy', async () => {
+    const files = createFilesFake({ folders: { [WORKSPACE]: [] }, texts: FIRST_TEXTS, failReadAt: [CHOSEN] });
+
+    const { header, plan } = await runAt(files, '08');
+
+    expect(header).toHaveLength(1);
+    expect(plan).not.toContain('No meeting and no block today.');
+  });
+
+  it('a store that has no calendar calls no day free, with a list and without one', async () => {
+    const whole = { [CHOSEN]: JSON.stringify({ sources: [], asked: [] }) };
+    const runs = await Promise.all(
+      [withFolders(['Mailbox'], whole), withFolders(['Mailbox'], {}), withFolders(['Calendar'], whole), withFolders(['Calendar'], {})].map(async (files) => runAt(files, '08'))
+    );
+
+    expect(runs.map(({ plan }) => plan.includes('No meeting and no block today.'))).toEqual([false, false, true, true]);
+    expect(runs[0]?.plan).toContain('Your calendar is not in the copy.');
+    expect(runs[1]?.plan).toContain('Ask Marcel cannot tell if your calendar is in the copy.');
+    expect(runs.map(({ header }) => header.length)).toEqual([0, 0, 0, 0]);
   });
 });
 
@@ -271,13 +394,24 @@ describe('the rows of the problem file about a source of the first copy', () => 
       [
         { kind: 'group', name: 'North', reason: BUSY },
         { kind: 'team', name: 'Sales', parts: [{ name: 'Deals', reason: cannotList }] },
+        { kind: 'lists', name: 'Prices', reason: BUSY },
       ],
-      [{ kind: 'todo', name: 'every To Do list', reason: BUSY }],
       [
+        { kind: 'todo', name: 'every To Do list', reason: BUSY },
+        { kind: 'lists', name: 'the lists of every site', reason: BUSY },
+        { kind: 'site', name: 'your OneDrive', ask: { onedrive: true }, reason: BUSY },
+      ],
+      [
+        rowOf({ source_kind: 'lists', source: 'SharePoint lists', item: 'SharePoint lists' }),
+        rowOf({ source_kind: 'lists', source: 'Prices (lists)', item: 'Prices (lists)' }),
+        rowOf({ source_kind: 'site', source: 'your OneDrive', item: 'your OneDrive' }),
         rowOf({ source_kind: 'group', source: 'North (group inbox)', item: 'North (group inbox)' }),
         rowOf({ source_kind: 'todo', source: 'To Do', item: 'To Do' }),
         rowOf({ source_kind: 'team', source: 'Sales', place: 'Deals', item: 'Deals', message: cannotList }),
-        // These four are in the store, and they did not work today.
+        // These are in the store, and they did not work today.
+        rowOf({ source_kind: 'team', source: 'Sales (EMEA)', item: 'Sales (EMEA)' }),
+        rowOf({ source_kind: 'site', source: 'SharePoint sites', item: 'SharePoint sites' }),
+        rowOf({ source_kind: 'lists', source: 'Offers (lists)', item: 'Offers (lists)' }),
         rowOf({ source_kind: 'team', source: 'Sales', place: 'General', item: 'General', message: cannotList }),
         rowOf({ source_kind: 'todo', source: 'Tasks', item: 'Tasks' }),
         rowOf({ source_kind: 'group', source: 'Northern', item: 'Northern' }),
@@ -287,9 +421,10 @@ describe('the rows of the problem file about a source of the first copy', () => 
 
     const { header, summary } = await runAt(files, '08');
 
-    expect(header[0]).toBe('- **Not in your copy yet: North, Sales (Deals), every To Do list.** Microsoft is busy. Ask Marcel tries again by itself.');
-    expect(summary.failedSources).toEqual(['Sales, channel General', 'Tasks', 'Northern', 'North']);
-    expect(header).toHaveLength(5);
+    expect(header[0]).toBe(
+      '- **Not in your copy yet: North, Sales (Deals), Prices, every To Do list, the lists of every site and 1 more.** Microsoft is busy. Ask Marcel tries again by itself.'
+    );
+    expect(summary.failedSources).toEqual(['Sales (EMEA)', 'SharePoint sites', 'Offers (lists)', 'Sales, channel General', 'Tasks', 'Northern', 'North']);
   });
 
   it('the row of a refused source is no refused file', async () => {
@@ -306,6 +441,11 @@ describe('the rows of the problem file about a source of the first copy', () => 
       rowOf({ source_kind: 'team', source: 'North', list: 'no-access', place: 'North', item: 'North' }),
     ];
     await files.writeText(`${STORE}/${RUN}`, rows.join('\n'));
+    // An older version kept the chats as a whole as a place that nobody told.
+    const place = { sourceKind: 'chats', source: 'Chats', place: 'Chats' };
+    const [known, untold] = [`${HOME}/no-access-whole.json`, `${HOME}/no-access-untold.json`];
+    await files.writeText(known, JSON.stringify({ places: [{ ...place, firstSeen: AT, lastSeen: AT }] }));
+    await files.writeText(untold, JSON.stringify({ places: [{ ...place, shownIn: null, closed: false }] }));
     const store = createStoreFake({ indexes: { [`${STORE}/Mailbox/_meta/messages.jsonl`]: [], [`${HOME}/${SNAPSHOT}`]: [] }, files: [{ path: RUN, modifiedAt: AT }] });
     await files.writeText(COLLECT, JSON.stringify({ ok: true, startedAt: AT, endedAt: AT, sources: [], agentPlugins: [] }));
     const places = { home: HOME, storeFolder: STORE, workspace: WORKSPACE, marker: `${HOME}/store-sync.json`, plugins: [], accounted: [] };
@@ -315,5 +455,7 @@ describe('the rows of the problem file about a source of the first copy', () => 
     const list = JSON.parse(changes.ok ? (files.written[changes.value.noAccessFile] ?? '') : '{}');
     expect(list.files.map(({ file }: { readonly file: string }) => file)).toEqual(['costs.pdf', 'Drawings', 'Archive']);
     expect(list.whole.map(({ source }: { readonly source: string }) => source)).toEqual(['North']);
+    const kept = [known, untold].map((path) => JSON.parse(files.written[path] ?? '').places.map(({ source }: { readonly source: string }) => source));
+    expect(kept).toEqual([['North'], ['North']]);
   });
 });
