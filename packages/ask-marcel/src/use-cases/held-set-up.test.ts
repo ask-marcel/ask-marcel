@@ -201,6 +201,17 @@ describe('a set-up that another copy kept out', () => {
     expect(await offered(files, idle(files))).toBeUndefined();
   });
 
+  it('after its first run of the sync tool has the older days, and the next run brings the source that is left', async () => {
+    const files = disk();
+    const rest = programs(files, HELD);
+    const first = programs(files, idleEnd, { since: OLDER });
+    const taken: Processes = { ...rest, run: async (command, options) => (command.includes('South') ? rest : first).run(command, options) };
+    const summary = await setUpOn(files, taken).wait({ since: OLDER }, ['--team', 'North', '--team', 'South']);
+
+    expect(summary).toMatchObject({ ok: true, value: { ok: false, lastLine: BY_ITSELF, notCopied: [{ source: 'South' }] } });
+    expect(await offered(files, idle(files))).toBeUndefined();
+  });
+
   it('a count of days is compared on the day of the set-up, not on a later day', async () => {
     const { files } = await setUpEnded(ended(1, 'busy'), { kept: { sinceDays: 3 }, asked: { since: OLDER }, keeps: { sinceDays: 30 } });
 
