@@ -21,7 +21,8 @@ const MAYBE_OLDER = ' (can be older: it came late with the first copy)';
 const lineOf = (change: Change): string => {
   if (change.source === 'file') {
     const marks = `${change.maybeOwn === true ? MAYBE_OWN : ''}${change.maybeOlder === true ? MAYBE_OLDER : ''}`;
-    const line = `- ${change.at} changed file: ${change.path}${marks}`;
+    const name = change.sourceName === undefined ? '' : ` (the name of its source is "${change.sourceName}")`;
+    const line = `- ${change.at} changed file: ${change.path}${name}${marks}`;
     return change.messages === undefined ? line : `${line}. Messages: ${change.messages}`;
   }
   if (change.source === 'plugin') return `- ${change.at} new output of ${change.plugin}: ${change.path}`;

@@ -29,6 +29,8 @@ export type FileChange = {
   readonly maybeOwn?: true;
   // The note came with a late source of the first copy, and nothing tells if its item is news (`late-source.ts`).
   readonly maybeOlder?: true;
+  // The name of its source, when the folder has another one: `Sales` for `Teams/Sales-4f1c09ab`.
+  readonly sourceName?: string;
   // Which messages of a chat day note the run reads (`chat-news.ts`).
   readonly messages?: string;
 };

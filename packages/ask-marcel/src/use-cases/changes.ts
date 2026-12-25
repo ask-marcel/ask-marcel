@@ -34,6 +34,7 @@ import type { MessageIndex, Store } from './ports/store.ts';
 import { failedSources } from './failed-sources.ts';
 import { firstCopyNews } from './first-copy-news.ts';
 import { withChatMessages } from './chat-news.ts';
+import { withSourceNames } from './synced-sources.ts';
 import { withNewChats } from './new-chats.ts';
 import type { Found } from './find-changes.ts';
 import { findNoAccess } from './find-no-access.ts';
@@ -333,5 +334,6 @@ export const createChanges =
     const chats = await withChatMessages(deps, [...listed.changes, ...taken.late], Date.parse(state.value.cursor), deps.clock.now());
     const all = await withNewChats(deps, { ...listed, changes: chats.changes }, collectStartOf(state.value));
     const counts = { extensionBaseline: all.extensionBaseline + taken.count, older: taken.older };
-    return report(deps, when, index.value, { ...listed, ...all, ...counts, isChatExact: chats.isExact, days: days.value }, false);
+    const changes = await withSourceNames(deps.files, deps.storeFolder, all.changes);
+    return report(deps, when, index.value, { ...listed, ...all, ...counts, changes, isChatExact: chats.isExact, days: days.value }, false);
   };
