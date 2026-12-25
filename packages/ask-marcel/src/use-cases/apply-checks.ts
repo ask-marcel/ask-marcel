@@ -74,8 +74,10 @@ export const isBusy = (deps: CheckDeps, batch: Batch): boolean => {
   return recent && apply.pid !== deps.pid && deps.processes.isRunning(apply.pid);
 };
 
-export const busyStop = (batch: Batch): Result<never, StepError> =>
-  stop('busy', `a write apply or a write undo of the batch ${batch.id} runs now (process ${batch.apply?.pid}). Wait for its end, then start the same command again`);
+export const busyText = (id: string, pid: number | undefined): string =>
+  `a write apply or a write undo of the batch ${id} runs now (process ${pid}). Wait for its end, then start the same command again`;
+
+export const busyStop = (batch: Batch): Result<never, StepError> => stop('busy', busyText(batch.id, batch.apply?.pid));
 
 // The other batches of the same run. A file that is not a batch of this version was never applied.
 const otherBatches = async (deps: CheckDeps, batch: Batch): Promise<Result<ReadonlyArray<Batch>, StepError>> => {
