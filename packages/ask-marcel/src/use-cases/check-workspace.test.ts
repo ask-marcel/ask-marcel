@@ -643,13 +643,13 @@ describe('checking that a workspace is ready for a run', () => {
     });
   });
 
-  it('a prune skip that .sync-settings.json keeps with a prune number is named, because the size limit then does not cover each source', async () => {
+  it('a prune skip that .sync-settings.json keeps is named, because the size limit then does not cover each source', async () => {
     expect(await keptOf(JSON.stringify({ sinceDays: 3, pruneDays: 30, pruneSkip: ['site', 'notebook', 'pages', 4] }))).toEqual({ ready: true, keptSkip: ['site', 'notebook'] });
     const allKinds = ['mailbox', 'calendar', 'todo', 'plan', 'site', 'loop', 'notebook', 'team', 'group', 'chats', 'archive', 'picked'];
     expect(await keptOf(JSON.stringify({ pruneDays: 30, pruneSkip: allKinds }))).toEqual({ ready: true, keptSkip: allKinds });
-    // ask-marcel-office-sync uses a kept skip only with a kept number.
-    expect(await keptOf(JSON.stringify({ pruneSkip: ['site'] }))).toEqual({ ready: true, keptSkip: [] });
-    expect(await keptOf(JSON.stringify({ pruneDays: 0, pruneSkip: ['site'] }))).toEqual({ ready: true, keptSkip: [] });
+    // ask-marcel-office-sync 0.4.0 uses a kept skip also without a kept number.
+    expect(await keptOf(JSON.stringify({ pruneSkip: ['site'] }))).toEqual({ ready: true, keptSkip: ['site'] });
+    expect(await keptOf(JSON.stringify({ pruneDays: 0, pruneSkip: ['site'] }))).toEqual({ ready: true, keptSkip: ['site'] });
     expect(await keptOf(JSON.stringify({ pruneDays: 30, pruneSkip: 'site' }))).toEqual({ ready: true, keptSkip: [] });
     expect(await keptOf('{ not json')).toEqual({ ready: true, keptSkip: [] });
   });
