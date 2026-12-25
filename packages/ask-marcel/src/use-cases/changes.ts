@@ -41,6 +41,7 @@ import { withNewChats } from './new-chats.ts';
 import type { Found } from './find-changes.ts';
 import { findNoAccess } from './find-no-access.ts';
 import { findChanges, NO_MESSAGES, readMessages } from './find-changes.ts';
+import type { Alone } from './alone.ts';
 import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
 import { judgeLate, lookForLate } from './late-sources.ts';
@@ -120,6 +121,8 @@ export type ChangesDeps = {
   readonly marker: string;
   // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
   readonly setUpCommand?: CommandStart | null;
+  // Keeps the due days that it corrects and an `items --input` of the same moment apart.
+  readonly aloneOnItems?: Alone;
 };
 
 // Takes the path of the JSON that `collect` printed: the run folder is named after the start of that collect.

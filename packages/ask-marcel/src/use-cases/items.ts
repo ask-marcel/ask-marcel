@@ -6,6 +6,7 @@ import type { MailIndex } from '../domain/reply-proof.ts';
 import { notesByConversation } from '../domain/reply-proof.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
+import type { Alone } from './alone.ts';
 import { noMailOf } from './first-copy.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files, FilesError } from './ports/files.ts';
@@ -107,3 +108,6 @@ export const createItems = (deps: ItemsDeps): Items => ({
   apply: async (inputFile) => apply(deps, inputFile),
   open: async () => open(deps),
 });
+
+// One change of the item file at a time: helper agents can start `items --input` at the same moment.
+export const createItemsAlone = (alone: Alone, items: Items): Items => ({ ...items, apply: async (inputFile) => alone(async () => items.apply(inputFile)) });

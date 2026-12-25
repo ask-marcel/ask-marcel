@@ -49,7 +49,9 @@ import { createCheckWorkspace } from './use-cases/check-workspace.ts';
 import { createCollectToFile } from './use-cases/collect-file.ts';
 import { createCollect } from './use-cases/collect.ts';
 import { createContextFile } from './use-cases/context-file.ts';
-import { createItems } from './use-cases/items.ts';
+import type { Alone } from './use-cases/alone.ts';
+import { createAlone } from './use-cases/alone.ts';
+import { createItems, createItemsAlone } from './use-cases/items.ts';
 import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
@@ -134,6 +136,10 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
   return answer(await createPaths({ tools, version: packageJson.version })(), renderPaths, () => EXIT_DONE);
 };
 
+// The lock for a change of the item file.
+const aloneOnItems = (home: string): Alone =>
+  createAlone({ files, folders: createBunFolderMove(), processes, clock: createSystemClock(), pid: process.pid, home, name: 'items', step: 'items' });
+
 const runStep = async (options: StepOptions): Promise<number> => {
   if (options.command === 'changes') {
     // The output folders of the script plugins are part of the change gate.
@@ -147,6 +153,7 @@ const runStep = async (options: StepOptions): Promise<number> => {
       home: options.home,
       storeFolder: options.store,
       setUpCommand: await setUpCommandOf(tools, self, options),
+      aloneOnItems: aloneOnItems(options.home),
     };
     const plugins = { plugins: list.value.plugins, accounted: accountedOf(list.value.plugins) };
     const changes = createChanges({ ...deps, ...plugins, workspace: options.workspace, marker: options.marker });
@@ -205,7 +212,8 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   }
   if (options.command === 'items') {
     const items = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
-    return answer(options.inputFile === '' ? await items.open() : await items.apply(options.inputFile), renderItems, () => EXIT_DONE);
+    const alone = createItemsAlone(aloneOnItems(options.home), items);
+    return answer(options.inputFile === '' ? await alone.open() : await alone.apply(options.inputFile), renderItems, () => EXIT_DONE);
   }
   if (options.command === 'plan') {
     // The plan shows each time in one zone: the zone of this computer is the last choice, after the profile and the store.
