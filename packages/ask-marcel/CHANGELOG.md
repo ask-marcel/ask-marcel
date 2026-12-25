@@ -127,6 +127,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - A library, a Teams channel or a chat that fails as a whole is named in the same way, or its source when all its parts fail
   for one reason.
   The plan gives the reason in plain words, at most five lines and then a count, or one line when nothing was updated.
+  A word in the name of a source, or in the path of the copy, never gives the reason: a team "Busy bees" with a damaged
+  record is not "Microsoft is busy". The line says what you do.
 - The plan says it when Teams does not give the list of all your chats. An update names this one time only, so the line stays
   until you saw it.
 - The plan names a mail folder, the folders inside one, and the list of your meetings when an update could not read them.

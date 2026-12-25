@@ -8,12 +8,32 @@ const NO_NETWORK = `there was no network. ${AGAIN}`;
 // The sync tool looks for the name that a set-up gave it, in the lists of the owner.
 const NOT_FOUND = 'Ask Marcel did not find it. Look at the name, then ask for it again.';
 const MANY_CHATS = 'More than one chat has this name. Give more of the name, then ask for it again.';
+const PART_OF_NAME = 'Ask Marcel needs the whole name of this chat. Give it, then ask for it again.';
 // Only another name helps: no later run finds the source.
-export const isWrongName = (reason: string): boolean => reason === NOT_FOUND || reason === MANY_CHATS;
+export const isWrongName = (reason: string): boolean => [NOT_FOUND, MANY_CHATS, PART_OF_NAME].includes(reason);
+
+const NO_PART = 'no part of it is chosen for the copy.';
+const NOT_ITS_FOLDER = 'your copy has a folder with this name, and it is not known to be its own. Move that folder out of the copy, then ask for it again.';
+// The messages of the sync tool with the name of a source, or the path of its folder, before or after the cause. Their own words
+// tell them, so they are looked for in the whole text, and before each other cause.
+const OWN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
+  [
+    / is damaged and does not say any more what it is the record of/,
+    'the record of its copy is damaged, so nothing new comes in. Ask for it again. If it has a new name in Microsoft 365, use that name.',
+  ],
+  [/ is damaged\. A run that is no dry run /, 'the record of its copy was damaged. Ask Marcel reads all of it again by itself.'],
+  [/ is damaged, and nothing says any more whose files are in this folder| holds the files of another source with the name /, NOT_ITS_FOLDER],
+  [/ cannot be read \(/, `Ask Marcel could not read the copy on your disk. Close the programs that use it. ${AGAIN}`],
+  [/^You have not chosen the (?:libraries|channels) of /, NO_PART],
+  [/ is in your copy: the first copy was interrupted/, 'its first copy stopped before it was complete. Ask for it again.'],
+  [/^no chat in the list that Teams gave is named /, `Teams did not give the whole list of your chats, and this one is not in it. Look at the name. ${AGAIN}`],
+  [/ is a part of one name, give the whole name or the id: /, PART_OF_NAME],
+];
+
 const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^no (?:team|group|To Do list|notebook|plan|site|chat) (?:you|of yours) /, NOT_FOUND],
   [/ names \d+ chats, give more of the name /, MANY_CHATS],
-  [/^no \w+ chosen for /, 'no part of it is chosen for the copy.'],
+  [/^no \w+ chosen for /, NO_PART],
   [/^another list has the folder |^the folder of the title /, 'another one has the same name. Give one of them a new name.'],
   [/^no record of the /, NOT_KNOWN],
   [/^this computer does not know the time zone /, 'this computer does not know the time zone of your chats. Update Ask Marcel, or use the computer that made the copy.'],
@@ -32,6 +52,11 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/timed? ?out|no answer|request aborted|serviceNotAvailable|generalException|InternalServerError/i, `Microsoft did not answer. ${AGAIN}`],
 ];
 // A request or a path in the raw text can hold a name too. `(HTTP 403)` holds none, and it can be the only cause.
+// The paths of the disk are the exception: they can have spaces, and the name of a source. The cause stands after the first one, and
+// each other one stands between quotes, or at the end.
+const BEFORE_CAUSE = /^.*? (?:will not (?:write|read)|is damaged, and no copy of it could be made|cannot be read or written): /;
+const QUOTED_PATHS = /(\bE[A-Z]+: [^']*)'.*'/;
+const MISSING_PATH = /\bno such file: .*/;
 const REQUEST = /\((?!HTTP \d{3}\))[^()]*\)|\/\S+/g;
 
 // The sources of the owner alone: for them there is no other person to ask. A chat has other people, so a single one is not here.
@@ -40,7 +65,9 @@ const REFUSED = 'Microsoft refused the access.';
 export const SWITCHED_OFF = 'Perhaps it is switched off for your account.';
 
 export const plainReason = (raw: string): string => {
-  const cause = raw.replaceAll(REQUEST, ' ');
+  const own = OWN_MESSAGES.find(([pattern]) => pattern.test(raw));
+  if (own !== undefined) return own[1];
+  const cause = raw.replace(BEFORE_CAUSE, '').replace(QUOTED_PATHS, '$1').replace(MISSING_PATH, '').replaceAll(REQUEST, ' ');
   return REASONS.find(([pattern]) => pattern.test(cause))?.[1] ?? NOT_KNOWN;
 };
 
