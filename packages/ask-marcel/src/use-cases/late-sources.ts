@@ -8,6 +8,7 @@ import { firstCopyAt } from './first-copy.ts';
 import { changeFilesAfter } from './group-rewrites.ts';
 import type { Files } from './ports/files.ts';
 import type { Store } from './ports/store.ts';
+import { sourceNameOf } from './synced-sources.ts';
 
 type Places = { readonly files: Files; readonly store: string; readonly home: string };
 
@@ -73,6 +74,18 @@ const rowsAfter = async (deps: Reading, cursor: number): Promise<ReadonlyMap<str
 
 const placeOf = (change: Change): string => (change.source === 'file' ? sourceOf(change.path) : 'Mailbox');
 
+// `Teams/Sales` for the folder `Teams/Sales-4f1c09ab`. A place that is no folder in another one has no name of its own.
+const shownPlace = async (deps: Reading, place: string): Promise<string> => {
+  const top = place.slice(0, place.indexOf('/') + 1);
+  return top === '' ? place : `${top}${await sourceNameOf(deps.files, deps.storeFolder, place)}`;
+};
+
+// Two sources with one name are one line, with the items of both.
+const countsOf = async (deps: Reading, places: ReadonlyArray<string>): Promise<ReadonlyMap<string, number>> => {
+  const names = new Map(await Array.fromAsync(new Set(places), async (place) => [place, await shownPlace(deps, place)] as const));
+  return new Map([...Map.groupBy(places, (place) => names.get(place) ?? place)].map(([name, all]) => [name, all.length]));
+};
+
 // The changes of the late sources that a run shows. One that can be older, and that nothing proves, has a mark.
 export const judgeLate = async (deps: Reading, late: ReadonlyArray<LateFolder>, all: ReadonlyArray<Change>, cursor: number): Promise<Judged> => {
   const changes = all.flatMap((change) => {
@@ -92,5 +105,5 @@ export const judgeLate = async (deps: Reading, late: ReadonlyArray<LateFolder>, 
     if (as === 'older') return [];
     return as === 'unsure' ? { ...change, maybeOlder: true } : change;
   });
-  return { changes: shown, older: new Map([...Map.groupBy(older, (source) => source)].map(([source, all]) => [source, all.length])) };
+  return { changes: shown, older: await countsOf(deps, older) };
 };
