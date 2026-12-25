@@ -20,6 +20,8 @@ export type FileLock = {
   readonly text: string;
   // How often this start asks, with half a second between two times.
   readonly tries: number;
+  // Does this start wait for the end of another one that works? If not, it is refused at once.
+  readonly isPatient: boolean;
   // Does the start of these fields still work?
   readonly isHeld: (fields: Readonly<Record<string, unknown>>) => Promise<boolean>;
 };
@@ -82,7 +84,11 @@ export const takeLock = async (deps: FileLockDeps, lock: FileLock): Promise<Resu
     const text = await deps.files.readText(lock.path);
     last = text.ok ? text.value : '';
     if (text.ok && (await isLeft(deps, lock, text.value))) await removeLeft(deps, lock, text.value);
-    else await deps.folders.wait(WAIT_MS);
+    else if (lock.isPatient || jsonFieldsOf(last)['pid'] === undefined) {
+      await deps.folders.wait(WAIT_MS);
+    } else {
+      break;
+    }
   }
   return err({ kind: 'busy', text: last });
 };

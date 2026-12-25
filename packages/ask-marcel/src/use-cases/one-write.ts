@@ -20,7 +20,7 @@ export type OneWriteDeps = FileLockDeps & { readonly processes: Processes; reado
 
 type Fields = Readonly<Record<string, unknown>>;
 
-// Another start gets its turn when the first one ends within this number of half seconds.
+// A lock that another start makes or takes over at this moment is looked at again after half a second.
 const TRIES = 3;
 
 const isRecent = (deps: OneWriteDeps, at: unknown): boolean => deps.clock.now().getTime() - Date.parse(String(at)) < BUSY_MS;
@@ -57,7 +57,7 @@ const alone = async <T>(deps: OneWriteDeps, step: string, id: string, write: () 
   const mark = await deps.processes.startOf?.(deps.pid);
   const path = `${deps.home}/writes.lock`;
   const text = JSON.stringify({ pid: deps.pid, at: deps.clock.now().toISOString(), batch: id, ...mark });
-  const taken = await takeLock(deps, { path, text, tries: TRIES, isHeld: async (fields) => isHeldBy(deps, fields) });
+  const taken = await takeLock(deps, { path, text, tries: TRIES, isPatient: false, isHeld: async (fields) => isHeldBy(deps, fields) });
   if (!taken.ok) return refused(step, id, path, taken.error);
   const written = await write();
   await freeLock(deps, { path, text });

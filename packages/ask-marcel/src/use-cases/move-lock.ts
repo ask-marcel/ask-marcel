@@ -35,7 +35,7 @@ export const holderOf = (deps: Pick<LockDeps, 'processes' | 'clock'>, fields: Re
 export const lockMove = async (deps: LockDeps): Promise<Result<string, StepError>> => {
   const path = lockPath(deps.workspace);
   const text = JSON.stringify({ pid: deps.pid, at: deps.clock.now().toISOString() });
-  const taken = await takeLock(deps, { path, text, tries: TRIES, isHeld: async (fields) => holderOf(deps, fields, LIMIT_MS) !== undefined });
+  const taken = await takeLock(deps, { path, text, tries: TRIES, isPatient: true, isHeld: async (fields) => holderOf(deps, fields, LIMIT_MS) !== undefined });
   if (taken.ok) return ok(text);
   if (taken.error.kind !== 'busy') return stopMove(taken.error.kind, taken.error.message);
   return stopMove('busy', `another start gives ${OLD_HOME} its new name now (${path}). Start the same command again in ten minutes.`);

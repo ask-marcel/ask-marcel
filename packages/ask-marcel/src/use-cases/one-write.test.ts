@@ -28,6 +28,7 @@ describe('two starts at the same moment', () => {
 
     expect(office.writes).toEqual(DRAFTS);
     expect(first).toMatchObject({ ok: true, value: { counts: { done: 2 } } });
+    expect(office.disk.waits).toEqual([]);
     expect(second).toEqual(busyWith('writeApply', ID, OWN) as typeof second);
     expect(locksOf(office)).toEqual([]);
   });
@@ -41,7 +42,7 @@ describe('two starts at the same moment', () => {
     expect(undone).toEqual(busyWith('writeUndo', ID, OWN) as typeof undone);
   });
 
-  it('two batches with the same line: the second one waits for its turn, and then the line is a repeat', async () => {
+  it('two batches with the same line: the second one is refused, and in its next start the line is a repeat', async () => {
     const office = officeWith({ texts: { [batchAt(OTHER_ID)]: batchText(OTHER_ID, LINES) } });
 
     const [, second] = await Promise.all([applyOn(office)(ID, []), applyOn(office, OTHER)(OTHER_ID, [])]);
