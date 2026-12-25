@@ -13,6 +13,7 @@ import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
+import type { Alone } from './alone.ts';
 import { dryRunOf } from './dry-run.ts';
 import { readCollect } from './read-collect.ts';
 import { writeFiles } from './write-files.ts';
@@ -22,6 +23,7 @@ import { writeFiles } from './write-files.ts';
 
 const STEP = 'writePlan';
 const INDENT = 2;
+const MS_IN_SECOND = 1000;
 
 export type WritePlanDeps = {
   readonly files: Files;
@@ -30,6 +32,8 @@ export type WritePlanDeps = {
   readonly logger: Logger;
   readonly workspace: string;
   readonly home: string;
+  // Keeps two plans apart while they look for a free name and write their batch.
+  readonly alone?: Alone;
 };
 
 export type WritePlanSummary = {
@@ -42,6 +46,11 @@ export type WritePlanSummary = {
 };
 
 export type WritePlan = (collectFile: string) => Promise<Result<WritePlanSummary, StepError>>;
+
+type NewBatch = { readonly run: string; readonly collectStartedAt: string; readonly collectedAt: string; readonly lines: ReadonlyArray<BatchLine> };
+type SavedBatch = { readonly batch: string; readonly file: string; readonly table: string };
+
+const batchFile = (deps: WritePlanDeps, id: string): string => `${deps.home}/writes/${id}.json`;
 
 const stop = (cause: string, message: string): Result<never, StepError> => err({ step: STEP, cause, message });
 
@@ -100,6 +109,25 @@ const askedOf = async (files: Files, run: string): Promise<Result<ReadonlyArray<
   return writes.ok ? ok(askedLinesOf(writes.value, moves.value)) : writes;
 };
 
+// The name of a batch is its second. When there is a batch with this name, the next free second is the name.
+const freeId = async (deps: WritePlanDeps, at: Date): Promise<Result<string, StepError>> => {
+  const id = runStamp(at);
+  const there = await deps.files.readText(batchFile(deps, id));
+  if (there.ok) return freeId(deps, new Date(at.getTime() + MS_IN_SECOND));
+  return there.error.kind === 'not-found' ? ok(id) : stop(there.error.kind, there.error.message);
+};
+
+const saveNew = async (deps: WritePlanDeps, batch: NewBatch): Promise<Result<SavedBatch, StepError>> => {
+  const id = await freeId(deps, deps.clock.now());
+  if (!id.ok) return id;
+  const [file, table] = [batchFile(deps, id.value), `${batch.run}/write-batch.md`];
+  const written = await writeFiles(deps.files, STEP, [
+    [file, `${JSON.stringify({ version: 1, id: id.value, ...batch }, undefined, INDENT)}\n`],
+    [table, writeTable(id.value, batch.lines)],
+  ]);
+  return written.ok ? ok({ batch: id.value, file, table }) : written;
+};
+
 export const createWritePlan =
   (deps: WritePlanDeps): WritePlan =>
   async (collectFile) => {
@@ -114,14 +142,9 @@ export const createWritePlan =
     const refused = lines.value.filter((line) => line.state === 'refused').map(({ n, title, reason }) => ({ n, title, reason }));
     const planned = lines.value.length - refused.length;
     if (lines.value.length === 0) return ok({ batch: null, file: null, table: null, planned, refused });
-    const id = runStamp(deps.clock.now());
-    const [file, table] = [`${deps.home}/writes/${id}.json`, `${run}/write-batch.md`];
-    const batch = { version: 1, id, run, collectStartedAt, collectedAt, lines: lines.value };
-    const written = await writeFiles(deps.files, STEP, [
-      [file, `${JSON.stringify(batch, undefined, INDENT)}\n`],
-      [table, writeTable(id, lines.value)],
-    ]);
-    if (!written.ok) return written;
+    const save = async (): Promise<Result<SavedBatch, StepError>> => saveNew(deps, { run, collectStartedAt, collectedAt, lines: lines.value });
+    const saved = await (deps.alone === undefined ? save() : deps.alone(save));
+    if (!saved.ok) return saved;
     deps.logger.info('writes.planned', { planned, refused: refused.length });
-    return ok({ batch: id, file, table, planned, refused });
+    return ok({ ...saved.value, planned, refused });
   };
