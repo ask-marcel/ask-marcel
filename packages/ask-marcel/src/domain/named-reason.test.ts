@@ -12,7 +12,10 @@ const NOT_ITS_FOLDER = 'your copy has a folder with this name, and it is not kno
 const NOT_READ = 'Ask Marcel could not read the copy on your disk. Close the programs that use it. Ask Marcel tries again by itself.';
 const NO_WRITE = 'Ask Marcel could not write to your disk. If this line stays for some days, ask for help.';
 const DISK_FULL = 'your disk is full. Make some space.';
-const NO_PART = 'no part of it is chosen for the copy.';
+const NO_PART = 'no part of it is chosen for the copy. Ask for it again and say which parts.';
+const LOST_LIST =
+  'the list of your chosen sources is damaged, so nothing was copied. Put an earlier version of the file .chosen-sources.json back. If you have none, delete the file and choose your sources again.';
+const NEWER_LIST = 'a newer version of Ask Marcel wrote the list of your chosen sources, so nothing was copied. Update Ask Marcel, then run it again.';
 const CUT_COPY = 'its first copy stopped before it was complete. Ask for it again.';
 const CUT_LIST = 'Teams did not give the whole list of your chats, and this one is not in it. Look at the name. Ask Marcel tries again by itself.';
 const PART_OF_NAME = 'Ask Marcel needs the whole name of this chat. Give it, then ask for it again.';
@@ -42,6 +45,45 @@ const MESSAGES: ReadonlyArray<readonly [string, Text, string]> = [
       `${stateOf(name, copy)} cannot be read (EBUSY: resource busy or locked, open '${stateOf(name, copy)}'). Another program can have it open, or you have no right to read it.`,
     NOT_READ,
   ],
+  [
+    'a folder that the disk refuses',
+    (name, copy) => `${copy}/Teams/${name} cannot be read (EIO: i/o error). You can have no right to read it, or its disk is not there.`,
+    NOT_READ,
+  ],
+  ['a list that the disk refuses', (_, copy) => `${copy}/.reread-sources.json cannot be read (EIO: i/o error). Close each program that uses this file, then run again.`, NOT_READ],
+  [
+    'a list of the chosen sources that the disk refuses',
+    (_, copy) =>
+      `${copy}/.chosen-sources.json cannot be read (EIO: i/o error). Nothing was copied, and your copy stays as it is. Close each program that uses this file, then run again.`,
+    NOT_READ,
+  ],
+  [
+    'a damaged list of the chosen sources',
+    (_, copy) =>
+      `${copy}/.chosen-sources.json is damaged (not JSON). Nothing was copied, and your copy stays as it is. Put an earlier version of this file back, then choose again what you chose since.`,
+    LOST_LIST,
+  ],
+  [
+    'a list of the chosen sources that a newer version wrote',
+    (_, copy) =>
+      `${copy}/.chosen-sources.json cannot be read. A newer version of ask-marcel-office-sync wrote it. Nothing was copied, and the file is good: update ask-marcel-office-sync, then run again.`,
+    NEWER_LIST,
+  ],
+  ['a source that this version does not know', (name) => `nothing is asked for by ${name}`, NOT_KNOWN],
+  [
+    'settings with no first day',
+    (_, copy) => `${copy}/.sync-settings.json does not say a day like 2026-01-31, a number of days like 7, or all; run with --since or --since-days to set it again`,
+    NOT_KNOWN,
+  ],
+  ['a lock that cannot be made', (_, copy) => `ask-marcel-office-sync cannot make ${copy}/.sync.lock: EIO: i/o error, open '${copy}/.sync.lock'`, NOT_KNOWN],
+  [
+    'a lock that another run takes',
+    (_, copy) => `ask-marcel-office-sync cannot make ${copy}/.sync.lock: another process takes it now. When this message stays, delete ${copy}/.sync.lock.left`,
+    NOT_KNOWN,
+  ],
+  ['settings that keep the old name', (_, copy) => `cannot rename ${copy}/.decant.json to ${copy}/.sync-settings.json: EIO: i/o error, rename '${copy}/.decant.json'`, NOT_KNOWN],
+  ['a file in the way', (name, copy) => `a file is already at ${copy}/Teams/${name}/a.md`, NOT_KNOWN],
+  ['a file outside the copy', (name, copy) => `outside the knowledge base ${copy}: ${copy}/../${name}/a.md`, NOT_KNOWN],
   [
     'a damaged record with no copy',
     (name, copy) => `${stateOf(name, copy)} is damaged, and no copy of it could be made: EACCES: permission denied, open '${stateOf(name, copy)}'`,
@@ -99,6 +141,10 @@ describe('a word in the name of a source, or in the path of the copy, never give
       `- **Not updated: Leads**, since 2026-12-01 08:00. Reason: ${LOST_RECORD}`,
       `- **Not updated: Busy bees**, since 2026-12-01 08:00. Reason: ${LOST_RECORD}`,
     ]);
+  });
+
+  it('a refusal of Microsoft with words like the ones of the sync tool keeps its own reason', () => {
+    expect(plainReason('HTTP 403: The item cannot be read (accessDenied)')).toBe('Microsoft refused the access. Ask its owner to give you access.');
   });
 
   it('only a longer name helps for a part of a chat name, and a chat outside a cut list can come later', () => {

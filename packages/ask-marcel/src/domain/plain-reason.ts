@@ -23,8 +23,21 @@ const OWN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
   ],
   [/ is damaged\. A run that is no dry run /, 'the record of its copy was damaged. Ask Marcel reads all of it again by itself.'],
   [/ is damaged, and nothing says any more whose files are in this folder| holds the files of another source with the name /, NOT_ITS_FOLDER],
-  [/ cannot be read \(/, `Ask Marcel could not read the copy on your disk. Close the programs that use it. ${AGAIN}`],
-  [/^You have not chosen the (?:libraries|channels) of /, NO_PART],
+  [
+    / cannot be read \(.*\)\. (?:Another program can have it open|You can have no right to read it|(?:Nothing was copied, .*)?Close each program that uses this file)/,
+    `Ask Marcel could not read the copy on your disk. Close the programs that use it. ${AGAIN}`,
+  ],
+  [
+    / is damaged \(.*\)\. Nothing was copied, /,
+    'the list of your chosen sources is damaged, so nothing was copied. Put an earlier version of the file .chosen-sources.json back. If you have none, delete the file and choose your sources again.',
+  ],
+  [
+    / cannot be read\. A newer version of ask-marcel-office-sync wrote it\./,
+    'a newer version of Ask Marcel wrote the list of your chosen sources, so nothing was copied. Update Ask Marcel, then run it again.',
+  ],
+  [/^nothing is asked for by /, NOT_KNOWN],
+  [/ does not say .*; run with --since or --since-days to set it again/, NOT_KNOWN],
+  [/^You have not chosen the (?:libraries|channels) of /, `${NO_PART} Ask for it again and say which parts.`],
   [/ is in your copy: the first copy was interrupted/, 'its first copy stopped before it was complete. Ask for it again.'],
   [/^no chat in the list that Teams gave is named /, `Teams did not give the whole list of your chats, and this one is not in it. Look at the name. ${AGAIN}`],
   [/ is a part of one name, give the whole name or the id: /, PART_OF_NAME],
@@ -54,9 +67,9 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
 // A request or a path in the raw text can hold a name too. `(HTTP 403)` holds none, and it can be the only cause.
 // The paths of the disk are the exception: they can have spaces, and the name of a source. The cause stands after the first one, and
 // each other one stands between quotes, or at the end.
-const BEFORE_CAUSE = /^.*? (?:will not (?:write|read)|is damaged, and no copy of it could be made|cannot be read or written): /;
+const BEFORE_CAUSE = /^(?:.*? )?(?:will not (?:write|read)|is damaged, and no copy of it could be made|cannot be read or written|cannot (?:make .*?\.lock|rename .*?\.json)): /;
 const QUOTED_PATHS = /(\bE[A-Z]+: [^']*)'.*'/;
-const MISSING_PATH = /\bno such file: .*/;
+const PATH_AT_END = /(?:no such file: |a file is already at |outside the knowledge base |When this message stays, delete ).*/;
 const REQUEST = /\((?!HTTP \d{3}\))[^()]*\)|\/\S+/g;
 
 // The sources of the owner alone: for them there is no other person to ask. A chat has other people, so a single one is not here.
@@ -67,7 +80,7 @@ export const SWITCHED_OFF = 'Perhaps it is switched off for your account.';
 export const plainReason = (raw: string): string => {
   const own = OWN_MESSAGES.find(([pattern]) => pattern.test(raw));
   if (own !== undefined) return own[1];
-  const cause = raw.replace(BEFORE_CAUSE, '').replace(QUOTED_PATHS, '$1').replace(MISSING_PATH, '').replaceAll(REQUEST, ' ');
+  const cause = raw.replace(BEFORE_CAUSE, '').replace(QUOTED_PATHS, '$1').replace(PATH_AT_END, '').replaceAll(REQUEST, ' ');
   return REASONS.find(([pattern]) => pattern.test(cause))?.[1] ?? NOT_KNOWN;
 };
 
