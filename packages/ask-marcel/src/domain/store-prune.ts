@@ -27,12 +27,11 @@ export const parsePruneSetting = (text: string): Result<PruneSetting, { readonly
 // The kinds of source of `--prune-skip` (ask-marcel-office-sync `src/domain/prune-settings.ts`).
 const PRUNE_KINDS: ReadonlySet<string> = new Set(['mailbox', 'calendar', 'todo', 'plan', 'site', 'loop', 'notebook', 'team', 'group', 'chats', 'archive', 'picked']);
 
-// The kinds that `<store>/.sync-settings.json` keeps out of each prune, as ask-marcel-office-sync reads them: only with a kept number of days,
-// and only known kinds. ask-marcel gives no skip, so a kept one (from a hand run of ask-marcel-office-sync) takes sources out of the limit.
+// The kinds that `<store>/.sync-settings.json` keeps out of each prune, as ask-marcel-office-sync 0.4.0 reads them: also with no kept
+// number of days, and only known kinds. A new number leaves them as they are. ask-marcel gives no skip, so a kept one (from a hand run of ask-marcel-office-sync) takes sources out of the limit.
 export const keptSkipOf = (syncSettings: string): ReadonlyArray<string> => {
-  const fields = jsonFieldsOf(syncSettings);
-  const skip = fields['pruneSkip'];
-  if (!isDays(fields['pruneDays']) || !Array.isArray(skip)) return [];
+  const skip = jsonFieldsOf(syncSettings)['pruneSkip'];
+  if (!Array.isArray(skip)) return [];
   return skip.filter((kind): kind is string => typeof kind === 'string' && PRUNE_KINDS.has(kind));
 };
 
