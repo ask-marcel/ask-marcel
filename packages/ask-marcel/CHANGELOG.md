@@ -148,7 +148,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   the folder of a run that can still be closed.
 - A close "by mail" while the mail is not in the copy says so, and what to do.
 - `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
-  its open tasks. Its older tasks are not news one by one.
+  its open tasks. Its older tasks are not news one by one. When two lists have one name, the line gives this name and not the
+  name of the folder (`Tasks-4f1c09ab`). The count of the older items of a source that came late does the same.
 - `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update
   corrects the due days that were one day early, and `changes` does not count these notes as news.
 - A sync of the store that goes on after its `store-setup` was stopped, or that somebody started by hand, is seen by its lock:

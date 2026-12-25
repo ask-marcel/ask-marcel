@@ -21,6 +21,12 @@ const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Obje
 // A name of Microsoft in one line: a line break in it would make a line of its own in the plan.
 export const oneLine = (text: string): string => text.replaceAll(/\s+/g, ' ').trim();
 
+// The name that Microsoft gives the source, or nothing when the file does not say it.
+export const recordedNameIn = (text: string): string | undefined => {
+  const { name } = fieldsOf(jsonFieldsOf(text)['source']);
+  return typeof name === 'string' && oneLine(name) !== '' ? oneLine(name) : undefined;
+};
+
 export const syncedSourceIn = (text: string): SyncedSource | undefined => {
   const state = jsonFieldsOf(text);
   const { kind, name } = fieldsOf(state['source']);
