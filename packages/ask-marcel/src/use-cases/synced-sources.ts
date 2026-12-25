@@ -1,5 +1,5 @@
-import type { SyncedSource } from '../domain/synced-source.ts';
-import { recordedNameIn, syncedSourceIn } from '../domain/synced-source.ts';
+import type { RecordedSource, SyncedSource } from '../domain/synced-source.ts';
+import { recordedSourceIn, syncedSourceIn } from '../domain/synced-source.ts';
 import type { Files } from './ports/files.ts';
 
 const sourceAt = async (files: Files, folder: string): Promise<SyncedSource | undefined> => {
@@ -7,11 +7,16 @@ const sourceAt = async (files: Files, folder: string): Promise<SyncedSource | un
   return text.ok ? syncedSourceIn(text.value) : undefined;
 };
 
+export const recordedSourceAt = async (files: Files, store: string, folder: string): Promise<RecordedSource | undefined> => {
+  const text = await files.readText(`${store}/${folder}/.sync-state.json`);
+  return text.ok ? recordedSourceIn(text.value) : undefined;
+};
+
 // The name of the source in `Teams/Sales-4f1c09ab`: two sources with one name have a folder each, and the owner knows the name
 // only. When the record is missing or damaged, it is the name of the folder.
 export const sourceNameOf = async (files: Files, store: string, folder: string): Promise<string> => {
-  const text = await files.readText(`${store}/${folder}/.sync-state.json`);
-  return (text.ok ? recordedNameIn(text.value) : undefined) ?? folder.slice(folder.indexOf('/') + 1);
+  const source = await recordedSourceAt(files, store, folder);
+  return source?.name ?? folder.slice(folder.indexOf('/') + 1);
 };
 
 // The folders that can hold a source: not `_runs`, `_archive` and the like.

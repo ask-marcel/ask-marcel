@@ -61,7 +61,7 @@ type Reading = { readonly files: Files; readonly store: Store; readonly storeFol
 // `older`: the items that are only counted, by their source.
 export type Judged = { readonly changes: ReadonlyArray<Change>; readonly older: ReadonlyMap<string, number> };
 
-const rowsAfter = async (deps: Reading, cursor: number): Promise<ReadonlyMap<string, ReadonlyArray<NoteRow>>> => {
+export const rowsAfter = async (deps: Reading, cursor: number): Promise<ReadonlyMap<string, ReadonlyArray<NoteRow>>> => {
   const found = (await changeFilesAfter(deps, cursor)) ?? [];
   // A file with a cut last line can miss the row of a change, so the files then prove nothing.
   const texts = found.every((text) => text.endsWith('\n')) ? found : [];
@@ -81,7 +81,7 @@ const shownPlace = async (deps: Reading, place: string): Promise<string> => {
 };
 
 // Two sources with one name are one line, with the items of both.
-const countsOf = async (deps: Reading, places: ReadonlyArray<string>): Promise<ReadonlyMap<string, number>> => {
+export const countsOf = async (deps: Reading, places: ReadonlyArray<string>): Promise<ReadonlyMap<string, number>> => {
   const names = new Map(await Array.fromAsync(new Set(places), async (place) => [place, await shownPlace(deps, place)] as const));
   return new Map([...Map.groupBy(places, (place) => names.get(place) ?? place)].map(([name, all]) => [name, all.length]));
 };

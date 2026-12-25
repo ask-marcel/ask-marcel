@@ -108,13 +108,14 @@ export const lateOf = (late: ReadonlyArray<LateFolder>, change: Change): LateFol
 };
 
 // What a change file of the sync tool says about a note (its `docs/change-file.md`).
-export type NoteRow = { readonly run: string; readonly kind: string; readonly when: string | null };
+// `key`: the id of its item, for a row that has one.
+export type NoteRow = { readonly run: string; readonly kind: string; readonly when: string | null; readonly key?: string };
 
 export const noteRowsIn = (changeFile: string): ReadonlyArray<readonly [string, NoteRow]> =>
   changeFile.split('\n').flatMap((line) => {
-    const { path, run, kind, when } = jsonFieldsOf(line);
+    const { path, run, kind, when, key } = jsonFieldsOf(line);
     if (typeof path !== 'string' || typeof kind !== 'string' || !isTime(run)) return [];
-    return [[path, { run, kind, when: isTime(when) ? when : null }] as const];
+    return [[path, { run, kind, when: isTime(when) ? when : null, ...(typeof key === 'string' && { key }) }] as const];
   });
 
 // The rows of a note. A file that came with an item (`2026-12-01/_linked/Plan.docx.md`, `Review.attachments/Plan.docx.md`) has no
@@ -132,7 +133,7 @@ export const rowsOfNote = (rows: ReadonlyMap<string, ReadonlyArray<NoteRow>>, pa
 const TIMES = /^(?:last_modified|last_message|created|completed): "?([^"]+)"?$/;
 
 // The last time that the front matter of a note gives. Undefined: it gives none.
-const itemTimeOf = (note: string): string | undefined => {
+export const itemTimeOf = (note: string): string | undefined => {
   const [first, ...lines] = note.split(/\r?\n/);
   const times = lines.slice(0, first === '---' ? Math.max(lines.indexOf('---'), 0) : 0).flatMap((line) => {
     const time = Date.parse(TIMES.exec(line)?.[1] ?? '');
