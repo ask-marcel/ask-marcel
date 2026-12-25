@@ -20,9 +20,11 @@ const MAYBE_OWN = ' (the last run wrote this item: look for a later change)';
 
 const MAYBE_OLDER = ' (can be older: it came late with the first copy)';
 
+const COPIED_AGAIN = ' (older file, copied again or for the first time)';
+
 const lineOf = (change: Change): string => {
   if (change.source === 'file') {
-    const marks = `${change.maybeOwn === true ? MAYBE_OWN : ''}${change.maybeOlder === true ? MAYBE_OLDER : ''}`;
+    const marks = `${change.maybeOwn === true ? MAYBE_OWN : ''}${change.maybeOlder === true ? MAYBE_OLDER : ''}${change.copiedAgain === true ? COPIED_AGAIN : ''}`;
     const name = change.sourceName === undefined ? '' : ` (the name of its source is "${change.sourceName}")`;
     const line = `- ${change.at} changed file: ${change.path}${name}${marks}`;
     return change.messages === undefined ? line : `${line}. Messages: ${change.messages}`;
@@ -48,6 +50,17 @@ const sectionOf = (title: string, changes: ReadonlyArray<Change>): ReadonlyArray
   return changes.length === 0 ? [] : [`## ${title}`, '', ...days.flatMap((day) => dayLines(day, changes))];
 };
 
+// One sentence above the changes. The files stay in the list, so a wrong mark only makes the number wrong.
+const olderFilesLines = (changes: ReadonlyArray<Change>): ReadonlyArray<string> => {
+  const count = changes.filter((change) => change.source === 'file' && change.copiedAgain === true).length;
+  if (count === 0) return [];
+  const [what, them, these, text] = count === 1 ? ['1 file did', 'it', 'this one', 'its text'] : [`${count} files did`, 'them', 'these', 'the text of some'];
+  return [
+    `Tell the owner: ${what} not change in Microsoft 365 since the last plan. The update of the copy copied ${them} again, or for the first time. Nothing is lost. The list marks ${them}: read the other changes first, then ${these}, because ${text} can be new.`,
+    '',
+  ];
+};
+
 // The digest that the agents read first: the counts, then the changes by day, news first.
 export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change>): string => {
   const { emptied = 0, newLists = [], again = new Map(), corrected = 0 } = counts;
@@ -70,7 +83,7 @@ export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change
     "Owner's changes",
     changes.filter((change) => change.group === 'owner')
   );
-  return [...header, ...bin, ...lists, ...twice, ...nothing, ...news, ...owner].join('\n');
+  return [...header, ...bin, ...lists, ...twice, ...olderFilesLines(changes), ...nothing, ...news, ...owner].join('\n');
 };
 
 const fixLine = ({ id, from, to, kept }: DayFix): string =>

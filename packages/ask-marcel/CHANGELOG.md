@@ -152,6 +152,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   name of the folder (`Tasks-4f1c09ab`). The count of the older items of a source that came late does the same.
 - `changes`: when the sync tool 0.4.0 separates two teams with one name that 0.3.0 mixed in one folder, the old posts that come a
   second time are no news. One line of the digest names the team and their number. A post that changed after the last plan is news.
+- `changes`: when the update of the copy copies old files again, or for the first time, one sentence of the digest gives their
+  number and says that nothing is lost. Each file stays in the list, with a mark (`copiedAgain`), after the other changes of the day.
+  This occurs above all at the first update of the sync tool 0.4.0, which adds what 0.3.0 left out.
 - `changes` gives the real name of a source beside the path of a note, when its folder has another one (`Sales` for
   `Teams/Sales-4f1c09ab`): `sourceName` in the row, and in words in the digest.
 - `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update

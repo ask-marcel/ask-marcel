@@ -61,15 +61,19 @@ type Reading = { readonly files: Files; readonly store: Store; readonly storeFol
 // `older`: the items that are only counted, by their source.
 export type Judged = { readonly changes: ReadonlyArray<Change>; readonly older: ReadonlyMap<string, number> };
 
-export const rowsAfter = async (deps: Reading, cursor: number): Promise<ReadonlyMap<string, ReadonlyArray<NoteRow>>> => {
-  const found = (await changeFilesAfter(deps, cursor)) ?? [];
-  // A file with a cut last line can miss the row of a change, so the files then prove nothing.
-  const texts = found.every((text) => text.endsWith('\n')) ? found : [];
+// What the change files say about each note, by its path.
+export const rowsByPath = (texts: ReadonlyArray<string>): ReadonlyMap<string, ReadonlyArray<NoteRow>> => {
   const rows = Map.groupBy(
     texts.flatMap((text) => noteRowsIn(text)),
     ([path]) => path
   );
   return new Map([...rows].map(([path, all]) => [path, all.map(([, row]) => row)]));
+};
+
+export const rowsAfter = async (deps: Reading, cursor: number): Promise<ReadonlyMap<string, ReadonlyArray<NoteRow>>> => {
+  const found = (await changeFilesAfter(deps, cursor)) ?? [];
+  // A file with a cut last line can miss the row of a change, so the files then prove nothing.
+  return rowsByPath(found.every((text) => text.endsWith('\n')) ? found : []);
 };
 
 const placeOf = (change: Change): string => (change.source === 'file' ? sourceOf(change.path) : 'Mailbox');
