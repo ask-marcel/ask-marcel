@@ -91,6 +91,15 @@ describe('a team that the update took out of the folder of another one', () => {
     expect(ran.paths).toEqual([pathOf(SECOND, 'p1')]);
   });
 
+  it('a post is news when a second row of the update says that it changed', async () => {
+    const world = await mixed([{ id: 'p1' }]);
+    const second = { run: `${DAY}T07:30:00.000Z`, path: pathOf(SECOND, 'p1'), key: 'p1', kind: 'updated', when: OLD };
+    const changes = { path: `_runs/${DAY}T07-30-00.000Z/changes.jsonl`, text: `${JSON.stringify(second)}\n`, row: null };
+    const ran = await world.run(DAY, { notes: [...RECORDS, ...update([{ id: 'p1' }]), changes] });
+
+    expect([ran.paths, linesOf(ran)]).toEqual([[pathOf(SECOND, 'p1')], []]);
+  });
+
   it('is found also when the two names differ in capitals', async () => {
     const world = await mixed([{ id: 'p1' }]);
     const ran = await world.run(DAY, { notes: [recordOf(FIRST, 't1', 'SALES'), recordOf(SECOND, 't2'), ...update([{ id: 'p1' }])] });
