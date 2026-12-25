@@ -186,6 +186,14 @@ const rowsOf = async (files: FilesFake, end: ProcessRun): Promise<ReadonlyArray<
 const waiting = (chosen?: string): FilesFake =>
   diskOf({ sync: first, folders: ['Mailbox'], ...(chosen !== undefined && { chosen }), texts: { [ASKED]: markOf(['--team', 'Slaes'], ['--team', 'Sales']) } });
 
+// The rows of the collect that asks for the team Slaes, when the program does not end well.
+const rowsAfter = async (kind: 'timed-out' | 'not-started'): Promise<unknown> => {
+  const processes = createProcessesFake({ [askOf('--team Slaes')]: err({ kind, message: 'no end after 30 minutes' }) });
+  const files = waiting(chosenText({ sources: [{ kind: 'team', name: 'Sales' }] }));
+  const collected = await createCollect(deps(files, processes))([]);
+  return collected.ok ? collected.value.sources.slice(1) : undefined;
+};
+
 describe('a set-up with a wrong name', () => {
   const [store, wrong] = ['ask-marcel-office-sync done', { exitCode: 1, output: 'one\nno team you belong to is that' }];
 
@@ -201,6 +209,11 @@ describe('a set-up with a wrong name', () => {
     ]);
     expect(await rowsOf(files, wrong)).toEqual([store]);
     expect(await rowsOf(waiting(), { exitCode: 3, output: '' })).toEqual([store]);
+  });
+
+  it('a run that goes over its time limit gives its own reason, and one that does not start has no such row', async () => {
+    expect(await rowsAfter('timed-out')).toEqual([{ source: 'the first copy of Slaes', status: 'failed', seconds: 0, reason: 'no end after 30 minutes' }]);
+    expect(await rowsAfter('not-started')).toEqual([]);
   });
 
   it('a source that the sync tool wrote into its list has no such row', async () => {

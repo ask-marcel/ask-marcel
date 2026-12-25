@@ -172,6 +172,18 @@ describe('a set-up for older days', () => {
   });
 });
 
+describe('a file of a set-up for older days', () => {
+  it.each([
+    ['a text', '"--mailbox"'],
+    ['nothing', 'null'],
+  ])('is no offer when its sources are %s and not a list', async (_what, sources) => {
+    const files = disk();
+    await files.writeText(OFFER, `{"since":"${OLDER}","startedAt":"${NOW}","sources":${sources}}`);
+
+    expect(await offered(files, idle(files))).toBeUndefined();
+  });
+});
+
 describe('a set-up that another copy kept out', () => {
   const AGAIN = 'another copy of Microsoft 365 runs now. When it ended, run store-setup again.';
   const BY_ITSELF = 'another copy of Microsoft 365 runs now. Ask Marcel tries again by itself.';

@@ -144,7 +144,9 @@ describe('a word in the name of a source, or in the path of the copy, never give
   });
 
   it('a refusal of Microsoft with words like the ones of the sync tool keeps its own reason', () => {
-    expect(plainReason('HTTP 403: The item cannot be read (accessDenied)')).toBe('Microsoft refused the access. Ask its owner to give you access.');
+    const texts = ['HTTP 403: The item cannot be read (accessDenied)', 'HTTP 403: The item cannot be read (accessDenied). Try again later.'];
+
+    expect(texts.map((text) => plainReason(text))).toEqual(texts.map(() => 'Microsoft refused the access. Ask its owner to give you access.'));
   });
 
   it('only a longer name helps for a part of a chat name, and a chat outside a cut list can come later', () => {
