@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { runStamp } from '../src/domain/run-stamp.ts';
 
 // The program itself: src/main.ts gives each command its lock. Without the lock, a command works, and two at the same moment
 // lose or double something. A killed start left its lock here: a command that takes the lock clears it away at its end, and a
@@ -10,7 +11,8 @@ const MAIN = path.join(import.meta.dir, '..', 'src', 'main.ts');
 const TEST_LIMIT = 60_000;
 const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-locks-cli-'));
 const LEFT = JSON.stringify({ pid: 2_147_483_000, at: '2026-12-01T08:00:00.000Z' });
-const BATCH = '2026-12-17T09-15-00Z';
+// The program refuses a batch older than 30 days with another answer, so the name is a time of now.
+const BATCH = runStamp(new Date());
 const RUN = 'runs/2026-12-17T08-00-00Z';
 const DAY = '2026-12-17T08:00:00.000Z';
 
@@ -49,10 +51,12 @@ const homeWith = (lock: string): string => {
   }
   return home;
 };
-// With no PATH, the command finds no other program: no tool of Microsoft 365 starts.
+// With no PATH, the command finds no other program: no tool of Microsoft 365 starts. Windows can call it `Path`.
+const OTHERS = Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH');
+const ENV = { ...Object.fromEntries(OTHERS), PATH: '' };
 const start = async (home: string, args: ReadonlyArray<string>): Promise<string> => {
   const command = [process.execPath, MAIN, ...args.map((arg) => arg.replace('<run>', () => path.join(home, RUN))), '--workspace', path.dirname(home)];
-  const child = Bun.spawn(command, { env: { ...process.env, PATH: '' }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+  const child = Bun.spawn(command, { env: ENV, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
   const [out, errors] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
   await child.exited;
   return out + errors;
