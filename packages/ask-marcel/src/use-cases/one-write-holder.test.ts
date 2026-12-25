@@ -7,6 +7,7 @@ import type { WriteApply } from './write-apply.ts';
 import { createWriteApply } from './write-apply.ts';
 
 const TWENTY_MINUTES_AGO = '2026-12-17T09:10:00.000Z';
+const SOME_HOURS_AHEAD = '2026-12-17T14:30:00.000Z';
 
 describe('does the start that a lock names still work?', () => {
   const HERE = 'computer a';
@@ -21,6 +22,10 @@ describe('does the start that a lock names still work?', () => {
     ['its process runs, the start of it is not known, and the batch was saved a moment ago', {}, { at: TWENTY_MINUTES_AGO }, savedAt(NOW)],
     ['it is on another computer, and the lock is new', { running: [], here: HERE }, { ...ELSEWHERE }, savedAt(TWENTY_MINUTES_AGO)],
     ['it is on another computer, and the batch was saved a moment ago', { running: [], here: HERE }, { ...ELSEWHERE, at: TWENTY_MINUTES_AGO }, savedAt(NOW)],
+    ['it is on another computer, which could not tell the start of its process', { running: [], here: HERE }, { where: ELSEWHERE.where }, savedAt(TWENTY_MINUTES_AGO)],
+    ['its place is not known, and this one is', { running: [], here: HERE }, {}, savedAt(TWENTY_MINUTES_AGO)],
+    ['its place is known, and this one is not', { running: [] }, { ...ELSEWHERE }, savedAt(TWENTY_MINUTES_AGO)],
+    ['it is on another computer, whose clock is some hours ahead', { running: [], here: HERE }, { ...ELSEWHERE, at: SOME_HOURS_AHEAD }, savedAt(TWENTY_MINUTES_AGO)],
   ])('yes: %s', async (_, seed, fields, other) => {
     const office = officeWith({ ...seed, texts: { [LOCK]: lockOf({ ...fields, batch: OTHER_ID }), [batchAt(OTHER_ID)]: other } });
 
@@ -38,6 +43,7 @@ describe('does the start that a lock names still work?', () => {
     ['it is on another computer, and nothing was saved for 15 minutes', { here: HERE }, { ...ELSEWHERE, at: TWENTY_MINUTES_AGO }, savedAt(TWENTY_MINUTES_AGO)],
     ['it is on another computer, and its batch is closed', { here: HERE }, { ...ELSEWHERE, at: TWENTY_MINUTES_AGO }, batchText(OTHER_ID, LINES)],
     ['it is on another computer, and its batch cannot be read', { here: HERE }, { ...ELSEWHERE, at: TWENTY_MINUTES_AGO }, 'no batch'],
+    ['it is on another computer, whose clock is a year ahead', { here: HERE }, { ...ELSEWHERE, at: '2027-12-17T09:30:00.000Z' }, batchText(OTHER_ID, LINES)],
   ])('no: %s', async (_, seed, fields, other) => {
     const office = officeWith({ ...seed, texts: { [LOCK]: lockOf({ ...fields, batch: OTHER_ID }), [batchAt(OTHER_ID)]: other } });
 
@@ -56,5 +62,17 @@ describe('does the start that a lock names still work?', () => {
     await createApplyAlone(depsOf(office, OWN), apply)(ID, []);
 
     expect(texts.map((text) => JSON.parse(String(text)))).toEqual([{ pid: OWN, at: NOW, batch: ID, ...START }]);
+  });
+  it('the lock names the place also when the start of the own process is not known', async () => {
+    const texts: Array<string | undefined> = [];
+    const office = officeWith({ here: HERE });
+    const apply: WriteApply = async (id, without) => {
+      texts.push(office.disk.texts.get(LOCK));
+      return createWriteApply(depsOf(office, OWN))(id, without);
+    };
+
+    await createApplyAlone(depsOf(office, OWN), apply)(ID, []);
+
+    expect(texts.map((text) => JSON.parse(String(text)))).toEqual([{ pid: OWN, at: NOW, batch: ID, where: HERE }]);
   });
 });

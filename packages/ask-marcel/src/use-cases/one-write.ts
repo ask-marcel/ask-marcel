@@ -23,7 +23,13 @@ type Fields = Readonly<Record<string, unknown>>;
 // A lock that another start makes or takes over at this moment is looked at again after half a second.
 const TRIES = 3;
 
-const isRecent = (deps: OneWriteDeps, at: unknown): boolean => deps.clock.now().getTime() - Date.parse(String(at)) < BUSY_MS;
+// The clock of another computer can be some hours ahead. A time that is further away is wrong, and must not hold the lock.
+const AHEAD_MS = 86_400_000;
+
+const isRecent = (deps: OneWriteDeps, at: unknown): boolean => {
+  const age = deps.clock.now().getTime() - Date.parse(String(at));
+  return age < BUSY_MS && age > -AHEAD_MS;
+};
 
 // The sign of life of a start that nobody can ask: it saves its batch file at least each 15 minutes.
 const isSavedNow = async (deps: OneWriteDeps, { at, batch }: Fields): Promise<boolean> => {
@@ -34,12 +40,11 @@ const isSavedNow = async (deps: OneWriteDeps, { at, batch }: Fields): Promise<bo
 };
 
 // Does the start with these fields still work? A process id counts in its own place only, and after a restart another program
-// can have it. Where the start of the process cannot be compared, the batch file tells.
+// can have it. Where the place or the start of the process cannot be compared, the last save tells.
 const isHeldBy = async (deps: OneWriteDeps, fields: Fields): Promise<boolean> => {
   const pid = Number(fields['pid']);
   const kept = markIn(fields);
-  const here = await deps.processes.placeHere?.();
-  if (kept !== undefined && here !== undefined && kept.where !== here) return isSavedNow(deps, fields);
+  if (fields['where'] !== (await deps.processes.placeHere?.())) return isSavedNow(deps, fields);
   if (!deps.processes.isRunning(pid)) return false;
   const now: ProcessMark | undefined = kept === undefined ? undefined : await deps.processes.startOf?.(pid);
   return now === undefined ? isSavedNow(deps, fields) : !isOtherProcess(kept, now);
@@ -54,7 +59,8 @@ const refused = (step: string, id: string, lock: string, refusal: LockRefusal): 
 };
 
 const alone = async <T>(deps: OneWriteDeps, step: string, id: string, write: () => Promise<Result<T, StepError>>): Promise<Result<T, StepError>> => {
-  const mark = await deps.processes.startOf?.(deps.pid);
+  // The place is there also when the system does not tell the start.
+  const mark = { where: await deps.processes.placeHere?.(), ...(await deps.processes.startOf?.(deps.pid)) };
   const path = `${deps.home}/writes.lock`;
   const text = JSON.stringify({ pid: deps.pid, at: deps.clock.now().toISOString(), batch: id, ...mark });
   const taken = await takeLock(deps, { path, text, tries: TRIES, isPatient: false, isHeld: async (fields) => isHeldBy(deps, fields) });
