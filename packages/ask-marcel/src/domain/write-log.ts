@@ -40,7 +40,7 @@ export const makerOf = (change: Change, item: ChangedItem, writes: ReadonlyArray
 const TIME_LINE = /^last_modified: "?([^"]+)"?$/;
 const ID_LINE = /^(?:task_id|event_id): (.+)$/;
 
-const frontMatterOf = (note: string): ReadonlyArray<string> => {
+export const frontMatterOf = (note: string): ReadonlyArray<string> => {
   const [first, ...lines] = note.split(/\r?\n/);
   return lines.slice(0, first === '---' ? Math.max(lines.indexOf('---'), 0) : 0);
 };
