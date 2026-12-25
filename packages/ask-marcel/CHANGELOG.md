@@ -150,6 +150,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `changes`: a To Do list that is copied for the first time gives one line in the digest, with its name and the number of
   its open tasks. Its older tasks are not news one by one. When two lists have one name, the line gives this name and not the
   name of the folder (`Tasks-4f1c09ab`). The count of the older items of a source that came late does the same.
+- `changes`: when the sync tool 0.4.0 separates two teams with one name that 0.3.0 mixed in one folder, the old posts that come a
+  second time are no news. One line of the digest names the team and their number. A post that changed after the last plan is news.
 - `changes` gives the real name of a source beside the path of a note, when its folder has another one (`Sales` for
   `Teams/Sales-4f1c09ab`): `sourceName` in the row, and in words in the digest.
 - `collect`: a store of an older version now also gets the To Do lists that you made after the set-up. The first update
