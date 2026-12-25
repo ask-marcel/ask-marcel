@@ -164,6 +164,19 @@ describe('a lock and the right to remove it, when other starts work on them at t
         .toArray()
     ).toEqual([]);
   });
+
+  it('removes its own right last, so that no other start gets the right to the old one before that one is gone', async () => {
+    const removed: string[] = [];
+    const disk = diskWith({ texts: { [LOCK]: lockOf(300), [RIGHT]: '' } });
+    const remove: DiskFake['files']['remove'] = async (path) => {
+      if (path.startsWith(LOCK)) removed.push(path);
+      return disk.files.remove(path);
+    };
+
+    await moveOn({ ...disk, files: { ...disk.files, remove } })();
+
+    expect(removed).toEqual([LOCK, RIGHT, RIGHT_AFTER, LOCK]);
+  });
 });
 
 const takeOver = (path: string, texts: Map<string, string>): void => {
