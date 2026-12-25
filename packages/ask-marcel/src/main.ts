@@ -65,6 +65,7 @@ import { createSnapshot } from './use-cases/snapshot.ts';
 import { createStoreSetup } from './use-cases/store-setup.ts';
 import { busyNow } from './use-cases/store-busy.ts';
 import { createTidy } from './use-cases/tidy.ts';
+import { createApplyAlone, createUndoAlone } from './use-cases/one-write.ts';
 import { createWriteApply } from './use-cases/write-apply.ts';
 import { createWritePlan } from './use-cases/write-plan.ts';
 import { createWriteUndo } from './use-cases/write-undo.ts';
@@ -186,11 +187,13 @@ const runWrite = async (options: WriteOptions): Promise<number> => {
     const writePlan = createWritePlan({ files, processes, clock: createSystemClock(), logger, workspace, home });
     return answer(await writePlan(options.collectFile), renderWritePlan, exitCodeOfWritePlan);
   }
+  const lock = { files, folders: createBunFolderMove(), processes, clock: createSystemClock(), home, pid: process.pid };
   if (options.command === 'write-undo') {
-    const writeUndo = createWriteUndo({ files, processes, clock: createSystemClock(), logger, workspace, home, pid: process.pid });
+    const writeUndo = createUndoAlone(lock, createWriteUndo({ files, processes, clock: createSystemClock(), logger, workspace, home, pid: process.pid }));
     return answer(await writeUndo(options.batch, options.lines, options.apply), renderWriteUndo, exitCodeOfWriteUndo);
   }
-  const writeApply = createWriteApply({ files, processes, clock: createSystemClock(), logger, workspace, home, store: absolute(options.store), pid: process.pid });
+  const deps = { files, processes, clock: createSystemClock(), logger, workspace, home, store: absolute(options.store), pid: process.pid };
+  const writeApply = createApplyAlone(lock, createWriteApply(deps));
   return answer(await writeApply(options.batch, options.without), renderWriteApply, exitCodeOfWriteApply);
 };
 

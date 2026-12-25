@@ -51,8 +51,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `write apply`: writes a batch of `write plan`, line by line: a dry run, the state `started` in the batch file, the
   write, the write log, and the state of the line with its run id. A line whose dry run changed, or a thread with a
   newer mail, stays as it is. `--without` takes lines out. A command that is off stops the run before the first write.
-  A stop keeps each written line, and the same command goes on. A second start while the first runs is refused, and a
-  line that a different batch of the run did is refused. Exit code 3 when a line is not done.
+  A stop keeps each written line, and the same command goes on. A second start while the first runs is refused, also at
+  the same moment, and also an undo or another batch: one of them writes in a workspace at a time (`.marcel/writes.lock`).
+  A line that a different batch of the run did is refused. Exit code 3 when a line is not done.
 - `write undo`: shows the undo of a batch, and does it with `--apply`: `undo <runId>` of the write tool for each line
   with a run id, the last line first. `--lines` takes some lines only. A line is `undone`, or `undo-partial` with each
   item that did not come back, and the next start tries it again. A line with no run id (`unknown`, or `no undo`) has
