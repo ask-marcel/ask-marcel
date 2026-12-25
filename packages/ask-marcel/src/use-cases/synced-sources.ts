@@ -1,3 +1,5 @@
+import type { Change } from '../domain/changes.ts';
+import { sourceOf } from '../domain/store-sync.ts';
 import type { RecordedSource, SyncedSource } from '../domain/synced-source.ts';
 import { recordedSourceIn, syncedSourceIn } from '../domain/synced-source.ts';
 import type { Files } from './ports/files.ts';
@@ -17,6 +19,17 @@ export const recordedSourceAt = async (files: Files, store: string, folder: stri
 export const sourceNameOf = async (files: Files, store: string, folder: string): Promise<string> => {
   const source = await recordedSourceAt(files, store, folder);
   return source?.name ?? folder.slice(folder.indexOf('/') + 1);
+};
+
+// The changes, each one with the name of its source when its folder has another one: the plan shows the owner this name.
+export const withSourceNames = async (files: Files, store: string, changes: ReadonlyArray<Change>): Promise<ReadonlyArray<Change>> => {
+  const folders = new Set(changes.flatMap((change) => (change.source === 'file' ? sourceOf(change.path) : []))).values().filter((folder) => folder.includes('/'));
+  const names = new Map(await Array.fromAsync(folders, async (folder) => [folder, await sourceNameOf(files, store, folder)] as const));
+  return changes.map((change) => {
+    const folder = change.source === 'file' ? sourceOf(change.path) : '';
+    const sourceName = names.get(folder);
+    return sourceName === undefined || change.source !== 'file' || folder.endsWith(`/${sourceName}`) ? change : { ...change, sourceName };
+  });
 };
 
 // The folders that can hold a source: not `_runs`, `_archive` and the like.
