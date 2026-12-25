@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { err } from '../domain/result.ts';
+import type { DiskFake } from '../test-helpers/disk-fake.ts';
 import { BACKUP, LOCK, DONE, NEW, NOW, OLD, OTHER, OWN, PENDING, PLUGIN, WORKSPACE, diskWith, isUnchanged, moveOn } from '../test-helpers/move-harness.ts';
 
 const lockOf = (pid: number, at: string = NOW): string => JSON.stringify({ pid, at });
@@ -81,6 +83,86 @@ describe('the lock of a start that is gone', () => {
     expect([young.texts.get(LOCK), young.texts.has(RIGHT), isUnchanged(young)]).toEqual([lockOf(300), true, true]);
     expect(await moveOn(old)()).toEqual(DONE);
     expect(old.texts.has(RIGHT)).toBe(false);
+  });
+});
+
+// The disk, where another start does something just before this one asks for the first time how old a file is.
+const beforeAge = (disk: DiskFake, file: string, act: () => void): DiskFake => {
+  let isFirst = true;
+  const modifiedAt: DiskFake['folders']['modifiedAt'] = async (path) => {
+    if (path === file && isFirst) {
+      isFirst = false;
+      act();
+    }
+    return disk.folders.modifiedAt(path);
+  };
+  return { ...disk, folders: { ...disk.folders, modifiedAt } };
+};
+
+describe('a lock and the right to remove it, when other starts work on them at the same moment', () => {
+  const RIGHT_AFTER = `${RIGHT}.${Date.parse('2026-01-01T00:00:00.000Z')}`;
+
+  it('an old lock with no text gives no right to remove the new one, which has no text either while another start makes it', async () => {
+    const changedAt: Record<string, string> = {};
+    const onClaim = (path: string, texts: Map<string, string>): void => {
+      if (path !== RIGHT) return;
+      texts.set(LOCK, '');
+      changedAt[LOCK] = NOW;
+    };
+    const disk = diskWith({ texts: { [LOCK]: '' }, changedAt, onClaim });
+
+    expect(await moveOn(disk)()).toMatchObject({ ok: false, error: { cause: 'busy' } });
+    expect([disk.texts.get(LOCK), disk.texts.has(RIGHT), isUnchanged(disk)]).toEqual(['', false, true]);
+  });
+
+  it('a lock that is gone is not an old one: no right is asked for, and the start makes its own lock', async () => {
+    const claims: string[] = [];
+    const onClaim = (path: string): void => {
+      claims.push(path);
+    };
+    const disk = diskWith({ texts: { [LOCK]: '' }, onClaim });
+
+    expect(await moveOn(beforeAge(disk, LOCK, () => disk.texts.delete(LOCK)))()).toEqual(DONE);
+    expect(claims.filter((path) => path.startsWith(LOCK))).toEqual([LOCK, LOCK]);
+  });
+
+  it('a right that is gone is not an old one: the one that another start makes next stays', async () => {
+    const disk = diskWith({ texts: { [LOCK]: lockOf(300), [RIGHT]: '' }, changedAt: { [RIGHT]: NOW } });
+    const modifiedAt: DiskFake['folders']['modifiedAt'] = async (path) => (path === RIGHT ? err({ kind: 'gone', message: 'gone' }) : disk.folders.modifiedAt(path));
+
+    expect(await moveOn({ ...disk, folders: { ...disk.folders, modifiedAt } })()).toMatchObject({ ok: false, error: { cause: 'busy' } });
+    expect([disk.texts.get(LOCK), disk.texts.has(RIGHT), isUnchanged(disk)]).toEqual([lockOf(300), true, true]);
+  });
+
+  it('of two starts that find the same right from long ago, one goes on, and the other one waits', async () => {
+    const disk = diskWith({ texts: { [LOCK]: lockOf(300), [RIGHT]: '', [RIGHT_AFTER]: '' }, changedAt: { [RIGHT_AFTER]: NOW } });
+
+    expect(await moveOn(disk)()).toMatchObject({ ok: false, error: { cause: 'busy' } });
+    expect([disk.texts.get(LOCK), disk.texts.has(RIGHT), disk.texts.has(RIGHT_AFTER)]).toEqual([lockOf(300), true, true]);
+    expect(disk.waits).toHaveLength(20);
+  });
+
+  it('a right from long ago that another start ended and made again in the meantime stays', async () => {
+    const changedAt: Record<string, string> = {};
+    const onClaim = (path: string): void => {
+      if (path === RIGHT_AFTER) changedAt[RIGHT] = NOW;
+    };
+    const disk = diskWith({ texts: { [LOCK]: lockOf(300), [RIGHT]: '' }, changedAt, onClaim });
+
+    expect(await moveOn(disk)()).toMatchObject({ ok: false, error: { cause: 'busy' } });
+    expect([disk.texts.get(LOCK), disk.texts.has(RIGHT), disk.texts.has(RIGHT_AFTER)]).toEqual([lockOf(300), true, false]);
+  });
+
+  it('leaves no file when it goes on after a right from long ago', async () => {
+    const disk = diskWith({ texts: { [LOCK]: lockOf(300), [RIGHT]: '' } });
+
+    expect(await moveOn(disk)()).toEqual(DONE);
+    expect(
+      disk.texts
+        .keys()
+        .filter((path) => path.startsWith(LOCK))
+        .toArray()
+    ).toEqual([]);
   });
 });
 
