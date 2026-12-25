@@ -9,6 +9,8 @@ export type DigestCounts = {
   readonly owner: number;
   readonly emptied?: number;
   readonly newLists?: ReadonlyArray<NewTaskList>;
+  // The older items that came a second time, by their source (`came-again.ts`).
+  readonly again?: ReadonlyMap<string, number>;
   readonly corrected?: number;
 };
 
@@ -48,14 +50,18 @@ const sectionOf = (title: string, changes: ReadonlyArray<Change>): ReadonlyArray
 
 // The digest that the agents read first: the counts, then the changes by day, news first.
 export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change>): string => {
-  const { emptied = 0, newLists = [], corrected = 0 } = counts;
+  const { emptied = 0, newLists = [], again = new Map(), corrected = 0 } = counts;
   const header = [`# Changes since ${counts.since}`, '', `News: ${counts.news}. Owner's changes: ${counts.owner}.`, ''];
   const bin = emptied === 0 ? [] : [`Mails that left Deleted Items for good: ${emptied}. The owner deleted them before, so they are no change to learn from.`, ''];
   const lists = newLists.flatMap(({ name, open }) => [
     `Tell the owner: new To Do list "${name}", with ${open} open ${open === 1 ? 'task' : 'tasks'}. Its older tasks are no news one by one.`,
     '',
   ]);
-  const nothing = counts.news + counts.owner + newLists.length + corrected === 0 ? ['Nothing new.', ''] : [];
+  const twice = [...again].flatMap(([source, count]) => [
+    `Tell the owner: ${source} has the same name as another source, and has a folder of its own now. ${count} older ${count === 1 ? 'item' : 'items'} came a second time for that. They are no news one by one.`,
+    '',
+  ]);
+  const nothing = counts.news + counts.owner + newLists.length + again.size + corrected === 0 ? ['Nothing new.', ''] : [];
   const news = sectionOf(
     'News',
     changes.filter((change) => change.group === 'news')
@@ -64,7 +70,7 @@ export const renderDigest = (counts: DigestCounts, changes: ReadonlyArray<Change
     "Owner's changes",
     changes.filter((change) => change.group === 'owner')
   );
-  return [...header, ...bin, ...lists, ...nothing, ...news, ...owner].join('\n');
+  return [...header, ...bin, ...lists, ...twice, ...nothing, ...news, ...owner].join('\n');
 };
 
 const fixLine = ({ id, from, to, kept }: DayFix): string =>

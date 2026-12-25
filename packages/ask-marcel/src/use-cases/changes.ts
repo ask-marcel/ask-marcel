@@ -24,6 +24,7 @@ import { isChatNote } from '../domain/chat-news.ts';
 import { indexCopyPath, runStamp } from '../domain/run-stamp.ts';
 import type { Earlier } from '../domain/store-sync.ts';
 import { extensionFor, isExtensionMessage, isExtensionNote } from '../domain/store-sync.ts';
+import { cameAgain } from './came-again.ts';
 import { cutChatsNews } from './cut-chats.ts';
 import type { Clock } from './ports/clock.ts';
 import type { CommandStart } from '../domain/shell-line.ts';
@@ -138,8 +139,9 @@ type Kept = Found & {
   readonly newChats?: ReadonlyArray<FileChange>;
 };
 // `newChats`: the chat day notes that the extension added. `days`: the due days of To Do tasks that the store update corrected.
-// `older`: the items of the late sources of the first copy that are only counted.
-type Judged = Kept & { readonly days: ReadonlyArray<DayFix>; readonly older: ReadonlyMap<string, number> };
+// `older`: the items of the late sources of the first copy that are only counted. `again`: the ones that came a second time.
+type Counted = { readonly older: ReadonlyMap<string, number>; readonly again: ReadonlyMap<string, number> };
+type Judged = Kept & Counted & { readonly days: ReadonlyArray<DayFix> };
 
 const withoutExtension = (found: Kept, earlier: Earlier | undefined): Kept => {
   if (earlier === undefined) return found;
@@ -170,16 +172,22 @@ const withoutRewrites = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => 
 const sumOf = (one: ReadonlyMap<string, number>, other: ReadonlyMap<string, number>): ReadonlyMap<string, number> =>
   new Map([...one, ...[...other].map(([source, count]) => [source, count + (one.get(source) ?? 0)] as const)]);
 
-// Without what the copy brought and no person changed: the late sources, the notes that were only written again, the sources that
+// The last extension brought no source that the copy had before, in the folder of another one.
+const withFolders = (earlier: Earlier | undefined, folders: ReadonlyArray<string>): Earlier | undefined =>
+  earlier === undefined ? undefined : { ...earlier, sources: [...earlier.sources, ...folders] };
+
+// Without what the copy brought and no person changed: the items that came a second time, the late sources, the notes that were only written again, the sources that
 // came in a set-up that failed, and then the rest of the last extension.
-type Known = Omit<LateItems, 'found'> & { readonly kept: Kept };
-const takeKnown = async (deps: ChangesDeps, found: Found, late: ReadonlyArray<LateFolder>, cursor: string): Promise<Known> => {
+type Since = { readonly cursor: string; readonly lastStart: string };
+type Known = Omit<LateItems, 'found'> & Counted & { readonly kept: Kept };
+const takeKnown = async (deps: ChangesDeps, found: Found, late: ReadonlyArray<LateFolder>, { cursor, lastStart }: Since): Promise<Known> => {
   const sync = await readSyncRecord(deps);
-  const first = await takeLate(deps, found, late);
+  const again = await cameAgain(deps, found.changes, Date.parse(cursor), Date.parse(lastStart));
+  const first = await takeLate(deps, { ...found, changes: found.changes.filter((change) => change.source !== 'file' || !again.told.has(change.path)) }, late);
   const { extensionBaseline, ...news } = await withoutRewrites(deps, { ...first.found, extensionBaseline: 0 });
   const came = await takeLate(deps, news, cameFolders(sync, cursor));
-  const kept = withoutExtension({ ...came.found, extensionBaseline }, extensionFor(sync, cursor));
-  return { kept, late: [...first.late, ...came.late], older: sumOf(first.older, came.older), count: first.count + came.count };
+  const kept = withoutExtension({ ...came.found, extensionBaseline }, withFolders(extensionFor(sync, cursor), again.folders));
+  return { kept, late: [...first.late, ...came.late], older: sumOf(first.older, came.older), again: again.counts, count: first.count + came.count + again.told.size };
 };
 
 // Without the older tasks of a To Do list that is copied for the first time: the digest names the list in one line.
@@ -224,8 +232,8 @@ const copiesOf = async (deps: ChangesDeps, stamp: string, collect: string): Prom
 
 // `whole`: the new chats and channels that refuse the owner.
 const digestOf = (found: Judged, counts: { readonly news: number; readonly owner: number }, whole: ReadonlyArray<WholePlace>): string => {
-  const { since, emptied, newLists = [], days, changes } = found;
-  return withNoAccess(withTaskDays(renderDigest({ since, ...counts, emptied, newLists, corrected: days.length }, changes), days), whole);
+  const { since, emptied, newLists = [], again, days, changes } = found;
+  return withNoAccess(withTaskDays(renderDigest({ since, ...counts, emptied, newLists, again, corrected: days.length }, changes), days), whole);
 };
 
 // `at`: the end time of the collect of the run.
@@ -253,7 +261,7 @@ const report = async (
     stamp,
     baseline,
     // A corrected day makes the plan again, and so does a new chat or channel that refuses the owner.
-    nothingNew: !baseline && news + owner + newLists.length + found.days.length + list.whole.length + found.older.size === 0 && !isBehind,
+    nothingNew: !baseline && news + owner + newLists.length + found.days.length + list.whole.length + found.older.size + found.again.size === 0 && !isBehind,
     since: found.since,
     news,
     owner,
@@ -319,7 +327,7 @@ export const createChanges =
         deps,
         when,
         index.value,
-        { since: dayStart(deps.clock.now(), FIRST_RUN_DAYS), changes: [], ownWrites: 0, extensionBaseline: 0, pruned: 0, emptied: 0, days: [], older: new Map() },
+        { since: dayStart(deps.clock.now(), FIRST_RUN_DAYS), changes: [], ownWrites: 0, extensionBaseline: 0, pruned: 0, emptied: 0, days: [], older: new Map(), again: new Map() },
         true
       );
     const setting = await readPruneSetting(deps.files, deps.home);
@@ -327,13 +335,13 @@ export const createChanges =
     const limit = setting.value === undefined ? undefined : prunedBefore(deps.clock.now(), setting.value);
     const found = await findChanges(deps, state.value, index.value, outputFolders(deps.plugins, deps.workspace), limit);
     if (!found.ok) return found;
-    const taken = await takeKnown(deps, found.value, late, state.value.cursor);
+    const taken = await takeKnown(deps, found.value, late, { cursor: state.value.cursor, lastStart: collectStartOf(state.value) });
     const days = await correctTaskDays(deps, Date.parse(state.value.cursor));
     if (!days.ok) return days;
     const listed = await withoutNewLists(deps, taken.kept, collectStartOf(state.value));
     const chats = await withChatMessages(deps, [...listed.changes, ...taken.late], Date.parse(state.value.cursor), deps.clock.now());
     const all = await withNewChats(deps, { ...listed, changes: chats.changes }, collectStartOf(state.value));
-    const counts = { extensionBaseline: all.extensionBaseline + taken.count, older: taken.older };
+    const counts = { extensionBaseline: all.extensionBaseline + taken.count, older: taken.older, again: taken.again };
     const changes = await withSourceNames(deps.files, deps.storeFolder, all.changes);
     return report(deps, when, index.value, { ...listed, ...all, ...counts, changes, isChatExact: chats.isExact, days: days.value }, false);
   };
