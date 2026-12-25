@@ -310,7 +310,7 @@ The plan is a view of the data. Each count, table, time and link of the plan com
 
 A close with `by: "mail"` says that the owner replied by mail, and the store must prove it: `Mailbox/_meta/messages.jsonl` must have a message with the direction `sent`, after the ask, in the thread of the item. A draft is no proof. The thread comes from the `message` key, or from the `thread` key through `Mailbox/_meta/threads.jsonl`. The ask is the mail of the `message` key, else the newest mail that the thread received before the item, else the start of the item. `sent` names a sent mail of a different thread (its `internet_message_id`). With no proof, or with an index that cannot be read, the file is refused.
 
-One bad operation refuses the whole file, and the item file does not change (exit code 1). It prints `file`, `changes` (`op`, `id`, `result`: `created`, `updated`, `reopened` or `closed`) and `open`. With no `--input`, it prints `file` and the open `items`, by number.
+One bad operation refuses the whole file, and the item file does not change (exit code 1). Two starts at the same moment lose no change: one works at a time (`.marcel/items.lock`), and the next one waits up to twenty seconds, then it names the process that works and changes nothing (exit code 1). It prints `file`, `changes` (`op`, `id`, `result`: `created`, `updated`, `reopened` or `closed`) and `open`. With no `--input`, it prints `file` and the open `items`, by number.
 
 `plan` writes the week file `<folder>/ask-marcel-plan-<Monday>.md` again from the data:
 
@@ -360,7 +360,7 @@ Each `op` has the form of `apply-todo-ops`, and each name in `options` is an opt
 
 One task, one calendar draft or one mail thread is one line of the batch, in this order. Each line gets one dry run. A line is `planned`, with its state before the write, or `refused`, with its reason: an error of the command, a message that is not in its folder now, or a move to Deleted Items, Junk Email or Outbox. A refused line does not stop the others (exit code 3). With no sign-in, or with no answer of the tool, the run stops and there is no batch (exit code 1).
 
-`write plan` writes the batch in `.marcel/writes/<id>.json` (`<id>` is the time in UTC, with the start and the end of the collect, and for a move the time `last` of `moves.json`) and the tables for the owner in `runs/<stamp>/write-batch.md`. It prints `batch` (the id), `file`, `table`, `planned` (a count) and `refused` (`n`, `title`, `reason`). With nothing to write, the first three are null.
+`write plan` writes the batch in `.marcel/writes/<id>.json` (`<id>` is the time in UTC, or the next free second when there is a batch with this name, with the start and the end of the collect, and for a move the time `last` of `moves.json`) and the tables for the owner in `runs/<stamp>/write-batch.md`. It prints `batch` (the id), `file`, `table`, `planned` (a count) and `refused` (`n`, `title`, `reason`). With nothing to write, the first three are null.
 
 ### The writes of a batch: `write apply`
 

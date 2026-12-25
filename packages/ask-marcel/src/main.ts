@@ -136,9 +136,9 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
   return answer(await createPaths({ tools, version: packageJson.version })(), renderPaths, () => EXIT_DONE);
 };
 
-// The lock for a change of the item file.
-const aloneOnItems = (home: string): Alone =>
-  createAlone({ files, folders: createBunFolderMove(), processes, clock: createSystemClock(), pid: process.pid, home, name: 'items', step: 'items' });
+// The lock for a short change in the `.marcel` folder.
+const aloneOn = (home: string, name: string, step: string): Alone =>
+  createAlone({ files, folders: createBunFolderMove(), processes, clock: createSystemClock(), pid: process.pid, home, name, step });
 
 const runStep = async (options: StepOptions): Promise<number> => {
   if (options.command === 'changes') {
@@ -153,7 +153,7 @@ const runStep = async (options: StepOptions): Promise<number> => {
       home: options.home,
       storeFolder: options.store,
       setUpCommand: await setUpCommandOf(tools, self, options),
-      aloneOnItems: aloneOnItems(options.home),
+      aloneOnItems: aloneOn(options.home, 'items', 'items'),
     };
     const plugins = { plugins: list.value.plugins, accounted: accountedOf(list.value.plugins) };
     const changes = createChanges({ ...deps, ...plugins, workspace: options.workspace, marker: options.marker });
@@ -191,7 +191,7 @@ const absolute = (folder: string): string => path.resolve(folder).replaceAll(pat
 const runWrite = async (options: WriteOptions): Promise<number> => {
   const [workspace, home] = [absolute(options.workspace), absolute(options.home)];
   if (options.command === 'write-plan') {
-    const writePlan = createWritePlan({ files, processes, clock: createSystemClock(), logger, workspace, home });
+    const writePlan = createWritePlan({ files, processes, clock: createSystemClock(), logger, workspace, home, alone: aloneOn(home, 'write-plan', 'writePlan') });
     return answer(await writePlan(options.collectFile), renderWritePlan, exitCodeOfWritePlan);
   }
   const lock = { files, folders: createBunFolderMove(), processes, clock: createSystemClock(), home, pid: process.pid };
@@ -212,7 +212,7 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   }
   if (options.command === 'items') {
     const items = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
-    const alone = createItemsAlone(aloneOnItems(options.home), items);
+    const alone = createItemsAlone(aloneOn(options.home, 'items', 'items'), items);
     return answer(options.inputFile === '' ? await alone.open() : await alone.apply(options.inputFile), renderItems, () => EXIT_DONE);
   }
   if (options.command === 'plan') {

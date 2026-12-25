@@ -47,7 +47,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `write plan`: the tasks, the calendar drafts and the mail moves of a run in one batch, with a dry run of each line and
   a table for the owner. It changes nothing in Microsoft 365. A delete, a remove, a notice to other persons and a
   series are refused. `tidy` deletes a batch after 30 days. The batch has the start of the collect, and the time `last`
-  of each move.
+  of each move. Two plans of the same second give two batches: the second one gets the next free second as its name.
+- `items --input`: two starts at the same moment lose no change. One works at a time (`.marcel/items.lock`), and the next
+  one waits for it. The due days that `changes` corrects take the same lock.
 - `write apply`: writes a batch of `write plan`, line by line: a dry run, the state `started` in the batch file, the
   write, the write log, and the state of the line with its run id. A line whose dry run changed, or a thread with a
   newer mail, stays as it is. `--without` takes lines out. A command that is off stops the run before the first write.
