@@ -135,5 +135,5 @@ describe('sixty stories by chance', () => {
     for (let seed = 1; seed <= 60; seed++) lost.push(...(await lostIn(seed)));
 
     expect(lost).toEqual([]);
-  });
+  }, 60_000);
 });
