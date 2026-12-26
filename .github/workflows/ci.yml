@@ -26,8 +26,8 @@ defaults:
 jobs:
   gates:
     runs-on: ubuntu-latest
-    # The longest run so far took 56 minutes (mutate:changed on a large pull request); a stuck run stops at 90.
-    timeout-minutes: 90
+    # The longest run takes some 30 minutes, since the mutation stops by itself after 25; a stuck run stops at 45.
+    timeout-minutes: 45
     # A new push to a pull request stops the run of the push before it: only `synchronize` brings a new head, so a
     # stopped run never has the head that land.yml checks. A run on main, of a tag (release.yml) or by hand gets a
     # group of its own and is never stopped. A stopped run ends `cancelled`, and land.yml lands only on `success`.
