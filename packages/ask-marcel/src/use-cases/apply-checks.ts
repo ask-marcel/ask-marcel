@@ -66,18 +66,20 @@ export const readBatch = async (deps: CheckDeps, id: string, file: string): Prom
   return problem === undefined ? batch : invalid(file, problem);
 };
 
+type Applying = Batch & { readonly apply: NonNullable<Batch['apply']> };
+
 // A process id can name a different program after a restart: a lock with an old time is not a lock.
-export const isBusy = (deps: CheckDeps, batch: Batch): boolean => {
+export const isBusy = (deps: CheckDeps, batch: Batch): batch is Applying => {
   const { apply } = batch;
   if (apply === null) return false;
   const recent = deps.clock.now().getTime() - Date.parse(apply.at) < BUSY_MS;
   return recent && apply.pid !== deps.pid && deps.processes.isRunning(apply.pid);
 };
 
-export const busyText = (id: string, pid: number | undefined): string =>
+export const busyText = (id: string, pid: number): string =>
   `a write apply or a write undo of the batch ${id} runs now (process ${pid}). Wait for its end, then start the same command again`;
 
-export const busyStop = (batch: Batch): Result<never, StepError> => stop('busy', busyText(batch.id, batch.apply?.pid));
+export const busyStop = (batch: Applying): Result<never, StepError> => stop('busy', busyText(batch.id, batch.apply.pid));
 
 // The other batches of the same run. A file that is not a batch of this version was never applied.
 const otherBatches = async (deps: CheckDeps, batch: Batch): Promise<Result<ReadonlyArray<Batch>, StepError>> => {
