@@ -1,15 +1,11 @@
-# .github/workflows/mutation.yml - the daily full mutation sweep (workflow.md,
-# Mutation testing). Deliberately NOT in the gates job: the full sweep over
-# src/domain/** and src/use-cases/** takes one to two hours on a mature repo,
-# so the merge gate (ci.yml) mutates the changed files only and this sweep
-# catches what a per-diff run cannot: a test weakened elsewhere, a mutant that
-# now survives through an untouched neighbour. A red run here is today's task,
-# not a blocked merge; it is not a required status check.
+# .github/workflows/mutation.yml - the full mutation sweep (workflow.md, Mutation testing) over
+# src/domain/** and src/use-cases/**. It has no schedule, by a decision of the owner (2026-12-26: no very
+# long test on GitHub), so it runs only when somebody starts it. The merge gate (ci.yml) tests the changed
+# lines only, and this sweep catches what that cannot: a test weakened elsewhere, a mutant that now survives
+# through an untouched neighbour. It is not a required status check.
 name: mutation
 on:
-  schedule:
-    - cron: '0 3 * * *'        # daily, before the working day (UTC)
-  workflow_dispatch:           # on demand, after a large refactor
+  workflow_dispatch: # by hand, for example after a large refactor
 permissions:
   contents: read
 defaults:
@@ -19,6 +15,7 @@ defaults:
 jobs:
   sweep:
     runs-on: ubuntu-latest
+    timeout-minutes: 120 # GitHub would let it run for six hours
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
