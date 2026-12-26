@@ -18,8 +18,8 @@ describe('the job "gates" of the ci workflow', () => {
     });
   });
 
-  it('stops after 90 minutes, which is above the longest run so far (56 minutes, a large pull request in mutation)', () => {
-    expect(gates?.['timeout-minutes']).toBe(90);
+  it('stops after 45 minutes, which is above the longest run (some 30 minutes: the mutation stops by itself after 25)', () => {
+    expect(gates?.['timeout-minutes']).toBe(45);
   });
 });
 
