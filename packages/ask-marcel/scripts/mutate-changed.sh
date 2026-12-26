@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 #
 # Run Stryker mutation testing on the files that changed, plus any uncommitted
-# edits and untracked files: the mutation step of the CI gate (assets/ci.yml,
-# every pull request and push) and the iteration-time check. The full sweep
-# is never a commit gate; assets/mutation.yml runs it once a day.
+# edits and untracked files: an optional check while iterating. The CI gate
+# (.github/workflows/ci.yml, every pull request and push) takes the changed lines
+# from here and tests only these, for a limited time (scripts/mutate-lines.ts).
+# The full sweep is .github/workflows/mutation.yml, started by hand.
+#
+# `--lines` prints the changed lines of each file, one file a line, and runs
+# nothing (scripts/changed-lines.ts). A file that has none, as one that only moved,
+# is left out. What it says for a person then goes to stderr.
 #
 # The base ref: BASE= wins; under GitHub Actions the range is the pull
 # request's base branch or, on a push, github.event.before..HEAD (ci.yml
@@ -29,6 +34,12 @@
 # See skills/atelier/references/workflow.md (Mutation testing).
 
 set -euo pipefail
+
+lines=""
+if [ "${1:-}" = "--lines" ]; then
+  lines=1
+  exec 3>&1 1>&2
+fi
 
 zero_sha=0000000000000000000000000000000000000000
 first_push=""
@@ -61,9 +72,7 @@ if [ -z "${MUTATE_NO_FETCH:-}" ] && [ "${BASE#origin/}" != "$BASE" ]; then
   git fetch --quiet origin "${BASE#origin/}" || true
 fi
 
-# An unknown BASE makes every diff below fail, and the `|| true` on the
-# pipeline turns that into "no files changed" plus exit 0: a green run that
-# mutated nothing. Fail loudly instead.
+# An unknown BASE makes every diff below fail. This names the cause before git does.
 if [ -n "$first_push" ]; then
   echo "mutate:changed: the repository's first push (no before, no HEAD~1): every file in scope is new"
 elif ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
@@ -74,18 +83,35 @@ else
        "($(git log -1 --format=%cr "$BASE")), HEAD +$(git rev-list --count "$BASE"..HEAD)"
 fi
 
+# Without a common ancestor the diff against BASE fails, and a run over nothing would pass.
+if [ -z "$first_push" ] && ! git merge-base "$BASE" HEAD >/dev/null; then
+  echo "mutate:changed: '$BASE' and HEAD have no common ancestor in this clone: cannot know which files changed" >&2
+  exit 1
+fi
+
 # Files that differ from BASE, plus uncommitted and staged edits, plus
 # untracked files, intersected with the mutation scope. Untracked matters: a
 # brand-new source file appears in NO diff, so without it a new domain or
 # use-case file is never mutated and the run still exits 0.
-files=$( {
-  if [ -n "$first_push" ]; then git diff --relative --name-only --diff-filter=ACMR "$BASE" HEAD
-  else git diff --relative --name-only --diff-filter=ACMR "$BASE"...HEAD; fi
-  git diff --relative --name-only --diff-filter=ACMR HEAD
-  git diff --cached --relative --name-only --diff-filter=ACMR
-  git ls-files --others --exclude-standard
-} | sort -u \
-  | grep -E '^src/(domain|use-cases)/' \
+#
+# git writes a name with a sign outside ASCII in quotes, which no pattern below would match.
+names() { git -c core.quotePath=false "$@"; }
+# bash turns `set -e` off inside `$( )`. Without it here, only the last question to git could fail the run.
+changed=$( set -e; {
+  if [ -n "$first_push" ]; then names diff --relative --name-only --diff-filter=ACMR "$BASE" HEAD
+  else names diff --relative --name-only --diff-filter=ACMR "$BASE"...HEAD; fi
+  names diff --relative --name-only --diff-filter=ACMR HEAD
+  names diff --cached --relative --name-only --diff-filter=ACMR
+  names ls-files --others --exclude-standard
+} | sort -u)
+
+# A name with a quote or a tab stays in quotes all the same, and would drop out of the list below without a word.
+if quoted=$(grep -E '^"src/(domain|use-cases)/' <<<"$changed"); then
+  echo "mutate:changed: git can only write this name in quotes, so the file cannot be tested: rename it: ${quoted}" >&2
+  exit 1
+fi
+
+files=$(grep -E '^src/(domain|use-cases)/' <<<"$changed" \
   | grep -E '\.ts$' \
   | grep -vE '\.test\.ts$' \
   | grep -vE '/ports/' \
@@ -93,6 +119,14 @@ files=$( {
 
 if [ -z "$files" ]; then
   echo "mutate:changed: no files in mutation scope changed since ${BASE}"
+  exit 0
+fi
+
+if [ -n "$lines" ]; then
+  # From the commit where the branch began, so a line that only BASE changed since then is not one of ours.
+  since=$BASE
+  [ -n "$first_push" ] || since=$(git merge-base "$BASE" HEAD)
+  bun run "$(dirname "$0")/changed-lines.ts" "$since" <<<"$files" >&3
   exit 0
 fi
 
