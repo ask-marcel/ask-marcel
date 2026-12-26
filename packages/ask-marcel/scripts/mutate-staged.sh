@@ -4,10 +4,10 @@
 # (src/domain/** and src/use-cases/**, excluding tests and ports).
 #
 # An optional local pre-check (`bun run mutate:staged`); the enforcing home is
-# CI (`mutate:changed` on every pull request and push; the full `mutate` sweep
-# is the daily assets/mutation.yml). Never wired into the hook. Skips with exit 0 when no relevant
-# files are staged, so commits that touch only docs, tests, or scripts are
-# unaffected.
+# CI (the changed lines, on every pull request and push: scripts/mutate-lines.ts;
+# the full `mutate` sweep is .github/workflows/mutation.yml, started by hand).
+# Never wired into the hook. Skips with exit 0 when no relevant files are staged,
+# so commits that touch only docs, tests, or scripts are unaffected.
 #
 # See skills/atelier/references/workflow.md (Mutation testing).
 
