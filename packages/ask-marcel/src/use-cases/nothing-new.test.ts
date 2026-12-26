@@ -78,4 +78,14 @@ describe('one piece of news is news, also with', () => {
 
     expect(told(ran, '- #1: 2026-12-23 is now 2026-12-24')).toEqual([1, false, true]);
   });
+
+  it('one new chat that refuses the owner', async () => {
+    const world = await worldOf(ALL_HERE, [noteOf('Chats/Sam/2026-11-01.md')]);
+    const chat = { source_kind: 'chats', source: 'Chats', list: 'no-access', place: 'Project chat', day: null, item: 'Project chat', kind: 'accessDenied', message: 'no access' };
+    const refused = { version: 1, run: RUN, ...chat, message_id: null, url: null };
+    const problems = { path: `_runs/${DAY}T07-00-00.000Z/problems.jsonl`, text: `${JSON.stringify(refused)}\n`, row: null };
+    const ran = await world.run(DAY, { notes: [review, rowsOf(reviewRow), problems] });
+
+    expect(told(ran, '- Chats: Project chat')).toEqual([1, false, true]);
+  });
 });
