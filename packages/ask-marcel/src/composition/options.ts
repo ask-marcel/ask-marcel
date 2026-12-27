@@ -1,6 +1,8 @@
 import type { Result } from '../domain/result.ts';
 import { dayBefore } from '../domain/calendar-day.ts';
 import { NEW_HOME, OLD_HOME } from '../domain/old-names.ts';
+import type { Release } from '../domain/release-name.ts';
+import { releaseOf } from '../domain/release-name.ts';
 import { isTime } from '../domain/run-state.ts';
 import { err, ok } from '../domain/result.ts';
 import type { StoreWindow } from '../use-cases/store-setup.ts';
@@ -10,6 +12,8 @@ import { sourceFlagsOf } from './source-flags.ts';
 export type Options =
   | { readonly command: 'version' }
   | { readonly command: 'paths' }
+  // `update`: what is known about a newer version, or the owner's answer on it. `check` is the check in the background.
+  | { readonly command: 'update'; readonly act: UpdateAct }
   | { readonly command: 'plugins'; readonly pluginsFolder: string }
   // `plugins approve`: the owner's yes for these plugins.
   | { readonly command: 'plugins-approve'; readonly pluginsFolder: string; readonly names: ReadonlyArray<string> }
@@ -106,11 +110,13 @@ export type Options =
 // `wait`: run the sync and wait for its end. `background`: start it in a new process and return at once.
 // `child`: that process, with the start time of its sync (`--sync-child <time>`, given by `--background` only).
 export type SetupRun = { readonly kind: 'wait' } | { readonly kind: 'background' } | { readonly kind: 'child'; readonly startedAt: string };
+export type UpdateAct = { readonly kind: 'tell' | 'check' | 'on' | 'off' } | { readonly kind: 'skip'; readonly release: Release };
 export type OptionsError = { readonly message: string };
 
 export const USAGE = [
   'Usage: ask-marcel --version',
   '       ask-marcel paths',
+  '       ask-marcel update [--skip <version> | --off | --on]',
   '       ask-marcel plugins [--workspace <folder>]',
   '       ask-marcel plugins approve <name> [<name>]... [--workspace <folder>]',
   '       ask-marcel check [--workspace <folder>] [--store <folder>]',
@@ -329,10 +335,22 @@ const flagsToCheck = (command: string, flags: ReadonlyArray<string>): readonly [
   return [command, flags];
 };
 
+const UPDATE_ACTS = ['check', 'on', 'off'] as const;
+
+const updateOptions = ({ flags }: Context): Result<Options, OptionsError> => {
+  const acts = UPDATE_ACTS.filter((kind) => flags.includes(`--${kind}`));
+  const isSkip = flags.includes('--skip');
+  if (acts.length + Number(isSkip) > 1) return refuse('update takes one of --skip, --off and --on, not two');
+  if (!isSkip) return ok({ command: 'update', act: { kind: acts[0] ?? 'tell' } });
+  const release = releaseOf(flagOf(flags, '--skip', ''));
+  return release === undefined ? refuse('update --skip needs a version, for example test-2 or 0.1.0') : ok({ command: 'update', act: { kind: 'skip', release } });
+};
+
 const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, OptionsError>>> = {
   '--version': () => ok({ command: 'version' }),
   // The absolute path of each tool of the package, for the agents that start them.
   paths: () => ok({ command: 'paths' }),
+  update: updateOptions,
   plugins: pluginsOptions,
   check: (context) =>
     ok({

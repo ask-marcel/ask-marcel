@@ -17,6 +17,7 @@ const read = (...argv: ReadonlyArray<string>): unknown => {
 const COMMANDS: ReadonlyArray<ReadonlyArray<string>> = [
   ['--version'],
   ['paths'],
+  ['update'],
   ['plugins'],
   ['plugins', 'approve', 'tickets'],
   ['check'],

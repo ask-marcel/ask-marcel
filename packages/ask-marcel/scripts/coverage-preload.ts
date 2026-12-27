@@ -22,6 +22,7 @@ import '../src/infra/folder-move-bun.ts';
 import '../src/infra/logger.ts';
 import '../src/infra/process-start.ts';
 import '../src/infra/processes-bun.ts';
+import '../src/infra/release-feed-fetch.ts';
 import '../src/infra/store-office.ts';
 import '../src/infra/tools-bun.ts';
 
@@ -31,6 +32,7 @@ import '../src/composition/known-flags.ts';
 import '../src/composition/options.ts';
 import '../src/composition/set-up-command.ts';
 import '../src/composition/source-flags.ts';
+import '../src/composition/updates.ts';
 
 // --- src/presenter/ ---
 import '../src/presenter/json-document.ts';
@@ -48,6 +50,7 @@ import '../src/presenter/render-snapshot.ts';
 import '../src/presenter/render-store-prune.ts';
 import '../src/presenter/render-store-setup.ts';
 import '../src/presenter/render-tidy.ts';
+import '../src/presenter/render-update.ts';
 import '../src/presenter/render-write-apply.ts';
 import '../src/presenter/render-write-plan.ts';
 import '../src/presenter/render-write-undo.ts';
