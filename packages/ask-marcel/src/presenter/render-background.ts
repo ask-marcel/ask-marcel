@@ -10,7 +10,7 @@ export type BackgroundView = {
   readonly last: object | null;
   readonly stopped: string | null;
 };
-export type TickView = { readonly result: string; readonly kind?: string; readonly reason?: string };
+export type TickView = { readonly result: string; readonly kind?: string; readonly cause?: string; readonly reason?: string };
 
 export const renderBackground = (view: BackgroundView): string => toJsonDocument(view);
 export const renderTick = (view: TickView): string => toJsonDocument(view);

@@ -1,6 +1,6 @@
-import type { BackgroundLog, BackgroundRun } from '../domain/background-log.ts';
+import type { BackgroundLog, BackgroundRun, FailCause } from '../domain/background-log.ts';
 import { backgroundLogText, failuresIn, withRun } from '../domain/background-log.ts';
-import type { Background, Moment } from '../domain/background.ts';
+import type { Moment } from '../domain/background.ts';
 import { isCompleteDue, momentOf } from '../domain/background.ts';
 import { plainReason } from '../domain/plain-reason.ts';
 import type { Result } from '../domain/result.ts';
@@ -36,6 +36,8 @@ export type TickSummary = {
   // `plan-open`: a plan is being made. `needs-owner`: the sign-in needs him, and it is too early to try again.
   readonly result: Exclude<Moment, 'due'> | 'plan-open' | 'needs-owner' | 'done' | 'failed' | 'busy';
   readonly kind?: 'small' | 'complete';
+  // Only after a failure.
+  readonly cause?: FailCause;
   readonly reason?: string;
 };
 
@@ -47,13 +49,13 @@ const FOR_THE_OWNER = {
   'needs-browser': { cause: 'browser', reason: 'Ask Marcel finds no browser to sign in. Say "sign in".' },
 } as const;
 
-type Outcome = Omit<BackgroundRun, 'at' | 'seconds'>;
+type Outcome = Omit<BackgroundRun, 'at' | 'seconds' | 'result'> & { readonly result: Exclude<BackgroundRun['result'], 'started'> };
 
 // The words of the sync tool can hold the name of a source, so the log has only our own ones.
 const failureOf = ({ signIn, sources }: SignedInSummary): Outcome => {
   if (signIn.status === 'needs-owner' || signIn.status === 'needs-browser') return { result: 'failed', ...FOR_THE_OWNER[signIn.status] };
-  const [store] = sources;
-  const raw = store === undefined || store.status === 'done' ? '' : store.reason;
+  // The row of the store is the first one.
+  const [raw = ''] = sources.flatMap((source) => (source.status === 'done' ? [] : source.reason));
   return { result: 'failed', cause: 'other', reason: plainReason(raw.replace(/^exit code \d+: /, '')) };
 };
 
@@ -87,13 +89,12 @@ const update = async (deps: TickDeps, log: BackgroundLog, now: Date): Promise<Ti
   const seconds = Math.round((deps.clock.now().getTime() - now.getTime()) / MS_IN_SECOND);
   await keep({ at, ...outcome, seconds });
   deps.logger.info('background.done', { result: outcome.result, kind: outcome.kind, cause: outcome.cause, seconds });
-  const { result, kind, reason } = outcome;
-  return { result: result === 'started' ? 'failed' : result, ...(kind !== undefined && { kind }), ...(reason !== undefined && { reason }) };
+  return outcome;
 };
 
-const momentNow = async (deps: TickDeps): Promise<{ readonly background: Background | undefined; readonly moment: Moment; readonly now: Date }> => {
+const momentNow = async (deps: TickDeps): Promise<{ readonly since: string; readonly moment: Moment; readonly now: Date }> => {
   const [background, now] = [await backgroundAt(deps), deps.clock.now()];
-  return { background, now, moment: momentOf(background, now, await zoneOfOwner(deps)) };
+  return { since: background?.since ?? '', now, moment: momentOf(background, now, await zoneOfOwner(deps)) };
 };
 
 export const createBackgroundTick = (deps: TickDeps) => async (): Promise<Result<TickSummary, StepError>> => {
@@ -102,11 +103,11 @@ export const createBackgroundTick = (deps: TickDeps) => async (): Promise<Result
   if (first.moment !== 'due') return ok({ result: first.moment });
   const done = await deps.alone(async () => {
     // The lock can take some seconds. A plan writes that it is open before it looks for this lock, so one of the two sees the other.
-    const { background, moment, now } = await momentNow(deps);
-    if (background === undefined || moment !== 'due') return ok<TickSummary>({ result: moment === 'due' ? 'off' : moment });
+    const { since, moment, now } = await momentNow(deps);
+    if (moment !== 'due') return ok<TickSummary>({ result: moment });
     if (await isPlanMade(deps)) return ok<TickSummary>({ result: 'plan-open' });
     const log = await backgroundLogAt(deps);
-    if (await isHeldBack(deps, log, background.since, now)) return ok<TickSummary>({ result: 'needs-owner' });
+    if (await isHeldBack(deps, log, since, now)) return ok<TickSummary>({ result: 'needs-owner' });
     return ok(await update(deps, log, now));
   });
   return !done.ok && done.error.cause === 'busy' ? ok({ result: 'busy' }) : done;
