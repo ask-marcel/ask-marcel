@@ -165,4 +165,42 @@ describe('asking GitHub', () => {
 
     expect(kept()).toMatchObject({ checks: 'off', newest: TEST_3 });
   });
+
+  it('never where nothing may ask, also when the owner asks', async () => {
+    const { notice, asked } = world({ mayAsk: false }, { texts: { [FILE]: '{"checks":"on","newest":"test-3"}' } });
+    await notice.check();
+
+    expect(await notice.look()).toEqual({ notice: null, isDue: false });
+    expect(await notice.tell()).toMatchObject({ ok: true, value: { newest: TEST_3, isNewer: true, checks: 'off', checkedOn: null } });
+    expect(asked).toEqual([]);
+  });
+});
+
+describe('a disk that does not take the file', () => {
+  it('with a file that cannot be written, nobody is asked, and a "stop" says that it is not kept', async () => {
+    const { notice, asked } = world({}, { failWriteAt: [FILE] });
+    const refused = { ok: false, error: { step: 'update', cause: 'state', message: `cannot write ${FILE}: cannot write ${FILE}` } };
+
+    expect(await notice.check()).toEqual(refused as never);
+    expect(await notice.tell()).toEqual(refused as never);
+    expect(await notice.turn('off')).toEqual(refused as never);
+    expect(asked).toEqual([]);
+  });
+
+  it('a file that cannot be read can hold a "stop", so nobody is asked and it is not written over', async () => {
+    const { notice, asked, kept } = world({}, { failReadAt: [FILE] });
+
+    expect(await notice.look()).toEqual({ notice: null, isDue: false });
+    expect(await notice.check()).toEqual({ ok: false, error: { step: 'update', cause: 'state', message: `cannot read ${FILE}: cannot read ${FILE}` } });
+    expect(await notice.skip(TEST_3)).toMatchObject({ ok: false });
+    expect([asked, kept()]).toEqual([[], undefined]);
+  });
+
+  it('when another start holds the lock, the check ends with nothing done', async () => {
+    const busy = err({ step: 'update', cause: 'busy', message: 'another start' });
+    const { notice, asked } = world({ alone: async () => busy });
+
+    expect(await notice.check()).toEqual(busy);
+    expect(asked).toEqual([]);
+  });
 });
