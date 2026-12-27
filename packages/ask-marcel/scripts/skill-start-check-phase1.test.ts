@@ -15,7 +15,9 @@ describe('the start check with nobody there', () => {
     expect(line).toContain('In phase 1, only write it in `questions.md`. The file stays: phase 2 shows the news, then deletes it.');
   });
 
-  it('writes a plugin that is not valid in the plan, and asks nothing', () => {
-    expect(lineOf('- `invalidPlugins`:')).toContain('In phase 1, ask nothing and change no file: write each file and its reason in "Need to know" of the plan.');
+  it('writes a plugin that is not valid in the plan, and leaves the question for phase 2', () => {
+    expect(lineOf('- `invalidPlugins`:')).toContain(
+      'In phase 1, ask nothing and change no file: write each file and its reason in "Need to know" of the plan, and the question in `questions.md` for phase 2.'
+    );
   });
 });
