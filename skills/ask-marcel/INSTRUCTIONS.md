@@ -116,7 +116,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, for a browser exactly when `needs-browser`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.marcel/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
 4. These are not news: `extensionBaseline` (items that a store sync added), `pruned` (mails that a prune removed) and `emptied` (mails that left Deleted Items). When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
 5. The first run after a package update: `references/store-setup.md`, section 6.
-6. Run `people`, then `words` (`references/glossary.md`).
+6. Run `people`. Then run `words` (`references/glossary.md`).
 
 ### 4. Learn loop
 
