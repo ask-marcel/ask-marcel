@@ -66,6 +66,7 @@ import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
 import { createSignedInCollect } from './use-cases/keep-signed-in.ts';
+import { createClosingDone, createOpeningCollect } from './use-cases/open-plan.ts';
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
 import type { MovedWorkspace } from './use-cases/move-workspace.ts';
@@ -194,7 +195,8 @@ const runStep = async (options: StepOptions): Promise<number> => {
     const agentPlugins = list.value.plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name);
     const places = { home: options.home, workspace: options.workspace, storeFolder: options.store };
     const waiting = (list.value.waiting ?? []).map((plugin) => plugin.name);
-    const done = createDone({ files, logger, ...places, plugins: accountedOf(list.value.plugins), agentPlugins, waiting });
+    const closing = createDone({ files, logger, ...places, plugins: accountedOf(list.value.plugins), agentPlugins, waiting });
+    const done = createClosingDone({ files, home: options.home }, closing);
     return answer(await done(options.collectFile, { pluginsFile: options.pluginsFile, noReceipt: options.noReceipt }), renderDone, () => EXIT_DONE);
   }
   if (options.command === 'snapshot') {
@@ -292,6 +294,7 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
     return answer(await check(list), renderReadiness, (readiness) => (readiness.ready ? EXIT_DONE : EXIT_DONE_WITH_FAILURES));
   }
   if (options.command === 'collect') {
+    const opening = { files, clock: createSystemClock(), home: options.home };
     const collect = createCollect({
       files,
       processes,
@@ -302,12 +305,14 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
       marker: options.marker,
       home: options.home,
       waiting: offPluginsOf(list.waiting),
+      ...(options.isComplete === true && { isComplete: true }),
     });
     // Inside the file writer: the file that the next steps read holds the check of the sign-in too.
     const syncAccess = { files, processes, logger, marker: options.marker, store: options.store };
     const isStoreBusy = async (): Promise<boolean> => (await busyNow(syncAccess, createSystemClock().now())) !== undefined;
     const signedIn = createSignedInCollect({ processes, logger, workspace: options.workspace, collect, isStoreBusy });
-    const collected = options.outFile === undefined ? signedIn : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect: signedIn });
+    const opened = createOpeningCollect(opening, signedIn);
+    const collected = options.outFile === undefined ? opened : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect: opened });
     return answer(await collected(list.plugins), renderCollect, exitCodeOfCollect);
   }
   if (options.command === 'tidy') {

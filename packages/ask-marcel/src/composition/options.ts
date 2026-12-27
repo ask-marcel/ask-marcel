@@ -27,7 +27,7 @@ export type Options =
       readonly home: string;
       readonly oldHome: string;
     }
-  // `outFile`: the file that gets the summary too (`--out`).
+  // `outFile`: the file that gets the summary too (`--out`). `isComplete`: each source is updated, also when the copy is fresh.
   | {
       readonly command: 'collect';
       readonly pluginsFolder: string;
@@ -36,6 +36,7 @@ export type Options =
       readonly store: string;
       readonly marker: string;
       readonly outFile?: string;
+      readonly isComplete?: true;
     }
   | {
       readonly command: 'changes';
@@ -122,7 +123,7 @@ export const USAGE = [
   '       ask-marcel plugins [--workspace <folder>]',
   '       ask-marcel plugins approve <name> [<name>]... [--workspace <folder>]',
   '       ask-marcel check [--workspace <folder>] [--store <folder>]',
-  '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>]',
+  '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete]',
   '       ask-marcel changes --collect <file> [--workspace <folder>] [--store <folder>]',
   '       ask-marcel done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel tidy [--workspace <folder>] [--delete-archives]',
@@ -377,7 +378,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   collect: (context) => {
     const place = { pluginsFolder: context.pluginsFolder, workspace: context.workspace, home: context.home, store: context.store, marker: context.marker };
     const outFile = flagOf(context.flags, '--out', '');
-    return ok({ command: 'collect', ...place, ...(outFile !== '' && { outFile }) });
+    return ok({ command: 'collect', ...place, ...(outFile !== '' && { outFile }), ...(context.flags.includes('--complete') && { isComplete: true }) });
   },
   changes: (context) =>
     withCollect('changes', context, {
