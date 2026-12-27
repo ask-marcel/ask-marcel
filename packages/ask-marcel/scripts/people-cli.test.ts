@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { parsePeopleOps } from '../src/domain/people-ops.ts';
 import { mail, OWNER } from '../src/test-helpers/mail-lines.ts';
 
 // The program itself: `people` reads the mail index of the store and writes the list. PATH is empty, so the program of the look-ups is not there.
@@ -77,5 +78,25 @@ describe('the pages of the skill use the list', () => {
 
   it('a question about a person looks there first', () => {
     expect(text('references', 'question-routes.md').split('## 5. People\n\n', 2)[1]).toStartWith('- First search the name in `memory/people.md`');
+  });
+});
+
+describe('the page of the operations on persons', () => {
+  const page = text('references', 'people.md');
+
+  it('gives an example that the program takes', () => {
+    const [, example = ''] = page.split('```json\n', 2);
+
+    expect(parsePeopleOps(example.split('```', 1)[0] ?? '')).toMatchObject({ ok: true });
+  });
+
+  it('always asks the owner about a new address of a known person', () => {
+    expect(page).toContain('from an address that the list does not have: always ask the owner first');
+    expect(text('agents', 'triage.md')).toContain('never treat it as that person');
+  });
+
+  it('is named where the run needs it', () => {
+    expect(text('INSTRUCTIONS.md')).toContain('Give the facts about persons to `people --input`.');
+    expect(text('references', 'memory.md')).toContain('`people --input` (`people.md`)');
   });
 });
