@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'bun:test';
+import type { Background } from '../domain/background.ts';
+import type { BackgroundLog } from '../domain/background-log.ts';
+import type { Result } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
+import type { DiskFake, DiskFakeSeed } from '../test-helpers/disk-fake.ts';
+import { createDiskFake } from '../test-helpers/disk-fake.ts';
+import { createLoggerFake } from '../test-helpers/logger-fake.ts';
+import { createProcessesFake } from '../test-helpers/processes-fake.ts';
+import { createAlone } from './alone.ts';
+import type { TickSummary } from './background-tick.ts';
+import { createBackgroundTick } from './background-tick.ts';
+import type { SignedInSummary, SignInCheck } from './keep-signed-in.ts';
+import type { StepError } from './ports/step-error.ts';
+
+const HOME = 'C:/work/.marcel';
+const STORE = `${HOME}/store`;
+const [LOG, LOCK, LAST] = [`${HOME}/background-log.json`, `${HOME}/background.lock`, `${STORE}/.last-update.json`];
+// Monday, 10:00 in Paris.
+const NOW = '2026-12-07T09:00:00.000Z';
+const ON: Background = { isOn: true, since: '2026-12-01T08:00:00.000Z', days: ['mon'], from: '07:00', to: '17:00', pausedUntil: null };
+const OK: SignInCheck = { status: 'ok', renewed: false, endsAt: null };
+
+const summaryOf = (more: Partial<SignedInSummary> = {}): Result<SignedInSummary, StepError> =>
+  ok({ ok: true, startedAt: NOW, endedAt: NOW, storeBusy: false, sources: [], agentPlugins: [], signIn: OK, ...more });
+const failedWith = (reason: string, signIn: SignInCheck = OK): Result<SignedInSummary, StepError> =>
+  summaryOf({ ok: false, sources: [{ source: 'ask-marcel-office-sync', status: 'failed', seconds: 1, reason }], signIn });
+
+type Seed = { readonly at?: string; readonly setting?: Background | string; readonly texts?: Readonly<Record<string, string>>; readonly fail?: DiskFakeSeed['fail'] };
+type Ran = { readonly summary: TickSummary | string; readonly disk: DiskFake; readonly asked: ReadonlyArray<boolean>; readonly log: BackgroundLog | undefined };
+
+const tickWith = async (collected: Result<SignedInSummary, StepError>, { at = NOW, setting = ON, texts = {}, fail }: Seed = {}): Promise<Ran> => {
+  const text = typeof setting === 'string' ? setting : JSON.stringify(setting);
+  const settings: Readonly<Record<string, string>> = text === '' ? {} : { [`${HOME}/background.json`]: text };
+  const disk = createDiskFake({ texts: { ...settings, ...texts }, ...(fail !== undefined && { fail }) });
+  const time = { now: Date.parse(at) };
+  const clock = { now: () => new Date(time.now) };
+  const asked: boolean[] = [];
+  const deps = { files: disk.files, clock, logger: createLoggerFake(), home: HOME, store: STORE, computerZone: 'Europe/Paris' };
+  const alone = createAlone({ ...deps, folders: disk.folders, processes: createProcessesFake({}, { running: [7, 8] }), pid: 7, name: 'background', step: 'background' });
+  const collect = async (isComplete: boolean): Promise<Result<SignedInSummary, StepError>> => {
+    asked.push(isComplete);
+    time.now += 20_000;
+    return collected;
+  };
+  const summary = await createBackgroundTick({ ...deps, alone, collect })();
+  const log = disk.texts.get(LOG);
+  return { summary: summary.ok ? summary.value : summary.error.cause, disk, asked, log: log === undefined ? undefined : JSON.parse(log) };
+};
+
+const lastComplete = (at: string): Seed => ({ texts: { [LAST]: JSON.stringify({ at }) } });
+const lockOf = (pid: number): Seed => ({ texts: { [LOCK]: JSON.stringify({ pid, at: NOW }) } });
+const logWith = (run: object, more: Readonly<Record<string, string>> = {}): Seed => ({ texts: { [LOG]: JSON.stringify({ lastGood: null, runs: [run] }), ...more } });
+const lastRunAt = (at: string): Readonly<Record<string, string>> => ({ [LAST]: JSON.stringify({ last_run: at }) });
+
+describe('one start of the background update', () => {
+  it.each<[TickSummary['result'], Seed]>([
+    ['off', { setting: '' }],
+    ['off', { setting: '{"isOn": tr' }],
+    ['off', { setting: { ...ON, isOn: false } }],
+    ['paused', { setting: { ...ON, pausedUntil: '2026-12-08' } }],
+    ['outside-hours', { at: '2026-12-07T05:59:00.000Z' }],
+    ['outside-hours', { at: '2026-12-08T09:00:00.000Z' }],
+  ])('says "%s" and writes nothing', async (result, seed) => {
+    const { summary, disk, asked } = await tickWith(summaryOf(), seed);
+
+    expect(summary).toEqual({ result });
+    expect(asked).toEqual([]);
+    expect(disk.texts.keys().toArray()).toEqual(seed.setting === '' ? [] : [`${HOME}/background.json`]);
+  });
+
+  it('has the hours in the zone of the profile', async () => {
+    const { summary } = await tickWith(summaryOf(), { texts: { [`${HOME}/memory/profile.md`]: 'Time zone: Asia/Tokyo\n' } });
+
+    expect(summary).toEqual({ result: 'outside-hours' });
+  });
+
+  it('updates each source when the last complete update is two hours old or not known, and else asks for the small fetch', async () => {
+    const runs = [
+      await tickWith(summaryOf()),
+      await tickWith(summaryOf(), lastComplete('2026-12-07T07:00:00.000Z')),
+      await tickWith(summaryOf(), lastComplete('2026-12-07T08:00:00.000Z')),
+    ];
+    expect(runs.map(({ asked }) => asked)).toEqual([[true], [true], [false]]);
+  });
+
+  it('keeps the time, the kind and the result in its log, and gives its lock free', async () => {
+    const [small, complete] = [await tickWith(summaryOf({ restAsOf: '2026-12-07T08:00:00.000Z' })), await tickWith(summaryOf())];
+
+    expect(small.summary).toEqual({ result: 'done', kind: 'small' });
+    expect(small.log).toEqual({ lastGood: NOW, runs: [{ at: NOW, result: 'done', kind: 'small', seconds: 20 }] });
+    expect(complete.summary).toEqual({ result: 'done', kind: 'complete' });
+    expect(small.disk.texts.has(LOCK)).toBe(false);
+  });
+
+  it('writes no name of a source into its log: only words of its own', async () => {
+    const { summary, log } = await tickWith(failedWith('exit code 1: failed at Teams/Northwind: HTTP 429 for /teams/Northwind'));
+
+    const reason = 'Microsoft is busy. Ask Marcel tries again by itself.';
+    expect(summary).toEqual({ result: 'failed', reason });
+    expect(log).toEqual({ lastGood: null, runs: [{ at: NOW, result: 'failed', cause: 'other', reason, seconds: 20 }] });
+    const stopped = await tickWith(err({ step: 'collect', cause: 'io', message: 'ENOSPC in Teams/Northwind' }));
+    expect(stopped.summary).toEqual({ result: 'failed', reason: 'your disk is full. Make some space.' });
+  });
+
+  it('says that the store was busy, and that is no failure', async () => {
+    const { summary, log } = await tickWith(summaryOf({ ok: false, storeBusy: true }));
+
+    expect(summary).toEqual({ result: 'busy' });
+    expect(log?.runs).toEqual([{ at: NOW, result: 'busy', seconds: 20 }]);
+  });
+
+  it('goes on when its log cannot be written', async () => {
+    const { summary } = await tickWith(summaryOf(), { fail: { write: LOG } });
+
+    expect(summary).toEqual({ result: 'done', kind: 'complete' });
+  });
+});
+
+describe('a start of the background update next to other work', () => {
+  it('steps aside while a plan is made', async () => {
+    const { summary, asked, disk } = await tickWith(summaryOf(), { texts: { [`${HOME}/open-plan.json`]: JSON.stringify({ at: '2026-12-07T08:30:00.000Z' }) } });
+
+    expect([summary, asked]).toEqual([{ result: 'plan-open' }, []]);
+    expect(disk.texts.has(LOG)).toBe(false);
+  });
+
+  it('is busy while another one works, and takes the lock of one that is gone', async () => {
+    const [held, left] = [await tickWith(summaryOf(), lockOf(8)), await tickWith(summaryOf(), lockOf(999))];
+
+    expect([held.summary, held.asked]).toEqual([{ result: 'busy' }, []]);
+    expect([left.summary, left.asked]).toEqual([{ result: 'done', kind: 'complete' }, [true]]);
+  });
+
+  it('names a lock that cannot be made', async () => {
+    const { summary, asked } = await tickWith(summaryOf(), { fail: { claim: LOCK } });
+
+    expect([summary, asked]).toEqual(['failed', []]);
+  });
+
+  it('looks at the answer of the owner again when it has the lock', async () => {
+    const files = createDiskFake({ texts: { [`${HOME}/background.json`]: JSON.stringify(ON) } });
+    const deps = { files: files.files, clock: { now: () => new Date(NOW) }, logger: createLoggerFake(), home: HOME, store: STORE, computerZone: 'UTC' };
+    const tick = createBackgroundTick({
+      ...deps,
+      alone: async (work) => {
+        await files.files.writeText(`${HOME}/background.json`, JSON.stringify({ ...ON, isOn: false }));
+        return work();
+      },
+      collect: async () => summaryOf({ ok: false }),
+    });
+
+    expect(await tick()).toEqual(ok({ result: 'off' }));
+  });
+});
+
+describe('a sign-in that needs the owner', () => {
+  const signIn: SignInCheck = { status: 'needs-owner', reason: 'Microsoft asks for the password of kim@northwind.example.' };
+  const FAILED = { at: '2026-12-07T07:00:00.000Z', result: 'failed', cause: 'sign-in', reason: 'x', seconds: 60 };
+
+  it('is named with words of its own, for the sign-in and for a missing browser', async () => {
+    const [person, browser] = [await tickWith(failedWith('no sign-in', signIn)), await tickWith(failedWith('no sign-in', { status: 'needs-browser', reason: 'x' }))];
+
+    expect(person.log?.runs).toEqual([{ at: NOW, result: 'failed', cause: 'sign-in', reason: 'Microsoft wants you to sign in again. Say "sign in".', seconds: 20 }]);
+    expect(browser.log?.runs).toMatchObject([{ cause: 'browser', reason: 'Ask Marcel finds no browser to sign in. Say "sign in".' }]);
+  });
+
+  it('is no failure while the old sign-in still works', async () => {
+    const { summary } = await tickWith(summaryOf({ signIn }));
+
+    expect(summary).toEqual({ result: 'done', kind: 'complete' });
+  });
+
+  it('is tried again after four hours, not each half hour: a try can open a window', async () => {
+    const at = async (time: string, run: object = FAILED): Promise<TickSummary | string> => {
+      const { summary } = await tickWith(summaryOf(), { at: time, ...logWith(run) });
+      return summary;
+    };
+
+    expect(await at('2026-12-07T10:59:59.999Z')).toEqual({ result: 'needs-owner' });
+    expect(await at('2026-12-07T10:59:59.999Z', { ...FAILED, cause: 'browser' })).toEqual({ result: 'needs-owner' });
+    expect(await at('2026-12-07T11:00:00.000Z')).toMatchObject({ result: 'done' });
+    // Another reason passes by itself, and a time in the future is of another clock.
+    expect(await at(NOW, { ...FAILED, cause: 'other' })).toMatchObject({ result: 'done' });
+    expect(await at(NOW, { ...FAILED, at: '2026-12-07T09:00:00.001Z' })).toMatchObject({ result: 'done' });
+  });
+
+  it('is tried again at once when another update worked since, or when the owner switched it on again', async () => {
+    const [own, other] = [
+      await tickWith(summaryOf(), logWith(FAILED, lastRunAt('2026-12-07T07:01:01.000Z'))),
+      await tickWith(summaryOf(), logWith(FAILED, lastRunAt('2026-12-07T07:01:01.001Z'))),
+    ];
+    const again = await tickWith(summaryOf(), { ...logWith(FAILED), setting: { ...ON, since: '2026-12-07T08:00:00.000Z' } });
+
+    expect(own.summary).toEqual({ result: 'needs-owner' });
+    expect([other.summary, again.summary]).toMatchObject([{ result: 'done' }, { result: 'done' }]);
+  });
+});

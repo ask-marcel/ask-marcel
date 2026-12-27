@@ -2,6 +2,8 @@ import type { Plugin } from '../domain/plugin.ts';
 import { pluginNameUnsafe } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
+import type { TickSummary } from '../use-cases/background-tick.ts';
+import { createBackgroundTick } from '../use-cases/background-tick.ts';
 import { createChanges } from '../use-cases/changes.ts';
 import type { CollectSummary } from '../use-cases/collect.ts';
 import { createCollect } from '../use-cases/collect.ts';
@@ -42,6 +44,8 @@ export type NewsWorld = {
   readonly tick: (isSmall: boolean) => Promise<boolean>;
   // The same, with no look at the open plan: an update that somebody started by hand.
   readonly update: (isSmall: boolean) => Promise<void>;
+  // One start of the real background update, which decides by itself.
+  readonly start: () => Promise<TickSummary>;
   // A complete update that is in the middle of the write of its next note. The answer puts the note in its place and ends it.
   readonly halfUpdate: () => Promise<() => Promise<void>>;
   readonly plan: (hooks?: Hooks, isComplete?: boolean) => Promise<Planned>;
@@ -234,6 +238,22 @@ export const createNewsWorld = async (options: { readonly hasPrune?: boolean } =
     return heard?.version === kept.version && (item.kind !== 'mailbox' || heard.place === kept.place);
   };
 
+  put(
+    `${HOME}/background.json`,
+    JSON.stringify({ isOn: true, since: new Date(time.now).toISOString(), days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], from: '00:00', to: '23:59' })
+  );
+  const signIn = { status: 'ok', renewed: false, endsAt: null } as const;
+  const tickNow = createBackgroundTick({
+    ...access,
+    store: STORE,
+    computerZone: 'UTC',
+    alone: async (work) => work(),
+    collect: async (isComplete) => {
+      const collected = await createCollect({ ...access, processes, store: STORE, marker, isComplete, isBackground: true })([]);
+      return ok({ ...valueOf(collected), signIn });
+    },
+  });
+
   const world: NewsWorld = {
     come: (kind, ageDays = 0) => {
       const item: Item = { id: `${kind}-${items.length + 1}`, kind, bornAt: time.now - ageDays * MS_IN_DAY, version: 0, place: 0, isGone: false };
@@ -257,6 +277,7 @@ export const createNewsWorld = async (options: { readonly hasPrune?: boolean } =
       await update(isSmall);
       return true;
     },
+    start: async () => valueOf(await tickNow()),
     update,
     halfUpdate,
     plan,
