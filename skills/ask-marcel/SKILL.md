@@ -15,7 +15,7 @@ Decide by what the owner asks, and read only the file of that row:
 |:---|:---|
 | **A run**: the name Ask Marcel together with an order to run, or to make or update the owner's daily plan. "run Ask Marcel", "first Ask Marcel run", "test Ask Marcel", "run Ask Marcel phase 1" (a scheduled run), "continue Ask Marcel", "Ask Marcel, make my plan". | Read `INSTRUCTIONS.md` in full before any other step. |
 | **One question** about mail, files, calendar, tasks, people or Teams, or **one mail** to answer, write or forward. With or without the name. | Read `references/one-question.md`. Do not read `INSTRUCTIONS.md`. |
-| **An install** or an update of this skill. | Read `INSTALL.md`. |
+| **An install** or an update of this skill. | Read `INSTALL.md`. With no zip: `references/update.md`. |
 | **The name alone.** | Ask what the owner wants: a question, a mail draft, or the daily plan. Start nothing before the answer. |
 
 - When you are not sure, it is a question: start no run.
