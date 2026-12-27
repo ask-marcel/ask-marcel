@@ -24,6 +24,9 @@ const OTHERS: ReadonlyArray<Other> = [
   { kind: 'calendar', start: '', item: '_agenda.jsonl', nameOf: () => 'the list of your meetings' },
 ];
 
+// A file of a meeting that came, and that the disk refused.
+export const NOT_KEPT = 'the file could not be kept: ';
+
 // The causes of a single file, message, page or card. Such an item has no line.
 const ITEM_CAUSES: ReadonlyArray<string> = [
   'its headers could not be read: ',
@@ -38,6 +41,7 @@ const ITEM_CAUSES: ReadonlyArray<string> = [
   'the text could not be read: ',
   'the slides could not be rendered: ',
   'the file arrived, but it could not be converted: ',
+  NOT_KEPT,
 ];
 const KNOWN_CAUSES = [...CAUSES.map(({ start }) => start), ...ITEM_CAUSES];
 // A cause of ask-marcel-office-sync itself, in this form, that this version does not know: it is told, and never dropped.
