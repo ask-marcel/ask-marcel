@@ -53,7 +53,8 @@ describe('the folder roles', () => {
   const page = textOf('references', 'folder-roles.md');
 
   it('are read before the roles are asked and before the mail is sorted', () => {
-    expect(lineOf(main, '- `missingMemory`:')).toContain('Do section 2 of `references/folder-roles.md`.');
+    expect(lineOf(main, '- `missingMemory`:')).toContain('Do section 2 of `references/folder-roles.md`. For the other files, do section 4 of `references/memory.md`.');
+    expect(textOf('references', 'memory.md').split('\n## 4. First start\n', 2)[1]).toContain('Never ask the owner a fact that the tool gave');
     expect(lineOf(main, 'In each run with a plan, the main run sorts')).toContain('by the folder roles (`references/folder-roles.md`');
     expect(page).toContain('\n## 2. The questions at the first start\n');
     expect(page).toContain('For each folder, ask the owner what the folder is for');
@@ -64,6 +65,9 @@ describe('the folder roles', () => {
 
     expect(roles).toEqual(['inbox', 'own action', 'waiting for others', 'to read', 'client problem', 'reference', 'archive', 'no role']);
     expect(page).toContain('**`follow-ups.md` is the truth for the waiting items.**');
+    expect(lineOf(page, '| no role |')).toContain('The run never proposes a move into it.');
+    expect(page).toContain('A thread with a closed row goes to the archive role.');
+    expect(page).toContain('**An old `folder-rules.md` with no Role column:** ask the role of each folder one time');
   });
 });
 
