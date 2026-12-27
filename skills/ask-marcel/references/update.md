@@ -44,4 +44,4 @@ When the owner asks what the check sends: at most once a day it reads one public
 ## 5. Before the old program goes
 
 - **An agent puts a new version in the place of the old one** (`INSTALL.md`, case A): first run `background-job --hold` with the old program. It stops the background update of the copy, because Windows does not replace a program that runs. On `busy`, an update still runs: run the command again. On "cannot have a job", go on. If the folder cannot be removed, wait one minute and try again. The first `paths` of the new version starts the background update again.
-- **The owner wants to remove Ask Marcel:** first `background off --workspace <folder>` in each work folder where it is on. Then nothing of it stays in the task scheduler of Windows.
+- **The owner wants to remove Ask Marcel:** first `background off --workspace <folder>` in each work folder where it is on. Then no job of it stays on the computer.

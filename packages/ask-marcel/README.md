@@ -91,13 +91,13 @@ bun run src/main.ts background pause --until <YYYY-MM-DD> --workspace <folder>
 bun run src/main.ts background off --workspace <folder>
 ```
 
-`background` updates the copy with no plan, with no AI and with no plugin. One start of it is `background --tick`. On Windows, a job of the task scheduler starts it (below). On Mac and Linux, **nothing starts it by itself so far**.
+`background` updates the copy with no plan, with no AI and with no plugin. One start of it is `background --tick`. A job of the computer starts it (below).
 
 - **The answer of the owner** is in `.marcel/background.json`: the days, the hours (both ends count, in the zone of the plan) and the pause. `on` needs the three words on the hours the first time. Later, `on` alone takes the old ones and ends a pause. `--until` is the day on which it goes on. `off` is kept too, so that nobody asks again.
 - **One start** does nothing outside the hours, in a pause, or while a plan is made. Else it is a complete update when the last one started two hours ago (110 minutes, for a start that comes early), and mail, calendar, chats and tasks in between. It prints `result` (`done`, `failed`, `busy`, `off`, `paused`, `outside-hours`, `plan-open` or `needs-owner`), and `kind`, or `cause` (`sign-in`, `browser` or `other`) and `reason`. Exit 1 = `failed`.
 - **The sign-in.** When Microsoft wants the owner, the next try comes after 4 hours, because a try can open a window. It comes at once after an update that worked, for example the one of a plan, and after `background on`.
 - **The log** `.marcel/background-log.json` has the last 40 updates: time, kind, result, seconds, and a reason in words of this program. No name and no text of Microsoft 365 is in it.
-- **The state** (`background`, and the answer of `on`, `pause` and `off`): `state` (`never-asked`, `off`, `paused`, `outside-hours`, `waiting` or `running`), `hours`, `zone`, `pausedUntil`, `lastGood`, `last`, `stopped` and `job` (`there`, `missing`, `not-needed`, or `not-possible` where this computer cannot have one yet).
+- **The state** (`background`, and the answer of `on`, `pause` and `off`): `state` (`never-asked`, `off`, `paused`, `outside-hours`, `waiting` or `running`), `hours`, `zone`, `pausedUntil`, `lastGood`, `last`, `stopped` and `job` (`there`, `missing`, `not-needed`, or `not-possible` where this computer cannot have one).
 - **When it stopped working**, `stopped` has one sentence for the owner, and the plan shows it under its title: at once when only he can help, else after three failures with no good update between them. The plan leaves out a reason of the sign-in when its own collect looked at the sign-in.
 
 An update that read nothing (each source that it asked for fails as a whole, for example with no network) is `failed`, though the sync tool ends well. One source that fails beside others that work is no failure, and it makes no complete update before its time: the next plan names it. After a complete update that read nothing, the next start is a complete one again.
@@ -106,8 +106,10 @@ An update that read nothing (each source that it asked for fails as a whole, for
 
 **The job on Windows.** One task for the user, "Ask Marcel background update <id of the user>", starts `background-job` each 30 minutes through `conhost --headless`: with no window, no admin rights, also on battery. It starts `background --tick` in each work folder whose owner said yes, one after the other. Only the program of the package makes it, never the source code.
 
+**On Linux**, the job is a timer of systemd for the user (`~/.config/systemd/user/ask-marcel-background.timer` and `.service`), and **on Mac** a launch agent (`~/Library/LaunchAgents/com.ask-marcel.background.plist`): at each full and half hour, with one late start after a sleep, while the user is signed in. They are not tried on a real desktop yet. On Mac, `off`, a hold and a new program stop an update that runs; on Windows and Linux it goes on to its end.
+
 - `background on` makes the job or makes it again, and `background off` in the last work folder deletes it. In a pause it stays and does nothing. When the computer refuses the job, `on` fails with the reason, and the update stays off. `on` needs the copy in `.marcel/store`.
-- `%LOCALAPPDATA%\ask-marcel\background-job.json` has the work folders and the program that the job starts. When that is another program after an update of Ask Marcel, `paths` makes the job again.
+- `background-job.json` in `%LOCALAPPDATA%\ask-marcel` (Windows) or `~/.local/share/ask-marcel` has the work folders and the program that the job starts. When that is another program after an update of Ask Marcel, `paths` makes the job again.
 - `background-job --hold` comes before a program is replaced in its place: it takes the job away and waits 90 seconds at most for the update that runs. Exit 1 with `busy` = it still runs: start the command again. The next `paths` makes the job again.
 - Each start leaves its time in `.marcel/background-start.json`, also when it had nothing to do. When a whole working day of the hours went by without a start, `collect` starts the job once. If still no time comes, `stopped` and the plan say so.
 
