@@ -218,7 +218,7 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     return answer(options.inputFile === '' ? await alone.open() : await alone.apply(options.inputFile), renderItems, () => EXIT_DONE);
   }
   if (options.command === 'people') {
-    const people = createPeople({ files, clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
+    const people = createPeople({ files, processes, clock: createSystemClock(), logger, home: options.home, workspace: path.dirname(options.home), storeFolder: options.store });
     return answer(await aloneOn(options.home, 'people', 'people')(async () => people.refresh()), renderPeople, () => EXIT_DONE);
   }
   if (options.command === 'plan') {
