@@ -9,6 +9,7 @@ import type { CopyNews } from './first-copy-view.ts';
 import { calendarWords, firstCopyLines } from './first-copy-view.ts';
 import type { Item } from './items.ts';
 import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waitingSection } from './plan-tables.ts';
+import { LAST_TRY, lastTryReason } from './plain-reason.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanText } from './plan-text.ts';
@@ -65,9 +66,12 @@ const stampOf = (utc: string, zone: string): string => {
   return `${local.day} ${local.time}`;
 };
 
-const reasonOf = (reason: string | undefined): string => (reason === undefined ? '' : ` (${reason})`);
+const reasonOf = ({ source, reason }: PlanView['sources'][number]): string => {
+  if (reason === undefined) return '';
+  return ` (${source.startsWith(LAST_TRY) ? lastTryReason(reason) : reason})`;
+};
 
-const sourcesLine = (view: PlanView): string => view.sources.map((one) => `${one.source} ${one.status}${reasonOf(one.reason)}`).join(' · ') || 'none';
+const sourcesLine = (view: PlanView): string => view.sources.map((one) => `${one.source} ${one.status}${reasonOf(one)}`).join(' · ') || 'none';
 
 // ask-marcel-office-sync keeps its run folders 30 days for ask-marcel (`--keep-runs`).
 const GAP_TEXT = '; the list can miss files: no run for more than 30 days';
