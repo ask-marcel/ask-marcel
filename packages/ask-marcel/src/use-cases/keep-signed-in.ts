@@ -55,11 +55,13 @@ const checkSignIn = async (deps: SignedInCollectDeps): Promise<SignInCheck> => {
   return run.ok ? readCheck(run.value) : { status: 'not-checked', reason: run.error.message };
 };
 
+export type SignedInCollect = (plugins: ReadonlyArray<Plugin>) => Promise<Result<SignedInSummary, StepError>>;
+
 // The sign-in is checked before the sources, in each run. A check that fails never stops the collect: the sign-in can
 // still work for some time, and the sources that need no sign-in are read.
 export const createSignedInCollect =
-  (deps: SignedInCollectDeps) =>
-  async (plugins: ReadonlyArray<Plugin>): Promise<Result<SignedInSummary, StepError>> => {
+  (deps: SignedInCollectDeps): SignedInCollect =>
+  async (plugins) => {
     const signIn = await checkSignIn(deps);
     deps.logger.info('signIn.checked', { status: signIn.status });
     const collected = await deps.collect(plugins);
