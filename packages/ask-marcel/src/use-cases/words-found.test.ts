@@ -28,6 +28,14 @@ describe('which words are special', () => {
     ['the subproject Falcon', []],
     ['the ÉTÉ list', ['ÉTÉ']],
     ['the ABCDEFGHIJKL list', ['ABCDEFGHIJKL']],
+    ['the QA list', ['QA']],
+    ['about project  Falcon', ['Falcon']],
+    ['the project eBay', ['eBay']],
+    ['our R&D&I team', ['R&D&I']],
+    ['the ABsx list and the ABCsX list', ['ABCsX']],
+    ['the McTFRs list', ['McTFRs']],
+    ['  TFR   OKR   PMO  ', ['TFR', 'OKR', 'PMO']],
+    ['TFR OKR are kept', ['TFR', 'OKR']],
   ])('%s', async (text, words) => {
     expect(await foundIn(text)).toEqual(words);
   });
@@ -45,6 +53,10 @@ describe('which words are special', () => {
     ['one letter', 'plan B'],
   ])('leaves out %s', async (_what, text) => {
     expect(await foundIn(text)).toEqual([]);
+  });
+
+  it('a line between two rules inside the text is text', async () => {
+    expect(await foundIn('Hello\n---\nthe TFR\n---\nthe OKR')).toEqual(['TFR', 'OKR']);
   });
 
   it('leaves out the first lines of the program in a note', async () => {
@@ -65,6 +77,11 @@ describe('the full form in a note', () => {
     ['the TFR (see the file) is late', null],
     ['the TFR is late', null],
     ['Technical File\nReview (TFR)', null],
+    ['a TFR (one) and the  Technical  File Review (TFR), as in TFR (two)', 'Technical File Review'],
+    ['the list (TFR) of the Technical File Review (TFR)', 'Technical File Review'],
+    ['the TFR (the technical file review)', null],
+    ['the (TFR) list', null],
+    ['the TFR (Technical `x` File [Review](a.pdf))', null],
   ])('%s', async (text, meaning) => {
     expect(await meaningIn(text)).toBe(meaning);
   });

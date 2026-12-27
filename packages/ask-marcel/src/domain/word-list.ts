@@ -57,8 +57,7 @@ const explain = (book: RowBook, op: Extract<WordOp, { readonly meaning: string }
   const { word, meaning } = op;
   const row = rowOf(book, word);
   if (row !== undefined && isOwn(row, 'Meaning') && row.cells['Meaning'] !== meaning) return err('the owner wrote the meaning: only the owner changes it, in the file');
-  const wanted = { ...book, gone: book.gone.filter((key) => key !== wordKey(word)) };
-  if (op.op === 'confirm') return put(wanted, word, (one) => fillRow(ownRow(one, { Meaning: meaning }), { Source: 'owner', Sure: 'you', [LAST_USED]: today }));
+  if (op.op === 'confirm') return put(book, word, (one) => fillRow(ownRow(one, { Meaning: meaning }), { Source: 'owner', Sure: 'you', [LAST_USED]: today }));
   if (book.gone.includes(wordKey(word))) return err('the owner does not want this word');
   const source = `${op.note.split('/', 1)[0] ?? ''}, seen ${today}`;
   return put(book, word, (one) => fillRow(one, { Meaning: meaning, Source: source, Sure: 'text', [LAST_USED]: today }));

@@ -41,6 +41,29 @@ describe('a meaning from a note', () => {
     expect(rowsIn(world.files)).toEqual([['1', 'TFR', 'tax form return', 'Chats, seen 2026-12-20', 'text', '2026-12-20']]);
   });
 
+  it('and a word that goes out leave the other lines as they are', async () => {
+    const world = createWordsWorld(notes(1, `${REVIEW} OKR is our goals. PMO is the project office.`));
+    const [okr, pmo] = [
+      { ...MEANING, word: 'OKR', meaning: 'our goals' },
+      { ...MEANING, word: 'PMO', meaning: 'the project office' },
+    ];
+    await world.input(MEANING, okr, pmo);
+    await world.input({ ...okr, meaning: 'goals' }, { op: 'ignore', word: 'PMO' });
+
+    expect(rowsIn(world.files).map((cells) => cells.slice(0, 3))).toEqual([
+      ['1', 'TFR', 'Technical File Review'],
+      ['2', 'OKR', 'goals'],
+    ]);
+    expect(await world.input(pmo)).toMatchObject(refusedWith('the owner does not want this word'));
+  });
+
+  it('that the owner wrote in the same words is no conflict', async () => {
+    const world = createWordsWorld(notes(1, REVIEW));
+    await world.files.writeText(GLOSSARY, `${HEAD}\n|  | TFR | Technical File Review |  |  |  |\n`);
+
+    expect(await world.input(MEANING)).toMatchObject({ value: { done: 1 } });
+  });
+
   it('never goes over the words of the owner', async () => {
     const world = createWordsWorld(notes(1, REVIEW));
     await world.files.writeText(GLOSSARY, `${HEAD}\n|  | TFR | my words |  |  |  |\n`);
