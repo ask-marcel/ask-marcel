@@ -73,10 +73,10 @@ const stoppedOf = async (places: BackgroundPlaces, background: Background | unde
   return since === undefined ? (stoppedWords(background, log, at) ?? null) : silentWords(since, at);
 };
 
-const jobOf = async ({ job }: JobPlace, background: Background | undefined): Promise<BackgroundStatus['job']> => {
+const jobOf = async ({ job, workspace }: JobPlace, background: Background | undefined): Promise<BackgroundStatus['job']> => {
   if (job === undefined) return 'not-possible';
   if (background?.isOn !== true) return 'not-needed';
-  return (await job.isThere()) ? 'there' : 'missing';
+  return (await job.isThere(workspace)) ? 'there' : 'missing';
 };
 
 const statusOf = async (deps: BackgroundDeps & JobPlace): Promise<BackgroundStatus> => {
@@ -123,14 +123,23 @@ const keep = async ({ files, home }: BackgroundPlaces, setting: Background): Pro
   return written.ok ? ok(true) : err({ step: BACKGROUND, cause: written.error.kind, message: written.error.message });
 };
 
-// A yes counts only with its job, so the job comes first. A no counts at once: a job that stays finds nothing to do.
+// A yes counts only with its job, so the job comes first.
+const switchOn = async (deps: BackgroundDeps, job: NonNullable<JobPlace['job']>, workspace: string, setting: Background): Promise<Result<true, StepError>> => {
+  if (deps.store !== `${deps.home}/store`) return refused('the background update needs the copy in its own place, .marcel/store of the work folder');
+  const joined = await job.join(workspace);
+  if (!joined.ok) return refused(`the background update is not on: ${joined.error.message}. Your company can forbid such a job`);
+  const written = await keep(deps, { ...setting, hasJob: true });
+  if (written.ok) return written;
+  // Without its yes on the disk, the folder needs no job. An older yes stays.
+  const before = await backgroundAt(deps);
+  if (before?.isOn !== true) await job.leave(workspace);
+  return written;
+};
+
+// A no counts at once: a job that stays finds nothing to do.
 const changeTo = async (deps: BackgroundDeps & JobPlace, act: Change, setting: Background): Promise<Result<true, StepError>> => {
   const { job, workspace } = deps;
-  if (job !== undefined && act.kind === 'on') {
-    if (deps.store !== `${deps.home}/store`) return refused('the background update needs the copy in its own place, .marcel/store of the work folder');
-    const joined = await job.join(workspace);
-    return joined.ok ? keep(deps, { ...setting, hasJob: true }) : refused(`the background update is not on: ${joined.error.message}. Your company can forbid such a job`);
-  }
+  if (job !== undefined && act.kind === 'on') return switchOn(deps, job, workspace, setting);
   const kept = await keep(deps, setting);
   if (job === undefined || !kept.ok || act.kind !== 'off') return kept;
   const left = await job.leave(workspace);
