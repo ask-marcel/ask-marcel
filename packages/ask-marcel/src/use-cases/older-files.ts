@@ -31,7 +31,7 @@ export const withOlderFilesLast = async (deps: RewriteDeps, all: ReadonlyArray<C
   const rows = await rowsOf(deps, last);
   if (rows === undefined) return all;
   const isOlder = async (change: Change): Promise<boolean> => {
-    if (change.source !== 'file' || change.maybeOlder === true || !isFileNote(change.path) || rowsOfNote(rows, change.path).length > 0) return false;
+    if (change.source !== 'file' || change.maybeOlder === true || change.cameLate === true || !isFileNote(change.path) || rowsOfNote(rows, change.path).length > 0) return false;
     const meeting = meetingOf(change.path);
     return settledAt(change.path, await textOf(deps, change.path), meeting === undefined ? '' : await textOf(deps, meeting)) < last.lastStart;
   };

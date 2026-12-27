@@ -31,6 +31,8 @@ export type FileChange = {
   readonly maybeOlder?: true;
   // The file is older than the last plan, and the update copied it again or for the first time (`older-files.ts`).
   readonly copiedAgain?: true;
+  // A file of an older mail that an earlier update could not get (`late-mail-file.ts`).
+  readonly cameLate?: true;
   // The name of its source, when the folder has another one: `Sales` for `Teams/Sales-4f1c09ab`.
   readonly sourceName?: string;
   // Which messages of a chat day note the run reads (`chat-news.ts`).

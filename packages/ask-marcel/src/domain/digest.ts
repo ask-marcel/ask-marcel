@@ -1,4 +1,4 @@
-import type { Change } from './changes.ts';
+import type { Change, FileChange } from './changes.ts';
 import type { PluginChange } from './plugin-receipt.ts';
 import type { NewTaskList } from './todo-rewrite.ts';
 import type { DayFix } from './task-days.ts';
@@ -22,11 +22,22 @@ const MAYBE_OLDER = ' (can be older: it came late with the first copy)';
 
 const COPIED_AGAIN = ' (older file, copied again or for the first time)';
 
+const CAME_LATE = ' (file of an older mail: an earlier run could not read it, and now it is in the copy)';
+
+const marksOf = ({ maybeOwn, maybeOlder, copiedAgain, cameLate }: FileChange): string => {
+  const marks = [
+    [maybeOwn, MAYBE_OWN],
+    [maybeOlder, MAYBE_OLDER],
+    [copiedAgain, COPIED_AGAIN],
+    [cameLate, CAME_LATE],
+  ] as const;
+  return marks.map(([isMarked, mark]) => (isMarked === true ? mark : '')).join('');
+};
+
 const lineOf = (change: Change): string => {
   if (change.source === 'file') {
-    const marks = `${change.maybeOwn === true ? MAYBE_OWN : ''}${change.maybeOlder === true ? MAYBE_OLDER : ''}${change.copiedAgain === true ? COPIED_AGAIN : ''}`;
     const name = change.sourceName === undefined ? '' : ` (the name of its source is "${change.sourceName}")`;
-    const line = `- ${change.at} changed file: ${change.path}${name}${marks}`;
+    const line = `- ${change.at} changed file: ${change.path}${name}${marksOf(change)}`;
     return change.messages === undefined ? line : `${line}. Messages: ${change.messages}`;
   }
   if (change.source === 'plugin') return `- ${change.at} new output of ${change.plugin}: ${change.path}`;

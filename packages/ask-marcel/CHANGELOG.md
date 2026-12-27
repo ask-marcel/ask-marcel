@@ -186,6 +186,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 
 - The plan says in plain words why the last try for a source of a set-up brought nothing: "Ask Marcel did not find it. Look at
   the name, then ask for it again." Before, it showed the text of the sync tool. The output of `collect` keeps that text.
+- A file of a mail that Microsoft or your disk refused, and that comes one run later, is news now. Before, nobody was told,
+  because its mail was no news any more.
 - `collect`: looks at the Microsoft sign-in before the sources, also in a scheduled run, and renews it with no password
   when it is close to its end (`ask-marcel-office-auth login --keep-alive`). The summary has the new field `signIn`.
   With an older auth tool, or while a store sync runs, the check says `not-checked` and nothing else changes.
