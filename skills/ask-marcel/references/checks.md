@@ -51,7 +51,7 @@ Write no finding with no evidence. When you find no mistake, write what you chec
 
 A refresh ("update the plan") comes after a full run of the same day. Do these steps of `INSTRUCTIONS.md`, in this order:
 
-1. Steps 1 to 3. When nothing is new, stop there, as step 3 says. Do not do path 2 of step 4: the next full run does it. A correction of the owner is still a rule at once (path 1).
+1. Steps 1 to 3. When the last complete update is less than 2.5 hours old, `collect` asks only for mail, calendar, chats and tasks, and the plan says from when the rest is. When the owner wants everything new ("update everything first"), run `collect` with `--complete`. When nothing is new, stop there, as step 3 says. Do not do path 2 of step 4: the next full run does it. A correction of the owner is still a rule at once (path 1).
 2. Step 5, on the new changes only.
 3. Step 6, only for a new action or decision row that needs it ("What to read for a new row", below). Step 7 for each new decision.
 4. Step 8: sort the Inbox only, and handle `noAccessFile` as in a full run. The next run does not get these files again.
