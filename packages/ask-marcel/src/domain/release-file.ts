@@ -16,10 +16,13 @@ export const releaseInFile = (text: string): Release | undefined => {
   return Object.keys(fields).length === 2 && fields['format'] === 1 ? releaseOf(fields['version']) : undefined;
 };
 
-// The page with the zips. The address comes from here and never from the file. A normal version has a tag with a "v".
+// A normal version has a tag with a "v".
+export const tagOf = (release: Release): string => `${isTest(release) ? '' : 'v'}${release}`;
+
+// The page with the zips. The address comes from here and never from the file.
 export const pageOf = (release: Release | null): string => {
   if (release === null) return PAGES;
-  return `${PAGES}/tag/${isTest(release) ? '' : 'v'}${release}`;
+  return `${PAGES}/tag/${tagOf(release)}`;
 };
 
 export type Computer = { readonly platform: string; readonly arch: string };
