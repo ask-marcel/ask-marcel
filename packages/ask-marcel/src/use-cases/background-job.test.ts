@@ -139,6 +139,32 @@ describe('a job is never left for nobody, and never missing without a word', () 
     expect(stateIn(computer)).toEqual({ folders: [NORTH], command: [TEST_4, 'background-job'], isHeld: false });
   });
 
+  it('a first yes that was stopped before it was kept brings no job, and a drive that comes back gets its job', async () => {
+    const computer = newComputer();
+    expect(await jobOn(computer).join(NORTH)).toEqual(ok(true));
+    await computer.scheduler.remove();
+    await jobOn(computer, TEST_4).correct();
+    expect([stateIn(computer), computer.scheduler.job]).toMatchObject([{ folders: [NORTH] }, undefined]);
+    computer.disk.texts.set(`${NORTH}/.marcel/background.json`, JSON.stringify({ ...HOURS, isOn: true, since: NOW, pausedUntil: null }));
+    await jobOn(computer, TEST_4).correct();
+    expect(computer.scheduler.job).toEqual([TEST_4, 'background-job']);
+  });
+
+  it('a no in one folder while another one says yes leaves the job for the yes', async () => {
+    const computer = newComputer();
+    await say(computer, SOUTH, ON);
+    const { files } = computer.disk;
+    // The no of SOUTH comes when NORTH has joined, and its yes is not on the disk yet.
+    const writeText: typeof files.writeText = async (path, text) => {
+      if (path === `${NORTH}/.marcel/background.json`) await say(computer, SOUTH, { kind: 'off' });
+      return files.writeText(path, text);
+    };
+    const between = { ...computer, disk: { ...computer.disk, files: { ...files, writeText } } };
+
+    expect(await say(between, NORTH, ON)).toMatchObject({ value: { state: 'waiting', job: 'there' } });
+    expect(stateIn(computer)).toMatchObject({ folders: [NORTH], isHeld: false });
+  });
+
   it('a job that Windows took but answered too late goes away with the refusal, and stays when another folder needs it', async () => {
     const [first, second] = [newComputer(), newComputer()];
     first.scheduler.making = 'late';
