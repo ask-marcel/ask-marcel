@@ -1,0 +1,120 @@
+import type { Background, Hours, Moment } from '../domain/background.ts';
+import { backgroundText, momentOf, parseBackground } from '../domain/background.ts';
+import type { BackgroundLog, BackgroundRun } from '../domain/background-log.ts';
+import { lastFailure, NO_LOG, parseBackgroundLog, stoppedWords } from '../domain/background-log.ts';
+import type { PlanSignIn } from '../domain/plan-sign-in.ts';
+import type { Result } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
+import { localOf } from '../domain/zone-time.ts';
+import { isAtWork } from './alone.ts';
+import type { HolderDeps } from './lock-holder.ts';
+import { zoneOf } from './plan-inputs.ts';
+import type { Files } from './ports/files.ts';
+import type { StepError } from './ports/step-error.ts';
+import { storeSettingsPath } from './store-settings.ts';
+
+// The background update as the owner sees it: on, paused, off, and how it goes. The update itself is in `background-tick.ts`.
+
+export type BackgroundPlaces = { readonly files: Files; readonly home: string };
+export type BackgroundDeps = BackgroundPlaces & HolderDeps & { readonly store: string; readonly computerZone: string };
+
+// The lock of the update that works now: `.marcel/background.lock`.
+export const BACKGROUND = 'background';
+export const settingPath = (home: string): string => `${home}/background.json`;
+export const logPath = (home: string): string => `${home}/background-log.json`;
+
+export const backgroundAt = async ({ files, home }: BackgroundPlaces): Promise<Background | undefined> => {
+  const text = await files.readText(settingPath(home));
+  return text.ok ? parseBackground(text.value) : undefined;
+};
+export const backgroundLogAt = async ({ files, home }: BackgroundPlaces): Promise<BackgroundLog> => {
+  const text = await files.readText(logPath(home));
+  return text.ok ? parseBackgroundLog(text.value) : NO_LOG;
+};
+
+// The hours are of the zone that the plan shows.
+export const zoneOfOwner = async ({ files, home, store, computerZone }: Omit<BackgroundDeps, keyof HolderDeps>): Promise<string> => {
+  const paths = { profile: `${home}/memory/profile.md`, storeConfig: await storeSettingsPath(files, store) };
+  const { zone } = await zoneOf(files, paths, computerZone);
+  return zone;
+};
+
+export type BackgroundStatus = {
+  // `never-asked`: the owner said neither yes nor no.
+  readonly state: 'never-asked' | 'running' | 'waiting' | Exclude<Moment, 'due'>;
+  readonly hours: Hours | null;
+  readonly zone: string;
+  readonly pausedUntil: string | null;
+  // The start of the last update that worked, and the last one of all.
+  readonly lastGood: string | null;
+  readonly last: BackgroundRun | null;
+  // The line for the owner when it stopped working.
+  readonly stopped: string | null;
+};
+
+const stateOf = (background: Background | undefined, moment: Moment, isRunning: boolean): BackgroundStatus['state'] => {
+  if (isRunning) return 'running';
+  if (background === undefined) return 'never-asked';
+  return moment === 'due' ? 'waiting' : moment;
+};
+
+const statusOf = async (deps: BackgroundDeps): Promise<BackgroundStatus> => {
+  const [background, log, zone, now] = [await backgroundAt(deps), await backgroundLogAt(deps), await zoneOfOwner(deps), deps.clock.now()];
+  const isRunning = await isAtWork({ ...deps, name: BACKGROUND });
+  const moment = momentOf(background, now, zone);
+  return {
+    state: stateOf(background, moment, isRunning),
+    hours: background === undefined ? null : { days: background.days, from: background.from, to: background.to },
+    zone,
+    pausedUntil: moment === 'paused' ? (background?.pausedUntil ?? null) : null,
+    lastGood: log.lastGood,
+    last: log.runs.at(-1) ?? null,
+    stopped: stoppedWords(background, log, { now, zone }) ?? null,
+  };
+};
+
+const refused = (message: string): Result<never, StepError> => err({ step: BACKGROUND, cause: 'refused', message });
+
+export type BackgroundAct =
+  { readonly kind: 'status' } | { readonly kind: 'off' } | { readonly kind: 'on'; readonly hours: Hours | null } | { readonly kind: 'pause'; readonly until: string };
+type Change = Exclude<BackgroundAct, { readonly kind: 'status' }>;
+
+const NO_HOURS: Hours = { days: [], from: '00:00', to: '00:00' };
+
+// The setting after the words of the owner. A no is kept too, so that nobody asks him again. `on` starts the count of what failed anew.
+const settingAfter = async (deps: BackgroundDeps, act: Change): Promise<Result<Background, StepError>> => {
+  const [before, now] = [await backgroundAt(deps), deps.clock.now().toISOString()];
+  const kept: Background = before ?? { ...NO_HOURS, isOn: false, since: now, pausedUntil: null };
+  if (act.kind === 'off') return ok({ ...kept, isOn: false, pausedUntil: null });
+  if (act.kind === 'pause') {
+    if (!kept.isOn) return refused('the background update is not on, so there is nothing to pause');
+    const today = localOf(now, await zoneOfOwner(deps)).day;
+    return act.until > today ? ok({ ...kept, pausedUntil: act.until }) : refused(`background pause --until needs a day after today (${today})`);
+  }
+  const hours = act.hours ?? (kept.days.length > 0 ? kept : undefined);
+  if (hours === undefined) return refused('background on needs --days, --from and --to the first time');
+  return ok({ days: hours.days, from: hours.from, to: hours.to, isOn: true, since: now, pausedUntil: null });
+};
+
+export type ManageBackground = (act: BackgroundAct) => Promise<Result<BackgroundStatus, StepError>>;
+
+export const createBackground =
+  (deps: BackgroundDeps): ManageBackground =>
+  async (act) => {
+    if (act.kind !== 'status') {
+      const setting = await settingAfter(deps, act);
+      if (!setting.ok) return setting;
+      const written = await deps.files.writeText(settingPath(deps.home), backgroundText(setting.value));
+      if (!written.ok) return err({ step: BACKGROUND, cause: written.error.kind, message: written.error.message });
+    }
+    return ok(await statusOf(deps));
+  };
+
+// The line at the top of the plan when the background update stopped working. The collect of the plan looked at the sign-in too:
+// when it knows how that is, the plan says so by itself, and a sign-in that works again is no news.
+export const stoppedForPlan = async (places: BackgroundPlaces, at: { readonly now: Date; readonly zone: string }, signIn: PlanSignIn | null): Promise<string | null> => {
+  const [background, log] = [await backgroundAt(places), await backgroundLogAt(places)];
+  const isKnown = signIn !== null && signIn.status !== 'not-checked';
+  const cause = background === undefined ? undefined : lastFailure(log, background.since)?.cause;
+  return isKnown && (cause === 'sign-in' || cause === 'browser') ? null : (stoppedWords(background, log, at) ?? null);
+};

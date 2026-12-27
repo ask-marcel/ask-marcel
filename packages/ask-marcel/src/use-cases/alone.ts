@@ -44,6 +44,13 @@ const takeInNew = async (deps: AloneDeps, lock: FileLock): Promise<Result<true, 
   return taken;
 };
 
+// Has another start this work now? A lock of a start that is gone says no.
+export const isAtWork = async (deps: HolderDeps & { readonly files: Pick<Files, 'readText'>; readonly home: string; readonly name: string }): Promise<boolean> => {
+  const text = await deps.files.readText(`${deps.home}/${deps.name}.lock`);
+  const fields = jsonFieldsOf(text.ok ? text.value : '');
+  return fields['pid'] !== undefined && isHolding(deps, fields, async () => isRecent(deps, fields['at'], LIMIT_MS));
+};
+
 export const createAlone =
   (deps: AloneDeps): Alone =>
   async (work) => {
