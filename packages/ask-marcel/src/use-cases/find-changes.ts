@@ -6,7 +6,6 @@ import { pluginChanges } from '../domain/plugin-outputs.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RunState } from '../domain/run-state.ts';
-import { collectStartOf } from '../domain/run-state.ts';
 import { fileChanges } from '../domain/store-files.ts';
 import type { ChangedItem, OwnWrite } from '../domain/write-log.ts';
 import { changedItemOf, makerOf, NO_ITEM, parseWriteLog } from '../domain/write-log.ts';
@@ -85,6 +84,6 @@ export const findChanges = async (
   const mail = messageChanges(index === NO_MESSAGES ? [] : snapshot.value.messages, index.messages, prunedBefore);
   const all = [...mail.changes, ...fileChanges(files.value, cursor), ...(await outputChanges(access, outputs, cursor))];
   const changes = await withoutOwn(access, index, all, cursor);
-  const late = await lateMailFiles(access, files.value, { cursor, lastStart: collectStartOf(state) });
+  const late = await lateMailFiles(access, files.value, cursor);
   return ok({ since: state.cursor, changes: [...changes, ...late], ownWrites: all.length - changes.length, pruned: mail.pruned, emptied: mail.emptied });
 };
