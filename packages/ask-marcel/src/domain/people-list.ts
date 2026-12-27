@@ -77,7 +77,7 @@ export const withoutOldFacts = (book: RowBook): RowBook => ({
   rows: book.rows.map((row) => {
     const { sources = [], ...rest } = row;
     const now = peopleKeysOf(row.cells);
-    return sources.every((source) => now.includes(source)) ? row : fillRow(rest, NO_FACTS);
+    return sources.every((source) => now.includes(source)) ? row : sureOf(fillRow(rest, NO_FACTS));
   }),
 });
 
@@ -118,6 +118,6 @@ export const withFacts = (book: RowBook, { found, nobody }: Facts): RowBook => (
     .rows.filter((row) => hasOwn(row) || row.keys.some((key) => !nobody.has(key)))
     .map((row) => {
       const address = peopleKeysOf(row.cells).find((key) => found.has(key));
-      return address === undefined ? row : { ...fillRow(row, found.get(address) ?? {}), sources: [address] };
+      return address === undefined ? row : { ...fillRow(row, found.get(address) ?? {}), sources: [...new Set([...(row.sources ?? []), address])] };
     }),
 });

@@ -238,7 +238,7 @@ The look-ups (`ask-marcel-office-read`, read only):
 
 - `fact` (company, role, about) needs a received mail of the store, not in junk, from this address (`from_email`, never the name). A role is always a guess. A company is sure only when the own text of the mail names it and the registered domain is its first word or words. A free domain (gmail) shows nothing.
 - `join` needs a mail from an address that the person already has, with the second address in its own text, or the word of the owner. The new address itself is never a proof.
-- `split` takes one address out again, and `apart` keeps two persons apart. Both are kept in `.marcel/people-apart.json`, and then only the owner joins them. The facts of the line stay with the other address.
+- `split` takes one address out again, and `apart` keeps two persons apart. Both are kept in `.marcel/people-apart.json`, and then only the owner joins them. The facts of the line stay only when none of them came with the address that goes: else the program does not know whose they are, and it takes its own ones out.
 - `confirm` is the word of the owner: from then on no mail changes this cell.
 - `sameName` in the answer of `people` gives the numbers of the lines with one name and other addresses.
 

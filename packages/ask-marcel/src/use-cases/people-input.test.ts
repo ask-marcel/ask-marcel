@@ -117,6 +117,45 @@ describe('what the program remembers after a join and a split', () => {
   });
 });
 
+describe('a fact belongs to the address of its mail', () => {
+  const FROM_NEW = { key: '<m2>', from: NEW_ROBIN, text: 'Hello' };
+  const JOIN = { op: 'join', address: NEW_ROBIN, to: ROBIN, message: '<m1>' };
+
+  it('and goes out when the owner puts another address in the line, but the word of the owner stays', async () => {
+    const { files, input } = await listWith(FROM_ROBIN);
+    await input({ ...FACT, about: 'paper' }, { op: 'confirm', address: ROBIN, role: 'client' });
+    await files.writeText(FILE, textIn(files, FILE).replace(ROBIN, 'ann@fabrikam.example'));
+    await input({ op: 'split', address: JANE });
+
+    expect(cellsAt(files, 'ann@fabrikam.example').slice(2)).toEqual(['', 'client', '', '', '', 'mail', 'you']);
+  });
+
+  it('and goes out when a split takes that address away', async () => {
+    const { files, input } = await listWith(FROM_ROBIN, FROM_NEW);
+    await input(JOIN, { ...FACT, address: NEW_ROBIN, message: '<m2>' });
+    expect(cellsAt(files, `${ROBIN}; ${NEW_ROBIN}`)[3]).toBe('supplier (guess)');
+    await input({ op: 'split', address: NEW_ROBIN });
+
+    expect(cellsAt(files, ROBIN).slice(2)).toEqual(['', '', '', '', '', 'mail', 'yes']);
+  });
+
+  it('and stays when a split takes the other address away, also after a join', async () => {
+    const { files, input } = await listWith(FROM_ROBIN, FROM_NEW);
+    await input(FACT, JOIN, { op: 'split', address: NEW_ROBIN });
+
+    expect(cellsAt(files, ROBIN)[3]).toBe('supplier (guess)');
+  });
+
+  it('and a join takes the facts of the two addresses', async () => {
+    const { files, input } = await listWith(FROM_ROBIN, { ...FROM_NEW, key: '<m3>', from: JANE });
+    await input({ op: 'fact', address: JANE, message: '<m3>', about: 'paper' }, { op: 'join', address: JANE, to: ROBIN, message: '<m1>' });
+    expect(cellsAt(files, `${ROBIN}; ${JANE}`)[6]).toBe('paper');
+    await input({ op: 'split', address: JANE });
+
+    expect(cellsAt(files, ROBIN)[6]).toBe('');
+  });
+});
+
 describe('a step that fails', () => {
   it('says how many operations are done, and names no person in the log', async () => {
     const { input, deps } = await listWith(FROM_ROBIN);
