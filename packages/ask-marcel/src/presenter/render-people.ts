@@ -11,7 +11,7 @@ export type PeopleView = {
   readonly lookedUp: number;
   readonly noPerson: number;
   readonly stopped: string | null;
-  readonly sameName: ReadonlyArray<ReadonlyArray<number>>;
+  readonly sameName?: ReadonlyArray<ReadonlyArray<number>>;
 };
 
 export const renderPeople = (view: PeopleView): string => toJsonDocument(view);
