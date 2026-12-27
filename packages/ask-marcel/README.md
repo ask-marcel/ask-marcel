@@ -192,7 +192,7 @@ bun run src/main.ts tidy --workspace <folder> [--delete-archives]
 
 What stays open: a save in the moment between the last look at the table and its write (some thousandths of a second) is lost. An editor that holds an old copy and saves it later takes out the newer rows, and this counts as the owner's change. After a stop, a row that the program was just adding or taking out, and that the owner deletes before the next run, can come back one time. After a stop, a cell to which the owner gives back exactly the older text of the program can count as the program's. After a stop, a cell that the program had just emptied can count as emptied by the owner, and then it stays empty. Two computers must not write one workspace at the same time.
 
-A state file that cannot be read stops the step, and nothing is written. `people` writes the first table. No command writes the glossary yet.
+A state file that cannot be read stops the step, and nothing is written. `people` writes the first table, `words` the second one.
 
 ### Who is who: `people`
 
