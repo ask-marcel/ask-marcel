@@ -5,6 +5,8 @@ export type PathsView = {
   readonly version: string;
   readonly tools: ReadonlyArray<{ readonly tool: string; readonly path: string; readonly place: string; readonly version: string; readonly command: ReadonlyArray<string> }>;
   readonly missing: ReadonlyArray<string>;
+  // A newer version of Ask Marcel that the owner did not hear about yet.
+  readonly update?: string;
 };
 
 // One JSON document: an agent reads the absolute path of each tool and starts it with no PATH.
