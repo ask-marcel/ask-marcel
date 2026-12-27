@@ -8,7 +8,7 @@ export type Met = { readonly address: string; readonly name: string; readonly da
 // in the store: a group or a mailing list does not write.
 export type MailMet = { readonly owners: ReadonlySet<string>; readonly senders: ReadonlySet<string>; readonly met: ReadonlyArray<Met> };
 
-type Person = { readonly address: string; readonly name: string };
+export type Person = { readonly address: string; readonly name: string };
 // `nameless`: how many people in To and Cc have no mail address.
 type Mail = {
   readonly nameless: number;
@@ -21,7 +21,7 @@ type Mail = {
 type Fields = Readonly<Record<string, unknown>>;
 
 // A mail with more people than this is a mailing, not a contact.
-const MAX_PEOPLE = 10;
+export const MAX_PEOPLE = 10;
 const ADDRESS = /^[^\s@<>;,|\p{C}]+@[^\s@<>;,|\p{C}]+$/u;
 const LONGEST_ADDRESS = 254;
 const LONGEST_NAME = 80;
@@ -51,7 +51,7 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
 const listOf = (value: unknown): ReadonlyArray<unknown> => (Array.isArray(value) ? value : []);
 
 // The store writes the address in place of a name that Microsoft 365 does not give: then the name is not known.
-const personOf = (address: unknown, name: unknown): ReadonlyArray<Person> => {
+export const personOf = (address: unknown, name: unknown): ReadonlyArray<Person> => {
   const known = textOf(address).normalize('NFC').toLowerCase();
   if (known.length > LONGEST_ADDRESS || !ADDRESS.test(known)) return [];
   const shown = plainText(textOf(name), LONGEST_NAME);
@@ -77,7 +77,7 @@ const mailOf = (line: string): Mail => {
   };
 };
 
-const isPerson = ({ address }: Person): boolean => {
+export const isPerson = ({ address }: Person): boolean => {
   const name = address.slice(0, address.indexOf('@'));
   const words = name.split(/[+_.-]/);
   if (ROBOTS.has(words[0] ?? '') || words.some((word) => NOTICES.has(word))) return false;
