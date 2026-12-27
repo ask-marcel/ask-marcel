@@ -1,12 +1,14 @@
 import type { Background, Hours, Moment } from '../domain/background.ts';
 import { backgroundText, momentOf, parseBackground } from '../domain/background.ts';
-import type { BackgroundLog, BackgroundRun } from '../domain/background-log.ts';
+import type { BackgroundLog, BackgroundRun, StoppedAt } from '../domain/background-log.ts';
 import { NO_LOG, parseBackgroundLog, stoppedWords, withoutOwnerFailures } from '../domain/background-log.ts';
+import { parseStart, silentSince, silentWords } from '../domain/background-start.ts';
 import type { PlanSignIn } from '../domain/plan-sign-in.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { localOf } from '../domain/zone-time.ts';
 import { isAtWork } from './alone.ts';
+import type { BackgroundJob } from './background-job.ts';
 import type { HolderDeps } from './lock-holder.ts';
 import { zoneOf } from './plan-inputs.ts';
 import type { Files } from './ports/files.ts';
@@ -18,10 +20,13 @@ import { currentLog } from './updated-since.ts';
 
 export type BackgroundPlaces = { readonly files: Files; readonly home: string };
 export type BackgroundDeps = BackgroundPlaces & HolderDeps & { readonly store: string; readonly computerZone: string };
+// `job`: the job in the scheduler of the computer, for the work folder with this full path. Undefined: this computer cannot have one yet.
+export type JobPlace = { readonly job: Pick<BackgroundJob, 'isThere' | 'join' | 'leave'> | undefined; readonly workspace: string };
 
 // The lock of the update that works now: `.marcel/background.lock`.
 export const BACKGROUND = 'background';
 export const settingPath = (home: string): string => `${home}/background.json`;
+export const startPath = (home: string): string => `${home}/background-start.json`;
 export const logPath = (home: string): string => `${home}/background-log.json`;
 
 export const backgroundAt = async ({ files, home }: BackgroundPlaces): Promise<Background | undefined> => {
@@ -51,6 +56,8 @@ export type BackgroundStatus = {
   readonly last: BackgroundRun | null;
   // The line for the owner when it stopped working.
   readonly stopped: string | null;
+  // The job that starts it. `not-possible`: this computer cannot have one yet, so nothing starts the update by itself.
+  readonly job: 'there' | 'missing' | 'not-needed' | 'not-possible';
 };
 
 const stateOf = (background: Background | undefined, moment: Moment, isRunning: boolean): BackgroundStatus['state'] => {
@@ -59,7 +66,20 @@ const stateOf = (background: Background | undefined, moment: Moment, isRunning: 
   return moment === 'due' ? 'waiting' : moment;
 };
 
-const statusOf = async (deps: BackgroundDeps): Promise<BackgroundStatus> => {
+// Why no update comes: the job does not start it, or it starts and fails.
+const stoppedOf = async (places: BackgroundPlaces, background: Background | undefined, log: BackgroundLog, at: StoppedAt): Promise<string | null> => {
+  const start = await places.files.readText(startPath(places.home));
+  const since = silentSince(background, start.ok ? parseStart(start.value) : undefined, at);
+  return since === undefined ? (stoppedWords(background, log, at) ?? null) : silentWords(since, at);
+};
+
+const jobOf = async ({ job }: JobPlace, background: Background | undefined): Promise<BackgroundStatus['job']> => {
+  if (job === undefined) return 'not-possible';
+  if (background?.isOn !== true) return 'not-needed';
+  return (await job.isThere()) ? 'there' : 'missing';
+};
+
+const statusOf = async (deps: BackgroundDeps & JobPlace): Promise<BackgroundStatus> => {
   const [background, log, zone, now] = [await backgroundAt(deps), await backgroundLogAt(deps), await zoneOfOwner(deps), deps.clock.now()];
   const isRunning = await isAtWork({ ...deps, name: BACKGROUND });
   const moment = momentOf(background, now, zone);
@@ -70,7 +90,8 @@ const statusOf = async (deps: BackgroundDeps): Promise<BackgroundStatus> => {
     pausedUntil: moment === 'paused' ? (background?.pausedUntil ?? null) : null,
     lastGood: log.lastGood,
     last: log.runs.at(-1) ?? null,
-    stopped: stoppedWords(background, await currentLog(deps, log, background, zone), { now, zone }) ?? null,
+    stopped: await stoppedOf(deps, background, await currentLog(deps, log, background, zone), { now, zone }),
+    job: await jobOf(deps, background),
   };
 };
 
@@ -97,16 +118,35 @@ const settingAfter = async (deps: BackgroundDeps, act: Change): Promise<Result<B
   return ok({ days: hours.days, from: hours.from, to: hours.to, isOn: true, since: now, pausedUntil: null });
 };
 
+const keep = async ({ files, home }: BackgroundPlaces, setting: Background): Promise<Result<true, StepError>> => {
+  const written = await files.writeText(settingPath(home), backgroundText(setting));
+  return written.ok ? ok(true) : err({ step: BACKGROUND, cause: written.error.kind, message: written.error.message });
+};
+
+// A yes counts only with its job, so the job comes first. A no counts at once: a job that stays finds nothing to do.
+const changeTo = async (deps: BackgroundDeps & JobPlace, act: Change, setting: Background): Promise<Result<true, StepError>> => {
+  const { job, workspace } = deps;
+  if (job !== undefined && act.kind === 'on') {
+    if (deps.store !== `${deps.home}/store`) return refused('the background update needs the copy in its own place, .marcel/store of the work folder');
+    const joined = await job.join(workspace);
+    return joined.ok ? keep(deps, { ...setting, hasJob: true }) : refused(`the background update is not on: ${joined.error.message}. Your company can forbid such a job`);
+  }
+  const kept = await keep(deps, setting);
+  if (job === undefined || !kept.ok || act.kind !== 'off') return kept;
+  const left = await job.leave(workspace);
+  return left.ok ? left : refused(`the background update is off, but its job is still in the scheduler of the computer and does nothing: ${left.error.message}`);
+};
+
 export type ManageBackground = (act: BackgroundAct) => Promise<Result<BackgroundStatus, StepError>>;
 
 export const createBackground =
-  (deps: BackgroundDeps): ManageBackground =>
+  (deps: BackgroundDeps & JobPlace): ManageBackground =>
   async (act) => {
     if (act.kind !== 'status') {
       const setting = await settingAfter(deps, act);
       if (!setting.ok) return setting;
-      const written = await deps.files.writeText(settingPath(deps.home), backgroundText(setting.value));
-      if (!written.ok) return err({ step: BACKGROUND, cause: written.error.kind, message: written.error.message });
+      const changed = await changeTo(deps, act, setting.value);
+      if (!changed.ok) return changed;
     }
     return ok(await statusOf(deps));
   };
@@ -120,5 +160,5 @@ export const stoppedForPlan = async (
 ): Promise<string | null> => {
   const [background, log] = [await backgroundAt(places), await backgroundLogAt(places)];
   const isKnown = signIn !== null && signIn.status !== 'not-checked';
-  return stoppedWords(background, isKnown ? withoutOwnerFailures(log) : await currentLog(places, log, background, at.zone), at) ?? null;
+  return stoppedOf(places, background, isKnown ? withoutOwnerFailures(log) : await currentLog(places, log, background, at.zone), at);
 };

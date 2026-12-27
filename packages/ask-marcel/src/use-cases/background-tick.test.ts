@@ -17,6 +17,7 @@ import type { StepError } from './ports/step-error.ts';
 const HOME = 'C:/work/.marcel';
 const STORE = `${HOME}/store`;
 const [LOG, LOCK, LAST] = [`${HOME}/background-log.json`, `${HOME}/background.lock`, `${STORE}/.last-update.json`];
+const START = `${HOME}/background-start.json`;
 // Monday, 10:00 in Paris.
 const NOW = '2026-12-07T09:00:00.000Z';
 const ON: Background = { isOn: true, since: '2026-12-01T08:00:00.000Z', days: ['mon'], from: '07:00', to: '17:00', pausedUntil: null };
@@ -79,15 +80,25 @@ describe('one start of the background update', () => {
     ['off', { setting: '' }],
     ['off', { setting: '{"isOn": tr' }],
     ['off', { setting: { ...ON, isOn: false } }],
-    ['paused', { setting: { ...ON, pausedUntil: '2026-12-08' } }],
-    ['outside-hours', { at: '2026-12-07T05:59:00.000Z' }],
-    ['outside-hours', { at: '2026-12-08T09:00:00.000Z' }],
   ])('says "%s" and writes nothing', async (result, seed) => {
     const { summary, disk, asked } = await tickWith(summaryOf(), seed);
 
     expect(summary).toEqual({ result });
     expect(asked).toEqual([]);
     expect(disk.texts.keys().toArray()).toEqual(seed.setting === '' ? [] : [`${HOME}/background.json`]);
+  });
+
+  it.each<[TickSummary['result'], Seed]>([
+    ['paused', { setting: { ...ON, pausedUntil: '2026-12-08' } }],
+    ['outside-hours', { at: '2026-12-07T05:59:00.000Z' }],
+    ['outside-hours', { at: '2026-12-08T09:00:00.000Z' }],
+  ])('says "%s" and writes only the time of its start: so the plan knows that the job works', async (result, seed) => {
+    const { summary, disk, asked } = await tickWith(summaryOf(), seed);
+
+    expect(summary).toEqual({ result });
+    expect(asked).toEqual([]);
+    expect(disk.texts.keys().toArray()).toEqual([`${HOME}/background.json`, START]);
+    expect(JSON.parse(disk.texts.get(START) ?? '')).toEqual({ at: seed.at ?? NOW });
   });
 
   it('asks for no lock when there is nothing to do: the folder can be one where the owner never said yes', async () => {

@@ -9,6 +9,7 @@ export type BackgroundView = {
   readonly lastGood: string | null;
   readonly last: object | null;
   readonly stopped: string | null;
+  readonly job: string;
 };
 export type TickView = { readonly result: string; readonly kind?: string; readonly cause?: string; readonly reason?: string };
 
