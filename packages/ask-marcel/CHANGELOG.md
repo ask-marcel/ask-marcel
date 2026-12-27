@@ -222,6 +222,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   the mail of the last 90 days. The title and the manager of colleagues come from Microsoft 365, at most 40 look-ups on one
   day. The owner can change, add or delete a line: the program never
   writes over it. When it does not know the table for sure, it changes nothing and names the line.
+  With `--input`: the company and the role that a mail shows, the word of the owner, and two addresses of one person, joined
+  or split again. A role is a guess until the owner confirms it.
 - `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
   owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
   `other` need `why`. The command takes `--store`.

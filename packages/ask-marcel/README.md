@@ -198,13 +198,14 @@ A state file that cannot be read stops the step, and nothing is written. `people
 
 ```bash
 bun run src/main.ts people --workspace <folder>
+bun run src/main.ts people --input <file> --workspace <folder>
 ```
 
 `people` counts the days on which the owner had contact with each person in the last 90 days, from the mail index of the store, and keeps the 150 persons with the most days in `memory/people.md`. Then it looks up the title and the manager of colleagues. It prints counts and no name: `file`, `people`, `added`, `left`, `counted` (`false` when the store has no mail index: then the list stays as it is), `lookedUp`, `noPerson` (rows that left because they are no person) and `stopped` (why the look-ups ended early, else `null`).
 
 - A mail counts when at most 10 people are in it. Drafts, junk, robots (`no-reply`, newsletters, notices), desks (`support`, `helpdesk`, `reply+<code>`) and a received mail that does not name the owner in To or Cc (a mailing list) do not count. The program knows the addresses of the owner only from the mails that the owner sent and that are in the copy: with no sent mail, nobody is counted, and a mail to another address of the owner does not count.
 - A colleague (an address with a domain from which the owner writes) comes in with each contact. A person of another company comes in only when the owner wrote to them.
-- `Sure` is `yes` for a name and an address from the mail, and `you` for a line in which the owner wrote.
+- `Sure` is `yes` for a name and an address from the mail, `you` for a line in which the owner wrote, and `guess` when the line has a "(guess)", also when the owner wrote another cell of it.
 - A person leaves 90 days after the last contact, or when 150 others have more. A line in which the owner wrote never leaves, and it counts in the 150.
 - An address stays one person until the owner puts two in one line. Take one of the two out again, and they are two persons: the second one comes back with its next contact. An address that the owner replaces with another one still leads to the same person. But what the program found on the old address (title, manager) goes out, and the new address is looked up.
 
@@ -215,6 +216,16 @@ The look-ups (`ask-marcel-office-read`, read only):
 - Without a sign-in, after 3 failures one after the other, or 50 seconds after the start of the run, they stop, and the next run goes on. Each one is counted before it starts, so a run that is stopped does not begin the count again. The list itself is always written.
 - An address that Microsoft 365 does not know on two different days leaves the list for 90 days (one time can be a busy moment). It never leaves when it wrote a mail that is in the store: so a group leaves, and a colleague with an older address stays. A person who left the company, and wrote before, stays until 90 days after the last contact.
 - `.marcel/people-lookups.json` remembers the days of the look-ups. Without it, they begin again.
+
+`people --input <file>` does what a mail shows or the owner said (`{"operations": [...]}`, see the page `references/people.md` of the skill). It prints `file`, `people`, `done` and `refused` (`at` and `why`):
+
+- `fact` (company, role, about) needs a received mail of the store, not in junk, from this address (`from_email`, never the name). A role is always a guess. A company is sure only when the own text of the mail names it and the registered domain is its first word or words. A free domain (gmail) shows nothing.
+- `join` needs a mail from an address that the person already has, with the second address in its own text, or the word of the owner. The new address itself is never a proof.
+- `split` takes one address out again, and `apart` keeps two persons apart. Both are kept in `.marcel/people-apart.json`, and then only the owner joins them. The facts of the line stay with the other address.
+- `confirm` is the word of the owner: from then on no mail changes this cell.
+- `sameName` in the answer of `people` gives the numbers of the lines with one name and other addresses.
+
+What stays open: the program trusts the sender address of the mail that Microsoft delivered, and the text above the quoted part. A forwarded text that has no quote mark counts as the own text of the sender.
 
 ### The context file of a mail thread: `context-file`
 
