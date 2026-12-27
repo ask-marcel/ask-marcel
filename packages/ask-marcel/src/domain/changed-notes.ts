@@ -1,3 +1,4 @@
+import { dayBefore, isDay } from './calendar-day.ts';
 import { isTime } from './run-state.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
@@ -37,13 +38,25 @@ export const withRun = (runs: ReadonlyArray<ChangedNotes>, found: ReadonlyArray<
   ...found,
 ];
 
+// A prune deletes a folder of `_archive/` by the day in its name: "2026-12-08", or "2026-12-08-2" for the second one of that day.
+const keptLine = (folders: ReadonlyArray<string>, days: number): string => {
+  const [first = '', ...others] = [...new Set(folders.map((folder) => folder.slice('_archive/'.length, '_archive/2026-12-08'.length)).filter((day) => isDay(day)))].toSorted(
+    (a, b) => a.localeCompare(b)
+  );
+  if (first === '') return '';
+  const until = dayBefore(new Date(first), -days);
+  return ` Your copy keeps only the last ${days} days, so ${others.length === 0 ? 'they' : 'the oldest of them'} stay there until ${until}. Take your own words out before.`;
+};
+
+// `limit`: the days that the copy keeps, when the owner chose a limit.
 // A note that the disk refused counts again in the next run, with the same copy. So the sum of more than one run is a limit.
-export const changedNotesLines = (runs: ReadonlyArray<ChangedNotes>, store: string): ReadonlyArray<string> => {
+export const changedNotesLines = (runs: ReadonlyArray<ChangedNotes>, store: string, limit?: number): ReadonlyArray<string> => {
   if (runs.length === 0) return [];
   const count = runs.reduce((sum, run) => sum + run.count, 0);
-  const folders = [...new Set(runs.flatMap((run) => run.folders))].map((folder) => `\`${store}/${folder}\``).join(', ');
+  const names = [...new Set(runs.flatMap((run) => run.folders))];
+  const folders = names.map((folder) => `\`${store}/${folder}\``).join(', ');
   const notes = `${runs.length > 1 ? 'up to ' : ''}${count} ${count === 1 ? 'note' : 'notes'}`;
   return [
-    `- **Copies of notes that somebody may have changed: ${notes}** in the last 7 days. The update had to write them again, and a copy of each, as it was, is in ${folders}.`,
+    `- **Copies of notes that somebody may have changed: ${notes}** in the last 7 days. The update had to write them again, and a copy of each, as it was, is in ${folders}.${limit === undefined ? '' : keptLine(names, limit)}`,
   ];
 };

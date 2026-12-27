@@ -1,6 +1,8 @@
 import type { ChangedNotes } from '../domain/changed-notes.ts';
 import { changedNotesOf, changedNotesText, parseChangedNotes, recentNotes, withRun } from '../domain/changed-notes.ts';
+import { keptSkipOf } from '../domain/store-prune.ts';
 import type { Files } from './ports/files.ts';
+import { readPruneSetting } from './read-prune-setting.ts';
 
 type Places = { readonly files: Files; readonly home: string; readonly store: string };
 
@@ -23,4 +25,12 @@ export const keepChangedNotes = async ({ files, home, store }: Places, now: Date
 export const changedNotesFor = async (files: Files, home: string, now: Date): Promise<ReadonlyArray<ChangedNotes>> => {
   const text = await textAt(files, pathOf(home));
   return recentNotes(parseChangedNotes(text), now);
+};
+
+// The days after which a prune deletes a copy in `_archive/`. Undefined: no limit, one that cannot be read, or one that leaves the
+// archive out (`storeConfig`: the settings file of the store).
+export const copiesKeptDays = async (files: Files, home: string, storeConfig: string): Promise<number | undefined> => {
+  const setting = await readPruneSetting(files, home);
+  if (!setting.ok || keptSkipOf(await textAt(files, storeConfig)).includes('archive')) return undefined;
+  return setting.value?.days;
 };
