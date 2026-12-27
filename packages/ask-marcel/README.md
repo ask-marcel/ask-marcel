@@ -245,6 +245,22 @@ The look-ups (`ask-marcel-office-read`, read only):
 
 What stays open: the program trusts the sender address of the mail that Microsoft delivered, and the text above the quoted part. A forwarded text that has no quote mark counts as the own text of the sender.
 
+### The words of the company: `words`
+
+```bash
+bun run src/main.ts words --workspace <folder>
+```
+
+`words` reads the notes of `Mailbox`, `Chats` and `Calendar` in the store that changed in the last 14 days (the newest 1,500). It prints `file`, `words`, `left`, `notes`, `mayAsk` (`false` when the owner was asked about a word today) and `found`: at most 20 words that are in 3 notes or more and not in `memory/glossary.md`, each with `word`, `notes`, `note` and `meaning` (or `null`).
+
+- It finds a word by its form: 2 to 12 letters in capitals (at most 2 digits), a capital inside a word (`DevOps`), and a name after "project". It leaves out lines in capitals, addresses, links, code, the first lines of a note, and a list of short forms that everybody knows.
+- `meaning` comes only from `Technical File Review (TFR)` or `TFR (Technical File Review)`, when the first letters are the same.
+- `Last used` is the day of the newest note with the word. A word that no note has for 90 days leaves. A line in which the owner wrote never leaves.
+
+`words --input <file>` does the operations of the page `references/glossary.md` of the skill, and prints `file`, `words`, `done` and `refused`. `meaning` needs a note of the store with the word and the meaning in the same words. `confirm` is the word of the owner. `ignore` keeps a word out. `asked` notes the day of a question in `.marcel/words-asked.json`: the word is not in `found` for 30 days. In a full list, a new word takes the place of the one that nobody used for the longest time.
+
+What stays open: `words` reads each note in full, so quoted text counts too. A meaning that a person writes wrong in a mail goes in as it is, with its source, until a note or the owner says something else.
+
 ### The context file of a mail thread: `context-file`
 
 ```bash
