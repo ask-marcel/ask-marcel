@@ -42,6 +42,8 @@ export type LateWorld = {
   readonly late: () => ReadonlyArray<{ readonly folder: string; readonly since: string; readonly folders: Readonly<Record<string, string | null>> }>;
   // A folder that cannot be listed from now on, or can be again.
   readonly lock: (folder: string | undefined) => void;
+  // The files that another program holds from now on: they are there, and cannot be read. Full paths.
+  readonly hold: (paths: ReadonlyArray<string>) => void;
 };
 
 const linesOf = (text = ''): ReadonlyArray<string> => text.split('\n').filter((line) => line !== '');
@@ -50,6 +52,7 @@ export const createLateWorld = (texts: Readonly<Record<string, string>> = {}): L
   const fake = createFilesFake({ texts, missing: ['work/.auto-chef'] });
   const disk = new Map<string, StoreFile & { readonly text: string }>();
   const state: { mails: ReadonlyArray<IndexedMessage> | undefined; locked: string | undefined } = { mails: undefined, locked: undefined };
+  const held = new Set<string>();
   const put = (path: string, text: string, modifiedAt: string): void => {
     disk.set(path, { path, text, modifiedAt });
   };
@@ -78,6 +81,7 @@ export const createLateWorld = (texts: Readonly<Record<string, string>> = {}): L
     },
     exists: async (path) => (path === `${STORE}/${INDEX}` ? ok(state.mails !== undefined) : fake.exists(path)),
     readText: async (path) => {
+      if (held.has(path)) return err({ kind: 'read-failed', path, message: 'another program holds it' });
       const note = path.startsWith(`${STORE}/`) ? disk.get(path.slice(STORE.length + 1)) : undefined;
       return note === undefined ? fake.readText(path) : ok(note.text);
     },
@@ -144,6 +148,10 @@ export const createLateWorld = (texts: Readonly<Record<string, string>> = {}): L
     late: () => JSON.parse(fake.written[LATE] ?? '{"places":[]}').places,
     lock: (folder) => {
       state.locked = folder === undefined ? undefined : `${STORE}/${folder}`;
+    },
+    hold: (paths) => {
+      held.clear();
+      for (const path of paths) held.add(path);
     },
   };
 };

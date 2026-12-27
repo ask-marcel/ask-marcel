@@ -5,9 +5,10 @@ import { frontMatterOf } from './write-log.ts';
 // A file that a mail carried or linked to, and that an update could not get. When it comes later, its mail is no news any more, and
 // `Mailbox/` gives news only by its messages. A problem file names it one time, and later updates can ask for it in vain with no word.
 // So `.marcel/missed-files.json` keeps it until it came and a closed run told it.
-// `told`: the time of the card that a run gave as news, or no text. When the cursor is after it, that run closed.
-export type MissedFile = { readonly folder: string; readonly item: string; readonly told: string };
-// `readTo`: the folder name of the last update whose problem file is in the list, or nothing before the first look.
+// `told`: the cursor of the run that gave it as news, or no text. When the cursor is after it, that run closed.
+// `isUnread`: an update wrote its card and the run could not read that card, so the file is news also when the time of the card is old.
+export type MissedFile = { readonly folder: string; readonly item: string; readonly told: string; readonly isUnread?: true };
+// `readTo`: the folder name of the last update up to which each problem file is in the list, or nothing before the first look.
 export type MissedFiles = { readonly readTo: string; readonly files: ReadonlyArray<MissedFile> };
 
 const VERSION = 1;
@@ -31,8 +32,9 @@ export const missedFilesIn = (problems: string): ReadonlyArray<MissedFile> =>
 export const missedKey = ({ folder, item }: Pick<MissedFile, 'folder' | 'item'>): string => `${folder}\n${item}`;
 
 const fileIn = (value: unknown): ReadonlyArray<MissedFile> => {
-  const { folder, item, told } = new Object(value) as Readonly<Record<string, unknown>>;
-  return typeof folder === 'string' && typeof item === 'string' ? [{ folder, item, told: isTime(told) ? told : '' }] : [];
+  const { folder, item, told, isUnread } = new Object(value) as Readonly<Record<string, unknown>>;
+  if (typeof folder !== 'string' || typeof item !== 'string') return [];
+  return [{ folder, item, told: isTime(told) ? told : '', ...(isUnread === true && { isUnread }) }];
 };
 export const parseMissedFiles = (text: string): MissedFiles => {
   const { readTo, files } = jsonFieldsOf(text);
@@ -40,7 +42,8 @@ export const parseMissedFiles = (text: string): MissedFiles => {
 };
 export const missedFilesText = (missed: MissedFiles): string => `${JSON.stringify(missed)}\n`;
 
-export type Card = { readonly path: string; readonly folder: string; readonly at: string; readonly names: ReadonlyArray<string>; readonly hasFile: boolean };
+// `names` is not there for a card that cannot be read: it can be the one of each file of its thread.
+export type Card = { readonly path: string; readonly folder: string; readonly at: string; readonly names?: ReadonlyArray<string>; readonly hasFile: boolean };
 
 // The front matter has a name as it is, or as a JSON text when it has special signs.
 const nameIn = (value: string): string => {
@@ -49,7 +52,8 @@ const nameIn = (value: string): string => {
 };
 
 // `names`: the one on the disk, which can be cut or have a number, and the one that the source gives.
-export const cardOf = (path: string, folder: string, at: string, text: string): Card => {
+export const cardOf = (path: string, folder: string, at: string, text: string | undefined): Card => {
+  if (text === undefined) return { path, folder, at, hasFile: false };
   const front = frontMatterOf(text);
   const names = [path.slice(path.lastIndexOf('/') + 1, -'.md'.length), ...front.map((line) => nameIn(line.replace(NAME, '')))];
   return { path, folder, at, names, hasFile: !NO_FILE.test(text) || front.some((line) => line.startsWith('original: ')) };
@@ -60,19 +64,24 @@ type Look = { readonly cards: ReadonlyArray<Card>; readonly still: ReadonlySet<s
 
 const isOver = (at: string, cursor: number): boolean => Date.parse(at) <= cursor;
 
-// What the cards say of each missed file: `came` are the cards of the files that are there now and that no closed run told. `left` is the
-// list for the next run. A file that a closed run told leaves it, so a card that is written again later is no news.
-export const lookAtMissed = (
-  files: ReadonlyArray<MissedFile>,
-  { cards, still, cursor }: Look
-): { readonly came: ReadonlyArray<Card>; readonly left: ReadonlyArray<MissedFile> } => {
-  const looks = files
-    .filter(({ told }) => !isOver(told, cursor))
-    .map((file) => {
-      const own = cards.filter(({ folder, names }) => folder === file.folder && names.includes(file.item));
-      if (still.has(missedKey(file)) || own.length === 0 || own.some(({ hasFile }) => !hasFile)) return { news: [], left: [{ ...file, told: '' }] };
-      const news = own.filter(({ at }) => !isOver(at, cursor));
-      return { news, left: news.slice(0, 1).map(({ at }) => ({ ...file, told: at })) };
-    });
-  return { came: [...new Set(looks.flatMap(({ news }) => news))], left: looks.flatMap(({ left }) => left) };
+// The files that no closed run told. A file that one told leaves the list, so a card that is written again later is no news.
+export const notToldYet = (files: ReadonlyArray<MissedFile>, cursor: number): ReadonlyArray<MissedFile> => files.filter(({ told }) => told === '' || Date.parse(told) >= cursor);
+
+type Seen = { readonly news: ReadonlyArray<Card>; readonly left: ReadonlyArray<MissedFile> };
+
+const lookAt = (file: MissedFile, { cards, still, cursor }: Look): Seen => {
+  const own = cards.filter(({ folder, names }) => folder === file.folder && (names === undefined || names.includes(file.item)));
+  const { folder, item, isUnread } = file;
+  if (still.has(missedKey(file)) || own.length === 0 || own.some(({ hasFile }) => !hasFile)) {
+    const waits = own.some(({ names, at }) => names === undefined && (isUnread === true || !isOver(at, cursor)));
+    return { news: [], left: [{ folder, item, told: '', ...(waits && { isUnread: true }) }] };
+  }
+  const news = own.filter(({ at }) => isUnread === true || !isOver(at, cursor));
+  return { news, left: news.length === 0 ? [] : [{ ...file, told: new Date(cursor).toISOString() }] };
+};
+
+// What the cards say of each missed file: `came` are the cards of the files that are there now. `left` is the list for the next run.
+export const lookAtMissed = (files: ReadonlyArray<MissedFile>, look: Look): { readonly came: ReadonlyArray<Card>; readonly left: ReadonlyArray<MissedFile> } => {
+  const seen = files.map((file) => lookAt(file, look));
+  return { came: [...new Set(seen.flatMap(({ news }) => news))], left: seen.flatMap(({ left }) => left) };
 };
