@@ -38,7 +38,7 @@ const rankedRow = (row: KeptRow, contacts: ReadonlyMap<string, Contact>): Ranked
   const days = new Set(mine.flatMap((contact) => [...contact.days]));
   const last = newestOf([...days, row.last ?? '']);
   const name = mine.find((contact) => contact.name !== '')?.name ?? '';
-  const known = hasOwn(row) ? fillRow(row, { Sure: 'you' }) : row;
+  const known = fillRow(row, { Sure: hasOwn(row) ? 'you' : 'yes' });
   const named = name !== '' && (row.cells['Name'] ?? '') === '' ? fillRow(known, { Name: name }) : known;
   return { row: last === '' ? named : { ...named, last }, days: days.size, last, isNew: false };
 };

@@ -1,4 +1,5 @@
 import { jsonFieldsOf } from './utilities/json-fields.ts';
+import { plainText } from './utilities/plain-text.ts';
 
 // One day on which the owner had contact with one person: `written` when the owner wrote to them.
 export type Met = { readonly address: string; readonly name: string; readonly day: string; readonly written: boolean };
@@ -7,29 +8,43 @@ export type Met = { readonly address: string; readonly name: string; readonly da
 export type MailMet = { readonly owners: ReadonlySet<string>; readonly met: ReadonlyArray<Met> };
 
 type Person = { readonly address: string; readonly name: string };
-type Mail = { readonly direction: string; readonly day: string; readonly from: ReadonlyArray<Person>; readonly to: ReadonlyArray<Person>; readonly isJunk: boolean };
+// `nameless`: how many people in To and Cc have no mail address.
+type Mail = {
+  readonly nameless: number;
+  readonly direction: string;
+  readonly day: string;
+  readonly from: ReadonlyArray<Person>;
+  readonly to: ReadonlyArray<Person>;
+  readonly isJunk: boolean;
+};
 type Fields = Readonly<Record<string, unknown>>;
 
 // A mail with more people than this is a mailing, not a contact.
 const MAX_PEOPLE = 10;
-const ADDRESS = /^[^\s@<>;,]+@[^\s@<>;,]+$/;
-// The first part of an address that no person reads: robots, notices and newsletters.
+const ADDRESS = /^[^\s@<>;,|\p{C}]+@[^\s@<>;,|\p{C}]+$/u;
+const LONGEST_ADDRESS = 254;
+const LONGEST_NAME = 80;
+// The first word of an address that no person reads: robots, notices, newsletters and desks that give each mail a number.
 const ROBOTS = new Set([
-  'mailer-daemon',
+  'mailer',
   'postmaster',
-  'bounce',
-  'bounces',
-  'newsletter',
-  'newsletters',
   'news',
-  'notification',
-  'notifications',
   'notify',
   'alert',
   'alerts',
   'digest',
+  'reply',
+  'replies',
+  'unsub',
+  'helpdesk',
+  'servicedesk',
+  'support',
+  'ticket',
+  'tickets',
 ]);
-const NO_REPLY = ['noreply', 'donotreply'];
+// These words at any place, for example `calendar-notification`.
+const NOTICES = new Set(['notification', 'notifications', 'bounce', 'bounces', 'unsubscribe']);
+const NO_REPLY = ['noreply', 'donotreply', 'autoconfirm', 'autoreply', 'newsletter'];
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 const listOf = (value: unknown): ReadonlyArray<unknown> => (Array.isArray(value) ? value : []);
@@ -37,8 +52,9 @@ const listOf = (value: unknown): ReadonlyArray<unknown> => (Array.isArray(value)
 // The store writes the address in place of a name that Microsoft 365 does not give: then the name is not known.
 const personOf = (address: unknown, name: unknown): ReadonlyArray<Person> => {
   const known = textOf(address).normalize('NFC').toLowerCase();
-  if (!ADDRESS.test(known)) return [];
-  return [{ address: known, name: textOf(name).toLowerCase() === known ? '' : textOf(name) }];
+  if (known.length > LONGEST_ADDRESS || !ADDRESS.test(known)) return [];
+  const shown = plainText(textOf(name), LONGEST_NAME);
+  return [{ address: known, name: shown.toLowerCase() === known ? '' : shown }];
 };
 
 // The names and the addresses of a field are two lists in the same order.
@@ -49,18 +65,21 @@ const peopleIn = (raw: Fields, field: string): ReadonlyArray<Person> => {
 
 const mailOf = (line: string): Mail => {
   const raw = jsonFieldsOf(line);
+  const to = [...peopleIn(raw, 'to'), ...peopleIn(raw, 'cc')];
   return {
+    nameless: listOf(raw['to_emails']).length + listOf(raw['cc_emails']).length - to.length,
     direction: textOf(raw['direction']),
     day: textOf(raw['utc']).slice(0, 10),
     from: personOf(raw['from_email'], raw['from']),
-    to: [...peopleIn(raw, 'to'), ...peopleIn(raw, 'cc')],
+    to,
     isJunk: raw['folder_role'] === 'junk',
   };
 };
 
 const isPerson = ({ address }: Person): boolean => {
   const name = address.slice(0, address.indexOf('@'));
-  if (ROBOTS.has(name.split(/[+_.]/, 1)[0] ?? '')) return false;
+  const words = name.split(/[+_.-]/);
+  if (ROBOTS.has(words[0] ?? '') || words.some((word) => NOTICES.has(word))) return false;
   const letters = name.replaceAll(/[-_.]/g, '');
   return NO_REPLY.every((word) => !letters.includes(word));
 };
@@ -70,7 +89,7 @@ const metIn = (mail: Mail, owners: ReadonlySet<string>): ReadonlyArray<Met> => {
   const written = mail.direction === 'sent';
   if (!written && mail.to.every(({ address }) => !owners.has(address))) return [];
   const all = [...mail.from, ...mail.to];
-  if (new Set(all.map(({ address }) => address)).size > MAX_PEOPLE) return [];
+  if (new Set(all.map(({ address }) => address)).size + mail.nameless > MAX_PEOPLE) return [];
   return all.filter((person) => !owners.has(person.address) && isPerson(person)).map((person) => ({ ...person, day: mail.day, written }));
 };
 

@@ -10,7 +10,8 @@ export type KeptRow = {
   // The cells as they stand in the file, and the text that the program wrote last in each one.
   readonly cells: Cells;
   readonly wrote: Cells;
-  // Each key that the row ever had: an address that the owner corrected still leads to this person.
+  // Each key that the row ever had: an address that the owner corrected still leads to this person. A key that the owner
+  // took out beside another one is not in it any more.
   readonly keys: ReadonlyArray<string>;
   // The last day on which the program saw the person or the word. Not in the table.
   readonly last?: string;
@@ -71,10 +72,20 @@ const withNext = (row: KeptRow, next: KeptRow | undefined): KeptRow => {
   return { ...row, wrote: { ...row.wrote, ...Object.fromEntries(came) } };
 };
 
+// The keys of a row after the owner. A corrected address still leads to this person. But when the owner takes one address
+// out, and leaves another that was there, these are two persons again: the address is free.
+const keysAfter = (known: KeptRow | undefined, cells: Cells, keysOf: KeysOf): ReadonlyArray<string> => {
+  if (known === undefined) return keysOf(cells);
+  const [before, now] = [keysOf(known.cells), keysOf(cells)];
+  const isSplit = now.length > 0 && now.every((key) => before.includes(key));
+  const free = isSplit ? before.filter((key) => !now.includes(key)) : [];
+  return union(known.keys, now).filter((key) => !free.includes(key));
+};
+
 const followRow = (row: FileRow, known: KeptRow | undefined, keysOf: KeysOf): KeptRow => ({
   ...(known ?? { nr: row.nr ?? 0, wrote: {} }),
   cells: row.cells,
-  keys: union(known?.keys ?? [], keysOf(row.cells)),
+  keys: keysAfter(known, row.cells, keysOf),
 });
 
 // The book after what the owner changed in the file. A row that is not there any more was taken out by the owner, with one

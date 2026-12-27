@@ -81,6 +81,52 @@ describe('a person on the list', () => {
     expect(JSON.parse(textIn(files, STATE))).toMatchObject({ book: { rows: [{ last: '2026-12-12' }] } });
   });
 
+  it('is two persons again when the owner takes the second address out of the line', async () => {
+    const first = await refreshOn([TO_BOTH]);
+    const joined = await refreshOn(
+      [TO_BOTH],
+      kept(first.files, (text) => text.replace(/^\| 2 .*\n/m, '').replace(KIM[1], () => `${KIM[1]}; ${ROBIN_MAIL[1]}`))
+    );
+    expect(joined.result).toMatchObject({ value: { people: 1, added: 0 } });
+    const apart = await refreshOn(
+      [TO_BOTH, mail({ day: '2026-12-12', from: OWNER, to: [ROBIN_MAIL] })],
+      kept(joined.files, (text) => text.replace(`; ${ROBIN_MAIL[1]}`, ''))
+    );
+
+    expect(apart.result).toMatchObject({ value: { people: 2, added: 1 } });
+    expect(textIn(apart.files, FILE)).toContain('| Robin Example | robin@northwind.example |');
+    expect(JSON.parse(textIn(apart.files, STATE))).toMatchObject({ book: { rows: [{ last: '2026-12-10' }, { last: '2026-12-12' }] } });
+  });
+
+  it('is still one person when the owner corrects one of the two addresses', async () => {
+    const first = await refreshOn([mail({ from: OWNER, to: [KIM] })]);
+    const two = await refreshOn(
+      [],
+      kept(first.files, (text) => text.replace(KIM[1], () => `${KIM[1]}; kimm@home.example`))
+    );
+    const corrected = await refreshOn(
+      [mail({ from: OWNER, to: [['Kim', 'kimm@home.example']] })],
+      kept(two.files, (text) => text.replace('kimm@', 'kim@'))
+    );
+
+    expect(corrected.result).toMatchObject({ value: { people: 1, added: 0 } });
+  });
+
+  it('is the line of the program again when the owner takes the change back', async () => {
+    const first = await refreshOn([TO_BOTH]);
+    const own = await refreshOn(
+      [],
+      kept(first.files, (text) => text.replace('Robin Example', 'Rob'))
+    );
+    expect(textIn(own.files, FILE)).toContain('| Rob | robin@northwind.example |  |  |  |  |  | mail | you |');
+    const back = await refreshOn(
+      [],
+      kept(own.files, (text) => text.replace('| Rob |', '| Robin Example |'))
+    );
+
+    expect(textIn(back.files, FILE)).toContain('| Robin Example | robin@northwind.example |  |  |  |  |  | mail | yes |');
+  });
+
   it('gets the name when a later mail gives it, and keeps the name that it has', async () => {
     const first = await refreshOn([mail({ from: OWNER, to: [[KIM[1], KIM[1]]] })]);
     const second = await refreshOn([mail({ from: OWNER, to: [KIM] })], kept(first.files));
