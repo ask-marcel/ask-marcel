@@ -39,6 +39,8 @@ skills = os.path.join(root, 'skills')
 for folder in (home, workspace, skills):
     os.makedirs(folder)
 env = {'PATH': '/usr/bin:/bin', 'HOME': home, 'TMPDIR': home}
+# The program asks nobody for a new version.
+env['ASKMARCEL_UPDATE_CHECK'] = 'off'
 skill = os.path.join(skills, 'ask-marcel')
 program = os.path.join(skill, 'bin', 'ask-marcel')
 passed = True

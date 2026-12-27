@@ -30,6 +30,21 @@ bun run src/main.ts plugins approve <name> [<name>]... --workspace <folder>
 `plugins` lists the plugin files of `<folder>/.marcel/plugins` as one JSON document on stdout: `plugins` (each valid plugin), `invalid` (each invalid file with the reason), `research` (each plugin with a `## Research` section, except a rule plugin: `name`, `kind` and the text of the section) and `rules` (each rule plugin, by name: `name`, `steps`, `rules`, the text of its `## Rules` section, and `map`, the text of its `## Map` section or `null`). Each plugin also has `hash` (the first 12 characters of the SHA-256 of its file: the run gives it back in its receipt), `proof` (the text after `- **Proof:**` in the file, or `null`) and `always` (`true` with the front matter line `always: true`). `noProof` names each rule or agent plugin with no Proof line. The folder decides: each `.md` file in `plugins/` is a plugin, and it is on. To turn a plugin off, move its file out of `plugins/`. The program reads no plugin file out of `plugins/`. The file name is the plugin name (`tickets.md` is `tickets`). A file name that is not lower-case letters, digits and hyphens with a letter first makes the file invalid, `README.md` and `_draft.md` too: the reason tells the owner to rename the file, or to move a file that is not a plugin out of `plugins/`. An old `name` or `enabled` line is ignored. A rule plugin (`kind: rule`) needs `steps` (one or more of `triage`, `research`, `decisions`, `write` and `plan`, with commas) and a `## Rules` section. `run`, `output`, `timeout_minutes` or `command` makes it invalid: a rule starts no program. The researcher agent gets the `research` list in its brief. A workspace with no plugins folder has no plugins. With no `--workspace`, the workspace is the current folder. Logs go to stderr.
 
 ```bash
+ask-marcel update [--skip <version> | --off | --on]
+```
+
+`update` tells if there is a newer version of Ask Marcel. It installs nothing. It prints `installed`, `newest`, `isNewer`, `page` (the release page), `zip` (the file for this computer, or `null`), `steps` (what the user does), `checks` and `checkedOn`. `--skip` keeps "not this version", `--off` stops the checks, `--on` starts them again.
+
+- **The check.** `paths` starts it in the background (`update --check`) and does not wait, so its news come with the next `paths`: the field `update` has the version that the user did not hear about yet. At most one check a day for each user of the computer, also after a failure, and also when `update` asks. It ends after 5 seconds, and it is silent with no network, behind a proxy that refuses it, or with an answer of another form.
+- **The request.** One GET of [`latest.json`](../../latest.json) on `raw.githubusercontent.com`. It has no data about the user, the company or the version in use. GitHub sees the internet address of the computer, as at a download.
+- **The file.** Exactly `{"format":1,"version":"test-1"}`, at most 200 bytes, no redirect. Any other form counts as no news. It has no free text, so no text from outside reaches the agent, and the address of the page comes from the program. Installed programs read this file for years: never change its form, make a new file for a new one.
+- **The order.** `test-1` < `test-2` < `test-10` < `0.1.0` < `0.1.1`. The name of a build is `release` in `package.json`, and `VERSION.json` has it too. A version before `test-2` has no check.
+- **The answers.** `%LOCALAPPDATA%\ask-marcel\update.json` on Windows, `~/.local/share/ask-marcel/update.json` on Linux and Mac. After `update` told about a version, that version is quiet for 7 days. `paths` alone starts no quiet days, so a scheduled run uses none up. When the file cannot be read or written, there is no check. A damaged file counts as `--off`.
+- **No check at all** from the source code, or with `ASKMARCEL_UPDATE_CHECK=off` in the environment, for example by a rule of the company. A company proxy that opens the secure traffic can make the check fail: then the user hears nothing.
+
+After a release is public, one pull request changes `latest.json` to its name, and `release` in `package.json` to the name of the next build. `scripts/latest-file.test.ts` fails when the next build is not newer than the file.
+
+```bash
 bun run src/main.ts check --workspace <folder> [--store <folder>]
 ```
 
@@ -463,7 +478,7 @@ The zip holds `VERSION.json`, so `tested` cannot change after the test: it names
 
 The build writes each zip itself (`scripts/package/zip.ts`): each entry is marked as made on Unix with its mode, 0755 for the program and 0644 for each other file, so that an unzip on Linux and Mac gives a program that starts. The first build of a new target downloads the Bun runtime of that target one time, into the Bun cache.
 
-The zip has no plugin, no memory and no personal data. The version of the package is the `version` of `package.json`; `metadata.version` of `SKILL.md` must be the same. `VERSION.json` names the version, the platform, the program (`exe`), how the zip was tested (`tested`), the signer, the tools inside the program (`inside`), the version and the commit of each tool, and the version of the two office packages that ask-marcel-office-sync holds.
+The zip has no plugin, no memory and no personal data. The version of the package is the `version` of `package.json`; `metadata.version` of `SKILL.md` must be the same. `VERSION.json` names the version, its public name (`release`), the platform, the program (`exe`), how the zip was tested (`tested`), the signer, the tools inside the program (`inside`), the version and the commit of each tool, and the version of the two office packages that ask-marcel-office-sync holds.
 
 Only the Windows program has a signature. The Linux and Mac programs have none, and the release notes say so. For the Mac program, the build reads its code signature block and prints what it found (`scripts/package/mac-signature.ts`): if it is ad-hoc, and if the hash of each page matches the program. That shows that the block fits the program, not that macOS starts it: only a start on a Mac shows that. A Developer ID and notarization are not part of the build.
 
