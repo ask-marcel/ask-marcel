@@ -85,7 +85,8 @@ const commandOf = ({ words, shell }: CommandStart, window: SyncWindow, kinds: Re
 const namesOf = (kinds: ReadonlyArray<string>): string => kinds.map((kind) => KINDS.get(kind)?.words ?? kind).join(', ');
 
 const WHY = 'An older version made this copy. When Microsoft refused something at that time, it could leave out places, and nobody was told.';
-const EFFECT = 'It takes every place of these kinds: also what you deleted from the copy, what is new since then, and what you did not choose.';
+const EFFECT =
+  'It takes every place of these kinds: also a whole place that you deleted from the copy, a new one, and one that you did not choose. A part that you deleted inside a place, for example one channel of a team, does not come back.';
 
 export type Question = { readonly names: string; readonly command: string };
 export const questionOf = ({ kinds }: OldLists, start: CommandStart, window: SyncWindow): Question => ({
