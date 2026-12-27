@@ -33,12 +33,13 @@ export const createWaitingCollect =
   (deps: WaitDeps, collect: Collect): Collect =>
   async (plugins) => {
     const started = deps.clock.now().getTime();
-    const waited = (): number => deps.clock.now().getTime() - started;
-    const hasToWait = await isUpdating(deps);
-    if (hasToWait) {
-      do await deps.folders.wait(STEP_MS);
-      while (waited() < LIMIT_MS && (await isUpdating(deps)));
-      deps.logger.info('collect.waited', { ms: waited() });
+    // The clock of the computer can be set back while it waits, so the waits count too.
+    const isOver = (waited: number): boolean => Math.max(waited, deps.clock.now().getTime() - started) >= LIMIT_MS;
+    let waited = 0;
+    while (!isOver(waited) && (await isUpdating(deps))) {
+      await deps.folders.wait(STEP_MS);
+      waited += STEP_MS;
     }
+    if (waited > 0) deps.logger.info('collect.waited', { ms: waited });
     return collect(plugins);
   };

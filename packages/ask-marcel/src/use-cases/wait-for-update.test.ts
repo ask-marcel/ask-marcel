@@ -15,7 +15,7 @@ const SUMMARY: CollectSummary = { ok: true, startedAt: NOW, endedAt: NOW, storeB
 type Ran = { readonly waits: number; readonly seconds: number; readonly texts: ReadonlyArray<string>; readonly logged: ReadonlyArray<unknown> };
 
 // A collect while these files are there. `ends`: after so many waits, the other update takes its locks away.
-const collectWith = async (texts: Readonly<Record<string, string>>, ends = Number.POSITIVE_INFINITY): Promise<Ran> => {
+const collectWith = async (texts: Readonly<Record<string, string>>, ends = Number.POSITIVE_INFINITY, setBack = 0): Promise<Ran> => {
   const time = { now: Date.parse(NOW) };
   const state = { waits: 0, atCollect: 0, texts: [] as ReadonlyArray<string> };
   const disk = createDiskFake({ texts });
@@ -23,6 +23,9 @@ const collectWith = async (texts: Readonly<Record<string, string>>, ends = Numbe
     wait: async (ms: number) => {
       time.now += ms;
       state.waits += 1;
+      // Fifteen minutes are 450 waits. A wait with no end fails here, and not by a time limit.
+      if (state.waits > 1000) throw new Error('it waits with no end');
+      if (state.waits === 5) time.now -= setBack;
       if (state.waits >= ends) for (const lock of [OWN_LOCK, STORE_LOCK]) disk.texts.delete(lock);
     },
   };
@@ -60,6 +63,12 @@ describe('a plan that starts while an update of the copy runs', () => {
 
     expect(seconds).toBe(900);
     expect(texts).toContain(STORE_LOCK);
+  });
+
+  it('waits no longer when the clock is set back, and stops when the computer slept', async () => {
+    const [back, slept] = [await collectWith({ [STORE_LOCK]: lock(8) }, undefined, 10_800_000), await collectWith({ [STORE_LOCK]: lock(8) }, undefined, -10_800_000)];
+
+    expect([back.waits, slept.waits]).toEqual([450, 5]);
   });
 
   it.each([
