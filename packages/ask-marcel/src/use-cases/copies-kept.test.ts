@@ -10,15 +10,15 @@ import { createPlan } from './plan.ts';
 const [WORKSPACE, HOME, STORE] = ['work', 'work/.marcel', 'work/.marcel/store'];
 const [COLLECT, TEXT, AT] = [`${HOME}/collect.json`, `${HOME}/plan-text.json`, '2026-12-09T08:00:00.000Z'];
 
-// The end of the line on the copies, after the names of the folders.
-const endOfLine = async (folders: ReadonlyArray<string>, limit?: string, settings = '{}'): Promise<string | undefined> => {
+// The line on the copies. `runs`: the folders of the copies that each run made, two notes in each run.
+const lineWith = async (runs: ReadonlyArray<ReadonlyArray<string>>, limit?: string, settings = '{}'): Promise<string | undefined> => {
   const files = createFilesFake({
     folders: { [WORKSPACE]: [] },
     entries: { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: AT }] },
     texts: {
       [TEXT]: '{}',
       [COLLECT]: JSON.stringify({ ok: true, startedAt: AT, endedAt: AT, sources: [], agentPlugins: [] }),
-      [`${HOME}/changed-notes.json`]: JSON.stringify({ runs: [{ at: AT, count: 2, folders }] }),
+      [`${HOME}/changed-notes.json`]: JSON.stringify({ runs: runs.map((folders, nr) => ({ at: `2026-12-09T07:0${nr}:00.000Z`, count: 2, folders })) }),
       [`${STORE}/.sync-settings.json`]: settings,
       ...(limit !== undefined && { [`${HOME}/store-prune.json`]: limit }),
     },
@@ -26,7 +26,11 @@ const endOfLine = async (folders: ReadonlyArray<string>, limit?: string, setting
   const places = { workspace: WORKSPACE, home: HOME, store: STORE, version: '0.1.0', computerZone: 'Europe/Paris' };
   const made = await createPlan({ files, reader: createStoreFake({ indexes: {} }), clock: createClockFake(AT, 0), logger: createLoggerFake(), ...places })(COLLECT, TEXT);
   if (!made.ok) throw new Error(made.error.message);
-  const line = (files.written[made.value.file] ?? '').split('\n').find((one) => one.startsWith('- **Copies of notes'));
+  return (files.written[made.value.file] ?? '').split('\n').find((one) => one.startsWith('- **Copies of notes'));
+};
+// The end of it, after the names of the folders.
+const endOfLine = async (folders: ReadonlyArray<string>, limit?: string, settings?: string): Promise<string | undefined> => {
+  const line = await lineWith([folders], limit, settings);
   return line?.slice(line.lastIndexOf('`') + 1);
 };
 
@@ -45,6 +49,17 @@ describe('the line on the copies of notes, with a size limit', () => {
     expect(await endOfLine([DAY_9, DAY_8], LIMIT)).toBe(
       '. Your copy keeps only the last 30 days, so the oldest of them stay there until 2027-01-07. Take your own words out before.'
     );
+  });
+
+  it('names no copy that a short limit already deleted, and does not count it', async () => {
+    const [two, one] = [JSON.stringify({ days: 2 }), JSON.stringify({ days: 1 })];
+    const both = await lineWith([['_archive/2026-12-06'], ['_archive/2026-12-07']], two);
+
+    expect(both).toContain('changed: 2 notes**');
+    expect(both).not.toContain('2026-12-06');
+    expect(both).toContain('only the last 2 days, so they stay there until 2026-12-09.');
+    expect(await lineWith([['_archive/2026-12-06']], two)).toBeUndefined();
+    expect(await endOfLine([DAY_8], one)).toContain('only the last day, so they stay there until 2026-12-09.');
   });
 
   it.each([

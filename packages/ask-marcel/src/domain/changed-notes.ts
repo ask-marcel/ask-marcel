@@ -38,25 +38,35 @@ export const withRun = (runs: ReadonlyArray<ChangedNotes>, found: ReadonlyArray<
   ...found,
 ];
 
-// A prune deletes a folder of `_archive/` by the day in its name: "2026-12-08", or "2026-12-08-2" for the second one of that day.
-const keptLine = (folders: ReadonlyArray<string>, days: number): string => {
-  const [first = '', ...others] = [...new Set(folders.map((folder) => folder.slice('_archive/'.length, '_archive/2026-12-08'.length)).filter((day) => isDay(day)))].toSorted(
-    (a, b) => a.localeCompare(b)
-  );
-  if (first === '') return '';
-  const until = dayBefore(new Date(first), -days);
-  return ` Your copy keeps only the last ${days} days, so ${others.length === 0 ? 'they' : 'the oldest of them'} stay there until ${until}. Take your own words out before.`;
+// How many days the copy keeps, when the owner chose a limit, and the day of now in the zone of the copy.
+export type CopiesLimit = { readonly days: number; readonly today: string };
+
+// A prune deletes a folder of `_archive/` by the day in its name: "2026-12-08", or "2026-12-08-2" for the second one of that day. This
+// is the last day on which it is there. Undefined: no day in the name, so no prune takes it.
+const lastDayOf = (folder: string, days: number): string | undefined => {
+  const day = folder.slice('_archive/'.length, '_archive/2026-12-08'.length);
+  return isDay(day) ? dayBefore(new Date(day), -days) : undefined;
 };
 
-// `limit`: the days that the copy keeps, when the owner chose a limit.
+const isThere = (folder: string, { days, today }: CopiesLimit): boolean => (lastDayOf(folder, days) ?? today) >= today;
+
+const keptLine = (folders: ReadonlyArray<string>, days: number): string => {
+  const [first, ...others] = [...new Set(folders.flatMap((folder) => lastDayOf(folder, days) ?? []))].toSorted((a, b) => a.localeCompare(b));
+  if (first === undefined) return '';
+  const kept = days === 1 ? 'day' : `${days} days`;
+  return ` Your copy keeps only the last ${kept}, so ${others.length === 0 ? 'they' : 'the oldest of them'} stay there until ${first}. Take your own words out before.`;
+};
+
+// A run whose copies a prune deleted has no line any more.
 // A note that the disk refused counts again in the next run, with the same copy. So the sum of more than one run is a limit.
-export const changedNotesLines = (runs: ReadonlyArray<ChangedNotes>, store: string, limit?: number): ReadonlyArray<string> => {
+export const changedNotesLines = (all: ReadonlyArray<ChangedNotes>, store: string, limit?: CopiesLimit): ReadonlyArray<string> => {
+  const runs = limit === undefined ? all : all.filter((run) => run.folders.some((folder) => isThere(folder, limit)));
   if (runs.length === 0) return [];
   const count = runs.reduce((sum, run) => sum + run.count, 0);
   const names = [...new Set(runs.flatMap((run) => run.folders))];
   const folders = names.map((folder) => `\`${store}/${folder}\``).join(', ');
   const notes = `${runs.length > 1 ? 'up to ' : ''}${count} ${count === 1 ? 'note' : 'notes'}`;
   return [
-    `- **Copies of notes that somebody may have changed: ${notes}** in the last 7 days. The update had to write them again, and a copy of each, as it was, is in ${folders}.${limit === undefined ? '' : keptLine(names, limit)}`,
+    `- **Copies of notes that somebody may have changed: ${notes}** in the last 7 days. The update had to write them again, and a copy of each, as it was, is in ${folders}.${limit === undefined ? '' : keptLine(names, limit.days)}`,
   ];
 };
