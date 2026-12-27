@@ -12,6 +12,8 @@ export type KeptRow = {
   readonly wrote: Cells;
   // Each key that the row ever had: an address that the owner corrected still leads to this person.
   readonly keys: ReadonlyArray<string>;
+  // The last day on which the program saw the person or the word. Not in the table.
+  readonly last?: string;
 };
 
 export type RowBook = {
