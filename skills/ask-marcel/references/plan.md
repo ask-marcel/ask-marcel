@@ -32,7 +32,7 @@ Rules:
 - **A source that the owner does not share stays out.** When the owner says that a transcript will not come, say one time that the source is not readable. Do not add "ask for the transcript" to the plan.
 - **Every task and every chase has a date (code, planned).** When no date is fixed, propose one and mark it as a proposal.
 - **Each item has a number** (`#<id>`) from `items`. Use it in each answer and each question to the owner. Never make a number yourself.
-- **Every thread in a folder with a work role has a row (code, planned).** The roles are in `memory/folder-rules.md` (`memory.md`, "Folder roles"). Each thread gets a dated action (do on, chase on, read by) or an Archive verdict with evidence.
+- **Every thread in a folder with a work role has a row (code, planned).** The roles are in `memory/folder-rules.md` (`folder-roles.md`). Each thread gets a dated action (do on, chase on, read by) or an Archive verdict with evidence.
 - **Fill the day:** first the fixed slots of the calendar, then the actions by priority: deadline today, customer escalation, the owner's promises, the rest.
 
 ## 2. The plan commands

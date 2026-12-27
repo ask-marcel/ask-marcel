@@ -87,16 +87,11 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 ### 1. Start check
 
 1. Run `paths`, then `check`. Then act on each list of the result:
-   - `moved`: `.auto-chef/` is `.marcel/` now. Show the owner `moved.page` and the files of `moved.look`, then delete `.marcel/moved.json`. In phase 1, only write it in `questions.md`.
-   - `oldWorkspace`: `.auto-chef/` is beside `.marcel/`. Show the owner both. After a yes, move the old one out of the workspace.
+   - `moved`, `oldWorkspace`, `invalidPlugins`, `missingResearchTools`, `overLimit`, `staleFollowUps`: when one of them is there and not empty, do its line of `references/start-check.md`.
    - `missingTools`: stop. Tell the owner how to install it. Never install a tool yourself.
    - Sign-in: run `<ask-marcel> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message asks for a sign-in, run the login command it names (`login`, or `login --renew`) through `<ask-marcel> tool ask-marcel-office-auth` with the owner. One sign-in serves all tools. With `browser_missing`: `references/browser.md`. `collect` renews it near its end: a window opens and closes (type nothing in it). In phase 1, never run `login`.
-   - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first** (first start: during the sync): the plan, the moves and the clean-up need them. List the real mail folders of the mailbox, and ask the owner what each folder is for (`references/memory.md`, "Folder roles" and "First start").
-   - `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest.
+   - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first** (first start: during the sync): the plan, the moves and the clean-up need them. Do section 2 of `references/folder-roles.md`.
    - `waitingPlugins`: these plugins are off. Show each one, and ask one yes for each (`references/plugins.md`, section 1). In phase 1, write each one in `questions.md` and in "Need to know", and name it in the closing answer.
-   - `missingResearchTools`: one line for each tool in "Need to know".
-   - `overLimit`: a warning, not a stop (`references/memory.md`, "Over the limit").
-   - `staleFollowUps`: ask the owner to close or to keep each row (`references/memory.md`, section 2). In phase 1, write the rows in `questions.md`.
    - `storeSetUp: false`: the store has no source. Do the 3-day first sync with no question (`references/store-setup.md`, section 1), never in phase 1. Tell the owner that the run waits. Then run `check` again.
    - Write commands: run `config --list` of `ask-marcel-office-write`. If a mail draft command is off, ask the owner, then turn it on (`references/write-help.md`, section 1).
    - `storeSync`, `notCopied`, `setUpAgain`: `references/store-setup.md`, section 3.
@@ -145,7 +140,7 @@ In phase 1 of a morning run, ask nothing: write each question to `<run>/question
 
 ### 8. Mail clean-up
 
-In each run with a plan, the main run sorts each Inbox thread of `inboxFile` by the folder roles (`references/writes.md`, section 8). A run that is not a refresh also sorts the other folders. The triage or a helper agent can do the sort, never a drafter. The main run checks the result. Write each thread in `cleanUp` of the text file (`references/plan-commands.md`), and the clean-up section (`references/plan.md`, section 4). The moves go into the write batch (step 11).
+In each run with a plan, the main run sorts each Inbox thread of `inboxFile` by the folder roles (`references/folder-roles.md`, and `references/writes.md`, section 8). A run that is not a refresh also sorts the other folders. The triage or a helper agent can do the sort, never a drafter. The main run checks the result. Write each thread in `cleanUp` of the text file (`references/plan-commands.md`), and the clean-up section (`references/plan.md`, section 4). The moves go into the write batch (step 11).
 
 Also list the files with no access (`noAccessFile` of `changes`), and give their requests to one drafter of step 9 (`references/access.md`).
 
@@ -199,7 +194,7 @@ A scheduled run starts with no owner, in two phases. Phase 1 asks nothing. Phase
 - **Refresh** ("update the plan", same day): a run on the new things only. Do the steps of `references/checks.md`, section 6.
 - **One mail** ("answer this mail"): no collect and no plan. Research, decision, one drafter, snapshot. No plugin receipt. No write batch: `write plan` needs a `plan`. Give its tasks and moves to the owner as text.
 - **A question in a run**: answer it by `references/one-question.md`, sections 4 and 5, then continue the run.
-- **A helper agent stops early**: read the files it wrote in `<run>` and compare the Drafts folder with its task list. Give only the missing items to a new helper agent. Do not start the same brief again on the same drafts.
+- **A helper agent stops early**: `references/harnesses.md`, section 4.
 - **The owner says a mail is sent**: check Sent Items, then the three actions of `references/plan.md` ("After a send").
 
 ## References
@@ -211,6 +206,7 @@ A scheduled run starts with no owner, in two phases. Phase 1 asks nothing. Phase
 | `references/decisions.md` | An item needs a choice of the owner, or the run has open questions. |
 | `references/learn-loop.md` | Step 4, and each time the owner corrects an output. |
 | `references/memory.md` | Step 1, and each time you write a memory file. |
+| `references/folder-roles.md` | You sort the mail, you write the plan, or `folder-rules.md` is missing. |
 | `references/plan-commands.md` | You run `items` or `plan`. |
 | `references/writes.md` | Any write other than a mail draft. |
 | `references/write-help.md` | A write command is off, or a `write` command does not exit with 0. |
@@ -220,6 +216,6 @@ A scheduled run starts with no owner, in two phases. Phase 1 asks nothing. Phase
 | `references/access.md` | Step 8, and each time a read gives "access denied". |
 | `references/plugins.md` | The owner adds or changes a plugin, or `check` lists an invalid plugin. |
 | `references/receipt.md` | Step 11, and each time `done` refuses the plugin receipt. |
-| `references/harnesses.md` | You make or change a scheduled run, or one did not start. |
+| `references/harnesses.md` | You make or change a scheduled run, or one did not start. A helper agent stopped early. |
 | `references/one-question.md` | One question, with no run (`SKILL.md`). |
 | `agents/*.md` | You start a helper agent: give it the path of its brief. Without helper agents, do the brief yourself. |
