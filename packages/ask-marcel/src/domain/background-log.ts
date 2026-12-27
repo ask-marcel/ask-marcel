@@ -16,6 +16,8 @@ export type BackgroundRun = {
   readonly seconds?: number;
   readonly cause?: FailCause;
   readonly reason?: string;
+  // Only of a failure: the check of the sign-in before it was good.
+  readonly isSignedIn?: true;
 };
 export type BackgroundLog = { readonly lastGood: string | null; readonly runs: ReadonlyArray<BackgroundRun> };
 
@@ -56,10 +58,13 @@ const failuresIn = ({ runs }: BackgroundLog, background: Background, zone: strin
 };
 
 const isForOwner = ({ cause }: BackgroundRun): boolean => cause === 'sign-in' || cause === 'browser';
-// The last failure that only the owner can end. It counts until an update works, whatever failed after it.
-export const failureForOwner = (log: BackgroundLog, background: Background, zone: string): BackgroundRun | undefined =>
-  failuresIn(log, background, zone).findLast((run) => isForOwner(run));
-// The log for a plan that knows by itself how the sign-in is.
+// The last failure that only the owner can end. It counts until an update works, or until a later start finds the sign-in good.
+const ownerFailureIn = (failures: ReadonlyArray<BackgroundRun>): BackgroundRun | undefined => {
+  const last = failures.findLast((run) => isForOwner(run) || run.isSignedIn === true);
+  return last?.isSignedIn === true ? undefined : last;
+};
+export const failureForOwner = (log: BackgroundLog, background: Background, zone: string): BackgroundRun | undefined => ownerFailureIn(failuresIn(log, background, zone));
+// The log when it is known in another way that the sign-in works.
 export const withoutOwnerFailures = (log: BackgroundLog): BackgroundLog => ({ ...log, runs: log.runs.filter((run) => !isForOwner(run)) });
 
 // Any other failure can pass by itself.
@@ -71,8 +76,7 @@ const sinceWords = (since: string, now: Date, zone: string): string => {
   return `${now.getTime() - Date.parse(since) < DAYS_WITH_NAME_MS ? weekday : day} ${time}`;
 };
 
-const openFailure = (failures: ReadonlyArray<BackgroundRun>): BackgroundRun | undefined =>
-  failures.findLast((run) => isForOwner(run)) ?? (failures.length >= MANY ? failures.at(-1) : undefined);
+const openFailure = (failures: ReadonlyArray<BackgroundRun>): BackgroundRun | undefined => ownerFailureIn(failures) ?? (failures.length >= MANY ? failures.at(-1) : undefined);
 
 // The last good update or the switch on. After a pause: the first start that failed.
 const stoppedSince = (background: Background, { lastGood }: BackgroundLog, [first]: ReadonlyArray<BackgroundRun>, zone: string): string => {

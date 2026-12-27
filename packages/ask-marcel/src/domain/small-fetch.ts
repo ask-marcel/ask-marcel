@@ -6,6 +6,7 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 // The sources that a plan asks for again when the rest of the copy is fresh: mail, calendar, chats and tasks. The kinds of
 // ask-marcel-office-sync (`--only`).
 const SMALL_KINDS: ReadonlyArray<string> = ['mailbox', 'calendar', 'chats', 'todo'];
+const PEOPLE = 'people';
 export const SMALL_FLAGS: ReadonlyArray<string> = ['--only', SMALL_KINDS.join(',')];
 
 // A complete update comes every two hours in the background. With half an hour more, a late one still counts.
@@ -35,9 +36,10 @@ const triedIn = (problems: string): ReadonlyArray<string> =>
 export const isSmallKindFailing = (problems: string): boolean => failedRowsIn(problems).some(({ kind }) => SMALL_KINDS.includes(kind));
 
 // Why an update read nothing at all: the cause of the first source, when each one that it asked for fails as a whole. The sync
-// tool passes over a source that fails, so it ends well also with no network. Undefined: it read something.
+// tool passes over a source that fails, so it ends well also with no network. Undefined: it read something. No update
+// asks for the people directory, so that one says nothing here.
 export const whyNothingRead = (problems: string, kept: ReadonlyArray<SyncedSource>, isSmall: boolean): string | undefined => {
-  const asked = isSmall ? kept.filter(({ kind }) => SMALL_KINDS.includes(kind)) : kept;
+  const asked = kept.filter(({ kind }) => (isSmall ? SMALL_KINDS.includes(kind) : kind !== PEOPLE));
   const rows = wholeRows(failedRowsIn(problems), kept);
   return areAllFailing(rows, asked) ? rows[0]?.reason : undefined;
 };

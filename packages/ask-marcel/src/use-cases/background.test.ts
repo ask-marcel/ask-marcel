@@ -82,6 +82,8 @@ const stateWith = async (texts: Readonly<Record<string, string>>): Promise<Backg
   return status;
 };
 
+const lastRun = (at: string): Readonly<Record<string, string>> => ({ [`${HOME}/store/.last-update.json`]: JSON.stringify({ last_run: at }) });
+
 describe('the state of the background update', () => {
   it('is only read: a question changes nothing', async () => {
     const { status, kept } = await act({ kind: 'status' });
@@ -102,6 +104,13 @@ describe('the state of the background update', () => {
     });
   });
 
+  it('asks for no sign-in when an update of a plan worked since', async () => {
+    const texts = { ...setting(ON), [LOG]: logText(GOOD, BAD) };
+    expect(await stateWith({ ...texts, ...lastRun('2026-12-07T08:45:21.001Z') })).toMatchObject({ stopped: null, last: { cause: 'sign-in' } });
+    expect(await stateWith({ ...texts, ...lastRun('2026-12-07T08:44:00.000Z') })).toMatchObject({ stopped: expect.stringContaining('sign in again') });
+    expect(await lineWith(null, BAD, { ...setting(ON), ...lastRun('2026-12-07T08:55:00.000Z') })).toBeNull();
+  });
+
   it('is running while the start with the lock works, and a pause that is over is no pause', async () => {
     const lockOf = (pid: number): Readonly<Record<string, string>> => ({ ...setting(ON), [LOCK]: JSON.stringify({ pid, at: NOW }) });
 
@@ -115,13 +124,13 @@ describe('the state of the background update', () => {
 
 const lineWith = async (signIn: PlanSignIn | null, run: object = BAD, texts = setting(ON)): Promise<string | null> => {
   const { files } = createDiskFake({ texts: { ...texts, [LOG]: logText(GOOD, run, { at: '2026-12-07T08:50:00.000Z', result: 'busy' }) } });
-  return stoppedForPlan({ files, home: HOME }, { now: new Date(NOW), zone: 'UTC' }, signIn);
+  return stoppedForPlan({ files, home: HOME, store: `${HOME}/store` }, { now: new Date(NOW), zone: 'UTC' }, signIn);
 };
 
 // The line of a plan that knows that the sign-in is good.
 const lineAfter = async (...runs: ReadonlyArray<object>): Promise<string | null> => {
   const { files } = createDiskFake({ texts: { ...setting(ON), [LOG]: logText(GOOD, BAD, ...runs) } });
-  return stoppedForPlan({ files, home: HOME }, { now: new Date(NOW), zone: 'UTC' }, { status: 'ok', endsAt: null });
+  return stoppedForPlan({ files, home: HOME, store: `${HOME}/store` }, { now: new Date(NOW), zone: 'UTC' }, { status: 'ok', endsAt: null });
 };
 
 describe('the line at the top of the plan', () => {
@@ -149,7 +158,7 @@ describe('the line at the top of the plan', () => {
     const texts = { ...setting(ON), [LOG]: logText(GOOD, ...runs) };
     const { files } = createDiskFake({ texts });
 
-    expect(await stoppedForPlan({ files, home: HOME }, { now: new Date(NOW), zone: 'UTC' }, { status: 'ok', endsAt: null })).toBe(
+    expect(await stoppedForPlan({ files, home: HOME, store: `${HOME}/store` }, { now: new Date(NOW), zone: 'UTC' }, { status: 'ok', endsAt: null })).toBe(
       'The background update has not worked since 08:30: there was no network.'
     );
   });

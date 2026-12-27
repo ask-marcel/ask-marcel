@@ -100,9 +100,9 @@ bun run src/main.ts background off --workspace <folder>
 - **The state** (`background`, and the answer of `on`, `pause` and `off`): `state` (`never-asked`, `off`, `paused`, `outside-hours`, `waiting` or `running`), `hours`, `zone`, `pausedUntil`, `lastGood`, `last` and `stopped`.
 - **When it stopped working**, `stopped` has one sentence for the owner, and the plan shows it under its title: at once when only he can help, else after three failures with no good update between them. The plan leaves out a reason of the sign-in when its own collect looked at the sign-in.
 
-An update that read nothing (each source that it asked for fails as a whole, for example with no network) is `failed`, though the sync tool ends well. One source that fails beside others that work is no failure, and it makes no complete update before its time: the next plan names it.
+An update that read nothing (each source that it asked for fails as a whole, for example with no network) is `failed`, though the sync tool ends well. One source that fails beside others that work is no failure, and it makes no complete update before its time: the next plan names it. After a complete update that read nothing, the next start is a complete one again.
 
-`stopped` counts from the last update that worked, `background on` or the end of a pause. A sign-in that needs the owner counts at once, and until an update works. Any other failure counts from the third one on.
+`stopped` counts from the last update that worked, `background on` or the end of a pause. A sign-in that needs the owner counts at once, until an update works (also the one of a plan) or a later start finds the sign-in good. Any other failure counts from the third one on.
 
 A source of the first copy with a wrong name gets its last try from the collect of a plan, never from a background update: only that plan can name it.
 

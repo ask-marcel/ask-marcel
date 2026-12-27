@@ -56,6 +56,15 @@ describe('the line on a background update that stopped working', () => {
     expect(after(signIn, other, run('09:00', 'done'), run('09:30', 'failed', BUSY))).toBeUndefined();
   });
 
+  it('names the sign-in no more when a later start found it good, and counts the other failures on', () => {
+    const signedIn = { ...BUSY, isSignedIn: true } as const;
+    const [signIn, one, two] = [run('08:00', 'failed', SIGN_IN), run('12:00', 'failed', signedIn), run('12:30', 'failed', signedIn)];
+
+    expect(after(signIn, one)).toBeUndefined();
+    expect(after(signIn, one, two)).toContain(': Microsoft is busy.');
+    expect(after(one, two, run('13:00', 'failed', SIGN_IN))).toContain(': Microsoft wants you to sign in again.');
+  });
+
   it('counts nothing from before a pause, and then says since when it does not work after it', () => {
     const paused = { ...ON, pausedUntil: '2026-12-07' };
     const before = [2, 3].map((day): BackgroundRun => ({ at: `2026-12-0${day}T09:00:00.000Z`, result: 'failed', ...BUSY }));
