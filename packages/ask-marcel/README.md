@@ -202,11 +202,11 @@ bun run src/main.ts people --workspace <folder>
 
 `people` counts the days on which the owner had contact with each person in the last 90 days, from the mail index of the store, and keeps the 150 persons with the most days in `memory/people.md`. It asks Microsoft 365 nothing. It prints counts and no name: `file`, `people`, `added`, `left` and `counted` (`false` when the store has no mail index: then the list stays as it is).
 
-- A mail counts when at most 10 people are in it. Drafts, junk, robots (`no-reply`, newsletters, notices) and a received mail that does not name the owner in To or Cc (a mailing list) do not count.
+- A mail counts when at most 10 people are in it. Drafts, junk, robots (`no-reply`, newsletters, notices), desks (`support`, `helpdesk`, `reply+<code>`) and a received mail that does not name the owner in To or Cc (a mailing list) do not count. The program knows the addresses of the owner only from the mails that the owner sent and that are in the copy: with no sent mail, nobody is counted, and a mail to another address of the owner does not count.
 - A colleague (an address with a domain from which the owner writes) comes in with each contact. A person of another company comes in only when the owner wrote to them.
 - `Sure` is `yes` for a name and an address from the mail, and `you` for a line in which the owner wrote.
 - A person leaves 90 days after the last contact, or when 150 others have more. A line in which the owner wrote never leaves, and it counts in the 150.
-- An address stays one person until the owner puts two in one line. A group address of the company can look like a person.
+- An address stays one person until the owner puts two in one line. Take one of the two out again, and they are two persons: the second one comes back with its next contact. An address that the owner replaces with another one still leads to the same person. A group address of the company can look like a person.
 
 ### The context file of a mail thread: `context-file`
 
