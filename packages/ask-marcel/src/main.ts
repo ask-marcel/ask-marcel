@@ -13,6 +13,7 @@ import {
 } from './composition/exit-code.ts';
 import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
+import { jobFor } from './composition/job.ts';
 import { updatesFor } from './composition/updates.ts';
 import { setUpCommandOf } from './composition/set-up-command.ts';
 import { NEW_HOME } from './domain/old-names.ts';
@@ -71,6 +72,9 @@ import { createBackgroundTick } from './use-cases/background-tick.ts';
 import { createWaitingCollect } from './use-cases/wait-for-update.ts';
 import { createSignedInCollect } from './use-cases/keep-signed-in.ts';
 import type { SignedInCollect } from './use-cases/keep-signed-in.ts';
+import { renderJob } from './presenter/render-job.ts';
+import { createJobCheckedCollect } from './use-cases/start-job-check.ts';
+import { JOB } from './use-cases/background-job.ts';
 import { renderBackground, renderTick } from './presenter/render-background.ts';
 import { createClosingDone, createOpeningCollect } from './use-cases/open-plan.ts';
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
@@ -102,6 +106,7 @@ const tools = createBunTools({ ownProgram, inside, versions: versionFile?.ok ===
 const processes = createBunProcesses((program) => commandOf({ ownProgram, inside }, program));
 // The command that starts ask-marcel again (store-setup --background): the exe, or bun with the main module.
 const self = ownProgram === undefined ? [process.execPath, Bun.main] : [process.execPath];
+const job = jobFor({ processes, logger, self, isPackage: ownProgram !== undefined, platform: process.platform, environment: process.env });
 
 // Each command gets only the plugins that the owner said yes to. The plugins folder is `<workspace>/.marcel/plugins`.
 const approvalOf = (pluginsFolder: string): ApprovalDeps => {
@@ -148,7 +153,7 @@ type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'sn
 type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'words' | 'plan' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
-type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | 'plugins-approve' }>;
+type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | 'plugins-approve' | 'background-job' }>;
 type BackgroundOptions = Extract<Options, { readonly command: 'background' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | BackgroundOptions>;
 
@@ -158,10 +163,17 @@ const isStep = (options: Options): options is StepOptions => STEPS.has(options.c
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
 const isWrite = (options: Options): options is WriteOptions => WRITE_COMMANDS.has(options.command);
-const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'update', 'plugins-approve']);
+const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'update', 'plugins-approve', JOB]);
 const isOwn = (options: Options): options is OwnOptions => OWN_COMMANDS.has(options.command);
 
+const runJob = async (isHold: boolean): Promise<number> => {
+  if (job === undefined)
+    return answer({ ok: false, error: { step: JOB, cause: 'not-possible', message: 'this computer cannot have a job of Ask Marcel yet' } }, String, () => EXIT_STOPPED);
+  return isHold ? answer(await job.hold(), renderJob, ({ result }) => (result === 'busy' ? EXIT_STOPPED : EXIT_DONE)) : answer(await job.run(), renderJob, () => EXIT_DONE);
+};
+
 const runOwn = async (options: OwnOptions): Promise<number> => {
+  if (options.command === 'background-job') return runJob(options.isHold);
   if (options.command === 'version') {
     print(packageJson.version);
     return EXIT_DONE;
@@ -169,7 +181,7 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
   const updates = updatesFor({ processes, self, isPackage: ownProgram !== undefined, release: packageJson.release });
   if (options.command === 'update') return answer(await updates.run(options.act), renderUpdate, () => EXIT_DONE);
   if (options.command === 'plugins-approve') return answer(await createApprovePlugins(approvalOf(options.pluginsFolder))(options.names), renderApproval, () => EXIT_DONE);
-  return answer(await createPaths({ tools, version: packageJson.version, updates })(), renderPaths, () => EXIT_DONE);
+  return answer(await createPaths({ tools, version: packageJson.version, ...(job !== undefined && { correctJob: job.correct }), updates })(), renderPaths, () => EXIT_DONE);
 };
 
 // The lock for a short change in the `.marcel` folder.
@@ -298,7 +310,7 @@ const signedInCollect = ({ home, workspace, store, marker }: CollectPlaces, how:
 const runBackground = async (options: BackgroundOptions): Promise<number> => {
   const { home, store, order } = options;
   const deps = { files, processes, clock: createSystemClock(), pid: process.pid, home, store, computerZone: computerZoneNow() };
-  if (order.kind !== 'tick') return answer(await createBackground(deps)(order), renderBackground, () => EXIT_DONE);
+  if (order.kind !== 'tick') return answer(await createBackground({ ...deps, job, workspace: absolute(options.workspace) })(order), renderBackground, () => EXIT_DONE);
   // No plugin: only the owner's own run starts the programs of a plugin.
   const collect = async (isComplete: boolean): ReturnType<SignedInCollect> => signedInCollect(options, { isBackground: true, isComplete })([]);
   const tick = createBackgroundTick({ ...deps, logger, alone: aloneOn(home, BACKGROUND, BACKGROUND), collect });
@@ -327,7 +339,8 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
     // Inside the file writer: the file that the next steps read holds the check of the sign-in too. The plan is open before it waits,
     // so that no new background update starts.
     const signedIn = signedInCollect(options, { waiting: offPluginsOf(list.waiting), ...(options.isComplete === true && { isComplete: true }) });
-    const opened = createOpeningCollect(access, createWaitingCollect(waiting, signedIn));
+    const checked = createJobCheckedCollect({ ...access, store, computerZone: computerZoneNow(), job }, createWaitingCollect(waiting, signedIn));
+    const opened = createOpeningCollect(access, checked);
     const collected = options.outFile === undefined ? opened : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect: opened });
     return answer(await collected(list.plugins), renderCollect, exitCodeOfCollect);
   }
@@ -354,10 +367,10 @@ const moveWorkspace = async (): Promise<Result<MovedWorkspace, StepError>> => {
   return move();
 };
 
-type NoWorkspace = Extract<Options, { readonly command: 'version' | 'paths' | 'update' }>;
+type NoWorkspace = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | 'background-job' }>;
 type InWorkspace = Exclude<Options, NoWorkspace>;
 
-const NO_WORKSPACE: ReadonlySet<string> = new Set(['version', 'paths', 'update']);
+const NO_WORKSPACE: ReadonlySet<string> = new Set(['version', 'paths', 'update', JOB]);
 const hasNoWorkspace = (options: Options): options is NoWorkspace => NO_WORKSPACE.has(options.command);
 
 const runInWorkspace = async (chosen: InWorkspace, workspace: MovedWorkspace): Promise<number> => {

@@ -22,7 +22,7 @@ const act = async (order: BackgroundAct, texts: Readonly<Record<string, string>>
   const disk = createDiskFake({ texts, fail });
   const clock = { now: () => new Date(now) };
   const deps = { files: disk.files, processes: createProcessesFake({}, { running: [8] }), clock, pid: 7, home: HOME, store: `${HOME}/store`, computerZone: 'Europe/Paris' };
-  const done = await createBackground(deps)(order);
+  const done = await createBackground({ ...deps, job: undefined, workspace: 'C:/work' })(order);
   const text = disk.texts.get(SETTING);
   return { status: done.ok ? done.value : done.error.message, kept: text === undefined ? undefined : JSON.parse(text) };
 };
@@ -33,7 +33,7 @@ describe('the answer of the owner on the background update', () => {
     const [yes, bare] = [await act({ kind: 'on', hours: HOURS }), await act({ kind: 'on', hours: null })];
 
     expect(yes.kept).toEqual({ ...HOURS, isOn: true, since: NOW, pausedUntil: null });
-    expect(yes.status).toEqual({ state: 'waiting', hours: HOURS, zone: 'Europe/Paris', pausedUntil: null, lastGood: null, last: null, stopped: null });
+    expect(yes.status).toEqual({ state: 'waiting', hours: HOURS, zone: 'Europe/Paris', pausedUntil: null, lastGood: null, last: null, stopped: null, job: 'not-possible' });
     expect(bare).toEqual({ status: 'background on needs --days, --from and --to the first time', kept: undefined });
   });
 
@@ -88,7 +88,7 @@ describe('the state of the background update', () => {
   it('is only read: a question changes nothing', async () => {
     const { status, kept } = await act({ kind: 'status' });
 
-    expect(status).toEqual({ state: 'never-asked', hours: null, zone: 'Europe/Paris', pausedUntil: null, lastGood: null, last: null, stopped: null });
+    expect(status).toEqual({ state: 'never-asked', hours: null, zone: 'Europe/Paris', pausedUntil: null, lastGood: null, last: null, stopped: null, job: 'not-possible' });
     expect(kept).toBeUndefined();
   });
 
@@ -101,6 +101,7 @@ describe('the state of the background update', () => {
       lastGood: GOOD.at,
       last: { ...BAD, result: 'failed', cause: 'sign-in' },
       stopped: 'The background update has not worked since 09:30: Microsoft wants you to sign in again.',
+      job: 'not-possible',
     });
   });
 

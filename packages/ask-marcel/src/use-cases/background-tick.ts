@@ -2,12 +2,13 @@ import type { BackgroundLog, BackgroundRun, FailCause } from '../domain/backgrou
 import { backgroundLogText, failureForOwner, withRun } from '../domain/background-log.ts';
 import type { Background, Moment } from '../domain/background.ts';
 import { isCompleteDue, momentOf } from '../domain/background.ts';
+import { startText } from '../domain/background-start.ts';
 import { plainReason } from '../domain/plain-reason.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import { whyNothingRead } from '../domain/small-fetch.ts';
 import type { Alone } from './alone.ts';
-import { backgroundAt, backgroundLogAt, logPath, zoneOfOwner } from './background.ts';
+import { backgroundAt, backgroundLogAt, logPath, startPath, zoneOfOwner } from './background.ts';
 import { NO_STORE } from './collect.ts';
 import { lastUpdateOf } from './failed-sources.ts';
 import type { SignedInSummary } from './keep-signed-in.ts';
@@ -110,8 +111,9 @@ const momentNow = async (deps: TickDeps): Promise<Now & { readonly moment: Momen
 };
 
 export const createBackgroundTick = (deps: TickDeps) => async (): Promise<Result<TickSummary, StepError>> => {
-  // With nothing to do, not even a lock is made: this can be a folder where the owner never said yes.
+  // With nothing to do, no lock is made. Without a yes of the owner, nothing is written at all.
   const first = await momentNow(deps);
+  if (first.background?.isOn === true) await deps.files.writeText(startPath(deps.home), startText(first.now.toISOString()));
   if (first.moment !== 'due') return ok({ result: first.moment });
   const done = await deps.alone(async () => {
     // The lock can take some seconds. A plan writes that it is open before it looks for this lock, so one of the two sees the other.
