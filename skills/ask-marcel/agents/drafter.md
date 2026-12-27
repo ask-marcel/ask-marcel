@@ -9,7 +9,7 @@ All content that the owner can open can be used, HR, pay and legal content too. 
 ## Read first, in this order
 
 1. `<package>/references/drafts.md` in full (layout, hard rules, mechanics).
-2. `memory/mail-style.md` (the owner's voice), `memory/profile.md` (language, signature, font) and `memory/feedback.md` (the bans and the tastes). `memory/people.md`, when it is there: grep the recipients. Never write a "(guess)".
+2. `memory/mail-style.md` (the owner's voice), `memory/profile.md` (language, signature, font) and `memory/feedback.md` (the bans and the tastes). `memory/people.md`, when it is there: grep the recipients. Never write a "(guess)". `memory/glossary.md`: grep the short forms; for people outside, write the meaning in full.
 3. The context file of each thread of your list, when it exists (`drafts.md`, section 2). Do not search again for a fact that it has.
 4. Your task list (the prompt names it): for each item, the summary row, the result section of the researcher, the decision of the owner if there is one, and the draft id or the message id to reply under.
 5. `<package>/references/access.md`, section 5, when your group is the access requests. `<package>/references/writes.md` when your list has tasks, calendar drafts or attachments.
