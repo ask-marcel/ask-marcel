@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { mail, OWNER } from '../src/test-helpers/mail-lines.ts';
 
-// The program itself: `people` reads the mail index of the store and writes the list, alone, and it starts no other program.
+// The program itself: `people` reads the mail index of the store and writes the list. PATH is empty, so the program of the look-ups is not there.
 const MAIN = path.join(import.meta.dir, '..', 'src', 'main.ts');
 const TEST_LIMIT = 60_000;
 const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-people-cli-'));
@@ -39,7 +39,7 @@ describe('the command people', () => {
       writeFileSync(LOCK, JSON.stringify({ pid: 2_147_483_000, at: '2026-12-01T08:00:00.000Z' }));
 
       const first = await people();
-      expect(JSON.parse(first.out)).toMatchObject({ people: 1, added: 1, left: 0, counted: true });
+      expect(JSON.parse(first.out)).toMatchObject({ people: 1, added: 1, left: 0, counted: true, lookedUp: 1 });
       expect(first.out + first.errors).not.toContain('Kim');
       expect(existsSync(LOCK)).toBe(false);
 
@@ -64,5 +64,18 @@ describe('the command people', () => {
     expect(gate.split('### 4.', 1)[0]).toContain('6. Run `people`.');
     expect(text('INSTRUCTIONS.md')).toContain('Exit 1: write its message in "Need to know", and go on.');
     expect(text('references', 'memory.md')).toContain('The command `people` keeps it, and the skill never writes in it. Never read it in full');
+  });
+});
+
+describe('the pages of the skill use the list', () => {
+  it.each([['triage'], ['researcher'], ['drafter']])('the brief %s greps it, and a guess is no fact', (brief) => {
+    const page = text('agents', `${brief}.md`);
+
+    expect(page).toContain('`memory/people.md`');
+    expect(page).toContain('"(guess)"');
+  });
+
+  it('a question about a person looks there first', () => {
+    expect(text('references', 'question-routes.md').split('## 5. People\n\n', 2)[1]).toStartWith('- First search the name in `memory/people.md`');
   });
 });
