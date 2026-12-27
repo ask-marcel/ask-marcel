@@ -1,0 +1,16 @@
+import { toJsonDocument } from './json-document.ts';
+
+// What the `update` command prints. The presenter does not see the use-cases, so it names the shape it renders.
+export type UpdateView = {
+  readonly installed: string;
+  readonly newest: string | null;
+  readonly isNewer: boolean;
+  readonly page: string;
+  readonly zip: string | null;
+  // What the user does to get the newer version, in order. Empty when there is none.
+  readonly steps: ReadonlyArray<string>;
+  readonly checks: 'on' | 'off';
+  readonly checkedOn: string | null;
+};
+
+export const renderUpdate = (update: UpdateView): string => toJsonDocument(update);

@@ -13,6 +13,7 @@ import {
 } from './composition/exit-code.ts';
 import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
+import { updatesFor } from './composition/updates.ts';
 import { setUpCommandOf } from './composition/set-up-command.ts';
 import { NEW_HOME } from './domain/old-names.ts';
 import type { Result } from './domain/result.ts';
@@ -39,6 +40,7 @@ import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
 import { renderTidy } from './presenter/render-tidy.ts';
+import { renderUpdate } from './presenter/render-update.ts';
 import { renderWriteApply } from './presenter/render-write-apply.ts';
 import { renderWritePlan } from './presenter/render-write-plan.ts';
 import { renderWriteUndo } from './presenter/render-write-undo.ts';
@@ -115,7 +117,7 @@ type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'sn
 type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'plan' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
-type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'plugins-approve' }>;
+type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | 'plugins-approve' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
@@ -124,7 +126,7 @@ const isStep = (options: Options): options is StepOptions => STEPS.has(options.c
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
 const isWrite = (options: Options): options is WriteOptions => WRITE_COMMANDS.has(options.command);
-const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'plugins-approve']);
+const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'update', 'plugins-approve']);
 const isOwn = (options: Options): options is OwnOptions => OWN_COMMANDS.has(options.command);
 
 const runOwn = async (options: OwnOptions): Promise<number> => {
@@ -132,8 +134,10 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
     print(packageJson.version);
     return EXIT_DONE;
   }
+  const updates = updatesFor({ processes, self, isPackage: ownProgram !== undefined, release: packageJson.release });
+  if (options.command === 'update') return answer(await updates.run(options.act), renderUpdate, () => EXIT_DONE);
   if (options.command === 'plugins-approve') return answer(await createApprovePlugins(approvalOf(options.pluginsFolder))(options.names), renderApproval, () => EXIT_DONE);
-  return answer(await createPaths({ tools, version: packageJson.version })(), renderPaths, () => EXIT_DONE);
+  return answer(await createPaths({ tools, version: packageJson.version, updates })(), renderPaths, () => EXIT_DONE);
 };
 
 // The lock for a short change in the `.marcel` folder.
@@ -291,7 +295,11 @@ const moveWorkspace = async (): Promise<Result<MovedWorkspace, StepError>> => {
   return move();
 };
 
-type InWorkspace = Exclude<Options, { readonly command: 'version' | 'paths' }>;
+type NoWorkspace = Extract<Options, { readonly command: 'version' | 'paths' | 'update' }>;
+type InWorkspace = Exclude<Options, NoWorkspace>;
+
+const NO_WORKSPACE: ReadonlySet<string> = new Set(['version', 'paths', 'update']);
+const hasNoWorkspace = (options: Options): options is NoWorkspace => NO_WORKSPACE.has(options.command);
 
 const runInWorkspace = async (chosen: InWorkspace, workspace: MovedWorkspace): Promise<number> => {
   if (isOwn(chosen)) return runOwn(chosen);
@@ -319,7 +327,7 @@ const run = async (): Promise<number> => {
     return EXIT_BAD_OPTIONS;
   }
   const chosen = options.value;
-  return chosen.command === 'version' || chosen.command === 'paths' ? runOwn(chosen) : runAfterMove(chosen);
+  return hasNoWorkspace(chosen) ? runOwn(chosen) : runAfterMove(chosen);
 };
 
 try {
