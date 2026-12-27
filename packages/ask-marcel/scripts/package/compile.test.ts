@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameS
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { compileExe } from './compile.ts';
-import { BROWSER_INSTALLER, PLAYWRIGHT_PLACE } from './patches.ts';
+import { BROWSER_INSTALLER, PLAYWRIGHT_PLACE, PLAYWRIGHT_SOURCE } from './patches.ts';
 import { checkPlaywright, copyPlaywright } from './playwright-folder.ts';
 
 // A small program made as the one of the package, started in a folder that has settings files of its own. The program reads
@@ -43,16 +43,21 @@ const ENTRY = [
   "import path from 'node:path';",
   "import { findPlaywrightCore, playwrightPlaces } from './playwright-browsers.ts';",
   "import { install } from './browser-installer.ts';",
+  "import { load } from './playwright-loader.ts';",
   'const run = async (command, args, { env }) => {',
   "  const child = Bun.spawn([command, ...args], { env: { ...process.env, ...env }, stdout: 'inherit', stderr: 'inherit' });",
   '  await child.exited;',
   '};',
   'const core = findPlaywrightCore(playwrightPlaces());',
   "if (process.argv[2] === 'install') { if (core !== undefined) await install({ run }, process.execPath, path.join, core, []); }",
+  "else if (process.argv[2] === 'load') console.log(JSON.stringify({ loaded: (await load()).name }));",
   `else console.log(JSON.stringify({ seen: process.env['${NAME}'] ?? 'nothing' }));`,
 ].join('\n');
+// Playwright asks for packages that it does not bring, one of them by a file inside it, and goes on without them.
+const OPTIONAL = "for (const ask of [() => require('bufferutil'), () => require('chromium-bidi/lib/cjs/cdp/CdpConnection')]) try { ask(); } catch {}";
 // As Playwright does, the script starts one more script, and it takes a relative folder from INIT_CWD.
 const CLI = [
+  OPTIONAL,
   "const { fork } = require('node:child_process');",
   `if (process.argv[2] === 'again') console.log(JSON.stringify({ seen: process.env['${NAME}'] ?? 'nothing', from: process.env.INIT_CWD }));`,
   "else fork(__filename, ['again']);",
@@ -89,12 +94,15 @@ beforeAll(async () => {
   for (const folder of [start, path.join(stage, 'bin')]) mkdirSync(folder, { recursive: true });
   for (const folder of [start, path.dirname(start), project]) settingsIn(folder);
   playwrightIn(path.join(office, 'node_modules'), CLI);
+  writeFileSync(path.join(office, 'node_modules', 'playwright', 'index.mjs'), "import own from './index.js';\nexport const name = own.name;\n");
+  writeFileSync(path.join(office, 'node_modules', 'playwright', 'index.js'), `${OPTIONAL}\nmodule.exports = { name: 'own' };`);
   copyPlaywright(path.join(office, 'node_modules'), path.join(stage, 'bin'));
   writeFileSync(path.join(root, 'playwright-browsers.ts'), BROWSERS);
   writeFileSync(path.join(root, 'browser-installer.ts'), INSTALLER);
+  writeFileSync(path.join(root, 'playwright-loader.ts'), "export const load = async () => import('playwright');");
   writeFileSync(path.join(root, 'entry.ts'), ENTRY);
   const target = `bun-${process.platform === 'win32' ? 'windows' : process.platform}-${process.arch}` as Bun.Build.CompileTarget;
-  await compileExe({ entry: path.join(root, 'entry.ts'), outfile: program, target, patches: [BROWSER_INSTALLER, PLAYWRIGHT_PLACE] });
+  await compileExe({ entry: path.join(root, 'entry.ts'), outfile: program, target, patches: [BROWSER_INSTALLER, PLAYWRIGHT_PLACE, PLAYWRIGHT_SOURCE] });
 }, TEST_LIMIT);
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -133,11 +141,32 @@ describe('a program of the package in a folder with settings files of Bun', () =
     expect(foundBy('install')).toEqual({ seen: 'nothing', from: start, code: 'none' });
     rmSync(file);
   });
+
+  it('takes no optional package of Playwright from the project that holds the program', () => {
+    const modules = path.join(project, 'node_modules');
+    for (const name of ['bufferutil', 'chromium-bidi']) {
+      mkdirSync(path.join(modules, name, 'lib', 'cjs', 'cdp'), { recursive: true });
+      writeFileSync(path.join(modules, name, 'package.json'), JSON.stringify({ name, version: '1.0.0' }));
+      for (const file of ['index.js', 'lib/cjs/cdp/CdpConnection.js']) writeFileSync(path.join(modules, name, file), MARK);
+    }
+
+    expect(foundBy('install')).toEqual({ seen: 'nothing', from: start, code: 'none' });
+    expect(foundBy('load')).toEqual({ loaded: 'own', code: 'none' });
+    rmSync(modules, { recursive: true });
+  });
 });
 
 describe('the folder of Playwright in the package', () => {
   it('stops the build when a part of it is missing', () => {
     expect(() => checkPlaywright(stage)).not.toThrow();
     expect(() => checkPlaywright(root)).toThrow('tsconfig.json');
+  });
+
+  it('stops the build when Playwright asks for a package that nobody has looked at', () => {
+    const newer = path.join(root, 'newer');
+    copyPlaywright(path.join(office, 'node_modules'), path.join(newer, 'bin'));
+    writeFileSync(path.join(newer, 'bin', 'node_modules', 'playwright-core', 'more.js'), "#!/usr/bin/env node\ntry { require('@one/new/file'); } catch {}\n");
+
+    expect(() => checkPlaywright(newer)).toThrow('has no @one/new/file;');
   });
 });
