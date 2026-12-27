@@ -47,6 +47,7 @@ const OWN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/Microsoft gave the same page of the list two times/, `Microsoft sent only a part of the list. ${AGAIN}`],
   [/^no (?:team|group|To Do list|notebook|plan|site|chat) (?:you|of yours) /, NOT_FOUND],
   [/ names \d+ chats, give more of the name /, MANY_CHATS],
   [/^no \w+ chosen for /, NO_PART],
