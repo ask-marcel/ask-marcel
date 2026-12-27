@@ -58,6 +58,7 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `context-file --thread <conversationId>` | Prints `path` and `exists` of the context file of a mail thread (`references/drafts.md`). |
 | `items [--input <file>]` | The open work of the owner in `.marcel/items.json`, with numbers that never change. `--input` applies an operations file: one bad operation refuses the file (exit 1). Prints `changes` and `open`, or with no `--input`, the open `items` (`references/plan-commands.md`). |
 | `people [--input <json>]` | Counts the owner's contacts of the last 90 days into `memory/people.md`, and looks up some titles. With `--input`: facts and answers about persons (`references/people.md`). Exit 1: write its message in "Need to know", and go on. |
+| `words [--input <json>]` | The same for company words, in `memory/glossary.md`. |
 | `plan --collect <collect-file> --text <file>` | Writes the week file again from the items, the agenda of the store, the collect and the text file. Keeps the old file in `<run>/plan-before.md`. Prints `file`, `zone`, `zoneSource`, `open`, `agendaRows`, `agendaBadLines`. |
 | `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect, and keeps the message snapshot for the next `changes`. Exit 1 = refused (a collect with `ok: false`, older than the cursor, or a wrong plugin receipt: `references/receipt.md`): the cursor stays. A busy collect gives `moved: false`. |
 | `write plan --collect <collect-file>` | After `plan`: a dry run of the tasks, calendar drafts and mail moves of the run, in one batch. Changes nothing in Microsoft 365. |
@@ -115,7 +116,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, for a browser exactly when `needs-browser`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.marcel/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
 4. These are not news: `extensionBaseline` (items that a store sync added), `pruned` (mails that a prune removed) and `emptied` (mails that left Deleted Items). When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
 5. The first run after a package update: `references/store-setup.md`, section 6.
-6. Run `people`.
+6. Run `people`, then `words` (`references/glossary.md`).
 
 ### 4. Learn loop
 

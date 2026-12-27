@@ -12,7 +12,7 @@ Write in the primary language of `memory/profile.md`.
 
 1. Your batch file `<run>/research/batch-<N>.md` (the prompt names it).
 2. The `research` list that the prompt gives: for each plugin, its `## Research` section (commands or connector tools, limits, one example).
-3. `memory/decisions.md`, `memory/follow-ups.md`, `memory/profile.md`, `memory/people.md` when it is there, `memory/feedback.md` (grep them for the names and terms of your items). A text with "(guess)" is not a fact.
+3. `memory/decisions.md`, `memory/follow-ups.md`, `memory/profile.md`, `memory/people.md` and `memory/glossary.md` when they are there, `memory/feedback.md` (grep them for the names and terms of your items). A text with "(guess)" is not a fact.
 4. The rule plugins of the step `research`, when the prompt gives them. They win over this brief. `memory/feedback.md` wins over them.
 5. The `command` array of `ask-marcel-office-sync` and of `ask-marcel-office-read` (from `paths`). A tool name in this brief means that array: start it, then give the arguments, never the bare name.
 6. The first day of the store (the prompt gives it). A fact from before that day is not in the store by design.
