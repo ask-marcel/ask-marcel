@@ -44,8 +44,7 @@ const makerAfter = (change: Change, item: ChangedItem, writes: ReadonlyArray<Own
 export const makerOf = (change: Change, item: ChangedItem, writes: ReadonlyArray<OwnWrite>, cursor: number, readTo = cursor): Maker => {
   const maker = makerAfter(change, item, writes, cursor);
   if (maker !== 'other' || !isLeftOut(change)) return maker;
-  const between = writes.filter((write) => write.at <= cursor);
-  return makerAfter(change, item, between, readTo) === 'other' ? 'other' : 'maybe';
+  return makerAfter(change, item, writes, readTo) === 'other' ? 'other' : 'maybe';
 };
 
 const TIME_LINE = /^last_modified: "?([^"]+)"?$/;

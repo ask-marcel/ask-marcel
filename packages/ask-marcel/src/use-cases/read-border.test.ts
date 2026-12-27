@@ -163,8 +163,9 @@ describe('a write of the owner before a small plan', () => {
     expect(await marksAfter({}, writeOf({ id: 'card-1' }))).toEqual(['no mark']);
   });
 
-  it('gives no mark for a meeting: the small fetch had read the calendar', async () => {
-    expect(await marksAfter(small, writeOf({ path: EVENT }), EVENT, '# Offsite\n')).toEqual(['no mark']);
+  it('gives no mark for a meeting, a chat and a task: the small fetch had read these', async () => {
+    const paths = [EVENT, 'Chats/Budget/2026-12-07.md', 'To Do/Tasks/undated/Call.md'];
+    for (const path of paths) expect(await marksAfter(small, writeOf({ path }), path, '# Offsite\n')).toEqual(['no mark']);
   });
 
   it('after the small plan still hides its own change', async () => {
