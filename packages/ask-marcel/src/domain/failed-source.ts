@@ -35,7 +35,7 @@ export type FailedState = {
   readonly sources: ReadonlyArray<FailedSource>;
   readonly told: { readonly at: string; readonly keys: ReadonlyArray<string> } | null;
   readonly chatGap: ChatGap | null;
-  // Each source of the store failed.
+  // Each source of the store that an update asks for failed.
   readonly isAll?: true;
   // A version of ask-marcel wrote this whose ask-marcel-office-sync asks again for what 0.3.0 gave up.
   readonly asksAgain?: true;
@@ -51,6 +51,8 @@ const VERSION = 1;
 // The row of a whole source has the name of the source as its item, and says at which step it failed.
 const AT_STEP = /^failed at [^:]+: /;
 const CHATS = 'chats';
+// No update asks for the people directory, so it has no row when each other source fails.
+const PEOPLE = 'people';
 // More lines than this say nothing to a person. The digest gives more of them.
 const [PLAN_LINES, DIGEST_LINES] = [5, 30];
 const DIGEST_NAME = 120;
@@ -159,7 +161,8 @@ export const nextState = (last: FailedState | undefined, { at, cursor, found, ke
     const { since, exact, readTo: readBefore } = firstFailure(known, row, !failing.has(keyOf(row))) ?? first;
     return { ...row, since, exact, readTo: readBefore, ...(isKept(row, kept) && { isKept: true as const }) };
   });
-  const isAll = kept.length > 0 && kept.every(({ kind, name }) => rows.some((row) => keyOf(row) === keyOf({ kind, source: name })));
+  const asked = kept.filter(({ kind }) => kind !== PEOPLE);
+  const isAll = asked.length > 0 && asked.every(({ kind, name }) => rows.some((row) => keyOf(row) === keyOf({ kind, source: name })));
   return { at, sources, told: before?.told ?? null, chatGap: gapAfter(before, rows, isNoChat), ...(isAll && { isAll: true }), asksAgain: true };
 };
 
