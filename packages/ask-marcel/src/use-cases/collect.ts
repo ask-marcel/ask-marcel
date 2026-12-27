@@ -77,14 +77,15 @@ export type CollectDeps = {
   // The owner wants each source updated, also when the last complete update is fresh.
   readonly isComplete?: boolean;
   // An update with no plan: nobody reads its summary. A source of the first copy that is not found is told there one time, so the
-  // next plan asks for it.
+  // next plan asks for it. And a source that fails brings no complete update before its time.
   readonly isBackground?: boolean;
 };
 
 export type Collect = (plugins: ReadonlyArray<Plugin>) => Promise<Result<CollectSummary, StepError>>;
 
 // `ask-marcel-office-sync update` syncs only the sources already in the store: on a store with no source it does nothing and ends with 0.
-const NOT_SET_UP: SourceRun = { source: 'ask-marcel-office-sync', status: 'failed', seconds: 0, reason: 'the store is not set up: run store-setup first' };
+export const NO_STORE = 'the store is not set up: run store-setup first';
+const NOT_SET_UP: SourceRun = { source: 'ask-marcel-office-sync', status: 'failed', seconds: 0, reason: NO_STORE };
 
 type Source = { readonly source: string; readonly command: ReadonlyArray<string>; readonly timeoutMs: number; readonly done: ReadonlySet<number>; readonly heldExit?: number };
 

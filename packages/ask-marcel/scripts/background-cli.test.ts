@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { jsonFieldsOf } from '../src/domain/utilities/json-fields.ts';
@@ -17,8 +17,10 @@ afterAll(() => {
 });
 
 type Printed = { readonly exitCode: number; readonly fields: Readonly<Record<string, unknown>> };
-const start = async (workspace: string, ...args: ReadonlyArray<string>): Promise<Printed> => {
-  const child = Bun.spawn([process.execPath, MAIN, ...args, '--workspace', workspace], { env: ENV, stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' });
+type Place = string | { readonly workspace: string; readonly path: string };
+const start = async (place: Place, ...args: ReadonlyArray<string>): Promise<Printed> => {
+  const { workspace, path: tools } = typeof place === 'string' ? { workspace: place, path: '' } : place;
+  const child = Bun.spawn([process.execPath, MAIN, ...args, '--workspace', workspace], { env: { ...ENV, PATH: tools }, stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' });
   const out = await new Response(child.stdout).text();
   return { exitCode: await child.exited, fields: jsonFieldsOf(out) };
 };
@@ -44,6 +46,37 @@ describe('the background command of the program', () => {
 
       const paused = await start(workspace, 'background', 'pause', '--until', '9999-12-31');
       expect(paused.fields).toMatchObject({ state: 'paused', pausedUntil: '9999-12-31' });
+    },
+    TEST_LIMIT
+  );
+
+  // The stand-in of the sync tool is a shell script.
+  it.skipIf(process.platform === 'win32')(
+    'a source that fails brings no complete update in the background, and brings one in a collect',
+    async () => {
+      const workspace = newWorkspace();
+      const [store, tools] = [path.join(workspace, '.marcel', 'store'), path.join(workspace, 'tools')];
+      const at = new Date(Date.now() - 1_800_000).toISOString();
+      const runFolder = path.join(store, '_runs', at.replaceAll(':', '-'));
+      for (const folder of [tools, runFolder, path.join(store, 'Mailbox', '_meta')]) mkdirSync(folder, { recursive: true });
+      const calls = path.join(workspace, 'calls.txt');
+      const tool = path.join(tools, 'ask-marcel-office-sync');
+      writeFileSync(tool, `#!/bin/sh\necho "$*" >> '${calls}'\n`);
+      chmodSync(tool, 0o755);
+      writeFileSync(path.join(store, 'Mailbox', '_meta', 'messages.jsonl'), '');
+      writeFileSync(path.join(store, '.last-update.json'), JSON.stringify({ at, last_run: at }));
+      const failed = { version: 1, source_kind: 'chats', source: 'Chats', list: 'failed', item: 'Chats', message: 'failed at listChats: HTTP 503' };
+      writeFileSync(path.join(runFolder, 'problems.jsonl'), `${JSON.stringify(failed)}\n`);
+      const updatesAfter = async (...args: ReadonlyArray<string>): Promise<ReadonlyArray<string>> => {
+        writeFileSync(calls, '');
+        await start({ workspace, path: tools }, ...args);
+        const lines = readFileSync(calls, 'utf8').split('\n');
+        return lines.filter((line) => line.startsWith('update ')).map((line) => (line.includes('--only') ? 'small' : 'complete'));
+      };
+
+      await start(workspace, ...ON);
+      expect(await updatesAfter('background', '--tick')).toEqual(['small']);
+      expect(await updatesAfter('collect')).toEqual(['complete']);
     },
     TEST_LIMIT
   );
