@@ -114,7 +114,7 @@ describe('asking GitHub', () => {
       await Promise.all([notice.check(), notice.check()]);
       await notice.check();
 
-      expect(await notice.tell()).toMatchObject({ ok: true, value: { newest: null, isNewer: false, checkedOn: '2026-12-27' } });
+      expect(await notice.tell()).toMatchObject({ ok: true, value: { newest: null, isNewer: false, checkedOn: null } });
       expect(asked).toHaveLength(1);
       set.now = new Date(2026, 11, 28, 0, 1);
       await notice.check();
@@ -130,6 +130,11 @@ describe('asking GitHub', () => {
     await notice.check();
 
     expect(await notice.look()).toEqual({ notice: TEST_3, isDue: false });
+    // The owner hears the day of the last answer, not the day on which nobody could look.
+    expect(await notice.tell()).toMatchObject({ value: { newest: TEST_3, checkedOn: '2026-12-27' } });
+    set.now = new Date(2026, 11, 29, 9);
+    set.news = newsOf('test-3');
+    expect(await notice.tell()).toMatchObject({ value: { checkedOn: '2026-12-29' } });
   });
 
   it('a version that we take back is not told any more', async () => {
