@@ -16,7 +16,23 @@ const DISK_CODES: ReadonlySet<string> = new Set(
 );
 // Behind the text of the code stands the call that failed. A converter that did not start has another call and is no fault of a note.
 const CODE_AND_CALL = /^([A-Z]+): [^,']*, ([a-z]+)\b/;
-const FILE_CALLS: ReadonlySet<string> = new Set(['open', 'read', 'stat', 'write', 'rename', 'mkdir', 'copyfile', 'unlink', 'ftruncate', 'fsync']);
+const FILE_CALLS: ReadonlySet<string> = new Set([
+  'open',
+  'read',
+  'stat',
+  'write',
+  'rename',
+  'mkdir',
+  'copyfile',
+  'unlink',
+  'ftruncate',
+  'truncate',
+  'fsync',
+  'fdatasync',
+  'link',
+  'close',
+  'scandir',
+]);
 // The sync tool makes these pages again from the notes: nothing is missing in the copy without them.
 const PAGES: ReadonlySet<string> = new Set(['_index.md', '_board.md', '_sync-report.md']);
 const PEOPLE_PAGE = '_meta/people.jsonl';

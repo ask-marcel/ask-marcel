@@ -77,9 +77,12 @@ describe('a note that the disk refused', () => {
     }
   );
 
-  it.each(['open', 'read', 'stat', 'write', 'rename', 'mkdir', 'copyfile', 'unlink', 'ftruncate', 'fsync'])('is told when the call %s failed', async (call) => {
-    expect(await linesOf('lists', 'Risks', `EIO: i/o error, ${call}`)).toEqual(lineOf('Risks', HELP));
-  });
+  it.each(['open', 'read', 'stat', 'write', 'rename', 'mkdir', 'copyfile', 'unlink', 'ftruncate', 'truncate', 'fsync', 'fdatasync', 'link', 'close', 'scandir'])(
+    'is told when the call %s failed',
+    async (call) => {
+      expect(await linesOf('lists', 'Risks', `EIO: i/o error, ${call}`)).toEqual(lineOf('Risks', HELP));
+    }
+  );
 
   it.each([
     "ENOENT: no such file or directory, posix_spawn '/opt/marcel/converter'",
