@@ -2,11 +2,11 @@
   "bun": "1.4.5",
   "sync": {
     "repository": "ask-marcel/ask-marcel-office-sync",
-    "commit": "3546bcdf603377b7911bcc152dbee41689862d1c"
+    "commit": "b8f8f208f6582d679958c6759901bf594dae0cc2"
   },
   "office": {
     "repository": "ask-marcel/ask-marcel-office-cli",
-    "commit": "5f86c74e0e0dad2f33696425f3deeaa5872de446"
+    "commit": "599ff6d2471dc2bb4b7e616b3e4900ecf1385070"
   },
   "simplySign": {
     "version": "9.4.4.92",
