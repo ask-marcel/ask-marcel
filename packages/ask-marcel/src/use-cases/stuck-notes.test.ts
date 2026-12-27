@@ -112,6 +112,12 @@ describe('a note of the copy that the disk refuses in more than one run', () => 
     expect(await linesOf({ [four]: [givenUp] }, {}, four)).toEqual([line]);
   });
 
+  it('counts a note that was given up and has no earlier run in the store, beside one that failed in two runs', async () => {
+    const givenUp = rowOf('Budget.docx', HELD, { list: 'given-up' });
+
+    expect(await both([givenUp, rowOf('Offer.docx')], [rowOf('Offer.docx')])).toEqual([`- **Not written to your copy: 2 notes** (Budget.docx, Offer.docx). ${TRIED} ${CLOSE}`]);
+  });
+
   it('keeps the line in the second run of a day, which does not ask for a note that was given up', async () => {
     const [morning, later] = ['2026-12-09T06:00:00.123Z', '2026-12-09T07:00:00.123Z'];
     const givenUp = rowOf('Budget.docx', HELD, { list: 'given-up' });
