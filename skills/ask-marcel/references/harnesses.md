@@ -1,6 +1,6 @@
-# Harnesses: scheduled runs
+# Harnesses: scheduled runs and helper agents
 
-Read this file before you make or change a scheduled run, and when the owner asks why a run did not start.
+Read this file before you make or change a scheduled run, when the owner asks why a run did not start, and when a helper agent stops early (section 4).
 
 ## 1. What a scheduled run needs
 
@@ -36,3 +36,7 @@ After you make the task:
 | Claude desktop app | Windows 11 | The start of the program, a console window, the app closed, a run after sleep | Not tried yet |
 
 For a harness that is not in this table, tell the owner that nobody tried it, and do one interactive run first.
+
+## 4. A helper agent stops early
+
+Read the files it wrote in `<run>` and compare the Drafts folder with its task list. Give only the missing items to a new helper agent. Do not start the same brief again on the same drafts.
