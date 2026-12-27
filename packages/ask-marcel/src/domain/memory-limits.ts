@@ -2,7 +2,7 @@
 // Bytes for the text files, so that one measure holds for all. folder-rules keeps its limit of 50 lines.
 const KB = 1024;
 
-export type SizeUnit = 'bytes' | 'lines';
+export type SizeUnit = 'bytes' | 'lines' | 'rows';
 type Limit = { readonly file: string; readonly limit: number; readonly unit: SizeUnit };
 
 export const MEMORY_LIMITS: ReadonlyArray<Limit> = [
@@ -13,6 +13,11 @@ export const MEMORY_LIMITS: ReadonlyArray<Limit> = [
   { file: 'follow-ups.md', limit: 8 * KB, unit: 'bytes' },
   { file: 'decisions.md', limit: 8 * KB, unit: 'bytes' },
   { file: 'key-dates.md', limit: 6 * KB, unit: 'bytes' },
+  // The people and the words of the company: the owner said yes to these numbers on 27 Dec 2026.
+  { file: 'people.md', limit: 150, unit: 'rows' },
+  { file: 'people.md', limit: 24 * KB, unit: 'bytes' },
+  { file: 'glossary.md', limit: 200, unit: 'rows' },
+  { file: 'glossary.md', limit: 16 * KB, unit: 'bytes' },
 ];
 const PLUGIN_FILE_LIMIT = 5 * KB;
 const PLUGINS_TOTAL_LIMIT = 50 * KB;
@@ -21,8 +26,13 @@ export type OverLimit = { readonly file: string; readonly size: number; readonly
 
 const bytesOf = (text: string): number => new TextEncoder().encode(text).length;
 
-// A line counts when it holds a character that is not a space.
-const sizeOf = (text: string, unit: SizeUnit): number => (unit === 'lines' ? text.split('\n').filter((line) => /\S/.test(line)).length : bytesOf(text));
+// A line counts when it holds a character that is not a space. The rows of a table are its lines without the header and its rule.
+const SIZES: Readonly<Record<SizeUnit, (text: string) => number>> = {
+  bytes: bytesOf,
+  lines: (text) => text.split('\n').filter((line) => /\S/.test(line)).length,
+  rows: (text) => Math.max(0, text.split('\n').filter((line) => line.trimStart().startsWith('|')).length - 2),
+};
+const sizeOf = (text: string, unit: SizeUnit): number => SIZES[unit](text);
 
 const over = (file: string, size: number, limit: number, unit: SizeUnit): ReadonlyArray<OverLimit> => (size > limit ? [{ file, size, limit, unit }] : []);
 
