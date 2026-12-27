@@ -1,6 +1,6 @@
 import { companyProof } from './company-proof.ts';
 import type { PeopleOp } from './people-ops.ts';
-import { GUESS, sureOf } from './people-list.ts';
+import { GUESS, sureOf, withoutOldFacts } from './people-list.ts';
 import { addressesIn } from './people-table.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
@@ -66,7 +66,7 @@ const addFact = (state: PeopleState, { address, message, cells }: Extract<People
   const better = Object.fromEntries(Object.entries(facts.value).filter(([column, text]) => !isWeaker(row, column, text)));
   const source = row.cells['Source'] === DIRECTORY ? DIRECTORY : `mail ${mail.value.day}`;
   const filled = fillRow(row, { ...better, Source: source });
-  return ok(withRow(state, row, sureOf(filled)));
+  return ok(withRow(state, row, { ...sureOf(filled), sources: [...new Set([...(row.sources ?? []), address])] }));
 };
 
 const confirm = (state: PeopleState, { address, cells }: Extract<PeopleOp, { op: 'confirm' }>): Step => {
@@ -84,6 +84,8 @@ const newestDay = (rows: ReadonlyArray<KeptRow>): string | undefined =>
     .toSorted((one, other) => one.localeCompare(other))
     .at(-1);
 
+const sourcesOf = (...rows: ReadonlyArray<KeptRow>): ReadonlyArray<string> => [...new Set(rows.flatMap(({ sources = [] }) => sources))];
+
 // One row of two: the facts of `goes` only where `stays` has none.
 const oneRow = (stays: KeptRow, goes: KeptRow): KeptRow => {
   const missing = Object.entries(goes.cells).filter(([column, text]) => text !== '' && (stays.cells[column] ?? '') === '');
@@ -91,7 +93,7 @@ const oneRow = (stays: KeptRow, goes: KeptRow): KeptRow => {
   const last = newestDay([stays, goes]);
   const keys = [...new Set([...stays.keys, ...goes.keys, ...addressesIn(goes.cells)])];
   const filled = fillRow(stays, { ...Object.fromEntries(missing), Addresses: addresses });
-  return { ...sureOf(filled), keys, ...(last !== undefined && { last }) };
+  return { ...sureOf(filled), keys, sources: sourcesOf(stays, goes), ...(last !== undefined && { last }) };
 };
 
 const joinRows = (state: PeopleState, address: string, known: KeptRow): Step => {
@@ -130,8 +132,9 @@ const split = (state: PeopleState, address: string): Step => {
   if (isOwn(row, 'Addresses')) return err(OWN_ADDRESSES);
   const left = { ...fillRow(row, { Addresses: rest.join('; ') }), keys: row.keys.filter((key) => key !== address) };
   const out = { ...newRow({ Name: row.cells['Name'] ?? '', Addresses: address, Source: 'mail', Sure: 'yes' }), ...(row.last !== undefined && { last: row.last }) };
+  // A fact that came with the address that goes is not sure any more.
   const { book, apart } = withRow(state, row, left, out);
-  return ok({ book, apart: [...apart, ...rest.map((one): Pair => [address, one])] });
+  return ok({ book: withoutOldFacts(book), apart: [...apart, ...rest.map((one): Pair => [address, one])] });
 };
 
 const apply = (state: PeopleState, op: PeopleOp, mails: Mails): Step => {
@@ -145,7 +148,7 @@ const apply = (state: PeopleState, op: PeopleOp, mails: Mails): Step => {
 };
 
 export const applyPeopleOps = (start: PeopleState, ops: ReadonlyArray<PeopleOp>, mails: Mails): PeopleApplied => {
-  let state = start;
+  let state = { ...start, book: withoutOldFacts(start.book) };
   const refused: Refused[] = [];
   for (const [at, op] of ops.entries()) {
     const step = apply(state, op, mails);
