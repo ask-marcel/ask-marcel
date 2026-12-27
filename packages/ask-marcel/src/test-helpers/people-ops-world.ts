@@ -1,9 +1,10 @@
 import type { Result } from '../domain/result.ts';
-import type { PeopleInputSummary } from '../use-cases/people-input.ts';
+import type { PeopleInputDeps, PeopleInputSummary } from '../use-cases/people-input.ts';
 import { applyPeopleInput } from '../use-cases/people-input.ts';
 import type { StepError } from '../use-cases/ports/step-error.ts';
 import type { FilesFake } from './files-fake.ts';
 import { createFilesFake } from './files-fake.ts';
+import type { LoggerFake } from './logger-fake.ts';
 import { createLoggerFake } from './logger-fake.ts';
 import { INDEX, KIM, mail, OWNER, ROBIN_MAIL, runsOf, STORE } from './mail-lines.ts';
 import { createStoreFake } from './store-fake.ts';
@@ -33,18 +34,23 @@ const lineOf = ({ key, from, name = 'A name', direction = 'received', role = 'in
 
 const CONTACTS = [mail({ day: '2026-12-10', from: OWNER, to: [KIM, ROBIN_MAIL, ['Jane Doe', JANE]] })];
 
-export const listWith = async (
-  ...sent: ReadonlyArray<Sent>
-): Promise<{ readonly files: FilesFake; readonly input: (...operations: ReadonlyArray<unknown>) => Promise<Result<PeopleInputSummary, StepError>> }> => {
+type World = {
+  readonly files: FilesFake;
+  readonly deps: PeopleInputDeps & { readonly logger: LoggerFake };
+  readonly input: (...operations: ReadonlyArray<unknown>) => Promise<Result<PeopleInputSummary, StepError>>;
+};
+
+export const listWith = async (...sent: ReadonlyArray<Sent>): Promise<World> => {
   const files = createFilesFake({ texts: { [INDEX]: CONTACTS.join('\n') } });
   await runsOf(files);
   await files.writeText(INDEX, [...CONTACTS, ...sent.map((one, at) => lineOf(one, at))].join('\n'));
   const store = createStoreFake({ messageTexts: Object.fromEntries(sent.map(({ text }, at) => [`${STORE}/Mailbox/a.md#${at + 1}`, text])) });
+  const deps = { files, store, logger: createLoggerFake(), home: HOME, storeFolder: STORE };
   const input = async (...operations: ReadonlyArray<unknown>): Promise<Result<PeopleInputSummary, StepError>> => {
     await files.writeText(OPS, JSON.stringify({ operations }));
-    return applyPeopleInput({ files, store, logger: createLoggerFake(), home: HOME, storeFolder: STORE }, OPS);
+    return applyPeopleInput(deps, OPS);
   };
-  return { files, input };
+  return { files, input, deps };
 };
 
 // The cells of the row that has the address, without its number.
