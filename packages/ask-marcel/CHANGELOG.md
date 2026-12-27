@@ -84,6 +84,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 
 - The plan says for 7 days when the update wrote a note again in which somebody may have written, and where the copy of the old
   note is. It needs an ask-marcel-office-sync that counts these notes.
+- The plan says when your disk refused the same note in more than one run: "Not written to your copy: 3 notes", with the reason.
+  Before, the note stayed old and nobody was told.
 - A first copy that Microsoft refused in part is completed by the next runs, and nothing of it is forgotten. `store-setup` and
   `check` give `notCopied`: each source that is not there yet, with its reason in plain words. `check` is not ready while the
   mail is missing, and a run with no mail yet makes its plan from the other sources. Before, the first refusal ended the

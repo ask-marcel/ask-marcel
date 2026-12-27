@@ -29,6 +29,7 @@ import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
 import { readCollect } from './read-collect.ts';
+import { stuckNotes } from './stuck-notes.ts';
 import { writeFiles } from './write-files.ts';
 import { zoneLinesFor } from './zone-news.ts';
 import { storeSettingsPath } from './store-settings.ts';
@@ -205,6 +206,7 @@ export const createPlan =
       sources: sourcesOf(collected.value.text),
       failed,
       changedNotes: changedNotesLines(await changedNotesFor(deps.files, deps.home, now), deps.store),
+      stuck: await stuckNotes(deps.files, deps.store),
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
       firstCopy: firstCopy.news,
