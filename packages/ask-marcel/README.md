@@ -80,7 +80,27 @@ Each time limit is hard. At the limit, `collect` stops the program and each prog
 
 While a plan is made, `.marcel/open-plan.json` says so: `collect` writes it, and `done` of the same run removes it. A background update steps aside then. A collect that fails puts the entry of an earlier plan back. It keeps no other run out, and it counts for 2 hours at most, so a plan that was left open holds nothing back for long.
 
+When an update of the copy runs already (a background update, or one that somebody started by hand), `collect` waits for its end, 15 minutes at most, and never stops it. Then the small fetch is mostly enough. It does not wait for a set-up of the store: that can take hours, and the run uses the store as it is (`storeBusy`).
+
 ask-marcel-office-sync exit code 3 (the update finished and some items failed) counts as done: ask-marcel-office-sync tries the items again in the next run. A failed plugin does not stop the other sources.
+
+```bash
+bun run src/main.ts background --workspace <folder>
+bun run src/main.ts background on --days mon-fri --from 07:00 --to 17:00 --workspace <folder>
+bun run src/main.ts background pause --until <YYYY-MM-DD> --workspace <folder>
+bun run src/main.ts background off --workspace <folder>
+```
+
+`background` updates the copy with no plan, with no AI and with no plugin. **Nothing starts it by itself so far**: one start of it is `background --tick`.
+
+- **The answer of the owner** is in `.marcel/background.json`: the days, the hours (both ends count, in the zone of the plan) and the pause. `on` needs the three words on the hours the first time. Later, `on` alone takes the old ones and ends a pause. `--until` is the day on which it goes on. `off` is kept too, so that nobody asks again.
+- **One start** does nothing outside the hours, in a pause, or while a plan is made. Else it is a complete update when the last one started two hours ago (110 minutes, for a start that comes early), and mail, calendar, chats and tasks in between. It prints `result` (`done`, `failed`, `busy`, `off`, `paused`, `outside-hours`, `plan-open` or `needs-owner`), and `kind` or `reason`. Exit 1 = `failed`.
+- **The sign-in.** When Microsoft wants the owner, the next try comes after 4 hours, because a try can open a window. It comes at once after an update that worked, for example the one of a plan, and after `background on`.
+- **The log** `.marcel/background-log.json` has the last 40 updates: time, kind, result, seconds, and a reason in words of this program. No name and no text of Microsoft 365 is in it.
+- **The state** (`background`, and the answer of `on`, `pause` and `off`): `state` (`never-asked`, `off`, `paused`, `outside-hours`, `waiting` or `running`), `hours`, `zone`, `pausedUntil`, `lastGood`, `last` and `stopped`.
+- **When it stopped working**, `stopped` has one sentence for the owner, and the plan shows it under its title: at once when only he can help, else after three failures with no good update between them. The plan leaves out a reason of the sign-in when its own collect looked at the sign-in.
+
+A source of the first copy with a wrong name gets its last try from the collect of a plan, never from a background update: only that plan can name it.
 
 ```bash
 bun run src/main.ts changes --collect <file> --workspace <folder> [--store <folder>]
