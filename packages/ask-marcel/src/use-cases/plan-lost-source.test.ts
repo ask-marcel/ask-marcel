@@ -43,6 +43,48 @@ describe('the plan on a source that the last try did not bring', () => {
     expect(await reasonOf('exit code 1: failed at listChannels: accessDenied')).toBe('(Microsoft refused the access. Ask its owner to give you access. Then ask for it again.)');
   });
 
+  it('each cause that the program knows has an end that fits: what to do, then to ask again, and no word of a later run', async () => {
+    const list = '/store/.chosen-sources.json';
+    const said: ReadonlyArray<readonly [string, string]> = [
+      ['write-failed: EBUSY: locked', 'Ask Marcel could not write to your disk. Close the programs that use your copy, then ask for it again.'],
+      ['write-failed: ENOSPC: no space', 'your disk is full. Make some space. Then ask for it again.'],
+      ['the state of Gardn is damaged. A run that is no dry run reads all again', 'the record of its copy was damaged. Ask for it again.'],
+      ['permanent: itemNotFound', 'Microsoft does not find it any more. It was perhaps moved or deleted. Look where it is now, then ask for it again.'],
+      ['no channel chosen for Gardn', 'no part of it is chosen for the copy. Ask for it again and say which parts.'],
+      ['You have not chosen the channels of Gardn', 'no part of it is chosen for the copy. Ask for it again and say which parts.'],
+      ['another list has the folder Gardn', 'another one has the same name. Give one of them a new name. Then ask for it again.'],
+      ['no record of the team', 'Ask Marcel could not copy it. Ask for it again.'],
+      [
+        'this computer does not know the time zone Mars',
+        'this computer does not know the time zone of your chats. Update Ask Marcel, or use the computer that made the copy. Then ask for it again.',
+      ],
+      ['run install-browser', 'Ask Marcel has no browser that it can open to sign in. Start a run with Ask Marcel to repair it. Then ask for it again.'],
+      ['not signed in', 'your sign-in to Microsoft ended. Sign in again. Then ask for it again.'],
+      ['no answer in 60 s', 'Microsoft did not answer. Ask for it again.'],
+      ['Gardn is a part of one name, give the whole name or the id: Gardner', 'Ask Marcel needs the whole name of this chat. Give it, then ask for it again.'],
+      ['no chat in the list that Teams gave is named Gardn', 'Teams did not give the whole list of your chats, and this one is not in it. Look at the name. Ask for it again.'],
+      ['Gardn is in your copy: the first copy was interrupted', 'its first copy stopped before it was complete. Ask for it again.'],
+      [`${list} cannot be read (EBUSY). Another program can have it open`, 'Ask Marcel could not read the copy on your disk. Close the programs that use it. Ask for it again.'],
+      [
+        '/store/Teams/Gardn holds the files of another source with the name Gardn',
+        'your copy has a folder with this name, and it is not known to be its own. Move that folder out of the copy, then ask for it again.',
+      ],
+      [
+        'the state is damaged and does not say any more what it is the record of',
+        'the record of its copy is damaged, so nothing new comes in. Ask for it again. If it has a new name in Microsoft 365, use that name.',
+      ],
+      [
+        `${list} is damaged (no JSON). Nothing was copied, so`,
+        'the list of your chosen sources is damaged, so nothing was copied. Put an earlier version of the file .chosen-sources.json back. If you have none, delete the file and choose your sources again.',
+      ],
+      [
+        `${list} cannot be read. A newer version of ask-marcel-office-sync wrote it.`,
+        'a newer version of Ask Marcel wrote the list of your chosen sources, so nothing was copied. Update Ask Marcel, then run it again.',
+      ],
+    ];
+    for (const [cause, words] of said) expect([cause, await reasonOf(`exit code 1: failed at sync: ${cause}`)]).toEqual([cause, `(${words})`]);
+  });
+
   it('a cause that nobody knows: the plan says only that the copy did not work', async () => {
     expect(await reasonOf('no end after 240 minutes')).toBe('(Ask Marcel could not copy it. Ask for it again.)');
     expect(await reasonOf('exit code 1: failed at listChannels: something new')).toBe('(Ask Marcel could not copy it. Ask for it again.)');
