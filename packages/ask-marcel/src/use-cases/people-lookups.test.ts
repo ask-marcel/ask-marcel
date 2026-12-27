@@ -34,6 +34,13 @@ describe('the title and the manager of a person of the company', () => {
     expect(textIn(files, FILE)).toContain('| Head buyer | Robin New |  | Microsoft 365 | you |');
   });
 
+  it('an answer with no name keeps the name of the list', async () => {
+    const files = world([mail({ from: OWNER, to: [KIM] })]);
+    await runWith(files, { [lineOf(KIM[1])]: data({ ...KIM_USER, displayName: ' ' }) });
+
+    expect(textIn(files, FILE)).toContain('| 1 | Kim Sample | kim@contoso.example |  |  | Buyer, Purchasing |');
+  });
+
   it('a long title is cut', async () => {
     const files = world([mail({ from: OWNER, to: [KIM] })]);
     await runWith(files, { [lineOf(KIM[1])]: data({ ...KIM_USER, jobTitle: 'x'.repeat(500) }) });
@@ -57,29 +64,46 @@ describe('the title and the manager of a person of the company', () => {
 describe('an address that Microsoft 365 does not know', () => {
   const toTeam = mail({ from: OWNER, to: [['Team', TEAM]] });
 
-  it('leaves the list when it never wrote a mail: it is a group', async () => {
-    const files = world([toTeam]);
-    const { result } = await runWith(files, { [lineOf(TEAM)]: NOBODY });
+  const NEXT = '2026-12-18T08:00:00Z';
 
-    expect(result).toMatchObject({ value: { people: 0, lookedUp: 1, noPerson: 1 } });
+  it('leaves the list when it never wrote a mail, after the same answer on two days: it is a group', async () => {
+    const files = world([toTeam]);
+    const first = await runWith(files, { [lineOf(TEAM)]: NOBODY });
+    expect(first.result).toMatchObject({ value: { people: 1, lookedUp: 1, noPerson: 0 } });
+    expect(await askedIn(files, { [lineOf(TEAM)]: NOBODY })).toEqual([]);
+    expect(peopleIn(files)).toEqual([TEAM]);
+    const second = await runWith(files, { [lineOf(TEAM)]: NOBODY }, NEXT);
+
+    expect(second.result).toMatchObject({ value: { people: 0, lookedUp: 1, noPerson: 1 } });
+    expect(await askedIn(files, {}, '2026-12-19T08:00:00Z')).toEqual([]);
     expect(peopleIn(files)).toEqual([]);
-    expect(await askedIn(files, {}, '2026-12-18T08:00:00Z')).toEqual([]);
-    expect(peopleIn(files)).toEqual([]);
+  });
+
+  it('stays when the second answer knows it, and begins again after that', async () => {
+    const files = world([toTeam]);
+    await runWith(files, { [lineOf(TEAM)]: NOBODY });
+    await runWith(files, { [lineOf(TEAM)]: data(user('t', 'Team Lead')) }, NEXT);
+    await runWith(files, { [lineOf(TEAM)]: NOBODY }, '2026-12-25T08:00:00Z');
+
+    expect(peopleIn(files)).toEqual([TEAM]);
   });
 
   it('stays when it wrote a mail: it is an older address of a person', async () => {
     const files = world([mail({ day: '2026-06-01', from: OWNER, to: [KIM] }), mail({ from: KIM, to: [OWNER] })]);
-    const { result } = await runWith(files, { [lineOf(KIM[1])]: NOBODY });
+    await runWith(files, { [lineOf(KIM[1])]: NOBODY });
+    const { result } = await runWith(files, { [lineOf(KIM[1])]: NOBODY }, NEXT);
 
-    expect(result).toMatchObject({ value: { people: 1, noPerson: 0 } });
+    expect(result).toMatchObject({ value: { people: 1, lookedUp: 1, noPerson: 0 } });
     expect(rowsIn(files)[1]).toContain('| Kim Sample | kim@contoso.example |  |  |  |  |  | mail | yes |');
   });
 
   it('comes back when it writes', async () => {
     const files = world([toTeam]);
     await runWith(files, { [lineOf(TEAM)]: NOBODY });
+    await runWith(files, { [lineOf(TEAM)]: NOBODY }, NEXT);
+    expect(peopleIn(files)).toEqual([]);
     await files.writeText(INDEX, [toTeam, mail({ from: ['Team', TEAM], to: [OWNER] })].join('\n'));
-    await runWith(files, { [lineOf(TEAM)]: NOBODY }, '2026-12-18T08:00:00Z');
+    await runWith(files, { [lineOf(TEAM)]: NOBODY }, '2026-12-19T08:00:00Z');
 
     expect(peopleIn(files)).toEqual([TEAM]);
   });
@@ -89,6 +113,7 @@ describe('an address that Microsoft 365 does not know', () => {
     await runWith(files, { [lineOf(TEAM)]: data(user('t', 'Team')) });
     await files.writeText(FILE, textIn(files, FILE).replace('| Team |', '| Our team |'));
     await runWith(files, { [lineOf(TEAM)]: NOBODY }, '2026-12-24T08:00:00Z');
+    await runWith(files, { [lineOf(TEAM)]: NOBODY }, '2026-12-25T08:00:00Z');
 
     expect(peopleIn(files)).toEqual([TEAM]);
   });
@@ -114,6 +139,14 @@ describe('the owner, their manager and their reports', () => {
     expect(peopleIn(files)).toEqual(['morgan@contoso.example', 'rae@contoso.example', KIM[1]]);
 
     await runWith(files, circle, '2026-12-18T08:00:00Z');
+    expect(peopleIn(files)).toEqual(['morgan@contoso.example', 'rae@contoso.example', KIM[1]]);
+  });
+
+  it('stay on the list when Microsoft 365 does not know their address', async () => {
+    const files = world([mail({ from: OWNER, to: [KIM] })]);
+    const nobody = { ...circle, [lineOf('morgan@contoso.example')]: NOBODY, [lineOf('rae@contoso.example')]: NOBODY };
+    for (const day of ['17', '18', '19', '25', '26']) await runWith(files, nobody, `2026-12-${day}T08:00:00Z`);
+
     expect(peopleIn(files)).toEqual(['morgan@contoso.example', 'rae@contoso.example', KIM[1]]);
   });
 
