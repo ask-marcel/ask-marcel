@@ -192,7 +192,21 @@ bun run src/main.ts tidy --workspace <folder> [--delete-archives]
 
 What stays open: a save in the moment between the last look at the table and its write (some thousandths of a second) is lost. An editor that holds an old copy and saves it later takes out the newer rows, and this counts as the owner's change. After a stop, a row that the program was just adding or taking out, and that the owner deletes before the next run, can come back one time. After a stop, a cell to which the owner gives back exactly the older text of the program can count as the program's. After a stop, a cell that the program had just emptied can count as emptied by the owner, and then it stays empty. Two computers must not write one workspace at the same time.
 
-A state file that cannot be read stops the step, and nothing is written. No command writes these two tables yet.
+A state file that cannot be read stops the step, and nothing is written. `people` writes the first table. No command writes the glossary yet.
+
+### Who is who: `people`
+
+```bash
+bun run src/main.ts people --workspace <folder>
+```
+
+`people` counts the days on which the owner had contact with each person in the last 90 days, from the mail index of the store, and keeps the 150 persons with the most days in `memory/people.md`. It asks Microsoft 365 nothing. It prints counts and no name: `file`, `people`, `added`, `left` and `counted` (`false` when the store has no mail index: then the list stays as it is).
+
+- A mail counts when at most 10 people are in it. Drafts, junk, robots (`no-reply`, newsletters, notices) and a received mail that does not name the owner in To or Cc (a mailing list) do not count.
+- A colleague (an address with a domain from which the owner writes) comes in with each contact. A person of another company comes in only when the owner wrote to them.
+- `Sure` is `yes` for a name and an address from the mail, and `you` for a line in which the owner wrote.
+- A person leaves 90 days after the last contact, or when 150 others have more. A line in which the owner wrote never leaves, and it counts in the 150.
+- An address stays one person until the owner puts two in one line. A group address of the company can look like a person.
 
 ### The context file of a mail thread: `context-file`
 

@@ -28,6 +28,7 @@ const COMMANDS: ReadonlyArray<ReadonlyArray<string>> = [
   ['diff', '--collect', 'c.json'],
   ['context-file', '--thread', 'abc'],
   ['items'],
+  ['people'],
   ['plan', '--collect', 'c.json', '--text', 't.json'],
   ['write', 'plan', '--collect', 'c.json'],
   ['write', 'apply', ...BATCH],
