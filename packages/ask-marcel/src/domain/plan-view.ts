@@ -32,6 +32,8 @@ export type PlanView = {
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: string; readonly reason?: string }>;
   // The sources of the store that the last update could not read (`failed-source.ts`).
   readonly failed?: Failed;
+  // The line on the notes that the sync tool copied to the archive (`changed-notes.ts`), or none.
+  readonly changedNotes?: ReadonlyArray<string>;
   // Teams gave a cut list of the chats (`cut-chats.ts`).
   readonly hasCutChats?: boolean;
   // The question about the places that an older version can have left out (`old-lists.ts`).
@@ -119,6 +121,7 @@ const headerOf = (view: PlanView): string => {
     `- Sources: ${sourcesLine(view)}`,
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
+    ...(view.changedNotes ?? []),
     ...(view.hasCutChats === true ? [cutChatsLine] : []),
     ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),
     ...signInLine(view.signIn, view.zone.zone),
