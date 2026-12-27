@@ -326,6 +326,15 @@ describe('an update in which each source fails', () => {
     expect(lines).toEqual([`- **Nothing was updated**, ${SINCE}`]);
   });
 
+  it('gives one line also with the people directory in the copy: no update asks for it, so it cannot fail', async () => {
+    const PEOPLE: Kept = { folder: 'People', kind: 'people', name: 'People' };
+    const EACH = [CHATS, GROUP, LISTS, PEOPLE];
+
+    expect(await linesOf(rowsOf(), EACH)).toEqual([`- **Nothing was updated**, ${SINCE}`]);
+    expect(await linesOf(rowsOf().slice(1), EACH)).toHaveLength(2);
+    expect(await linesOf([], [PEOPLE])).toEqual([]);
+  });
+
   it('gives a line for each one when the reasons differ, one works, or there is only one', async () => {
     expect(await linesOf(rowsOf('accessDenied: no'), [CHATS, GROUP, LISTS])).toHaveLength(3);
     expect(await linesOf(rowsOf(), [CHATS, GROUP, LISTS, TEAM])).toHaveLength(3);
