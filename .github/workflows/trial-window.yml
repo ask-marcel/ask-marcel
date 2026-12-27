@@ -1,0 +1,33 @@
+# .github/workflows/trial-window.yml - TRIAL, never to be landed: does a window flash when the Windows task scheduler starts a
+# console program? No secret, no write access, nothing published. The branch is deleted after the run.
+name: trial-window
+on:
+  push:
+    branches: [trial-window-never-land]
+permissions:
+  contents: read
+concurrency:
+  group: trial-window
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: build the stand-in program, with a console and with none
+        run: |
+          mkdir C:\trial | Out-Null
+          icacls C:\trial /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+          bun build --compile trial-window/probe.ts --outfile C:\trial\probe.exe
+          bun build --compile --windows-hide-console trial-window/probe.ts --outfile C:\trial\probe-quiet.exe
+      - name: look
+        run: ./trial-window/trial.ps1
