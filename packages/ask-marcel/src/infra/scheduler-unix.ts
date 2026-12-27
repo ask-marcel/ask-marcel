@@ -59,11 +59,12 @@ export const createLinuxScheduler = ({ processes, configFolder }: LinuxScheduler
     // An update that runs goes on to its end: only the timer stops.
     remove: async () =>
       onDisk(async () => {
-        if ((await textAt(timer)) === undefined) return ok(true);
-        const exitCode = await control('disable', '--now', TIMER);
+        // Without its file, systemd can still run the timer that it read before.
+        const isFileGone = (await textAt(timer)) === undefined;
+        if (isFileGone && !(await isThere())) return ok(true);
+        const exitCode = isFileGone ? await control('stop', TIMER) : await control('disable', '--now', TIMER);
         if (exitCode !== 0 && (await isThere())) return refused(`systemd did not delete the job (exit code ${exitCode})`);
-        await rm(timer, { force: true });
-        await rm(service, { force: true });
+        for (const file of [timer, service, path.join(folder, 'timers.target.wants', TIMER)]) await rm(file, { force: true });
         await control('daemon-reload');
         return ok(true);
       }),
@@ -81,8 +82,8 @@ export type MacSchedulerDeps = {
 };
 
 const LABEL = 'com.ask-marcel.background';
-// launchd ends an old job in its own time, and refuses the new one until then.
-const [TRIES, STEP_MS] = [10, 500];
+// launchd ends an old job in its own time, and refuses the new one until then. It gives a program that runs 20 seconds to end.
+const [TRIES, END_TRIES, STEP_MS] = [10, 50, 500];
 
 export const createMacScheduler = ({ processes, wait, userHome, userId }: MacSchedulerDeps): Scheduler => {
   const control: Control = async (...words) => exitCodeOf(processes, ['/bin/launchctl', ...words]);
@@ -91,6 +92,15 @@ export const createMacScheduler = ({ processes, wait, userHome, userId }: MacSch
   const isThere = async (): Promise<boolean> => {
     const exitCode = await control('print', job);
     return exitCode === 0;
+  };
+  // Ends the job, and waits until it is gone. Its exit code can say that the end is still going on, so only the look counts.
+  const isEnded = async (): Promise<boolean> => {
+    await control('bootout', job);
+    for (let tries = 1; tries < END_TRIES; tries += 1) {
+      if (!(await isThere())) return true;
+      await wait(STEP_MS);
+    }
+    return !(await isThere());
   };
   const load = async (): Promise<number> => {
     let exitCode = await control('bootstrap', domain, file);
@@ -109,9 +119,10 @@ export const createMacScheduler = ({ processes, wait, userHome, userId }: MacSch
         const isLoaded = await isThere();
         // To load a job again stops the update that runs, so the same job stays.
         if (isLoaded && (await textAt(file)) === text) return ok(true);
+        // The old job goes before the new file comes: a file with this text beside a job that is loaded must mean the new program.
+        if (isLoaded && !(await isEnded())) return refused('launchd did not end the old job');
         await mkdir(path.dirname(file), { recursive: true });
         await Bun.write(file, text);
-        if (isLoaded) await control('bootout', job);
         const exitCode = await load();
         if (exitCode === 0) return ok(true);
         await rm(file, { force: true });
@@ -120,8 +131,7 @@ export const createMacScheduler = ({ processes, wait, userHome, userId }: MacSch
     remove: async () =>
       onDisk(async () => {
         await rm(file, { force: true });
-        const exitCode = await control('bootout', job);
-        return exitCode === 0 || !(await isThere()) ? ok(true) : refused(`launchd did not delete the job (exit code ${exitCode})`);
+        return (await isEnded()) ? ok(true) : refused('launchd did not delete the job');
       }),
     startNow: async () => {
       await control('kickstart', job);

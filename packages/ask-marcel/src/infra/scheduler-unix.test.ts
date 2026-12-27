@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'bun:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Result } from '../domain/result.ts';
@@ -40,8 +40,6 @@ const unitOf = ({ folder }: System, end: string): string => path.join(folder, 's
 describe('the job in systemd of Linux', () => {
   it('is two files and a timer that is on, and all of it goes away', async () => {
     const linux = systemWith('linux');
-    expect(await linux.scheduler.remove()).toEqual(ok(true));
-    expect(linux.asked).toEqual([]);
     expect(await linux.scheduler.make(COMMAND)).toEqual(ok(true));
     expect(readFileSync(unitOf(linux, 'service'), 'utf8')).toContain('ExecStart="/opt/ask marcel/ask-marcel" "background-job"');
     expect(readFileSync(unitOf(linux, 'timer'), 'utf8')).toContain('Persistent=true');
@@ -71,6 +69,15 @@ describe('the job in systemd of Linux', () => {
     const taken = path.join(root, 'a-file');
     writeFileSync(taken, '');
     expect(await systemWith('linux', () => 0, taken).scheduler.make(COMMAND)).toMatchObject({ error: { kind: 'not-allowed' } });
+  });
+
+  it('a timer whose file a person deleted is stopped too, and with no timer there is nothing to do', async () => {
+    const lost = systemWith('linux');
+    expect(await lost.scheduler.remove()).toEqual(ok(true));
+    expect(lost.asked).toEqual(['--user is-active --quiet ask-marcel-background.timer', '--user stop ask-marcel-background.timer', '--user daemon-reload']);
+    const none = systemWith('linux', () => 3);
+    expect(await none.scheduler.remove()).toEqual(ok(true));
+    expect(none.asked).toHaveLength(1);
   });
 
   it('a timer that is gone counts as removed, and one that still runs keeps its files for the next try', async () => {
@@ -104,7 +111,7 @@ describe('the job in launchd of Mac', () => {
     await mac.scheduler.make(COMMAND);
     expect(mac.asked.slice(3)).toEqual([`print ${JOB}`]);
     await mac.scheduler.make(['/opt/new/ask-marcel', 'background-job']);
-    expect(mac.asked.slice(4)).toEqual([`print ${JOB}`, `bootout ${JOB}`, load]);
+    expect(mac.asked.slice(4)).toEqual([`print ${JOB}`, `bootout ${JOB}`, `print ${JOB}`, load]);
     await mac.scheduler.startNow();
     expect(mac.asked.at(-1)).toBe(`kickstart ${JOB}`);
     expect(await mac.scheduler.remove()).toEqual(ok(true));
@@ -112,7 +119,10 @@ describe('the job in launchd of Mac', () => {
   });
 
   it('waits while launchd ends the old job, and leaves no file after a refusal', async () => {
-    const busy = systemWith('mac', (words, before) => (words.startsWith('bootstrap') && before.filter((line) => line.startsWith(LOAD)).length < 2 ? 37 : 0));
+    const busy = systemWith('mac', (words, before) => {
+      if (words.startsWith('print')) return 113;
+      return before.filter((line) => line.startsWith(LOAD)).length < 2 ? 37 : 0;
+    });
     expect(await busy.scheduler.make(COMMAND)).toEqual(ok(true));
     expect(busy.waits).toEqual([500, 500]);
     const never = systemWith('mac', (words) => (words.startsWith('bootstrap') ? 5 : 113));
@@ -122,7 +132,35 @@ describe('the job in launchd of Mac', () => {
 
   it('a job that is not loaded counts as removed, and one that stays does not', async () => {
     expect(await systemWith('mac', () => 3).scheduler.remove()).toEqual(ok(true));
-    const stays = await systemWith('mac', (words) => (words.startsWith('bootout') ? 1 : 0)).scheduler.remove();
-    expect(stays).toMatchObject({ error: { message: 'launchd did not delete the job (exit code 1)' } });
+    const stays = systemWith('mac', (words) => (words.startsWith('bootout') ? 1 : 0));
+    expect(await stays.scheduler.remove()).toMatchObject({ error: { message: 'launchd did not delete the job' } });
+    expect(stays.waits).toHaveLength(49);
+  });
+
+  it('waits for the end of an update that runs, also when launchd says that the end is still going on', async () => {
+    const slow = systemWith('mac', (words, before) => {
+      if (words.startsWith('bootout')) return 36;
+      return before.filter((line) => line.startsWith('print')).length < 30 ? 0 : 113;
+    });
+    expect(await slow.scheduler.remove()).toEqual(ok(true));
+    expect(slow.waits).toHaveLength(30);
+  });
+
+  it('a new program never has its file beside the old job: a stop or a refusal there is repaired by the next try', async () => {
+    const seen: string[] = [];
+    const mac: System = systemWith('mac', (words, before) => {
+      if (words.startsWith('bootout')) seen.push(readFileSync(agentOf(mac), 'utf8'));
+      const ends = before.filter((line) => line.startsWith('bootout')).length;
+      // The old job does not end at the first try.
+      return words.startsWith('print') && ends > 1 ? 113 : 0;
+    });
+    mkdirSync(path.dirname(agentOf(mac)), { recursive: true });
+    writeFileSync(agentOf(mac), 'the old program');
+
+    expect(await mac.scheduler.make(COMMAND)).toMatchObject({ error: { message: 'launchd did not end the old job' } });
+    expect(readFileSync(agentOf(mac), 'utf8')).toBe('the old program');
+    expect(await mac.scheduler.make(COMMAND)).toEqual(ok(true));
+    expect(seen).toEqual(['the old program', 'the old program']);
+    expect(readFileSync(agentOf(mac), 'utf8')).toContain('/opt/ask marcel/ask-marcel');
   });
 });
