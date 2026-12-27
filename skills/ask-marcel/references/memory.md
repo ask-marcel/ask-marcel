@@ -15,6 +15,7 @@ No file can grow with no stop: each file has a limit, and `tidy` moves the old p
 | `decisions.md` | Each answer of the owner, with its date | 8 KB, last 30 days | Older rows to the archive. A lasting decision becomes a rule in `feedback.md` |
 | `follow-ups.md` | The one register of the waiting items: who owes the owner what, the chase date, the state | 8 KB, open items only | A closed item goes to the archive on the day it closes. An open item older than 60 days is stale (section 2) |
 | `key-dates.md` | Deadlines and fixed dates | 6 KB, future dates only | A past date goes to the archive after 7 days |
+| `people.md` | Who is who: the persons with the most contact in the last 90 days. The command `people` keeps it, and the skill never writes in it. Never read it in full: search the name or the address | 150 persons, 24 KB | A person with no contact for 90 days. Never a line in which the owner wrote |
 
 `check` compares each file with its limit, and lists each file over it in `overLimit`.
 
@@ -48,6 +49,7 @@ Each file starts with one header line that says what it holds and its limit. Kee
 - `decisions.md`: Date | Topic | Question | Answer | Recommended | Source.
 - `follow-ups.md`: Since | Who | What | Chase on | Message id | Thread or chat | State (open, chased <date>, closed <date>). The message id is the key: the `internet_message_id` of the mail (it stays the same after a move), or the id of the chat message. A row with no message id gets one at the next run. `tidy` moves a row with `closed <date>` to `memory/archive/<YYYY-MM>/follow-ups.md`. An open row whose Since date is older than 60 days is stale: `check` lists it in `staleFollowUps`, and the run asks the owner to close it or to keep it. A kept row gets "kept <date>" in State, and it is stale again 60 days later.
 - `key-dates.md`: Date | What | Source | Who.
+- `people.md`: Nr | Name | Addresses | Company | Role | Title | Manager | About | Source | Sure. The owner can change, add (with an empty Nr) or delete a line in the file: the program never writes over it. When the owner tells such a change in the run, show the file and the line, and let the owner write it.
 
 ## 3. Folder roles
 

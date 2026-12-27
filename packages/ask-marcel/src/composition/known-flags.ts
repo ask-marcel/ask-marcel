@@ -27,6 +27,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   diff: OF_RUN,
   'context-file': { ...PLACE, '--thread': 'value' },
   items: { ...STORED, '--input': 'value' },
+  people: STORED,
   plan: { ...OF_RUN, '--text': 'value' },
   'write plan': { ...PLACE, '--collect': 'value' },
   'write apply': { ...STORED, '--batch': 'value', '--without': 'value' },
