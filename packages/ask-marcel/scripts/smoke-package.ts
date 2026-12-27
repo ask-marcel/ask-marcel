@@ -15,6 +15,8 @@
  *   - a store sync in the background with no sign-in: `store-setup --background` returns at once with the process of
  *     the sync, that process writes its end into `.marcel/store-sync.json` (ask-marcel-office-sync: not_authenticated), and
  *     `check` then reports the sync as failed and not running.
+ *   - the work folder has settings files of Bun (bunfig.toml, .env): in no step does the program read them, also not when it
+ *     starts itself, and not in the installer of the browser, whose download address is one where nothing answers.
  *   - by `npx skills`: the skill text only, with no bin folder, then get-tools.ps1 with the built zip as a local
  *     source (no network), then ask-marcel.exe from the per-user folder must name its tools inside itself.
  *
@@ -56,6 +58,13 @@ const toolsOf = (value: unknown): ReadonlyArray<ToolView> => (Array.isArray(valu
 const allInPackage = (value: unknown): boolean =>
   toolsOf(value).length === 4 && toolsOf(value).every((tool) => tool.place === 'package' && tool.command?.[1] === 'tool' && tool.command[2] === tool.tool);
 const isVersion = (output: string): boolean => /^\d+\.\d+\.\d+$/.test(output.trim());
+
+// Settings files of Bun in the work folder, where each step starts. The code of bunfig.toml leaves a mark, and the value of
+// .env takes the sign-in away from the token helper: a step that needs `not_authenticated` then fails.
+const settingsMark = path.join(root, 'settings-mark');
+writeFileSync(path.join(workspace, 'mark.js'), `require('node:fs').appendFileSync(${JSON.stringify(settingsMark)}, process.argv.slice(1).join(' ') + ';');`);
+writeFileSync(path.join(workspace, 'bunfig.toml'), 'preload = ["./mark.js"]\n');
+writeFileSync(path.join(workspace, '.env'), 'ASKMARCEL_TOKEN_COMMAND=no-such-program-of-the-settings\n');
 
 // The files that the ask-marcel-office-sync conversion child reads: an HTML page and a one-page PDF with one line of text.
 const htmlFile = path.join(workspace, 'page.html');
@@ -199,6 +208,21 @@ const zoneSaid = String(started['zoneChanged']);
 const zoneOk = zoneSaid.includes('from UTC to Asia/Kolkata') && started['zoneKept'] === undefined;
 passed &&= zoneOk;
 console.log(`\n== the time zone of the profile in the packed program: ${zoneOk ? 'ok' : 'FAILED'}\n${zoneSaid}`);
+
+// The installer of the browser runs scripts of Playwright with the program as their runtime. Nothing answers at this address.
+const installer = Bun.spawnSync([exe, 'tool', 'ask-marcel-office-auth', 'install-browser'], {
+  env: { ...env, PLAYWRIGHT_DOWNLOAD_HOST: 'http://127.0.0.1:9' },
+  cwd: workspace,
+  stdin: 'ignore',
+  stdout: 'pipe',
+  stderr: 'pipe',
+});
+const installerOk = installer.exitCode === 1 && outputOf(installer).includes('127.0.0.1:9') && outputOf(installer).includes('The browser was not installed.');
+passed &&= installerOk;
+console.log(`\n== install-browser with an address where nothing answers: ${installerOk ? 'ok' : 'FAILED'}\n${outputOf(installer)}`);
+const settingsRead = existsSync(settingsMark) ? await Bun.file(settingsMark).text() : '';
+passed &&= settingsRead === '';
+console.log(`\n== the settings files of Bun in the work folder are not read: ${settingsRead === '' ? 'ok' : 'FAILED'}\n${settingsRead}`);
 
 // The npx install: the text of the skill with no bin folder, then the download script with a local source.
 const NOT_IN_GIT = new Set(['bin', 'VERSION.json', 'CHANGELOG.md']);

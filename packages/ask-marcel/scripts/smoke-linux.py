@@ -11,6 +11,9 @@ so that the test shows that the zip marks bin/ask-marcel as a program. Then it r
 only /usr/bin and /bin (no bun, no ask-marcel-office-sync, no ask-marcel-* tool) and an empty home folder, so that no token of this
 machine is read and nothing calls Microsoft 365: a tool that needs a token stops with not_authenticated.
 
+The work folder has settings files of Bun (bunfig.toml, .env). In no step does the program read them, also not when it starts
+itself, and not in the installer of the browser, whose download address is one where nothing answers.
+
 Three installs are tested: by copy (the drop install), a store sync in the background with no sign-in, and by
 `npx skills` (the text with no bin folder, then get-tools.sh with the zip as a local source).
 
@@ -83,6 +86,18 @@ def report(name, ok, code, output):
     passed = passed and ok
     print(f"\n== {name}: {'ok' if ok else 'FAILED'} (exit {code})\n{output}")
 
+
+# Settings files of Bun in the work folder, where each step starts. The code of bunfig.toml leaves a mark, and the value of
+# .env takes the sign-in away from the token helper: a step that needs not_authenticated then fails.
+settings_mark = os.path.join(root, 'settings-mark')
+SETTINGS = {
+    'mark.js': f"require('node:fs').appendFileSync({json.dumps(settings_mark)}, process.argv.slice(1).join(' ') + '\\n');",
+    'bunfig.toml': 'preload = ["./mark.js"]\n',
+    '.env': 'ASKMARCEL_TOKEN_COMMAND=no-such-program-of-the-settings\n',
+}
+for name, text in SETTINGS.items():
+    with open(os.path.join(workspace, name), 'w', encoding='utf-8') as out:
+        out.write(text)
 
 # The files that the ask-marcel-office-sync conversion child reads: an HTML page and a one-page PDF with one line of text.
 html_file = os.path.join(workspace, 'page.html')
@@ -199,6 +214,12 @@ report(
 zone_said = str(started.get('zoneChanged'))
 zone_name = 'Asia/Calcutta' if sys.platform == 'darwin' else 'Asia/Kolkata'
 report('the time zone of the profile in the packed program', f'from UTC to {zone_name}:' in zone_said and 'zoneKept' not in started, code, zone_said)
+
+# The installer of the browser runs scripts of Playwright with the program as their runtime. Nothing answers at this address.
+code, output = run([program, 'tool', 'ask-marcel-office-auth', 'install-browser'], environment={**env, 'PLAYWRIGHT_DOWNLOAD_HOST': 'http://127.0.0.1:9'})
+report('install-browser with an address where nothing answers', code == 1 and '127.0.0.1:9' in output and 'The browser was not installed.' in output, code, output)
+settings_read = open(settings_mark, encoding='utf-8').read() if os.path.exists(settings_mark) else ''
+report('the settings files of Bun in the work folder are not read', settings_read == '', 0, settings_read)
 
 # The npx install: the text of the skill with no bin folder, then get-tools.sh with the zip as a local source.
 npx_skill = os.path.join(root, 'npx', 'ask-marcel')
