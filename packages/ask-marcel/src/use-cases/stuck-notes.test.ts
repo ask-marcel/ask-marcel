@@ -43,8 +43,8 @@ const linesOf = async (runs: Runs, seed: FilesFakeSeed = {}, at = SECOND, read: 
 
 const both = async (rows: ReadonlyArray<string>, before = rows): Promise<ReadonlyArray<string>> => linesOf({ [FIRST]: before, [SECOND]: rows });
 const TRIED = 'Ask Marcel tried in more than one run.';
-const CLOSE = 'Reason: another program holds them, or you have no right to write there. Close the programs that use your copy. The next run tries again.';
-const NO_SPACE = 'Reason: your disk is full. Make some space. The next run tries again.';
+const CLOSE = 'Reason: another program holds them, or you have no right to write there. Close the programs that use your copy. Ask Marcel tries again by itself.';
+const NO_SPACE = 'Reason: your disk is full. Make some space. Ask Marcel tries again by itself.';
 const HELP = 'Reason: Ask Marcel could not write to your disk. If this line stays for some days, ask for help.';
 
 describe('a note of the copy that the disk refuses in more than one run', () => {
@@ -100,13 +100,46 @@ describe('a note of the copy that the disk refuses in more than one run', () => 
     expect(await both([rowOf('Budget.docx'), rowOf('Budget.docx', FULL)])).toEqual([`- **Not written to your copy: 1 note** (Budget.docx). ${TRIED} ${NO_SPACE}`]);
   });
 
+  it('keeps the line on each later day, when the sync tool gave the note up and tries one time a day', async () => {
+    const days = ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'].map((day) => `${day}T08:00:00.123Z`);
+    const [one = '', two = '', three = '', four = ''] = days;
+    const givenUp = rowOf('Budget.docx', HELD, { list: 'given-up' });
+    const runs = { [one]: [rowOf('Budget.docx')], [two]: [rowOf('Budget.docx')], [three]: [givenUp], [four]: [givenUp] };
+    const lines = await Array.fromAsync(days, async (at) => linesOf(runs, {}, at));
+
+    const line = `- **Not written to your copy: 1 note** (Budget.docx). ${TRIED} ${CLOSE}`;
+    expect(lines).toEqual([[], [line], [line], [line]]);
+    expect(await linesOf({ [four]: [givenUp] }, {}, four)).toEqual([line]);
+  });
+
+  it('keeps the line in the second run of a day, which does not ask for a note that was given up', async () => {
+    const [morning, later] = ['2026-12-09T06:00:00.123Z', '2026-12-09T07:00:00.123Z'];
+    const givenUp = rowOf('Budget.docx', HELD, { list: 'given-up' });
+
+    expect(await linesOf({ [morning]: [givenUp], [later]: [rowOf('Offer.docx')], [SECOND]: [] })).toEqual([
+      `- **Not written to your copy: 1 note** (Budget.docx). ${TRIED} ${CLOSE}`,
+    ]);
+    expect(await linesOf({ [morning]: [givenUp, rowOf('Offer.docx')], [SECOND]: [rowOf('Offer.docx')] })).toEqual([
+      `- **Not written to your copy: 2 notes** (Budget.docx, Offer.docx). ${TRIED} ${CLOSE}`,
+    ]);
+    // The day after, the sync tool asked again and had no problem.
+    expect(await linesOf({ [FIRST]: [givenUp], [SECOND]: [] })).toEqual([]);
+  });
+
+  it('gives no line for a whole chat that was given up, because the plan names it already, and one for a file in it', async () => {
+    const chat = { source_kind: 'chats', source: 'Chats', list: 'given-up', place: null };
+    expect(await linesOf({ [SECOND]: [rowOf('Budget review', `its messages could not be read: ${HELD}`, chat)] })).toEqual([]);
+    expect(await linesOf({ [SECOND]: [rowOf('Budget review', HELD, chat)] })).toHaveLength(1);
+  });
+
   it('reads the older problem files only when the last update could not write a note: there can be hundreds', async () => {
-    const [quiet, stuck]: [string[], string[]] = [[], []];
+    const [quiet, givenUp, stuck]: [string[], string[], string[]] = [[], [], []];
     await linesOf({ [FIRST]: [rowOf('A.docx')], [SECOND]: [] }, {}, SECOND, quiet);
+    await linesOf({ [FIRST]: [rowOf('A.docx')], [SECOND]: [rowOf('A.docx', HELD, { list: 'given-up' })] }, {}, SECOND, givenUp);
     await linesOf({ [FIRST]: [], [SECOND]: [rowOf('A.docx')] }, {}, SECOND, stuck);
 
     const older = `${RUNS}/${stampOf(FIRST)}/problems.jsonl`;
-    expect([quiet.includes(older), stuck.includes(older)]).toEqual([false, true]);
+    expect([quiet, givenUp, stuck].map((read) => read.includes(older))).toEqual([false, false, true]);
   });
 
   it('gives no line when the folder of the runs cannot be listed', async () => {
