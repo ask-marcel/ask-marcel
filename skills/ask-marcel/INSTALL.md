@@ -43,4 +43,4 @@ The program goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.loca
 | Mac | Not tested. Gatekeeper blocks a downloaded program: after a yes, run `xattr -dr com.apple.quarantine "<bin>"`, or the user allows it in Privacy & Security. |
 | Linux | The sign-in needs a screen. Else: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen, with `<bin>/ask-marcel tool` before `ask-marcel-office-auth`. No Edge and no Chrome: `references/browser.md`. |
 
-Then tell the user the version, the folder, and to say "first Ask Marcel run" in a new session of the work folder.
+Say the version, the folder, and what to write in a new session of the work folder: "first Ask Marcel run" (after an update: "run Ask Marcel").
