@@ -335,6 +335,10 @@ describe('an update in which each source fails', () => {
     expect(await linesOf([], [PEOPLE])).toEqual([]);
   });
 
+  it('gives a line for each one when the store cannot be listed: nobody knows then if each one failed', async () => {
+    expect(await linesOf(rowsOf(), [])).toHaveLength(3);
+  });
+
   it('gives a line for each one when the reasons differ, one works, or there is only one', async () => {
     expect(await linesOf(rowsOf('accessDenied: no'), [CHATS, GROUP, LISTS])).toHaveLength(3);
     expect(await linesOf(rowsOf(), [CHATS, GROUP, LISTS, TEAM])).toHaveLength(3);
