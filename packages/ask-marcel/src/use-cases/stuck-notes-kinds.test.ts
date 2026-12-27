@@ -32,7 +32,7 @@ describe('a note that the disk refused', () => {
     ['group', 'thread Group one', noRight('Group inboxes/Sales Box/threads/group-one/group-one.md'), 'Group one'],
     ['calendar', 'Meeting e3', noRight('Calendar/2026-12-24/Meeting e3.md'), 'Meeting e3'],
     ['plan', 'Card k1', noRight('Planner/Launch/Doing/Card k1.md'), 'Card k1'],
-    ['notebook', 'Days/Page pg1', noRight('OneNote/Diary/Days/Page pg1.md'), 'Page pg1'],
+    ['notebook', 'Days/Page pg1', noRight('OneNote/Diary/Days/Page pg1.md'), 'Days/Page pg1'],
     ['lists', 'Risks', noRight('SharePoint lists/Projects/Risks.md'), 'Risks'],
     ['chats', 'Sam Poe/2026-12-23', NOT_ASIDE, 'Sam Poe/2026-12-23'],
     ['team', 'General/Post p2', NOT_ASIDE, 'Post p2'],
@@ -45,6 +45,8 @@ describe('a note that the disk refused', () => {
   it('keeps its whole subject when that has a slash', async () => {
     expect(await linesOf('mailbox', 'thread Offer 3/4', noRight('a.md'))).toEqual(lineOf('Offer 3/4', CLOSE));
     expect(await linesOf('mailbox', 'Thanks for the thread Offer', noRight('a.md'))).toEqual(lineOf('Thanks for the thread Offer', CLOSE));
+    expect(await linesOf('notebook', 'Year/Days/Offer 3/4', noRight('a.md'))).toEqual(lineOf('Year/Days/Offer 3/4', CLOSE));
+    expect(await linesOf('team', 'General/Offer 3/4', NOT_ASIDE)).toEqual(lineOf('Offer 3/4', CLOSE));
     expect(await linesOf('todo', 'thread a/b', noRight('a.md'))).toEqual(lineOf('thread a/b', CLOSE));
   });
 
@@ -75,6 +77,25 @@ describe('a note that the disk refused', () => {
     }
   );
 
+  it.each(['open', 'read', 'stat', 'write', 'rename', 'mkdir', 'copyfile', 'unlink', 'ftruncate', 'fsync'])('is told when the call %s failed', async (call) => {
+    expect(await linesOf('lists', 'Risks', `EIO: i/o error, ${call}`)).toEqual(lineOf('Risks', HELP));
+  });
+
+  it.each([
+    "ENOENT: no such file or directory, posix_spawn '/opt/marcel/converter'",
+    "EACCES: permission denied, posix_spawn '/opt/marcel/converter'",
+    "EPERM: operation not permitted, uv_spawn 'C:/Marcel/converter.exe'",
+    'EACCES: permission denied, spawn',
+    'UNKNOWN: unknown error, spawn',
+    'EACCES: permission denied',
+  ])('is no such note when the converter did not start: %s', async (message) => {
+    expect(await linesOf('calendar', 'Meeting e3/Offer.docx', message)).toEqual([]);
+  });
+
+  it('is told when only its path has the word of a start', async () => {
+    expect(await linesOf('mailbox', 'thread Topic c4', noRight('Mailbox/a, spawn/a.md'))).toEqual(lineOf('Topic c4', CLOSE));
+  });
+
   it('can be the file of a meeting, and then no plan says that the calendar is not updated', async () => {
     const [item, message] = ['Meeting e3/Agenda.docx', `the file could not be kept: ${noRight('Calendar/Agenda.docx')}`];
 
@@ -84,5 +105,6 @@ describe('a note that the disk refused', () => {
 
   it('has no line when it is the list of the people, which the sync tool makes again', async () => {
     expect(await linesOf('chats', '_meta/people.jsonl', noRight('Chats/_meta/people.jsonl'))).toEqual([]);
+    expect(await linesOf('site', 'Documents/people.jsonl', NOT_ASIDE)).toEqual(lineOf('people.jsonl', CLOSE));
   });
 });
