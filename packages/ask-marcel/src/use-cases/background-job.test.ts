@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'bun:test';
+import type { Result } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
+import { createClockFake } from '../test-helpers/clock-fake.ts';
+import type { DiskFake, DiskFakeSeed } from '../test-helpers/disk-fake.ts';
+import { createDiskFake } from '../test-helpers/disk-fake.ts';
+import { createLoggerFake } from '../test-helpers/logger-fake.ts';
+import type { LoggerFake } from '../test-helpers/logger-fake.ts';
+import type { ProcessesFake } from '../test-helpers/processes-fake.ts';
+import { createProcessesFake } from '../test-helpers/processes-fake.ts';
+import type { SchedulerFake } from '../test-helpers/scheduler-fake.ts';
+import { createSchedulerFake } from '../test-helpers/scheduler-fake.ts';
+import { createAlone } from './alone.ts';
+import type { BackgroundJob } from './background-job.ts';
+import { createBackgroundJob } from './background-job.ts';
+import type { BackgroundAct, BackgroundStatus } from './background.ts';
+import { createBackground } from './background.ts';
+import type { Alone } from './alone.ts';
+import type { ProcessError, ProcessRun } from './ports/processes.ts';
+import type { StepError } from './ports/step-error.ts';
+
+const USER = 'C:/Users/ada/AppData/Local/ask-marcel';
+const [STATE, RUN_LOCK] = [`${USER}/background-job.json`, `${USER}/background-job-run.lock`];
+const NOW = '2026-12-07T09:00:00.000Z';
+const [NORTH, SOUTH] = ['C:/work/north', 'C:/work/south'];
+const HOURS = { days: ['mon'], from: '07:00', to: '17:00' };
+
+type Computer = { readonly disk: DiskFake; readonly scheduler: SchedulerFake; readonly processes: ProcessesFake; readonly logger: LoggerFake };
+const newComputer = (seed: DiskFakeSeed = {}, outcomes: Readonly<Record<string, Result<ProcessRun, ProcessError>>> = {}): Computer => ({
+  disk: createDiskFake({ ...seed, texts: { [`${USER}/update.json`]: '{}', ...seed.texts } }),
+  scheduler: createSchedulerFake(),
+  processes: createProcessesFake(outcomes, { running: [7, 8] }),
+  logger: createLoggerFake(),
+});
+// The program of one version of Ask Marcel on this computer.
+const jobOn = ({ disk, scheduler, processes, logger }: Computer, exe = 'C:/test-3/ask-marcel.exe'): BackgroundJob => {
+  const deps = { files: disk.files, folders: disk.folders, processes, clock: createClockFake(NOW, 0), pid: 7 };
+  const aloneOn = (name: string): Alone => createAlone({ ...deps, home: USER, name, step: 'background-job' });
+  return createBackgroundJob({
+    ...deps,
+    logger,
+    scheduler,
+    userFolder: USER,
+    self: [exe],
+    root: 'C:/',
+    alone: aloneOn('background-job'),
+    aloneRunning: aloneOn('background-job-run'),
+  });
+};
+const say = async (computer: Computer, workspace: string, act: BackgroundAct, store?: string): Promise<Result<BackgroundStatus, StepError>> => {
+  const home = `${workspace}/.marcel`;
+  const deps = { files: computer.disk.files, processes: computer.processes, clock: createClockFake(NOW, 0), pid: 7, home, computerZone: 'UTC' };
+  return createBackground({ ...deps, store: store ?? `${home}/store`, workspace, job: jobOn(computer) })(act);
+};
+const ON: BackgroundAct = { kind: 'on', hours: HOURS };
+const stateIn = ({ disk }: Computer): unknown => JSON.parse(disk.texts.get(STATE) ?? 'null');
+const startedIn = ({ processes }: Computer): ReadonlyArray<string | undefined> => processes.started.map(({ command }) => command.at(-1));
+const tick = (folder: string): ReadonlyArray<string> => ['C:/test-3/ask-marcel.exe', 'background', '--tick', '--workspace', folder];
+
+describe('the job of the background update', () => {
+  it('comes with the first yes, serves each work folder, and goes with the last no', async () => {
+    const computer = newComputer();
+    expect(await say(computer, NORTH, { kind: 'status' })).toMatchObject({ value: { state: 'never-asked', job: 'not-needed' } });
+    expect(await say(computer, NORTH, ON)).toMatchObject({ value: { state: 'waiting', job: 'there' } });
+    await say(computer, SOUTH, ON);
+    await say(computer, NORTH, ON);
+
+    const command = ['C:/test-3/ask-marcel.exe', 'background-job'];
+    expect(stateIn(computer)).toEqual({ folders: [SOUTH, NORTH], command, isHeld: false });
+    expect(computer.scheduler.job).toEqual(command);
+    expect(JSON.parse(computer.disk.texts.get(`${NORTH}/.marcel/background.json`) ?? '')).toMatchObject({ isOn: true, hasJob: true });
+
+    expect(await say(computer, NORTH, { kind: 'off' })).toMatchObject({ value: { state: 'off', job: 'not-needed' } });
+    expect([stateIn(computer), computer.scheduler.job]).toEqual([{ folders: [SOUTH], command, isHeld: false }, command]);
+    await say(computer, SOUTH, { kind: 'off' });
+    expect([stateIn(computer), computer.scheduler.job]).toEqual([{ folders: [], command: [], isHeld: false }, undefined]);
+  });
+
+  it('a pause keeps the job, which has nothing to do then', async () => {
+    const computer = newComputer();
+    await say(computer, NORTH, ON);
+    expect(await say(computer, NORTH, { kind: 'pause', until: '2026-12-09' })).toMatchObject({ value: { state: 'paused', job: 'there' } });
+  });
+
+  it('a yes with no job is no yes: the answer says that a company can forbid it, and nothing is kept', async () => {
+    const computer = newComputer();
+    computer.scheduler.forbidden.add('make');
+    const refused = await say(computer, NORTH, ON);
+
+    expect(refused).toMatchObject({ error: { message: 'the background update is not on: the computer refused it. Your company can forbid such a job' } });
+    expect(computer.disk.texts.has(`${NORTH}/.marcel/background.json`)).toBe(false);
+    expect(stateIn(computer)).toEqual({ folders: [], command: [], isHeld: false });
+    const elsewhere = await say(newComputer(), NORTH, ON, 'D:/copy');
+    expect(elsewhere).toMatchObject({ error: { message: expect.stringContaining('needs the copy in its own place') } });
+  });
+
+  it('a no counts also when the job cannot be deleted, and says so; a no with no job asks nobody', async () => {
+    const computer = newComputer();
+    await say(computer, NORTH, ON);
+    computer.scheduler.forbidden.add('remove');
+
+    expect(await say(computer, SOUTH, { kind: 'off' })).toMatchObject({ ok: true });
+    expect(await say(computer, NORTH, { kind: 'off' })).toMatchObject({ error: { message: expect.stringContaining('is off, but its job is still in the scheduler') } });
+    await jobOn(computer).run();
+    expect(startedIn(computer)).toEqual([]);
+  });
+
+  it('a state that cannot be written makes no job', async () => {
+    const computer = newComputer({ fail: { write: STATE } });
+    expect(await jobOn(computer).join(NORTH)).toEqual(err({ step: 'background-job', cause: 'write-failed', message: `write-failed ${STATE}` }));
+    expect(computer.scheduler.job).toBeUndefined();
+  });
+});
+
+describe('one start of the job', () => {
+  it('updates each folder whose owner said yes, one after the other, also after one that failed', async () => {
+    const late = err<ProcessError>({ kind: 'timed-out', message: 'late' });
+    const computer = newComputer({}, { [tick(NORTH).join(' ')]: late });
+    for (const folder of [NORTH, 'C:/work/gone', SOUTH]) await say(computer, folder, ON);
+    computer.disk.texts.delete('C:/work/gone/.marcel/background.json');
+
+    expect(await jobOn(computer).run()).toEqual(ok({ folders: 2 }));
+    expect(computer.processes.started).toEqual([NORTH, SOUTH].map((folder) => ({ command: tick(folder), cwd: 'C:/', timeoutMs: 4_500_000 })));
+    expect(computer.logger.calls).toMatchObject([{ event: 'background.notStarted', meta: { kind: 'timed-out' } }]);
+    expect(computer.disk.texts.has(RUN_LOCK)).toBe(false);
+  });
+});
+
+describe('an update of Ask Marcel', () => {
+  it('the first command of the new program makes the job new, and the next one leaves it', async () => {
+    const computer = newComputer();
+    const newer = jobOn(computer, 'C:/test-4/ask-marcel.exe');
+    await newer.correct();
+    expect(computer.disk.texts.has(STATE)).toBe(false);
+    await say(computer, NORTH, ON);
+    await newer.correct();
+    expect(computer.scheduler.job).toEqual(['C:/test-4/ask-marcel.exe', 'background-job']);
+    computer.scheduler.job = undefined;
+    await newer.correct();
+    expect(computer.scheduler.job).toBeUndefined();
+  });
+
+  it('a job that cannot be made new costs only a line in the log', async () => {
+    const computer = newComputer();
+    await say(computer, NORTH, ON);
+    computer.scheduler.forbidden.add('make');
+    await jobOn(computer, 'C:/test-4/ask-marcel.exe').correct();
+    expect(computer.logger.calls).toMatchObject([{ event: 'background.jobOld', meta: { cause: 'not-allowed' } }]);
+    expect(stateIn(computer)).toMatchObject({ command: ['C:/test-3/ask-marcel.exe', 'background-job'] });
+  });
+
+  it('the hold takes the job away, waits for the update that runs, and the same program at the same place makes it again', async () => {
+    const lock = JSON.stringify({ pid: 8, at: NOW });
+    const computer = newComputer({
+      onWait: (texts) => {
+        texts.delete(RUN_LOCK);
+      },
+    });
+    expect(await jobOn(computer).hold()).toEqual(ok({ result: 'no-job' }));
+    await say(computer, NORTH, ON);
+    computer.disk.texts.set(RUN_LOCK, lock);
+
+    expect(await jobOn(computer).hold()).toEqual(ok({ result: 'held' }));
+    expect(computer.disk.waits).toEqual([2000]);
+    expect([stateIn(computer), computer.scheduler.job]).toMatchObject([{ folders: [NORTH], isHeld: true }, undefined]);
+    // A start that came in the meantime begins no update.
+    expect(await jobOn(computer).run()).toEqual(ok({ folders: 0 }));
+    await jobOn(computer).correct();
+    expect(stateIn(computer)).toMatchObject({ isHeld: false });
+    expect(computer.scheduler.job).toBeDefined();
+  });
+
+  it('the hold says "busy" after a minute and a half, and names a job that it cannot take away', async () => {
+    const computer = newComputer();
+    await say(computer, NORTH, ON);
+    computer.disk.texts.set(RUN_LOCK, JSON.stringify({ pid: 8, at: NOW }));
+    expect(await jobOn(computer).hold()).toEqual(ok({ result: 'busy' }));
+    expect(computer.disk.waits).toHaveLength(45);
+    computer.scheduler.forbidden.add('remove');
+    expect(await jobOn(computer).hold()).toMatchObject({ error: { cause: 'not-allowed' } });
+  });
+});

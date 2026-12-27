@@ -50,6 +50,19 @@ describe('the background command of the program', () => {
     TEST_LIMIT
   );
 
+  it(
+    'makes no job from the source code, and says so: a developer gets no job on code that changes',
+    async () => {
+      const workspace = newWorkspace();
+      const status = await start(workspace, ...ON);
+      expect(status.fields).toMatchObject({ state: 'waiting', job: 'not-possible' });
+      const child = Bun.spawn([process.execPath, MAIN, 'background-job'], { env: ENV, stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' });
+      const out = await new Response(child.stdout).text();
+      expect([await child.exited, out]).toEqual([1, 'failed at background-job: this computer cannot have a job of Ask Marcel yet\n']);
+    },
+    TEST_LIMIT
+  );
+
   // The stand-in of the sync tool is a shell script.
   it.skipIf(process.platform === 'win32')(
     'a source that fails brings no complete update in the background, and brings one in a collect',
