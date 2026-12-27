@@ -71,6 +71,7 @@ A chat message gives its files in `files`: open a link with `resolve-drive-share
 
 ## 5. People
 
+- First search the name in `memory/people.md`, when it is there: it can give the address, title and manager.
 - Look a person up live, only when the answer or the draft needs that person: `get-user`. The copy on this computer holds no people directory, because it costs one call for each person of the company. That is no gap: do not name it as missing.
 - An older set-up can have left a `People` folder in the store. Its pages can be old. Do not use them, and do not name them as a fault.
 - A person whose id is not a GUID is an external contact: ask again with the mail address.
