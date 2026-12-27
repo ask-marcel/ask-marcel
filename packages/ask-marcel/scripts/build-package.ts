@@ -23,6 +23,7 @@
  *
  * The build refuses:
  *   - a tree of this repository with changes that no commit holds (unless --dirty),
+ *   - a `release` in package.json whose tag is on GitHub already, on another commit (unless --dirty),
  *   - a tool repository with changes to tracked files,
  *   - in a release run, an ask-marcel-office-sync whose copies of the office packages are not those of the office repository (another build
  *     prints a warning: scripts/package/office-pair.ts),
@@ -64,6 +65,7 @@ import { signerFromEnv, signExe } from './package/sign.ts';
 import { checkSkillText } from './package/skill-text.ts';
 import { testedOf } from './package/tested.ts';
 import { macSignatureOf } from './package/mac-signature.ts';
+import { checkFreeName } from './package/free-name.ts';
 import { checkTree, commitOf } from './package/tree.ts';
 
 const ROOT = process.cwd();
@@ -111,7 +113,10 @@ if (forSigning && signer !== undefined) throw new Error('--for-signing is for a 
 if (signer === undefined && !forSigning && !process.argv.includes('--unsigned')) {
   throw new Error('no ASK_MARCEL_SIGN_THUMBPRINT: a package to give out has signed exes. Add --unsigned for a local test package.');
 }
-if (!dirty) checkTree(ROOT, 'this repository', 'all');
+if (!dirty) {
+  checkTree(ROOT, 'this repository', 'all');
+  checkFreeName(ROOT, release);
+}
 checkTree(OFFICE_SYNC, 'ask-marcel-office-sync', 'tracked');
 checkTree(OFFICE, 'ask-marcel-office-cli', 'tracked');
 const officeCopies = officeCopiesOf(OFFICE_SYNC, OFFICE);
