@@ -28,6 +28,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   'context-file': { ...PLACE, '--thread': 'value' },
   items: { ...STORED, '--input': 'value' },
   people: { ...STORED, '--input': 'value' },
+  words: { ...STORED, '--input': 'value' },
   plan: { ...OF_RUN, '--text': 'value' },
   'write plan': { ...PLACE, '--collect': 'value' },
   'write apply': { ...STORED, '--batch': 'value', '--without': 'value' },

@@ -64,6 +64,7 @@ export type Options =
   // `inputFile` is '' with no --input: then the command lists the open items.
   | { readonly command: 'items'; readonly home: string; readonly store: string; readonly inputFile: string }
   | { readonly command: 'people'; readonly home: string; readonly store: string; readonly inputFile: string }
+  | { readonly command: 'words'; readonly home: string; readonly store: string; readonly inputFile: string }
   // The week file, written again from the data. `textFile` is the JSON of the text of the agent.
   | { readonly command: 'plan'; readonly workspace: string; readonly home: string; readonly store: string; readonly collectFile: string; readonly textFile: string }
   // `write plan`: the write batch of a run.
@@ -130,6 +131,7 @@ export const USAGE = [
   '       ask-marcel context-file --thread <conversationId> [--workspace <folder>]',
   '       ask-marcel items [--input <file>] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel people [--input <file>] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel words [--input <file>] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]',
   '       ask-marcel write plan --collect <file> [--workspace <folder>]',
   '       ask-marcel write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]',
@@ -369,6 +371,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   'store-prune': storePruneOptions,
   items: (context) => ok({ command: 'items', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
   people: (context) => ok({ command: 'people', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
+  words: (context) => ok({ command: 'words', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
   plan: planOptions,
   write: writeOptions,
   collect: (context) => {
