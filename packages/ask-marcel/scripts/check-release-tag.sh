@@ -20,6 +20,11 @@ printf '%s\n' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || fail "package.
 if [ "$tag" != --rehearsal ] && [ "$tag" != "v$version" ]; then
   fail "the tag is $tag, but package.json is version $version: the tag must be v$version."
 fi
+# `release` is the public name in the program, which it compares with latest.json. A test build has a name such as test-2.
+release="$(tr -d '\r' < package.json | sed -n 's/^  "release": "\([^"]*\)",\{0,1\}$/\1/p' | head -n 1)"
+if [ "$tag" != --rehearsal ] && [ "$release" != '' ] && [ "$release" != "$version" ]; then
+  fail "package.json names the release \"$release\", but the tag is $tag: the release must be \"$version\"."
+fi
 tr -d '\r' < CHANGELOG.md | awk -v version="$version" '$1 == "##" && $2 == version { found = 1 } END { exit !found }' \
   || fail "CHANGELOG.md has no section \"## $version\"."
 if [ "$tag" = --rehearsal ]; then
