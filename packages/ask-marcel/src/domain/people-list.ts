@@ -2,7 +2,7 @@ import type { Met } from './met-people.ts';
 import { peopleKeysOf } from './people-table.ts';
 import type { Cells } from './sure-table.ts';
 import type { KeptRow, RowBook } from './row-book.ts';
-import { fillRow, hasOwn, newRow } from './row-book.ts';
+import { fillRow, hasOwn, isOwn, newRow } from './row-book.ts';
 
 // Who is on the list of people: the persons with the most days of contact in the last 90 days.
 
@@ -22,6 +22,16 @@ export type Contacts = {
 
 type Contact = { readonly address: string; readonly name: string; readonly nameDay: string; readonly days: ReadonlySet<string>; readonly written: boolean };
 type Ranked = { readonly row: KeptRow; readonly days: number; readonly last: string; readonly isNew: boolean; readonly isClose: boolean };
+
+// The end of a text that nobody confirmed. It is never a fact in a mail or a document.
+export const GUESS = '(guess)';
+
+// `Sure` says the weakest: one guess in the row keeps it a guess, also when the owner wrote another cell.
+export const sureOf = (row: KeptRow): KeptRow => {
+  const isGuess = Object.entries(row.cells).some(([column, text]) => !isOwn(row, column) && text.endsWith(GUESS));
+  const byWhom = hasOwn(row) ? 'you' : 'yes';
+  return fillRow(row, { Sure: isGuess ? 'guess' : byWhom });
+};
 
 export const domainOf = (address: string): string => address.slice(address.indexOf('@') + 1);
 
@@ -48,7 +58,7 @@ const rankedRow = (row: KeptRow, contacts: ReadonlyMap<string, Contact>, close: 
   const days = new Set(mine.flatMap((contact) => [...contact.days]));
   const last = newestOf([...days, row.last ?? '']);
   const name = mine.find((contact) => contact.name !== '')?.name ?? '';
-  const known = fillRow(row, { Sure: hasOwn(row) ? 'you' : 'yes' });
+  const known = sureOf(row);
   const named = name !== '' && (row.cells['Name'] ?? '') === '' ? fillRow(known, { Name: name }) : known;
   return { row: last === '' ? named : { ...named, last }, days: days.size, last, isNew: false, isClose: row.keys.some((key) => close.has(key)) };
 };

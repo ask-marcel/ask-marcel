@@ -48,6 +48,13 @@ export const fillRow = <Row extends KeptRow>(row: Row, cells: Cells): Row => {
   return { ...row, cells: { ...row.cells, ...free }, wrote: { ...row.wrote, ...free } };
 };
 
+// What the owner said in the run: from now on it is the owner's, as if the owner wrote it in the file.
+export const ownRow = (row: KeptRow, cells: Cells): KeptRow => ({
+  ...row,
+  cells: { ...row.cells, ...asCells(cells) },
+  wrote: { ...row.wrote, ...Object.fromEntries(Object.keys(cells).map((column) => [column, ''])) },
+});
+
 // A row of the program. Its number comes with the write.
 export const newRow = (cells: Cells): KeptRow => ({ nr: 0, cells: asCells(cells), wrote: asCells(cells), keys: [] });
 
