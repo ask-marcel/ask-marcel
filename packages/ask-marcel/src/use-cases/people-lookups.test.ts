@@ -105,6 +105,21 @@ describe('a line in which the owner puts another person', () => {
     expect(textIn(alone, FILE)).toContain(`| 1 | Rob New | ${ROB} |  |  |  | Ann Boss |  | mail |`);
   });
 
+  it('with an old address behind the good one still gets a new title', async () => {
+    const files = await withKim();
+    const OLD = 'kim.old@contoso.example';
+    await files.writeText(
+      FILE,
+      textIn(files, FILE).replace(KIM[1], () => `${KIM[1]}; ${OLD}`)
+    );
+    const answers = { [lineOf(OLD)]: NOBODY, [lineOf(KIM[1])]: data({ ...KIM_USER, jobTitle: 'Head' }) };
+    expect(await askedIn(files, answers, '2026-12-18T08:00:00Z')).toEqual([OLD]);
+    expect(await askedIn(files, answers, '2026-12-24T08:00:00Z')).toEqual([KIM[1]]);
+
+    expect(textIn(files, FILE)).toContain('| Head, Purchasing |');
+    expect(await askedIn(files, answers, '2026-12-31T08:00:00Z')).toEqual([KIM[1]]);
+  });
+
   it('a second address beside the first one changes nothing', async () => {
     const files = await withKim();
     await files.writeText(
