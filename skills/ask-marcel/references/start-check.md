@@ -2,9 +2,9 @@
 
 Step 1 of `INSTRUCTIONS.md` runs `check`. Do the line of each list that is there and not empty, in this order, before step 2.
 
-- `moved`: `.auto-chef/` is `.marcel/` now. Show the owner `moved.page` and the files of `moved.look`, then delete `.marcel/moved.json`. In phase 1, only write it in `questions.md`.
+- `moved`: `.auto-chef/` is `.marcel/` now. Show the owner `moved.page` and the files of `moved.look`, then delete `.marcel/moved.json`. Never delete it before the owner saw them. In phase 1, only write it in `questions.md`. The file stays: phase 2 shows the news, then deletes it.
 - `oldWorkspace`: `.auto-chef/` is beside `.marcel/`. Show the owner both. After a yes, move the old one out of the workspace.
-- `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest.
+- `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest. In phase 1, ask nothing and change no file: write each file and its reason in "Need to know" of the plan.
 - `missingResearchTools`: one line for each tool in "Need to know".
 - `overLimit`: a warning, not a stop (`references/memory.md`, "Over the limit").
 - `staleFollowUps`: ask the owner to close or to keep each row (`references/memory.md`, section 2). In phase 1, write the rows in `questions.md`.
