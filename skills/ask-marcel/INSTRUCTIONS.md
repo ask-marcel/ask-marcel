@@ -57,7 +57,7 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `tidy [--delete-archives]` | Moves the old rows of `decisions.md`, `follow-ups.md` and `key-dates.md` to `memory/archive/<YYYY-MM>/`, and deletes expired data (`references/memory.md`, section 1). Prints `deleted`, `moved`, `unreadRows`, `expiredArchives`, `expiredRows`. |
 | `context-file --thread <conversationId>` | Prints `path` and `exists` of the context file of a mail thread (`references/drafts.md`). |
 | `items [--input <file>]` | The open work of the owner in `.marcel/items.json`, with numbers that never change. `--input` applies an operations file: one bad operation refuses the file (exit 1). Prints `changes` and `open`, or with no `--input`, the open `items` (`references/plan-commands.md`). |
-| `people` | Counts the owner's contacts of the last 90 days into `memory/people.md`, and looks up some titles. Exit 1: write its message in "Need to know", and go on. |
+| `people [--input <json>]` | Counts the owner's contacts of the last 90 days into `memory/people.md`, and looks up some titles. With `--input`: facts and answers about persons (`references/people.md`). Exit 1: write its message in "Need to know", and go on. |
 | `plan --collect <collect-file> --text <file>` | Writes the week file again from the items, the agenda of the store, the collect and the text file. Keeps the old file in `<run>/plan-before.md`. Prints `file`, `zone`, `zoneSource`, `open`, `agendaRows`, `agendaBadLines`. |
 | `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect, and keeps the message snapshot for the next `changes`. Exit 1 = refused (a collect with `ok: false`, older than the cursor, or a wrong plugin receipt: `references/receipt.md`): the cursor stays. A busy collect gives `moved: false`. |
 | `write plan --collect <collect-file>` | After `plan`: a dry run of the tasks, calendar drafts and mail moves of the run, in one batch. Changes nothing in Microsoft 365. |
@@ -133,7 +133,7 @@ Write the first version of the plan at once with the urgent items (`references/p
 
 ### 6. Research, only when necessary
 
-Research an item only when a draft or a decision needs a fact. The triage line, the thread and the memory files do not give it with High certainty. Also research before a draft asks a person for a fact, or before a context file or plan row says "not checked". The draft asks only what the search did not find. Give each researcher and drafter the first day of the store. Start one researcher for each batch (`agents/researcher.md`, fast model), all at the same time. Give each one the `research` list of the plugins, and the rule plugins of this step (`steps: research`). Read only the `summary-<N>.md` files.
+Research an item only when a draft or a decision needs a fact. The triage line, the thread and the memory files do not give it with High certainty. Also research before a draft asks a person for a fact, or before a context file or plan row says "not checked". The draft asks only what the search did not find. Give each researcher and drafter the first day of the store. Start one researcher for each batch (`agents/researcher.md`, fast model), all at the same time. Give each one the `research` list of the plugins, and the rule plugins of this step (`steps: research`). Read only the `summary-<N>.md` files. Give the facts about persons to `people --input`.
 
 ### 7. Decisions
 

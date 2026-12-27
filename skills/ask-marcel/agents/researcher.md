@@ -85,7 +85,7 @@ One section for each item:
 - **State:** Action / Done / Waiting / FYI / Decision / No answer wanted
 - **Certainty:** High / Medium / Low
 - **Summary:** 2 to 4 bullets, with dates and names.
-- **People:** name, role, company.
+- **People:** name, role, company. For a person from outside who is in `memory/people.md` with an empty or guessed company or role: also the address and the key of a mail from it that shows the fact.
 - **What the owner must do:** the action and its deadline, or "nothing".
 - **Who can do it:** the team member who owns the area (the rule plugin `delegate`), or "only the owner".
 - **Decision needed:** the question, the context in 2 to 4 sentences, 2 to 4 options with the risks of each, the recommended option and why. Or "none".
