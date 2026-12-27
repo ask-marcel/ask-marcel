@@ -110,6 +110,49 @@ describe('a plan that is being made', () => {
     expect(await isMadeAt(files, SECOND)).toBe(false);
   });
 
+  it('stays open when the collect of another app fails or is busy', async () => {
+    const files = newDisk();
+    await collectAt(files, FIRST);
+    await collectAt(files, SECOND, summaryOf(SECOND, false));
+
+    expect(files.written[OPEN]).toBe(`{"at":"${FIRST}","startedAt":"${FIRST}"}\n`);
+    expect(await isMadeAt(files, SECOND)).toBe(true);
+    await closeOf(files, FIRST);
+    expect(await isMadeAt(files, SECOND)).toBe(false);
+  });
+
+  it('is not put back when it was over: two hours old, or closed while the other collect ran', async () => {
+    const [LATE, STATE] = ['2026-12-07T10:00:00.000Z', `${HOME}/state.json`];
+    const old = newDisk();
+    await collectAt(old, FIRST);
+    await collectAt(old, LATE, failure);
+    expect(old.removed).toEqual([OPEN]);
+
+    // The state names the start of the closed collect to the second.
+    const started = '2026-12-07T08:00:00.900Z';
+    const stateOf = (stamp: string): string => JSON.stringify({ cursor: SECOND, snapshot: `state/messages-${stamp}.jsonl` });
+    const [closed, before] = [newDisk({ texts: { [STATE]: stateOf('2026-12-07T08-00-00Z') } }), newDisk({ texts: { [STATE]: stateOf('2026-12-07T07-59-59Z') } })];
+    for (const files of [closed, before]) {
+      await collectAt(files, started);
+      await collectAt(files, SECOND, failure);
+    }
+    expect(await isMadeAt(closed, SECOND)).toBe(false);
+    expect(await isMadeAt(before, SECOND)).toBe(true);
+  });
+
+  it('of a run that is still collecting is put back too, and one that wrote its own entry meanwhile keeps it', async () => {
+    const files = newDisk({ texts: { [OPEN]: `{"at":"${FIRST}","startedAt":null}\n` } });
+    await collectAt(files, SECOND, failure);
+    expect(files.written[OPEN]).toBe(`{"at":"${FIRST}","startedAt":null}\n`);
+
+    const collect = createOpeningCollect({ files, clock: at(SECOND), home: HOME }, async () => {
+      await collectAt(files, '2026-12-07T09:01:00.000Z');
+      return failure;
+    });
+    await collect([]);
+    expect(files.written[OPEN]).toContain('"startedAt":"2026-12-07T09:01:00.000Z"');
+  });
+
   it('stays open when its close did not work', async () => {
     const files = newDisk();
     await collectAt(files, FIRST);
