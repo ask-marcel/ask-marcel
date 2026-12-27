@@ -1,5 +1,6 @@
 import type { FileLine } from './batch-file.ts';
 import type { Change } from './changes.ts';
+import { isLeftOut } from './read-border.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // One line of `.marcel/writes.jsonl`: a write that the skill made (a draft, a move, a task).
@@ -26,7 +27,8 @@ const NEAR_MS = 5 * 60_000;
 // Whose change it is. A change that a write after the cursor names by its key or its path is the skill's own change: not
 // news, and not an owner change. An id of a task or an event is not enough: a colleague can change the item after the
 // write. So its last change must be close to the write, and with no such time the answer is `maybe`.
-export const makerOf = (change: Change, item: ChangedItem, writes: ReadonlyArray<OwnWrite>, cursor: number): 'own' | 'maybe' | 'other' => {
+type Maker = 'own' | 'maybe' | 'other';
+const makerAfter = (change: Change, item: ChangedItem, writes: ReadonlyArray<OwnWrite>, cursor: number): Maker => {
   const recent = writes.filter((write) => write.at > cursor);
   const byId = recent.filter((write) => item.ids.some((id) => id !== '' && id === write.id));
   if (recent.some((write) => (change.source === 'mail' ? write.key === change.key : write.path === change.path))) return 'own';
@@ -35,6 +37,15 @@ export const makerOf = (change: Change, item: ChangedItem, writes: ReadonlyArray
   const { changedAt } = item;
   if (changedAt === undefined) return 'maybe';
   return byId.some((write) => changedAt <= write.at + NEAR_MS) ? 'own' : 'other';
+};
+
+// `readTo`: up to where the last closed run had read this source (`read-border.ts`). A write between it and the cursor can come
+// into the copy only now, or an earlier plan showed it already. So it never hides a change: the change gets the mark.
+export const makerOf = (change: Change, item: ChangedItem, writes: ReadonlyArray<OwnWrite>, cursor: number, readTo = cursor): Maker => {
+  const maker = makerAfter(change, item, writes, cursor);
+  if (maker !== 'other' || !isLeftOut(change)) return maker;
+  const between = writes.filter((write) => write.at <= cursor);
+  return makerAfter(change, item, between, readTo) === 'other' ? 'other' : 'maybe';
 };
 
 const TIME_LINE = /^last_modified: "?([^"]+)"?$/;

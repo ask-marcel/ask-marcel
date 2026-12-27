@@ -153,7 +153,9 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
   const stamp = runStamp(new Date(collected.record.startedAt));
   const summary = { moved: true as const, cursor: collected.record.endedAt, previousCursor: state?.cursor ?? null, snapshot: `state/messages-${stamp}.jsonl` };
   const paths = { collectFile: runCollectPath(deps.home, stamp), stateFile: `${deps.home}/state.json`, receiptFile: `${deps.home}/runs/${stamp}/plugins-applied.json` };
-  const stateText = `${JSON.stringify({ cursor: summary.cursor, snapshot: summary.snapshot }, undefined, 2)}\n`;
+  const { restAsOf } = collected.record;
+  const next: RunState = { cursor: summary.cursor, snapshot: summary.snapshot, ...(restAsOf !== undefined && { restAsOf }) };
+  const stateText = `${JSON.stringify(next, undefined, 2)}\n`;
   // The state file is written last: a stop before it leaves the old cursor with its old snapshot.
   const written = await writeFiles(deps.files, 'writeRun', [
     [`${deps.home}/${summary.snapshot}`, index.value],

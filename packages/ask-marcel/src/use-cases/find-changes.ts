@@ -3,6 +3,7 @@ import type { PluginChange } from '../domain/changes.ts';
 import { messageChanges } from '../domain/changes.ts';
 import type { PluginOutput } from '../domain/plugin-outputs.ts';
 import { pluginChanges } from '../domain/plugin-outputs.ts';
+import { readToOf } from '../domain/read-border.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RunState } from '../domain/run-state.ts';
@@ -56,10 +57,11 @@ const itemOf = async (access: StoreAccess, index: MessageIndex, change: Change):
 };
 
 // The changes that the skill did not make itself, with a mark on each one that it can have made. With no id in the log, no note is read.
-const withoutOwn = async (access: StoreAccess, index: MessageIndex, all: ReadonlyArray<Change>, cursor: number): Promise<ReadonlyArray<Change>> => {
+const withoutOwn = async (access: StoreAccess, index: MessageIndex, all: ReadonlyArray<Change>, state: RunState): Promise<ReadonlyArray<Change>> => {
+  const [cursor, readTo] = [Date.parse(state.cursor), readToOf(state)];
   const writes = await readWrites(access);
-  const hasIds = writes.some((write) => write.at > cursor && typeof write.id === 'string');
-  const judged = await Promise.all(all.map(async (change) => ({ change, maker: makerOf(change, hasIds ? await itemOf(access, index, change) : NO_ITEM, writes, cursor) })));
+  const hasIds = writes.some((write) => write.at > readTo && typeof write.id === 'string');
+  const judged = await Promise.all(all.map(async (change) => ({ change, maker: makerOf(change, hasIds ? await itemOf(access, index, change) : NO_ITEM, writes, cursor, readTo) })));
   return judged.flatMap(({ change, maker }) => {
     if (maker === 'own') return [];
     return maker === 'maybe' && change.source === 'file' ? { ...change, maybeOwn: true as const } : change;
@@ -83,7 +85,7 @@ export const findChanges = async (
   // A store that has no mail any more says nothing about the mails of the last run: the owner did not delete them.
   const mail = messageChanges(index === NO_MESSAGES ? [] : snapshot.value.messages, index.messages, prunedBefore);
   const all = [...mail.changes, ...fileChanges(files.value, cursor), ...(await outputChanges(access, outputs, cursor))];
-  const changes = await withoutOwn(access, index, all, cursor);
+  const changes = await withoutOwn(access, index, all, state);
   const late = await lateMailFiles(access, files.value, cursor);
   return ok({ since: state.cursor, changes: [...changes, ...late], ownWrites: all.length - changes.length, pruned: mail.pruned, emptied: mail.emptied });
 };
