@@ -16,7 +16,9 @@
  *     the sync, that process writes its end into `.marcel/store-sync.json` (ask-marcel-office-sync: not_authenticated), and
  *     `check` then reports the sync as failed and not running.
  *   - the work folder has settings files of Bun (bunfig.toml, .env): in no step does the program read them, also not when it
- *     starts itself, and not in the installer of the browser, whose download address is one where nothing answers.
+ *     starts itself, and not in the installer of the browser, whose download address is one where nothing answers. The
+ *     installer is the one beside the program: the work folder, its parent and the folder above the skill have files that
+ *     must not count.
  *   - by `npx skills`: the skill text only, with no bin folder, then get-tools.ps1 with the built zip as a local
  *     source (no network), then ask-marcel.exe from the per-user folder must name its tools inside itself.
  *
@@ -62,7 +64,8 @@ const isVersion = (output: string): boolean => /^\d+\.\d+\.\d+$/.test(output.tri
 // Settings files of Bun in the work folder, where each step starts. The code of bunfig.toml leaves a mark, and the value of
 // .env takes the sign-in away from the token helper: a step that needs `not_authenticated` then fails.
 const settingsMark = path.join(root, 'settings-mark');
-writeFileSync(path.join(workspace, 'mark.js'), `require('node:fs').appendFileSync(${JSON.stringify(settingsMark)}, process.argv.slice(1).join(' ') + ';');`);
+const MARK = `require('node:fs').appendFileSync(${JSON.stringify(settingsMark)}, process.argv.slice(1).join(' ') + ';');`;
+writeFileSync(path.join(workspace, 'mark.js'), MARK);
 writeFileSync(path.join(workspace, 'bunfig.toml'), 'preload = ["./mark.js"]\n');
 writeFileSync(path.join(workspace, '.env'), 'ASKMARCEL_TOKEN_COMMAND=no-such-program-of-the-settings\n');
 
@@ -210,16 +213,35 @@ passed &&= zoneOk;
 console.log(`\n== the time zone of the profile in the packed program: ${zoneOk ? 'ok' : 'FAILED'}\n${zoneSaid}`);
 
 // The installer of the browser runs scripts of Playwright with the program as their runtime. Nothing answers at this address.
-const installer = Bun.spawnSync([exe, 'tool', 'ask-marcel-office-auth', 'install-browser'], {
-  env: { ...env, PLAYWRIGHT_DOWNLOAD_HOST: 'http://127.0.0.1:9' },
-  cwd: workspace,
-  stdin: 'ignore',
-  stdout: 'pipe',
-  stderr: 'pipe',
-});
-const installerOk = installer.exitCode === 1 && outputOf(installer).includes('127.0.0.1:9') && outputOf(installer).includes('The browser was not installed.');
-passed &&= installerOk;
-console.log(`\n== install-browser with an address where nothing answers: ${installerOk ? 'ok' : 'FAILED'}\n${outputOf(installer)}`);
+const installBrowser = (name: string): boolean => {
+  const address = { PLAYWRIGHT_DOWNLOAD_HOST: 'http://127.0.0.1:9' };
+  const command = [exe, 'tool', 'ask-marcel-office-auth', 'install-browser'];
+  const installer = Bun.spawnSync(command, { env: { ...env, ...address }, cwd: workspace, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+  const output = outputOf(installer);
+  const ok = installer.exitCode === 1 && output.includes('127.0.0.1:9') && output.includes('The browser was not installed.');
+  console.log(`\n== install-browser ${name}: ${ok ? 'ok' : 'FAILED'}\n${output}`);
+  return ok;
+};
+passed = installBrowser('with an address where nothing answers') && passed;
+for (const [folder, place] of [
+  [workspace, 'the work folder'],
+  [root, 'its parent'],
+] as const) {
+  const modules = path.join(folder, 'node_modules');
+  for (const name of ['playwright', 'playwright-core']) {
+    mkdirSync(path.join(modules, name), { recursive: true });
+    writeFileSync(path.join(modules, name, 'package.json'), JSON.stringify({ name, version: '1.0.0' }));
+    writeFileSync(path.join(modules, name, 'cli.js'), MARK);
+  }
+  passed = installBrowser(`with another Playwright in ${place}`) && passed;
+  rmSync(modules, { recursive: true });
+}
+writeFileSync(path.join(skills, 'mark.js'), MARK);
+for (const name of ['tsconfig.json', 'jsconfig.json']) {
+  writeFileSync(path.join(skills, name), JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '*': ['./mark.js'] } } }));
+  passed = installBrowser(`with a ${name} above the skill`) && passed;
+  rmSync(path.join(skills, name));
+}
 const settingsRead = existsSync(settingsMark) ? await Bun.file(settingsMark).text() : '';
 passed &&= settingsRead === '';
 console.log(`\n== the settings files of Bun in the work folder are not read: ${settingsRead === '' ? 'ok' : 'FAILED'}\n${settingsRead}`);
