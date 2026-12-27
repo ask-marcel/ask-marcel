@@ -66,6 +66,15 @@ describe('which words are special', () => {
     expect(performance.now() - start).toBeLessThan(4000);
   });
 
+  it.each([
+    ['<!-- a mark\nof two lines with OKR --> the TFR', ['TFR']],
+    ['see [a](OKR)\nand the TFR', ['TFR']],
+    ['the AB&CDE and room 1A', ['AB&CDE']],
+    ['AB cd EF gh', ['AB', 'EF']],
+  ])('%j', async (text, found) => {
+    expect(await foundIn(text)).toEqual(found);
+  });
+
   it('a mark or a link with no end is text', async () => {
     expect(await foundIn('see <!-- the TFR')).toEqual(['TFR']);
     expect(await foundIn('see [a](the TFR\nand the OKR)')).toEqual(['TFR', 'OKR']);

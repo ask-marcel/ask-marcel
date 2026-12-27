@@ -44,6 +44,10 @@ describe('a meaning from a note', () => {
     ['TFR is one two three four five a new car park', 'a new car park', true],
     ['TFR is one two three four five six a new car park', 'a new car park', false],
     ['The TFR is late. It is a technical file review.', 'technical file review', true],
+    ['The TFR is a technical file', 'technical paper', false],
+    ['The TFR is the TFR form', 'TFR form', true],
+    ['The TFR is late\n \na new car park', 'a new car park', false],
+    ['the new car park and more TFR', 'the new car park', true],
   ])('must stand together with the word: %j, %s', async (text, meaning, isDone) => {
     const world = createWordsWorld(notes(1, text));
     await world.input({ ...MEANING, meaning });
@@ -56,6 +60,13 @@ describe('a meaning from a note', () => {
     ['The TFR is late', 'TFR', 'the meaning is the word itself'],
   ])('and says why it is refused: %s', async (text, meaning, why) => {
     expect(await createWordsWorld(notes(1, text)).input({ ...MEANING, meaning })).toMatchObject(refusedWith(why));
+  });
+
+  it('of a short form with "&" can stand far away, when its first letters fit', async () => {
+    const world = createWordsWorld(notes(1, 'R&D is late.\n\nWe do research and development.'));
+    await world.input({ ...MEANING, word: 'R&D', meaning: 'research and development' });
+
+    expect(rowsIn(world.files)).toHaveLength(1);
   });
 
   it('is read in a short time in one very long sentence', async () => {
