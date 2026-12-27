@@ -34,6 +34,7 @@ type Setting = {
   readonly ranAt?: string | null;
   readonly problems?: string;
   readonly isComplete?: boolean;
+  readonly isBackground?: boolean;
   // A file that cannot be read, and the start of an update of another program that runs after the small fetch.
   readonly shut?: string;
   readonly otherSince?: string;
@@ -84,6 +85,7 @@ const collectAfter = async (setting: Setting = {}): Promise<Ran> => {
     marker: `${HOME}/store-sync.json`,
     home: HOME,
     ...(isComplete !== undefined && { isComplete }),
+    ...(setting.isBackground !== undefined && { isBackground: setting.isBackground }),
   });
   const summary = await collect([]);
   if (!summary.ok) throw new Error(summary.error.message);
@@ -207,6 +209,22 @@ describe('a small fetch that is not enough', () => {
     const [failed, givenUp] = [mail, mail.replace('"failed"', '"given-up"')];
     expect(await commandsAfter({ end: some, problems: givenUp })).toEqual([SMALL, COMPLETE]);
     expect(await commandsAfter({ end: some, problems: givenUp, before: failed })).toEqual([SMALL]);
+  });
+
+  it('a source that fails or is missing brings no complete update in the background before its time, and the next plan still names it', async () => {
+    const isBackground = true;
+    const some = ok({ exitCode: 3, output: '1 failed' });
+
+    expect(await commandsAfter({ isBackground, before: chatsFail })).toEqual([SMALL]);
+    expect(await commandsAfter({ isBackground, ...missingTeam([]) })).toEqual([SMALL]);
+    expect(await commandsAfter({ isBackground, end: some, problems: chatsFail })).toEqual([SMALL]);
+    // The chats fail since that update in the background, and the last complete one knew nothing of it.
+    const since = '2026-11-17T09:30:00.000Z';
+    const afterIt = { last: { last_run: since }, texts: { [runFolder(since)]: chatsFail } };
+    expect(await commandsAfter({ ...afterIt, end: some, problems: chatsFail })).toEqual([SMALL, COMPLETE]);
+    // A small fetch that did not come to its end is no update.
+    expect(await commandsAfter({ isBackground, end: ok({ exitCode: 1, output: 'stopped' }) })).toEqual([SMALL, COMPLETE]);
+    expect(await commandsAfter({ isBackground, at: '2026-11-17T07:29:59.999Z' })).toEqual([COMPLETE]);
   });
 
   it('two items with one name are two problems', async () => {
