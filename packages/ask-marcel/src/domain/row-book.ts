@@ -15,6 +15,8 @@ export type KeptRow = {
   readonly keys: ReadonlyArray<string>;
   // The last day on which the program saw the person or the word. Not in the table.
   readonly last?: string;
+  // The addresses that the facts of the program are about. Not in the table.
+  readonly sources?: ReadonlyArray<string>;
 };
 
 export type RowBook = {

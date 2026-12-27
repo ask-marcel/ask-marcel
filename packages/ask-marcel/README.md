@@ -206,14 +206,14 @@ bun run src/main.ts people --workspace <folder>
 - A colleague (an address with a domain from which the owner writes) comes in with each contact. A person of another company comes in only when the owner wrote to them.
 - `Sure` is `yes` for a name and an address from the mail, and `you` for a line in which the owner wrote.
 - A person leaves 90 days after the last contact, or when 150 others have more. A line in which the owner wrote never leaves, and it counts in the 150.
-- An address stays one person until the owner puts two in one line. Take one of the two out again, and they are two persons: the second one comes back with its next contact. An address that the owner replaces with another one still leads to the same person.
+- An address stays one person until the owner puts two in one line. Take one of the two out again, and they are two persons: the second one comes back with its next contact. An address that the owner replaces with another one still leads to the same person. But what the program found on the old address (title, manager) goes out, and the new address is looked up.
 
 The look-ups (`ask-marcel-office-read`, read only):
 
 - Only addresses with a domain from which the owner writes. New persons first, then those of 7 days ago or more, a seventh of the list on each day. Never more than 40 on one day.
 - One time in 7 days also the owner, their manager and their reports. The manager and the reports are always on the list.
-- Without a sign-in, after 3 failures one after the other, or after about 50 seconds, they stop, and the next run goes on. The list itself is always written.
-- An address that Microsoft 365 does not know leaves the list for 90 days, but only when it never wrote a mail that is in the store: so a group leaves, and a colleague with an older address stays. A person who left the company, and wrote before, stays until 90 days after the last contact.
+- Without a sign-in, after 3 failures one after the other, or 50 seconds after the start of the run, they stop, and the next run goes on. Each one is counted before it starts, so a run that is stopped does not begin the count again. The list itself is always written.
+- An address that Microsoft 365 does not know on two different days leaves the list for 90 days (one time can be a busy moment). It never leaves when it wrote a mail that is in the store: so a group leaves, and a colleague with an older address stays. A person who left the company, and wrote before, stays until 90 days after the last contact.
 - `.marcel/people-lookups.json` remembers the days of the look-ups. Without it, they begin again.
 
 ### The context file of a mail thread: `context-file`

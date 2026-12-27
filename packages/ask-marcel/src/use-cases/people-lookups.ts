@@ -1,11 +1,12 @@
 import { dayBefore } from '../domain/calendar-day.ts';
 import type { DirectoryAnswer, DirectoryPerson } from '../domain/directory-answer.ts';
 import { MANAGER_ARGUMENTS, OWNER_ARGUMENTS, personArguments, readDirectoryAnswer, REPORTS_ARGUMENTS } from '../domain/directory-answer.ts';
-import type { Lookup, LookupBook } from '../domain/lookup-book.ts';
-import { againTomorrow, dueLookups, isOwnerDue, NO_LOOKUPS, parseLookups, renderLookups, roomOn } from '../domain/lookup-book.ts';
+import type { LookupBook } from '../domain/lookup-book.ts';
+import { againTomorrow, dueLookups, failedIn, isOwnerDue, knownIn, NO_LOOKUPS, parseLookups, renderLookups, roomOn, unknownIn } from '../domain/lookup-book.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { KeptRow } from '../domain/row-book.ts';
+import type { Cells } from '../domain/sure-table.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
 import type { Processes } from './ports/processes.ts';
@@ -13,9 +14,9 @@ import type { StepError } from './ports/step-error.ts';
 
 export type LookupDeps = { readonly files: Files; readonly clock: Clock; readonly processes: Processes; readonly home: string; readonly workspace: string };
 
-// `found`: the facts of each row. `reason`: why it stopped early.
+// `found`: the facts of each address. `reason`: why it stopped early.
 export type Looked = {
-  readonly found: ReadonlyMap<number, DirectoryPerson>;
+  readonly found: ReadonlyMap<string, Cells>;
   readonly count: number;
   readonly reason: string | null;
   readonly book: LookupBook;
@@ -25,8 +26,9 @@ const LOOKUP_LIMIT_MS = 15_000;
 // All the look-ups of one run together, so that the command ends in less than 2 minutes. The next run goes on.
 const RUN_LIMIT_MS = 50_000;
 const MAX_FAILURES = 3;
-// With no sign-in, no other look-up works.
-const NO_SIGN_IN = 'not_authenticated';
+const NOT_COUNTED = 'not_counted';
+// With no sign-in, no other look-up works. A look-up that cannot be counted is not made.
+const ENDS = new Set(['not_authenticated', NOT_COUNTED]);
 
 const lookupsPath = (home: string): string => `${home}/people-lookups.json`;
 
@@ -39,12 +41,17 @@ export const writeLookups = async ({ files, home }: LookupDeps, book: LookupBook
   return written.ok ? ok(true) : err({ step: 'people', cause: written.error.kind, message: written.error.message });
 };
 
-const ask = async ({ processes, workspace }: LookupDeps, args: ReadonlyArray<string>): Promise<DirectoryAnswer> => {
-  const run = await processes.run(['ask-marcel-office-read', ...args], { cwd: workspace, timeoutMs: LOOKUP_LIMIT_MS, wholeStdout: true });
-  return run.ok ? readDirectoryAnswer(run.value.output) : { kind: 'failed', code: '', message: run.error.message };
-};
+type Asked = { readonly answer: DirectoryAnswer; readonly book: LookupBook };
 
-const counted = (book: LookupBook, today: string, calls: number): LookupBook => ({ ...book, day: today, count: (book.day === today ? book.count : 0) + calls });
+// One look-up. It is counted in the file before it starts: so a run that is stopped does not begin the count again.
+const ask = async (deps: LookupDeps, args: ReadonlyArray<string>, before: LookupBook): Promise<Asked> => {
+  const today = dayBefore(deps.clock.now(), 0);
+  const book = { ...before, day: today, count: (before.day === today ? before.count : 0) + 1 };
+  const noted = await writeLookups(deps, book);
+  if (!noted.ok) return { answer: { kind: 'failed', code: NOT_COUNTED, message: noted.error.message }, book: before };
+  const run = await deps.processes.run(['ask-marcel-office-read', ...args], { cwd: deps.workspace, timeoutMs: LOOKUP_LIMIT_MS, wholeStdout: true });
+  return { answer: run.ok ? readDirectoryAnswer(run.value.output) : { kind: 'failed', code: '', message: run.error.message }, book };
+};
 
 type OwnerLooked = { readonly book: LookupBook; readonly reason: string | null };
 
@@ -58,10 +65,12 @@ export const lookUpOwner = async (deps: LookupDeps, book: LookupBook): Promise<O
   if (!isOwnerDue(book, now) || roomOn(book, now) < OWNER_CALLS.length) return { book, reason: null };
   const today = dayBefore(now, 0);
   const answers: DirectoryAnswer[] = [];
+  let noted = book;
   for (const args of OWNER_CALLS) {
-    const answer = await ask(deps, args);
-    answers.push(answer);
-    if (answer.kind === 'failed' && answer.code === NO_SIGN_IN) return { book: counted(book, today, answers.length), reason: answer.message };
+    const asked = await ask(deps, args, noted);
+    noted = asked.book;
+    answers.push(asked.answer);
+    if (asked.answer.kind === 'failed' && ENDS.has(asked.answer.code)) return { book: noted, reason: asked.answer.message };
   }
   const [owner, ...close] = answers;
   const isWhole = answers.every(({ kind }) => kind !== 'failed');
@@ -70,46 +79,35 @@ export const lookUpOwner = async (deps: LookupDeps, book: LookupBook): Promise<O
     owner: peopleOf(owner)[0]?.id ?? book.owner,
     close: close.some(({ kind }) => kind === 'failed') ? book.close : close.flatMap((answer) => peopleOf(answer).map(({ address }) => address)).filter((address) => address !== ''),
   };
-  return { book: { ...counted(book, today, answers.length), ...facts }, reason: null };
+  return { book: { ...noted, ...facts }, reason: null };
 };
 
+// `companies`: the domains of the owner. `start`: when the run began, with the look-ups of the owner.
+export type LookupPlan = { readonly rows: ReadonlyArray<KeptRow>; readonly companies: ReadonlySet<string>; readonly start: Date; readonly book: LookupBook };
 type Progress = { readonly looked: Looked; readonly failures: number };
 
-// What to remember of one look-up that had an answer.
-const seen = (book: LookupBook, { nr, address }: Lookup, person: DirectoryPerson | undefined, today: string): LookupBook => {
-  const after = { ...book, looked: { ...book.looked, [nr]: today } };
-  if (person === undefined) return { ...after, nobody: { ...book.nobody, [address]: today } };
-  return person.id === book.owner ? { ...after, mine: [...new Set([...book.mine, address])] } : after;
-};
-
-const after = ({ looked, failures }: Progress, { nr, address }: Lookup, answer: DirectoryAnswer, now: Date): Progress => {
+const after = ({ looked, failures }: Progress, address: string, { answer, book }: Asked, now: Date): Progress => {
   const count = looked.count + 1;
   if (answer.kind === 'failed') {
-    const isEnd = answer.code === NO_SIGN_IN || failures + 1 === MAX_FAILURES;
-    // Tomorrow again, but behind the new persons: one address that always fails stops nobody.
-    const book = { ...looked.book, looked: { ...looked.book.looked, [nr]: againTomorrow(now) } };
-    return { looked: { ...looked, book, count, reason: isEnd ? answer.message : null }, failures: failures + 1 };
+    const isEnd = ENDS.has(answer.code) || failures + 1 === MAX_FAILURES;
+    return { looked: { ...looked, book: failedIn(book, address, now), count, reason: isEnd ? answer.message : null }, failures: failures + 1 };
   }
-  const [person] = peopleOf(answer);
-  const book = seen(looked.book, { nr, address }, person, dayBefore(now, 0));
-  const found = peopleOf(answer)
-    .slice(0, 1)
-    .filter(({ id }) => id !== book.owner);
-  return { looked: { ...looked, count, book, found: new Map([...looked.found, ...found.map((one) => [nr, one] as const)]) }, failures: 0 };
+  const person = peopleOf(answer).at(0);
+  if (person === undefined) return { looked: { ...looked, count, book: unknownIn(book, address, now) }, failures: 0 };
+  const known = knownIn(book, address, now);
+  if (person.id === book.owner) return { looked: { ...looked, count, book: { ...known, mine: [...new Set([...book.mine, address])] } }, failures: 0 };
+  return { looked: { ...looked, count, book: known, found: new Map([...looked.found, [address, person.cells]]) }, failures: 0 };
 };
 
 // The look-ups of today, one after the other. Three failures in a row, no sign-in or the time limit stop them.
-export const lookUp = async (deps: LookupDeps, rows: ReadonlyArray<KeptRow>, companies: ReadonlySet<string>, start: LookupBook): Promise<Looked> => {
+export const lookUp = async (deps: LookupDeps, { rows, companies, start, book }: LookupPlan): Promise<Looked> => {
   const now = deps.clock.now();
-  const today = dayBefore(now, 0);
-  let progress: Progress = { looked: { found: new Map(), count: 0, reason: null, book: start }, failures: 0 };
-  const due = dueLookups(rows, companies, start, now).slice(0, roomOn(start, now));
-  for (const one of due) {
-    if (deps.clock.now().getTime() - now.getTime() > RUN_LIMIT_MS)
-      return { ...progress.looked, reason: 'the time for the look-ups of this run is over', book: counted(progress.looked.book, today, progress.looked.count) };
-    progress = after(progress, one, await ask(deps, personArguments(one.address)), now);
+  let progress: Progress = { looked: { found: new Map(), count: 0, reason: null, book }, failures: 0 };
+  const due = dueLookups(rows, companies, book, now).slice(0, roomOn(book, now));
+  for (const address of due) {
+    if (deps.clock.now().getTime() - start.getTime() > RUN_LIMIT_MS) return { ...progress.looked, reason: 'the time for the look-ups of this run is over' };
+    progress = after(progress, address, await ask(deps, personArguments(address), progress.looked.book), now);
     if (progress.looked.reason !== null) break;
   }
-  const { looked } = progress;
-  return { ...looked, book: counted(looked.book, today, looked.count) };
+  return progress.looked;
 };

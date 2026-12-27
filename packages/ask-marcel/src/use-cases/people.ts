@@ -4,7 +4,7 @@ import { metInMails } from '../domain/met-people.ts';
 import type { LookupBook } from '../domain/lookup-book.ts';
 import { nobodyOn, trimmed } from '../domain/lookup-book.ts';
 import type { Contacts } from '../domain/people-list.ts';
-import { domainOf, peopleAfter, withFacts } from '../domain/people-list.ts';
+import { domainOf, peopleAfter, withFacts, withoutOldFacts } from '../domain/people-list.ts';
 import { PEOPLE_COLUMNS, PEOPLE_HEAD, peopleKeysOf } from '../domain/people-table.ts';
 import type { KeptRow } from '../domain/row-book.ts';
 import type { Result } from '../domain/result.ts';
@@ -71,19 +71,19 @@ const lookInto = async (
   deps: PeopleDeps,
   rows: ReadonlyArray<KeptRow>,
   mail: MailMet,
-  start: LookupBook
+  { start, book }: { readonly start: Date; readonly book: LookupBook }
 ): Promise<Result<Looked & { readonly people: number; readonly noPerson: number }, StepError>> => {
   const companies = new Set([...mail.owners].map((address) => domainOf(address)));
-  const looked = await lookUp(deps, rows, companies, start);
+  const looked = await lookUp(deps, { rows, companies, start, book });
   const now = deps.clock.now();
-  const facts = { found: new Map(looked.found.entries().map(([nr, { cells }]) => [nr, cells])), nobody: nobodyOn(looked.book, mail.senders, now) };
+  const facts = { found: looked.found, nobody: nobodyOn(looked.book, mail.senders, now) };
   const before = { rows: 0 };
-  const updated = await updateTable(placeOf(deps), (book) => {
-    before.rows = book.rows.length;
-    return withFacts(book, facts);
+  const updated = await updateTable(placeOf(deps), (table) => {
+    before.rows = table.rows.length;
+    return withFacts(table, facts);
   });
   const { day, count } = looked.book;
-  const kept = await writeLookups(deps, updated.ok ? trimmed(looked.book, updated.value.book.rows, now) : { ...start, day, count });
+  const kept = await writeLookups(deps, updated.ok ? trimmed(looked.book, updated.value.book.rows, now) : { ...book, day, count });
   if (!updated.ok) return updated;
   if (!kept.ok) return kept;
   const people = updated.value.book.rows.length;
@@ -92,7 +92,7 @@ const lookInto = async (
 
 // The store has no mail index: nobody is counted, and the list only follows the owner.
 const notCounted = async (deps: PeopleDeps): Promise<Result<PeopleSummary, StepError>> => {
-  const updated = await updateTable(placeOf(deps), (book) => book);
+  const updated = await updateTable(placeOf(deps), withoutOldFacts);
   return updated.ok ? ok(summaryOf(deps, { people: updated.value.book.rows.length })) : updated;
 };
 
@@ -100,12 +100,15 @@ const refresh = async (deps: PeopleDeps): Promise<Result<PeopleSummary, StepErro
   const index = await deps.files.readText(`${deps.storeFolder}/Mailbox/_meta/messages.jsonl`);
   if (!index.ok) return index.error.kind === 'not-found' ? notCounted(deps) : err({ step: STEP, cause: index.error.kind, message: index.error.message });
   const now = deps.clock.now();
+  // A table that is not sure costs no look-up.
+  const ready = await updateTable(placeOf(deps), withoutOldFacts);
+  if (!ready.ok) return ready;
   const [mail, owner] = [metInMails(index.value), await lookUpOwner(deps, await readLookups(deps))];
   const contacts = { ...mail, since: dayBefore(now, COUNTED_DAYS), close: owner.book.close, nobody: nobodyOn(owner.book, mail.senders, now) };
   const count = await countInto(deps, contacts);
   if (!count.ok) return count;
   // The owner's own look-up found no sign-in: the others would fail too.
-  const looked = await lookInto(deps, owner.reason === null ? count.value.rows : [], mail, owner.book);
+  const looked = await lookInto(deps, owner.reason === null ? count.value.rows : [], mail, { start: now, book: owner.book });
   if (!looked.ok) return looked;
   const { added, left } = count.value;
   const reason = owner.reason ?? looked.value.reason;

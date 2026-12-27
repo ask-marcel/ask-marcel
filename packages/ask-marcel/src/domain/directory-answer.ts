@@ -36,7 +36,9 @@ const personOf = (value: unknown): ReadonlyArray<DirectoryPerson> => {
   if (id === '') return [];
   const role = [title, department].filter((part) => part !== '').join(', ');
   const manager = textOf(fieldsOf(fields['manager'])['displayName']);
-  const cells = { Name: plainText(name, LONGEST), Title: plainText(role, LONGEST), Manager: plainText(manager, LONGEST), Source: 'Microsoft 365' };
+  // With no name in the answer, the name of the list stays.
+  const known = plainText(name, LONGEST);
+  const cells = { ...(known !== '' && { Name: known }), Title: plainText(role, LONGEST), Manager: plainText(manager, LONGEST), Source: 'Microsoft 365' };
   return [{ id, address: (mail || signIn).toLowerCase(), cells }];
 };
 
