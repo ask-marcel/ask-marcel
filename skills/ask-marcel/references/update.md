@@ -40,3 +40,8 @@ Run `update`. When `isNewer` is true, add this line under the sources: "A new ve
 - **After the update**, each plugin stays on, also one that starts Ask Marcel. One that is off all the same is in `waiting` of `plugins`, in `waitingPlugins` of `collect`, and in the plan. Name it. The owner says: "Ask Marcel, switch on the plugin <name>" (`plugins.md`, section 1).
 
 When the owner asks what the check sends: at most once a day it reads one public file on GitHub. GitHub sees the internet address of the computer, as at a download. Nothing goes to the people who make Ask Marcel.
+
+## 5. Before the old program goes
+
+- **An agent puts a new version in the place of the old one** (`INSTALL.md`, case A): first run `background-job --hold` with the old program. It stops the background update of the copy, because Windows does not replace a program that runs. On `busy`, an update still runs: run the command again. On "cannot have a job", go on. The first `paths` of the new version starts the background update again.
+- **The owner wants to remove Ask Marcel:** first `background off --workspace <folder>` in each work folder where it is on. Then nothing of it stays in the task scheduler of Windows.
