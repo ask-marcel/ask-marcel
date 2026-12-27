@@ -92,7 +92,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - A copy that an older version made can lack a place that Microsoft refused at that time: the older sync tool left it out and
   told nobody. The plan says this one time, names the kinds (sites, Loop workspaces, lists, notebooks, plans, Teams, group
   inboxes), and gives one command that reads the lists again. Ask Marcel runs it only after your yes, because it takes every
-  place of these kinds, also what you deleted from the copy.
+  place of these kinds, also a whole place that you deleted from the copy. A part that you deleted inside a place stays away.
 - A set-up with every team (or site, list, notebook, plan) that stopped before the sync tool wrote down the question is asked
   for again. Before, one team in the copy was enough to forget the others.
 - A wrong name in a set-up no longer holds the other sources, and the next plan names it. `check` gives `copyFrom`, the first day
