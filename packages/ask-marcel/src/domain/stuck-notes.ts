@@ -1,0 +1,44 @@
+import { failedRowsIn } from './failed-source.ts';
+import { shownNameOf } from './failed-part.ts';
+import { jsonFieldsOf } from './utilities/json-fields.ts';
+
+// A note of the copy that the disk refuses to take, by its row in a problem file of ask-marcel-office-sync. The update passes over it,
+// tries again in the next run and ends well.
+export type StuckNote = { readonly key: string; readonly name: string; readonly message: string };
+
+const VERSION = 1;
+const BY_THE_DISK = /(?:^|: )write-failed: /;
+// The sync tool makes these pages again from the notes: nothing is missing in the copy without them.
+const PAGES: ReadonlySet<string> = new Set(['_index.md', '_board.md', '_sync-report.md']);
+const NO_SPACE = /\bENOSPC\b/;
+// The sync tool adds the length to a path that is too long. The code is then the one of a file that a program holds.
+const IS_HELD = /\b(?:EBUSY|EPERM|EACCES)\b(?!.*\(the path has )/;
+const NAMES = 3;
+
+const fileOf = (item: string): string => item.slice(item.lastIndexOf('/') + 1);
+
+// The plan has a line of its own for a whole source, or a whole part of it.
+const isStuck = (line: string, item: string, message: string): boolean => BY_THE_DISK.test(message) && !PAGES.has(fileOf(item)) && failedRowsIn(line).length === 0;
+
+export const stuckNotesIn = (problems: string): ReadonlyArray<StuckNote> =>
+  problems.split('\n').flatMap((line) => {
+    const { version, source_kind: kind, source, list, place, day, item, message } = jsonFieldsOf(line);
+    if (version !== VERSION || list !== 'failed' || typeof item !== 'string' || typeof message !== 'string' || !isStuck(line, item, message)) return [];
+    return { key: JSON.stringify([kind, source, place, day, item]), name: fileOf(item), message };
+  });
+
+const reasonOf = (notes: ReadonlyArray<StuckNote>): string => {
+  if (notes.some(({ message }) => NO_SPACE.test(message))) return 'your disk is full. Make some space. The next run tries again.';
+  if (notes.every(({ message }) => IS_HELD.test(message)))
+    return 'another program holds them, or you have no right to write there. Close the programs that use your copy. The next run tries again.';
+  return 'Ask Marcel could not write to your disk. If this line stays for some days, ask for help.';
+};
+
+// `notes`: the ones that failed in more than one run.
+export const stuckNotesLines = (notes: ReadonlyArray<StuckNote>): ReadonlyArray<string> => {
+  if (notes.length === 0) return [];
+  const names = notes.slice(0, NAMES).map(({ name }) => shownNameOf({ kind: '', source: name }));
+  const more = notes.length > NAMES ? ` and ${notes.length - NAMES} more` : '';
+  const count = notes.length === 1 ? '1 note' : `${notes.length} notes`;
+  return [`- **Not written to your copy: ${count}** (${names.join(', ')}${more}). Ask Marcel tried in more than one run. Reason: ${reasonOf(notes)}`];
+};

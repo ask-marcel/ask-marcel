@@ -15,6 +15,8 @@ import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanText } from './plan-text.ts';
 import type { Receipt } from './plugin-receipt.ts';
 import { receiptBullets, receiptLine } from './receipt-view.ts';
+import type { StuckNote } from './stuck-notes.ts';
+import { stuckNotesLines } from './stuck-notes.ts';
 import type { ZoneChoice } from './zone-time.ts';
 import { localOf, spanOf, zoneLine } from './zone-time.ts';
 
@@ -35,6 +37,8 @@ export type PlanView = {
   readonly failed?: Failed;
   // The line on the notes that the sync tool copied to the archive (`changed-notes.ts`), or none.
   readonly changedNotes?: ReadonlyArray<string>;
+  // The notes that the disk refused in more than one run (`stuck-notes.ts`).
+  readonly stuck?: ReadonlyArray<StuckNote>;
   // Teams gave a cut list of the chats (`cut-chats.ts`).
   readonly hasCutChats?: boolean;
   // The question about the places that an older version can have left out (`old-lists.ts`).
@@ -126,6 +130,7 @@ const headerOf = (view: PlanView): string => {
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
     ...(view.changedNotes ?? []),
+    ...stuckNotesLines(view.stuck ?? []),
     ...(view.hasCutChats === true ? [cutChatsLine] : []),
     ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),
     ...signInLine(view.signIn, view.zone.zone),
