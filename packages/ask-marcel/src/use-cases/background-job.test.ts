@@ -99,6 +99,7 @@ describe('the job of the background update', () => {
     await say(computer, NORTH, ON);
     computer.scheduler.forbidden.add('remove');
 
+    expect(await jobOn(computer).leave(SOUTH)).toEqual(ok(true));
     expect(await say(computer, SOUTH, { kind: 'off' })).toMatchObject({ ok: true });
     expect(await say(computer, NORTH, { kind: 'off' })).toMatchObject({ error: { message: expect.stringContaining('is off, but its job is still in the scheduler') } });
     await jobOn(computer).run();
@@ -168,6 +169,14 @@ describe('an update of Ask Marcel', () => {
     await jobOn(computer).correct();
     expect(stateIn(computer)).toMatchObject({ isHeld: false });
     expect(computer.scheduler.job).toBeDefined();
+  });
+
+  it('the hold leaves the job when it cannot note that: else nothing would make it again', async () => {
+    const texts = { [STATE]: JSON.stringify({ folders: [NORTH], command: ['x'], isHeld: false }) };
+    const computer = newComputer({ texts, fail: { write: STATE } });
+    computer.scheduler.job = ['x'];
+    expect(await jobOn(computer).hold()).toMatchObject({ error: { cause: 'write-failed' } });
+    expect(computer.scheduler.job).toEqual(['x']);
   });
 
   it('the hold says "busy" after a minute and a half, and names a job that it cannot take away', async () => {

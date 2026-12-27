@@ -39,6 +39,12 @@ describe('no start of the background update for a whole working day', () => {
     expect(silent('2027-03-29T15:01:00.000Z', '2027-03-26T15:00:00.000Z')).toBe('2027-03-26T15:00:00.000Z');
   });
 
+  it('looks no further back than the last start: a day of work before it does not count', () => {
+    const friday = '2026-12-04T15:30:00.000Z';
+    expect(silent('2026-12-06T10:00:00.000Z', friday)).toBeUndefined();
+    expect(silent('2026-12-05T10:00:00.000Z', friday, { days: ['tue'] })).toBeUndefined();
+  });
+
   it('says nothing when it is off, or when this computer has no job for it', () => {
     const now = { now: new Date('2027-01-05T10:00:00.000Z'), zone: ZONE };
     const noJob: Background = { isOn: true, since: ON.since, days: ON.days, from: ON.from, to: ON.to, pausedUntil: null };
