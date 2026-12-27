@@ -41,6 +41,7 @@ import '../src/presenter/render-diff.ts';
 import '../src/presenter/render-done.ts';
 import '../src/presenter/render-items.ts';
 import '../src/presenter/render-paths.ts';
+import '../src/presenter/render-people.ts';
 import '../src/presenter/render-plan.ts';
 import '../src/presenter/render-plugins.ts';
 import '../src/presenter/render-readiness.ts';
