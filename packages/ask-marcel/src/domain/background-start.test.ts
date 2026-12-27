@@ -35,7 +35,8 @@ describe('no start of the background update for a whole working day', () => {
   });
 
   it('finds it after many weeks too, also with one working day in the week, and over the change of the clock', () => {
-    expect(silent('2027-06-01T10:00:00.000Z', undefined, { days: ['sun'] })).toBe(ON.since);
+    // A Saturday: the last Sunday is six days ago.
+    expect(silent('2027-06-05T10:00:00.000Z', undefined, { days: ['sun'] })).toBe(ON.since);
     expect(silent('2027-03-29T15:01:00.000Z', '2027-03-26T15:00:00.000Z')).toBe('2027-03-26T15:00:00.000Z');
   });
 

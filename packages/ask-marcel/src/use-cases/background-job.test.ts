@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
+import { captureRejection } from '../test-helpers/capture-rejection.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import type { DiskFake, DiskFakeSeed } from '../test-helpers/disk-fake.ts';
 import { createDiskFake } from '../test-helpers/disk-fake.ts';
@@ -113,6 +114,78 @@ describe('the job of the background update', () => {
   });
 });
 
+const TEST_4 = 'C:/test-4/ask-marcel.exe';
+
+describe('a job is never left for nobody, and never missing without a word', () => {
+  it('a newer program that comes while the last folder says no makes no job again', async () => {
+    const computer = newComputer();
+    await say(computer, NORTH, ON);
+    await Promise.all([jobOn(computer).leave(NORTH), jobOn(computer, TEST_4).correct()]);
+
+    expect([stateIn(computer), computer.scheduler.job]).toMatchObject([{ folders: [] }, undefined]);
+  });
+
+  it.each([false, true])('a stop while the job is made is repaired by the next start (after a hold: %p)', async (isAfterHold) => {
+    const computer = newComputer();
+    await say(computer, NORTH, ON);
+    if (isAfterHold) await jobOn(computer).hold();
+    computer.scheduler.making = 'stops';
+    expect(await captureRejection(jobOn(computer, TEST_4).correct())).toBeInstanceOf(Error);
+    computer.scheduler.making = 'works';
+    computer.disk.texts.delete(`${USER}/background-job.lock`);
+    await jobOn(computer, TEST_4).correct();
+
+    expect(computer.scheduler.job).toEqual([TEST_4, 'background-job']);
+    expect(stateIn(computer)).toEqual({ folders: [NORTH], command: [TEST_4, 'background-job'], isHeld: false });
+  });
+
+  it('a job that Windows took but answered too late goes away with the refusal, and stays when another folder needs it', async () => {
+    const [first, second] = [newComputer(), newComputer()];
+    first.scheduler.making = 'late';
+    expect(await say(first, NORTH, ON)).toMatchObject({ ok: false });
+    expect([stateIn(first), first.scheduler.job]).toMatchObject([{ folders: [] }, undefined]);
+    await say(second, NORTH, ON);
+    second.scheduler.making = 'late';
+    expect(await say(second, SOUTH, ON)).toMatchObject({ ok: false });
+    expect(stateIn(second)).toMatchObject({ folders: [NORTH], isHeld: false });
+    expect(second.scheduler.job).toBeDefined();
+  });
+
+  it('a work folder that was moved holds no job, and its new place says that the job does not serve it yet', async () => {
+    const computer = newComputer();
+    await say(computer, NORTH, ON);
+    const setting = `${NORTH}/.marcel/background.json`;
+    computer.disk.texts.set(`${SOUTH}/.marcel/background.json`, computer.disk.texts.get(setting) ?? '');
+    computer.disk.texts.delete(setting);
+
+    expect(await say(computer, SOUTH, { kind: 'status' })).toMatchObject({ value: { state: 'waiting', job: 'missing' } });
+    expect(await say(computer, SOUTH, ON)).toMatchObject({ value: { job: 'there' } });
+    expect(await say(computer, SOUTH, { kind: 'off' })).toMatchObject({ ok: true });
+    expect([stateIn(computer), computer.scheduler.job]).toMatchObject([{ folders: [] }, undefined]);
+  });
+
+  it('one folder in two spellings is one folder', async () => {
+    const computer = newComputer();
+    expect([await jobOn(computer).join('C:/Work'), await jobOn(computer).join('c:/work')]).toEqual([ok(true), ok(true)]);
+    expect(stateIn(computer)).toMatchObject({ folders: ['c:/work'] });
+    expect(await jobOn(computer).isThere('C:/WORK')).toBe(true);
+    await jobOn(computer).leave('C:/Work');
+    expect([stateIn(computer), computer.scheduler.job]).toMatchObject([{ folders: [] }, undefined]);
+  });
+
+  it('a yes that cannot be written takes the job away again, and an older yes keeps it', async () => {
+    const setting = `${NORTH}/.marcel/background.json`;
+    const computer = newComputer({ fail: { write: setting } });
+    expect(await say(computer, NORTH, ON)).toMatchObject({ ok: false });
+    expect(computer.scheduler.job).toBeUndefined();
+    const older = JSON.stringify({ ...HOURS, isOn: true, since: NOW, pausedUntil: null });
+    const second = newComputer({ texts: { [setting]: older }, fail: { write: setting } });
+    expect(await say(second, NORTH, ON)).toMatchObject({ ok: false });
+    expect(stateIn(second)).toMatchObject({ folders: [NORTH] });
+    expect(second.scheduler.job).toBeDefined();
+  });
+});
+
 describe('one start of the job', () => {
   it('updates each folder whose owner said yes, one after the other, also after one that failed', async () => {
     const late = err<ProcessError>({ kind: 'timed-out', message: 'late' });
@@ -123,6 +196,9 @@ describe('one start of the job', () => {
     expect(await jobOn(computer).run()).toEqual(ok({ folders: 2 }));
     expect(computer.processes.started).toEqual([NORTH, SOUTH].map((folder) => ({ command: tick(folder), cwd: 'C:/', timeoutMs: 4_500_000 })));
     expect(computer.logger.calls).toMatchObject([{ event: 'background.notStarted', meta: { kind: 'timed-out' } }]);
+    // Both have the time of this start, though none of these updates wrote one.
+    for (const folder of [NORTH, SOUTH]) expect(JSON.parse(computer.disk.texts.get(`${folder}/.marcel/background-start.json`) ?? '')).toEqual({ at: NOW });
+    expect(computer.disk.texts.has('C:/work/gone/.marcel/background-start.json')).toBe(false);
     expect(computer.disk.texts.has(RUN_LOCK)).toBe(false);
   });
 });
