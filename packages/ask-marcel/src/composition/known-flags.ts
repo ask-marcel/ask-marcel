@@ -23,6 +23,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   changes: OF_RUN,
   done: { ...OF_RUN, '--plugins': 'value', '--no-receipt': 'value' },
   background: { ...STORED, '--tick': 'switch' },
+  'background-job': { '--hold': 'switch' },
   'background on': { ...STORED, '--days': 'value', '--from': 'value', '--to': 'value' },
   'background pause': { ...STORED, '--until': 'value' },
   'background off': STORED,
