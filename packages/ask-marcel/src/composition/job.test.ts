@@ -10,11 +10,15 @@ const jobWith = (more: Partial<JobOptions>): boolean =>
   jobFor({ processes: createProcessesFake(), logger: createLoggerFake(), self: ['ask-marcel.exe'], isPackage: true, platform: 'win32', environment: WINDOWS, ...more }) !==
   undefined;
 
-it('only the program of the package on Windows can have a job so far', () => {
+it('only the program of the package can have a job, on Windows, Linux and Mac', () => {
   expect(jobWith({})).toBe(true);
   expect(jobWith({ environment: { LOCALAPPDATA: 'C:/Local', SYSTEMROOT: 'C:/Windows' } })).toBe(true);
   expect(jobWith({ isPackage: false })).toBe(false);
-  for (const platform of ['linux', 'darwin']) expect(jobWith({ platform, environment: { ...WINDOWS, HOME: '/home/ada' } })).toBe(false);
+  for (const environment of [{ HOME: '/home/ada' }, { HOME: '/home/ada', XDG_CONFIG_HOME: '/home/ada/settings' }]) expect(jobWith({ platform: 'linux', environment })).toBe(true);
+  // A Windows has no user number, so it cannot play a Mac.
+  expect(jobWith({ platform: 'darwin', environment: { HOME: '/Users/ada' } })).toBe(process.platform !== 'win32');
+  expect(jobWith({ platform: 'freebsd', environment: { HOME: '/home/ada' } })).toBe(false);
+  expect(jobWith({ platform: 'linux', environment: {} })).toBe(false);
   for (const environment of [{ SystemRoot: 'C:/Windows' }, { LOCALAPPDATA: 'C:/Local' }]) expect(jobWith({ environment })).toBe(false);
 });
 
