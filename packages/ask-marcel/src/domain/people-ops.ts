@@ -92,8 +92,7 @@ export const parsePeopleOps = (text: string): Result<ReadonlyArray<PeopleOp>, st
   const { operations } = jsonFieldsOf(text);
   if (!Array.isArray(operations) || operations.length === 0) return err('the file must be {"operations": [...]} with one operation or more');
   const read = operations.map((raw) => operationOf(new Object(raw) as Fields));
-  const wrong = read.findIndex((one) => !one.ok);
-  const problem = read[wrong];
-  if (problem !== undefined && !problem.ok) return err(`operation ${wrong + 1}: ${problem.error}`);
+  const problem = read.find((one) => !one.ok);
+  if (problem !== undefined && !problem.ok) return err(`operation ${read.indexOf(problem) + 1}: ${problem.error}`);
   return ok(read.flatMap((one) => (one.ok ? one.value : [])));
 };

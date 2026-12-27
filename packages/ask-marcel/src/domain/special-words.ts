@@ -15,7 +15,7 @@ const PROJECT = /(?<![\p{L}\p{N}])(?:project|projekt|projet|proyecto|progetto|pr
 const WORD = /[\p{L}\p{N}]+(?:&[\p{L}\p{N}]+)*/gu;
 const STARTS_LARGE = /^\p{Lu}/u;
 
-const countOf = (text: string, letters: RegExp): number => text.match(letters)?.length ?? 0;
+const countOf = (text: string, letters: RegExp): number => text.matchAll(letters).toArray().length;
 
 // The text of a note that a person wrote: no front matter, no mark of the program, no code, no address of a page or a mail.
 export const plainNote = (note: string): string =>
