@@ -18,9 +18,11 @@ import { readPruneSetting } from './read-prune-setting.ts';
 import { keepChangedNotes } from './changed-notes.ts';
 import { roundsToAsk, settleAsked } from './first-copy.ts';
 import { lookForLate } from './late-sources.ts';
+import { freshCopy, smallFetch } from './small-fetch.ts';
 import { isStoreSetUp } from './store-set-up.ts';
+import type { StoreZone } from './store-zone.ts';
 import { NO_ZONE, storeZone } from './store-zone.ts';
-import { askedEndOf, HELD_EXIT, HELD_REASON, readBusySync } from './store-busy.ts';
+import { askedEndOf, HELD_EXIT, HELD_REASON, holderOfStore, readBusySync } from './store-busy.ts';
 import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 
@@ -54,6 +56,9 @@ export type CollectSummary = {
   // Only when the store did not get the zone of the profile, or gets another zone than it had: the line for the agent.
   readonly zoneKept?: string;
   readonly zoneChanged?: string;
+  // Only when this collect asked for mail, calendar, chats and tasks alone: the start of the last complete update. The other
+  // sources are as old as that.
+  readonly restAsOf?: string;
 };
 
 export type CollectDeps = {
@@ -69,6 +74,8 @@ export type CollectDeps = {
   readonly home: string;
   // The plugins that wait for the owner's yes.
   readonly waiting?: ReadonlyArray<OffPlugin>;
+  // The owner wants each source updated, also when the last complete update is fresh.
+  readonly isComplete?: boolean;
 };
 
 export type Collect = (plugins: ReadonlyArray<Plugin>) => Promise<Result<CollectSummary, StepError>>;
@@ -145,20 +152,34 @@ const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: Re
   return rows.flat();
 };
 
+// The small fetch, when the rest of the copy is fresh, with the start of the update that made it so. Nothing: the complete
+// update runs. A new zone and a new choice of the To Do lists are for each source, so they need the complete one.
+const smallRun = async (deps: CollectDeps, zone: StoreZone, now: Date): Promise<{ readonly run: SourceRun; readonly restAsOf: string } | undefined> => {
+  const complete = deps.isComplete === true || zone.said.zoneChanged !== undefined ? undefined : await freshCopy(deps, now);
+  if (complete === undefined) return undefined;
+  const started = deps.clock.now().getTime();
+  const isEnough = await smallFetch(deps, complete, zone.flags);
+  await keepChangedNotes(deps, now);
+  const seconds = Math.round((deps.clock.now().getTime() - started) / MS_IN_SECOND);
+  return isEnough ? { run: { source: 'ask-marcel-office-sync', status: 'done', seconds }, restAsOf: complete.at } : undefined;
+};
+
 // The update, and then a row for each source of the first copy that the sync tool did not find.
-type Runs = readonly [SourceRun, ...ReadonlyArray<SourceRun>];
-const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>, startedAt: string): Promise<Runs> => {
-  if (!(await isStoreSetUp(deps.files, deps.store))) return [NOT_SET_UP];
+type Runs = { readonly rows: readonly [SourceRun, ...ReadonlyArray<SourceRun>]; readonly restAsOf?: string };
+const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: StoreZone, now: Date): Promise<Runs> => {
+  if (!(await isStoreSetUp(deps.files, deps.store))) return { rows: [NOT_SET_UP] };
   // What is missing now can come with this update, and then `changes` must know that it was missing.
-  await lookForLate(deps, { state: undefined, at: startedAt });
+  await lookForLate(deps, { state: undefined, at: now.toISOString() });
   const choice = await todoListsFlags(deps, sync);
   // A set-up can have run since the last collect.
-  await keepChangedNotes(deps, new Date(startedAt));
-  const run = await runSource(deps, storeOf(deps, [...choice, ...zone]));
-  await keepChangedNotes(deps, new Date(startedAt));
-  if (run.status !== 'done') return [run];
+  await keepChangedNotes(deps, now);
+  const small = choice.length > 0 ? undefined : await smallRun(deps, zone, now);
+  if (small !== undefined) return { rows: [small.run, ...(await askAgain(deps, sync, zone.flags))], restAsOf: small.restAsOf };
+  const run = await runSource(deps, storeOf(deps, [...choice, ...zone.flags]));
+  await keepChangedNotes(deps, now);
+  if (run.status !== 'done') return { rows: [run] };
   if (choice.length > 0) await keepGiven(deps);
-  return [run, ...(await askAgain(deps, sync, zone))];
+  return { rows: [run, ...(await askAgain(deps, sync, zone.flags))] };
 };
 
 const PRUNE = 'prune';
@@ -186,6 +207,18 @@ const pruneRun = async (deps: CollectDeps, store: SourceRun): Promise<ReadonlyAr
   return [await runSource(deps, pruneOf(deps, setting.value, keepList.value.path))];
 };
 
+// Where the cursor of the next run starts. An update that another program started after the one of this collect can write a file
+// beside its place now, with a time before the end of the collect, and put it in its place after `changes` looked. So the
+// collect then ends for the cursor just before that update began: its news can come two times, and is never lost.
+const BEFORE_MS = 1000;
+const endOfCollect = async (deps: CollectDeps, startedAt: string): Promise<string> => {
+  const now = deps.clock.now();
+  const holder = await holderOfStore(deps, deps.store, now);
+  if (holder === undefined) return now.toISOString();
+  const before = Math.min(now.getTime(), Date.parse(holder.since) - BEFORE_MS);
+  return new Date(Math.max(before, Date.parse(startedAt))).toISOString();
+};
+
 export const createCollect =
   (deps: CollectDeps): Collect =>
   async (plugins) => {
@@ -196,14 +229,16 @@ export const createCollect =
     // While a store sync runs, a second ask-marcel-office-sync on the same store is not started.
     const { read, held } = await readBusySync(deps, now);
     const zone = held === undefined ? await storeZone(deps, now) : NO_ZONE;
-    const [store, ...lost] = held === undefined ? await storeRun(deps, read?.sync, zone.flags, startedAt) : ([busy(held.since)] as const);
+    const { rows, restAsOf }: Runs = held === undefined ? await storeRun(deps, read?.sync, zone, now) : { rows: [busy(held.since)] };
+    const [store, ...lost] = rows;
     const storeBusy = store.status === 'busy';
     const sources = [store, ...lost, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
-    const endedAt = deps.clock.now().toISOString();
+    const endedAt = await endOfCollect(deps, startedAt);
     const failed = sources.filter((source) => source.status === 'failed').length;
     const stored = store.status === 'done';
-    deps.logger.info('collect.done', { ok: stored, done: sources.length - failed, failed });
+    const rest = restAsOf === undefined ? {} : { restAsOf };
+    deps.logger.info('collect.done', { ok: stored, done: sources.length - failed, failed, ...rest });
     const agentPlugins = plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name);
     const off = deps.waiting === undefined || deps.waiting.length === 0 ? {} : { waitingPlugins: deps.waiting };
-    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins, ...off, ...zone.said });
+    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins, ...off, ...zone.said, ...rest });
   };
