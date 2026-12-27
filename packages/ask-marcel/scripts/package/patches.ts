@@ -24,6 +24,12 @@
  *   child        ask-marcel-office-sync converts each file in a child process that it starts as
  *                `<runtime> <folder>/convert-child.ts`. An exe has no such file, so the child is the
  *                same exe with the flag --sync-convert-child (see one-exe.ts).
+ *   browser-installer
+ *                auth installs the browser with a script of Playwright, and the exe is then the runtime of that
+ *                script and of the scripts that it starts. As a runtime, the exe reads the settings files of Bun in
+ *                the folder where it starts: compile.ts switches that off only for our own code. So it starts in
+ *                the folder of Playwright. INIT_CWD keeps the folder of the user: from it, Playwright takes a relative
+ *                PLAYWRIGHT_BROWSERS_PATH.
  */
 import type { BunPlugin } from 'bun';
 
@@ -71,6 +77,12 @@ export const CHILD: Patch = {
   file: /convert-in-child\.ts$/,
   from: 'options.spawn([process.execPath, CHILD_SCRIPT],',
   to: "options.spawn([process.execPath, '--sync-convert-child'],",
+};
+export const BROWSER_INSTALLER: Patch = {
+  name: 'browser-installer',
+  file: /browser-installer\.ts$/,
+  from: "runner.run(execPath, [join(core, 'cli.js'), ...args], {",
+  to: "((process.env['INIT_CWD'] ??= process.cwd()), process.chdir(core), runner).run(execPath, [join(core, 'cli.js'), ...args], {",
 };
 
 // The loader of a file: TypeScript for the sources, JavaScript for a built package.
