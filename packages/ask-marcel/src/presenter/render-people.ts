@@ -11,6 +11,17 @@ export type PeopleView = {
   readonly lookedUp: number;
   readonly noPerson: number;
   readonly stopped: string | null;
+  readonly sameName: ReadonlyArray<ReadonlyArray<number>>;
 };
 
 export const renderPeople = (view: PeopleView): string => toJsonDocument(view);
+
+// What `people --input` prints: how many operations are done, and why each other one is refused.
+export type PeopleInputView = {
+  readonly file: string;
+  readonly people: number;
+  readonly done: number;
+  readonly refused: ReadonlyArray<{ readonly at: number; readonly why: string }>;
+};
+
+export const renderPeopleInput = (view: PeopleInputView): string => toJsonDocument(view);
