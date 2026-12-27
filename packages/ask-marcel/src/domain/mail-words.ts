@@ -56,6 +56,17 @@ const isQuoteHead = (lines: ReadonlyArray<string>, at: number): boolean => {
 // The text of the mail now, up to the signature. The text of the draft has no signature, so the signature comes after
 // the last line that both have. A line of the text can look like it ("**Owner Name** (IT): send the form"), so the last
 // such line is the signature. A quoted mail can hold an older one: the lines above it are read first.
+// A line that names an address and ends with a colon starts a quote in each language.
+const namesWriter = (line: string): boolean => line.includes('@') && /[:：]$/.test(line);
+// The text of a mail above its first quoted or forwarded part. For a proof: so one line that only looks like a quote head
+// is enough.
+export const aboveQuote = (text: string): string => {
+  const lines = text.split('\n');
+  const isHead = (line: string, at: number): boolean => /^\s*>/.test(line) || FROM.test(plainOf(line)) || namesWriter(plainOf(line)) || isQuoteHead(lines, at);
+  const quote = lines.findIndex((line, at) => isHead(line, at));
+  return quote === -1 ? text : lines.slice(0, quote).join('\n');
+};
+
 const unsigned = (now: ReadonlyArray<string>, draft: ReadonlyArray<string>, signature: string): ReadonlyArray<string> => {
   const words = new Set(draft.map((line) => bareWords(line)));
   const signatureIn = (lines: ReadonlyArray<string>): number => {

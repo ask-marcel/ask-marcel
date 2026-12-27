@@ -21,11 +21,11 @@ Write `<run>/people.json`, then run `people --input <run>/people.json`:
 |:---|:---|
 | `fact` | A mail **from this address** shows the company, the role or the subject of the work. `message` is the key of this mail in the change row. The program reads the mail itself. It writes "(guess)" behind each role, and behind a company that only the mail or only the address shows |
 | `confirm` | Only what the owner said in this session. Then no mail changes it |
-| `join` | Two addresses are one person. With `message`: a mail from the **known** address names the second one in its own text. With `"owner": true`: only after the owner said yes |
+| `join` | Two addresses are one person. With `message`: a mail from the **known** address names the second one in its own text, and the second one has the whole name of the person (`robin.example@…`). Never another person of the list, never the owner. With `"owner": true`: only after the owner said yes |
 | `apart` | The owner said no: these are two persons. The question does not come back |
 | `split` | The owner says "split Robin": takes one address out again. Facts that came with this address go out |
 
-The answer gives `done` and `refused`: the number of each refused operation and why. Do not try to get around a refusal. A file that is not in order (exit 1) changes nothing: correct it.
+The answer gives `done` and `refused`: the number of each refused operation and why. Do not try to get around a refusal. A file that is not in order (exit 1) changes nothing: correct it. After `write-failed`, read the message: it says when the list is changed all the same. Then run the same file again.
 
 ## 2. What to ask the owner
 

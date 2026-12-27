@@ -72,7 +72,7 @@ describe('what the program remembers after a join and a split', () => {
     const { files, input } = await listWith(FROM_ROBIN);
     await files.writeText(INDEX, `${textIn(files, INDEX)}\n${mail({ day: '2026-12-15', from: OWNER, to: [['Jane Doe', JANE]] })}`);
     await runsOf(files);
-    await input({ op: 'join', address: JANE, to: ROBIN, message: '<m1>' }, { op: 'join', address: NEW_ROBIN, to: JANE, message: '<m1>' });
+    await input({ op: 'join', address: JANE, to: ROBIN, owner: true }, { op: 'join', address: NEW_ROBIN, to: JANE, message: '<m1>' });
 
     expect(rowsOf(textIn(files, STATE))).toMatchObject([{}, { keys: [ROBIN, JANE, NEW_ROBIN], last: '2026-12-15' }]);
     await input({ op: 'split', address: JANE });
@@ -99,7 +99,7 @@ describe('what the program remembers after a join and a split', () => {
     const { files, input } = await listWith(FROM_ROBIN);
     await input({ op: 'apart', address: JANE, to: KIM_ADDRESS }, { op: 'apart', address: KIM_ADDRESS, to: ROBIN });
 
-    expect(await input({ op: 'join', address: JANE, to: ROBIN, message: '<m1>' })).toMatchObject({ value: { people: 2, done: 1 } });
+    expect(await input({ op: 'join', address: JANE, to: ROBIN, owner: true })).toMatchObject({ value: { people: 2, done: 1 } });
     expect(JSON.parse(textIn(files, APART))).toMatchObject({
       pairs: [
         [JANE, KIM_ADDRESS],
@@ -148,7 +148,7 @@ describe('a fact belongs to the address of its mail', () => {
 
   it('and a join takes the facts of the two addresses', async () => {
     const { files, input } = await listWith(FROM_ROBIN, { ...FROM_NEW, key: '<m3>', from: JANE });
-    await input({ op: 'fact', address: JANE, message: '<m3>', about: 'paper' }, { op: 'join', address: JANE, to: ROBIN, message: '<m1>' });
+    await input({ op: 'fact', address: JANE, message: '<m3>', about: 'paper' }, { op: 'join', address: JANE, to: ROBIN, owner: true });
     expect(cellsAt(files, `${ROBIN}; ${JANE}`)[6]).toBe('paper');
     await input({ op: 'split', address: JANE });
 
@@ -190,6 +190,30 @@ describe('a step that fails', () => {
     const broken = createFilesFake({ texts: { ...files.written, [OPS]: JSON.stringify({ operations }) }, failReadAt: [INDEX] });
 
     expect(await applyPeopleInput({ ...deps, files: broken }, OPS)).toMatchObject({ value: { done: 2 } });
+  });
+
+  it('changes nothing when the no of a split cannot be written', async () => {
+    const { files, input, deps } = await listWith();
+    await input({ op: 'join', address: JANE, to: ROBIN, owner: true });
+    const texts = { ...files.written, [OPS]: JSON.stringify({ operations: [{ op: 'split', address: JANE }] }) };
+    const broken = createFilesFake({ texts, failWriteAt: [APART] });
+
+    expect(await applyPeopleInput({ ...deps, files: broken }, OPS)).toMatchObject({ ok: false, error: { cause: 'write-failed', message: `cannot write ${APART}` } });
+    expect(broken.written).not.toHaveProperty([FILE]);
+  });
+
+  it('says that the list is changed when only an old no of the owner stays', async () => {
+    const { files, input, deps } = await listWith();
+    await input({ op: 'apart', address: JANE, to: ROBIN });
+    const texts = { ...files.written, [OPS]: JSON.stringify({ operations: [{ op: 'join', address: JANE, to: ROBIN, owner: true }] }) };
+    const broken = createFilesFake({ texts, failWriteAt: [APART] });
+    const message = `The list is changed, but ${APART} still has an old "no" of the owner: cannot write ${APART}`;
+
+    expect(await applyPeopleInput({ ...deps, files: broken }, OPS)).toEqual({ ok: false, error: { step: 'people', cause: 'write-failed', message } });
+    expect(cellsAt(broken, ROBIN)[1]).toBe(`${ROBIN}; ${JANE}`);
+    const mended = createFilesFake({ texts: { ...texts, ...broken.written } });
+    expect(await applyPeopleInput({ ...deps, files: mended }, OPS)).toMatchObject({ ok: true, value: { done: 1 } });
+    expect(JSON.parse(textIn(mended, APART))).toEqual({ version: 1, pairs: [] });
   });
 
   it('says so when the no of the owner cannot be written', async () => {

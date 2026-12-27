@@ -33,7 +33,7 @@ const FREE_DOMAINS = new Set([
 // The second level of an ending such as `co.uk`: the name of the company stands before it.
 const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'gov', 'ac', 'edu']);
 
-const wordsOf = (text: string): ReadonlyArray<string> =>
+export const wordsOf = (text: string): ReadonlyArray<string> =>
   text
     .normalize('NFKD')
     .replaceAll(/\p{M}/gu, '')

@@ -87,7 +87,7 @@ describe('two addresses of one person', () => {
 describe('a person that is split again', () => {
   it('is two persons, each with their own contacts, and only the owner joins them again', async () => {
     const { files, input } = await listWith({ ...FROM_KNOWN, text: `Also ${JANE}` });
-    await input({ ...byMail, address: JANE });
+    await input(byOwner);
 
     expect(await input({ op: 'split', address: JANE })).toMatchObject({ value: { people: 3, done: 1 } });
     expect(cellsAt(files, ROBIN)[1]).toBe(ROBIN);
