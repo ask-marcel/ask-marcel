@@ -101,9 +101,10 @@ const placesOf = (all: ReadonlyArray<string>, part: ReadonlyArray<string>): Read
 const MOST_BETWEEN = 6;
 const isBeside = (sentence: string, word: ReadonlyArray<string>, meaning: ReadonlyArray<string>): boolean => {
   const all = tokensOf(sentence);
-  const [words, meanings] = [placesOf(all, word), placesOf(all, meaning)];
-  const between = (one: number, other: number): number => (one < other ? other - one - word.length : one - other - meaning.length);
-  return words.some((one) => meanings.some((other) => between(one, other) >= 0 && between(one, other) <= MOST_BETWEEN));
+  const [words, meanings] = [placesOf(all, word), new Set(placesOf(all, meaning))];
+  // Only the few places around each word: a sentence can have both very often.
+  const steps = Array.from({ length: MOST_BETWEEN + 1 }, (_, between) => between);
+  return words.some((at) => steps.some((between) => meanings.has(at + word.length + between) || meanings.has(at - meaning.length - between)));
 };
 
 // Why a text (from `plainNote`) does not explain the word: undefined when it does. The meaning must be there in the same
