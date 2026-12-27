@@ -1,6 +1,7 @@
 {
   "name": "ask-marcel",
   "version": "0.1.0",
+  "release": "test-2",
   "license": "MIT",
   "module": "src/main.ts",
   "type": "module",
