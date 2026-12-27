@@ -1,0 +1,136 @@
+import { parseBackground } from '../domain/background.ts';
+import type { JobState } from '../domain/job-state.ts';
+import { isJobOld, jobStateText, NO_JOB, parseJobState, withFolder, withoutFolder } from '../domain/job-state.ts';
+import type { Result } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
+import type { Alone } from './alone.ts';
+import { isAtWork } from './alone.ts';
+import type { HolderDeps } from './lock-holder.ts';
+import type { Files } from './ports/files.ts';
+import type { FolderMove } from './ports/folder-move.ts';
+import type { Logger } from './ports/logger.ts';
+import type { Scheduler, SchedulerError } from './ports/scheduler.ts';
+import type { StepError } from './ports/step-error.ts';
+
+// The one job of this user in the scheduler of the computer. It starts the background update of each work folder, one after the other.
+
+export type JobDeps = HolderDeps & {
+  readonly files: Files;
+  readonly folders: Pick<FolderMove, 'wait'>;
+  readonly logger: Logger;
+  readonly scheduler: Scheduler;
+  // The folder of this user, with the state of the job.
+  readonly userFolder: string;
+  // Two starts can change the state at the same moment.
+  readonly alone: Alone;
+  // The lock of the job while it runs, `background-job-run.lock` in the folder of this user.
+  readonly aloneRunning: Alone;
+  // The command that starts Ask Marcel, and the folder in which the updates start.
+  readonly self: ReadonlyArray<string>;
+  readonly root: string;
+};
+
+export const JOB = 'background-job';
+export const JOB_RUN = 'background-job-run';
+// The sign-in, a small update and a complete one take less than this together.
+const TICK_LIMIT_MS = 4_500_000;
+const [STEP_MS, HOLD_LIMIT_MS] = [2000, 90_000];
+
+export type JobRun = { readonly folders: number };
+export type JobHold = { readonly result: 'held' | 'busy' | 'no-job' };
+export type BackgroundJob = {
+  readonly isThere: () => Promise<boolean>;
+  // The yes and the no of the owner for one work folder. The last no takes the job away.
+  readonly join: (folder: string) => Promise<Result<true, StepError>>;
+  readonly leave: (folder: string) => Promise<Result<true, StepError>>;
+  // After an update of Ask Marcel: the job starts the new program.
+  readonly correct: () => Promise<void>;
+  // Before an update: the job goes away until the next start of Ask Marcel, and the update that runs comes to its end. Windows does not
+  // replace a program that runs.
+  readonly hold: () => Promise<Result<JobHold, StepError>>;
+  // What the job does at each start.
+  readonly run: () => Promise<Result<JobRun, StepError>>;
+  readonly startNow: () => Promise<void>;
+};
+
+const refusedBy = (error: SchedulerError): Result<never, StepError> => err({ step: JOB, cause: error.kind, message: error.message });
+
+export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
+  const { files, scheduler, userFolder, self, logger } = deps;
+  const path = `${userFolder}/${JOB}.json`;
+  const command = [...self, JOB];
+  const stateNow = async (): Promise<JobState> => {
+    const text = await files.readText(path);
+    return text.ok ? parseJobState(text.value) : NO_JOB;
+  };
+  const keep = async (state: JobState): Promise<Result<true, StepError>> => {
+    const written = await files.writeText(path, jobStateText(state));
+    return written.ok ? ok(true) : err({ step: JOB, cause: written.error.kind, message: written.error.message });
+  };
+  // The state first: a job with no state would run for nobody, and nothing would take it away.
+  const made = async (state: JobState): Promise<Result<true, StepError>> => {
+    const before = await stateNow();
+    const kept = await keep({ ...state, command, isHeld: false });
+    if (!kept.ok) return kept;
+    const job = await scheduler.make(command);
+    if (job.ok) return ok(true);
+    await keep(before);
+    return refusedBy(job.error);
+  };
+  const isBusy = async (): Promise<boolean> => isAtWork({ ...deps, home: userFolder, name: JOB_RUN });
+  const isOn = async (folder: string): Promise<boolean> => {
+    const text = await files.readText(`${folder}/.marcel/background.json`);
+    return text.ok && parseBackground(text.value)?.isOn === true;
+  };
+  const updateEach = async (): Promise<number> => {
+    let count = 0;
+    const { folders } = await stateNow();
+    for (const folder of folders) {
+      const { isHeld } = await stateNow();
+      if (isHeld) break;
+      if (!(await isOn(folder))) continue;
+      const ran = await deps.processes.run([...self, 'background', '--tick', '--workspace', folder], { cwd: deps.root, timeoutMs: TICK_LIMIT_MS });
+      if (!ran.ok) logger.warn('background.notStarted', { kind: ran.error.kind });
+      count += 1;
+    }
+    return count;
+  };
+  return {
+    isThere: scheduler.isThere,
+    startNow: scheduler.startNow,
+    join: async (folder) => deps.alone(async () => made(withFolder(await stateNow(), folder))),
+    leave: async (folder) => {
+      const { folders } = await stateNow();
+      if (!folders.includes(folder)) return ok(true);
+      return deps.alone(async () => {
+        const state = withoutFolder(await stateNow(), folder);
+        if (state.folders.length > 0) return keep(state);
+        const removed = await scheduler.remove();
+        return removed.ok ? keep(NO_JOB) : refusedBy(removed.error);
+      });
+    },
+    correct: async () => {
+      if (!isJobOld(await stateNow(), command)) return;
+      const corrected = await deps.alone(async () => made(await stateNow()));
+      if (!corrected.ok) logger.warn('background.jobOld', { cause: corrected.error.cause });
+    },
+    hold: async () => {
+      const { folders } = await stateNow();
+      if (folders.length === 0) return ok({ result: 'no-job' });
+      // The state first: with it, the next start of Ask Marcel makes the job again, whatever happens here.
+      const held = await deps.alone(async () => {
+        const kept = await keep({ ...(await stateNow()), isHeld: true });
+        if (!kept.ok) return kept;
+        const removed = await scheduler.remove();
+        return removed.ok ? kept : refusedBy(removed.error);
+      });
+      if (!held.ok) return held;
+      for (let waited = 0; waited < HOLD_LIMIT_MS; waited += STEP_MS) {
+        if (!(await isBusy())) return ok({ result: 'held' });
+        await deps.folders.wait(STEP_MS);
+      }
+      return ok({ result: 'busy' });
+    },
+    run: async () => deps.aloneRunning(async () => ok({ folders: await updateEach() })),
+  };
+};
