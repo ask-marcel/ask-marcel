@@ -16,8 +16,17 @@ describe('the words on a new version', () => {
     expect(phases).not.toContain('`update`');
   });
 
-  it('a run asks at its end, with a fresh look: the check that its start began is done then', () => {
-    expect(partOf(run, '### 11. Close', '## Two phases')).toContain('Then run `paths` again. With `update`: `references/update.md`.');
+  it('a run asks after the batch of writes, with a fresh look: the check that its start began is done then', () => {
+    const close = partOf(run, '### 11. Close', '## Two phases');
+    expect(close).toContain('After the batch, run `paths` again. With `update`: `references/update.md`.');
+    expect(close.indexOf('references/update.md')).toBeGreaterThan(close.indexOf('`write apply`'));
+    expect(words).toContain('one question, the last one of step 11.');
+  });
+
+  it('an owner who asks for the new version always gets an answer, also when the program cannot look', () => {
+    const asked = partOf(words, '## 4. The owner asks for it', '## 5.');
+    expect(asked).toContain('The command fails: say that Ask Marcel could not look, and give <https://github.com/ask-marcel/ask-marcel/releases>.');
+    expect(asked).toContain('with `checks` `off`, say that the checks are switched off.');
   });
 
   it('after a question, the line comes after the answer and asks nothing', () => {
