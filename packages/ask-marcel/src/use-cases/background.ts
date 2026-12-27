@@ -129,7 +129,8 @@ const switchOn = async (deps: BackgroundDeps, job: NonNullable<JobPlace['job']>,
   const joined = await job.join(workspace);
   if (!joined.ok) return refused(`the background update is not on: ${joined.error.message}. Your company can forbid such a job`);
   const written = await keep(deps, { ...setting, hasJob: true });
-  if (written.ok) return written;
+  // A no in another folder can have come before this yes was on the disk, and taken the job away.
+  if (written.ok) return (await job.isThere(workspace)) ? written : job.join(workspace);
   // Without its yes on the disk, the folder needs no job. An older yes stays.
   const before = await backgroundAt(deps);
   if (before?.isOn !== true) await job.leave(workspace);

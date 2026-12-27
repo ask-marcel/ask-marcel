@@ -128,7 +128,9 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
       const corrected = await deps.alone(async () => {
         // Another start can have changed it in the meantime.
         const state = await stateNow();
-        return isJobOld(state, command) ? made(state) : ok(true);
+        const folders = await foldersOn(state);
+        // With no yes, no job: a first yes can have stopped before it was kept. The list stays, for a drive that is not connected now.
+        return folders.length > 0 && isJobOld(state, command) ? made(state) : ok(true);
       });
       if (!corrected.ok) logger.warn('background.jobOld', { cause: corrected.error.cause });
     },
