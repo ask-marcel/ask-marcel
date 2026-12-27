@@ -5,7 +5,10 @@ import { createPaths } from './paths.ts';
 
 const answerWith = async (notice: string | null, isDue: boolean): Promise<{ readonly update: unknown; readonly starts: number }> => {
   const starts: true[] = [];
-  const updates = { look: async () => ({ notice: notice as Release | null, isDue }), start: () => void starts.push(true) };
+  const start = (): void => {
+    starts.push(true);
+  };
+  const updates = { look: async () => ({ notice: notice as Release | null, isDue }), start };
   const paths = await createPaths({ tools: createToolsFake([]), version: '0.1.0', updates })();
   return { update: paths.ok && 'update' in paths.value ? paths.value.update : 'not there', starts: starts.length };
 };

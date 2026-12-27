@@ -19,5 +19,5 @@ export const isTest = (release: Release): boolean => TEST.test(release);
 export const isNewer = (release: Release, than: Release): boolean => {
   const [ours, theirs] = [rankOf(release) ?? [], rankOf(than) ?? []];
   const at = ours.findIndex((value, index) => value !== theirs[index]);
-  return at !== -1 && Number(ours[at]) > Number(theirs[at]);
+  return at !== -1 && (ours[at] ?? 0) > (theirs[at] ?? 0);
 };
