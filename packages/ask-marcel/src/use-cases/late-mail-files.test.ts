@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { IndexedMessage } from '../domain/message-index.ts';
 import type { LateWorld, Ran, Written } from '../test-helpers/late-world.ts';
-import { chosenOf, createLateWorld, HOME } from '../test-helpers/late-world.ts';
+import { chosenOf, createLateWorld, HOME, STORE } from '../test-helpers/late-world.ts';
 
 // A mail of 1 December came with a file that Microsoft, or the disk, refused on that day. The run of that day told the mail. When the
 // file comes on the next day, its mail is no news any more, so the file has to be news itself.
@@ -206,7 +206,7 @@ describe('the list of the missed files', () => {
     await world.run('2026-12-03', { notes: problems(DAY_3, []) });
 
     const file = { folder: THREAD, item: 'Budget.xlsx' };
-    expect([waiting, told, filesIn()]).toEqual([[{ ...file, told: '' }], [{ ...file, told: expect.stringMatching(/^2026-12-02T/) }], []]);
+    expect([waiting, told, filesIn()]).toEqual([[{ ...file, told: '' }], [{ ...file, told: expect.stringMatching(/^2026-12-01T/) }], []]);
   });
 
   it('gives the news again after a run that did not close, and no second news after one that did', async () => {
@@ -227,6 +227,15 @@ describe('the list of the missed files', () => {
     expect([lost.paths, back.paths]).toEqual([[], [BUDGET.path]]);
   });
 
+  it('starts again for a file that an open run told and that is missing again', async () => {
+    const world = await worldWith([rowOf('Budget.xlsx')]);
+    const open = await world.run('2026-12-02', { notes: [BUDGET, ...problems(DAY_2, [])] }, false);
+    const lost = await world.run('2026-12-03', { notes: [EMPTY, ...problems(DAY_3, [rowOf('Budget.xlsx')])] });
+    const back = await world.run('2026-12-04', { notes: [BUDGET, ...problems('2026-12-04T08:00:05.000Z', [])] });
+
+    expect([open.paths, lost.paths, back.paths]).toEqual([[BUDGET.path], [], [BUDGET.path]]);
+  });
+
   it('names the last update that it knows, in the form of its folder', async () => {
     const world = await worldWith([rowOf('Budget.xlsx')]);
 
@@ -244,5 +253,106 @@ describe('the list of the missed files', () => {
     const world = await worldWith([rowOf('Budget.xlsx', { place: 'threads/2026-12/gone/gone.md' })]);
 
     expect(JSON.parse(world.files.written[LIST] ?? '{}').files).toEqual([]);
+  });
+});
+
+describe('a file that another program holds', () => {
+  const DAY_4 = '2026-12-04T08:00:05.000Z';
+  const heldCard = `${STORE}/${BUDGET.path}`;
+  const problemFile = (at: string): string => `${STORE}/_runs/${at.replaceAll(':', '-')}/problems.jsonl`;
+
+  it('is a card with no file in it: it is no news, and the file is news when it comes', async () => {
+    const world = await worldWith([rowOf('Budget.xlsx')]);
+    world.hold([heldCard]);
+    const held = await world.run('2026-12-02', { notes: [EMPTY, ...problems(DAY_2, [])] });
+    world.hold([]);
+    const empty = await world.run('2026-12-03', { notes: problems(DAY_3, []) });
+    const came = await world.run('2026-12-04', { notes: [BUDGET, ...problems(DAY_4, [])] });
+
+    expect([held.paths, empty.paths, came.paths]).toEqual([[], [], [BUDGET.path]]);
+  });
+
+  it('is a card with the file in it: it is news one time, when the card can be read, also after two days and an open run', async () => {
+    const world = await worldWith([rowOf('Budget.xlsx')]);
+    world.hold([heldCard]);
+    const held = await world.run('2026-12-02', { notes: [BUDGET, ...problems(DAY_2, [])] });
+    const longer = await world.run('2026-12-03', { notes: problems(DAY_3, []) });
+    world.hold([]);
+    const open = await world.run('2026-12-04', { notes: problems(DAY_4, []) }, false);
+    const closed = await world.run('2026-12-05', { notes: problems('2026-12-05T08:00:05.000Z', []) });
+    const after = await world.run('2026-12-06', { notes: problems('2026-12-06T08:00:05.000Z', []) });
+
+    expect([held.paths, longer.paths, open.paths, closed.paths, after.paths]).toEqual([[], [], [BUDGET.path], [BUDGET.path], []]);
+  });
+
+  it('is an old card that no update wrote again: it is no news later', async () => {
+    const world = await worldWith([]);
+    await world.run('2026-12-02', { notes: [BUDGET, ...problems(DAY_2, [])] });
+    world.hold([heldCard]);
+    // The problem file of a day before comes back into the list, as at the first look of this version.
+    await world.sync(DAY_1, { notes: problems(DAY_1, [rowOf('Budget.xlsx')]) });
+    await world.files.writeText(LIST, '');
+    const held = await world.run('2026-12-03', { notes: problems(DAY_3, []) });
+    world.hold([]);
+    const { paths } = await world.run('2026-12-04', { notes: problems(DAY_4, []) });
+
+    expect([held.paths, paths]).toEqual([[], []]);
+  });
+
+  it('is the list: it stays as it is, and only the news of this run is lost', async () => {
+    const world = await worldWith([rowOf('Plan.docx')]);
+    const before = world.files.written[LIST];
+    world.hold([LIST]);
+    const held = await world.run('2026-12-02', { notes: problems(DAY_2, [rowOf('Budget.xlsx')]) });
+    const kept = world.files.written[LIST];
+    world.hold([]);
+    const { paths } = await world.run('2026-12-03', { notes: [BUDGET, card('Plan.docx'), ...problems(DAY_3, [])] });
+
+    expect([held.paths, kept]).toEqual([[], before]);
+    expect(new Set(paths)).toEqual(new Set([BUDGET.path, card('Plan.docx').path]));
+  });
+
+  it('is a problem file: the next run reads it', async () => {
+    const world = await worldWith([rowOf('Plan.docx')]);
+    await world.sync('2026-12-01T18:00:00.000Z', { notes: problems('2026-12-01T18:00:00.000Z', [rowOf('Budget.xlsx')]) });
+    world.hold([problemFile('2026-12-01T18:00:00.000Z')]);
+    const held = await world.run('2026-12-02', { notes: problems(DAY_2, []) });
+    world.hold([]);
+    const { paths } = await world.run('2026-12-03', { notes: [BUDGET, ...problems(DAY_3, [])] });
+
+    expect([held.paths, paths]).toEqual([[], [BUDGET.path]]);
+  });
+
+  it('is a problem file and a card: a problem file that is read again changes nothing on the list', async () => {
+    const [first, second] = ['2026-12-01T18:00:00.000Z', '2026-12-01T19:00:00.000Z'];
+    const world = await worldWith([]);
+    await world.sync(first, { notes: problems(first, [rowOf('Budget.xlsx')]) });
+    await world.sync(second, { notes: problems(second, [rowOf('Plan.docx')]) });
+    world.hold([problemFile(second), heldCard]);
+    const held = await world.run('2026-12-02', { notes: [BUDGET, ...problems(DAY_2, [])] });
+    world.hold([problemFile(second)]);
+    const { paths } = await world.run('2026-12-03', { notes: problems(DAY_3, []) });
+
+    expect([held.paths, paths]).toEqual([[], [BUDGET.path]]);
+  });
+});
+
+describe('the edges of the missed files', () => {
+  it('looks for a file only in its own thread', async () => {
+    const other = 'Mailbox/threads/2026-12/other';
+    const failed = [rowOf('Budget.xlsx'), rowOf('Budget.xlsx', { place: 'threads/2026-12/other/other.md' })];
+    const missing = { ...EMPTY, path: `${other}/_attachments/Budget.xlsx.md` };
+    const world = await worldWith([]);
+    await world.sync('2026-12-01T18:00:00.000Z', { notes: [EMPTY, missing, ...problems('2026-12-01T18:00:00.000Z', failed)] });
+    const { paths } = await world.run('2026-12-02', { notes: [BUDGET, ...problems(DAY_2, [])] });
+
+    expect(paths).toEqual([BUDGET.path]);
+  });
+
+  it('keeps the last update that it knows when the next one cannot be read', async () => {
+    const world = await worldWith([rowOf('Budget.xlsx')]);
+    await world.run('2026-12-02', { notes: [{ path: '.last-update.json', text: '{', row: null }] });
+
+    expect(JSON.parse(world.files.written[LIST] ?? '{}').readTo).toBe('2026-12-01T08-00-05.000Z');
   });
 });
