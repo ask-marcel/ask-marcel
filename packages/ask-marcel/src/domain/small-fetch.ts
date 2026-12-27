@@ -1,0 +1,40 @@
+import { failedRowsIn } from './failed-source.ts';
+import { jsonFieldsOf } from './utilities/json-fields.ts';
+
+// The sources that a plan asks for again when the rest of the copy is fresh: mail, calendar, chats and tasks. The kinds of
+// ask-marcel-office-sync (`--only`).
+const SMALL_KINDS: ReadonlyArray<string> = ['mailbox', 'calendar', 'chats', 'todo'];
+export const SMALL_FLAGS: ReadonlyArray<string> = ['--only', SMALL_KINDS.join(',')];
+
+// A complete update comes every two hours in the background. With half an hour more, a late one still counts.
+const FRESH_MS = 9_000_000;
+
+// `at`: the start of the last complete update. A time in the future is of another clock, and says nothing.
+export const isFresh = (at: string, now: Date): boolean => {
+  const age = now.getTime() - Date.parse(at);
+  return age >= 0 && age <= FRESH_MS;
+};
+
+const VERSION = 1;
+const TRIED: ReadonlySet<unknown> = new Set(['failed', 'given-up']);
+
+// The items that a run tried and did not get, by their rows in its problem file. A line that is no row of version 1 has
+// itself as its key: nobody knows what it says, so it is never one that was there before.
+const triedIn = (problems: string): ReadonlyArray<string> =>
+  problems.split('\n').flatMap((line) => {
+    if (line.trim() === '') return [];
+    const { version, source_kind: kind, source, list, place, day, item } = jsonFieldsOf(line);
+    if (version !== VERSION) return `unread: ${line}`;
+    return TRIED.has(list) ? JSON.stringify([kind, source, place, day, item]) : [];
+  });
+
+// Does one of these sources, or a whole part of it, fail since the last complete update? Only a complete update can say
+// that it works again.
+export const isSmallKindFailing = (problems: string): boolean => failedRowsIn(problems).some(({ kind }) => SMALL_KINDS.includes(kind));
+
+// Has a small fetch a problem that the last complete update did not have? The plan reads the problems of the complete update
+// only, so it would not name this one.
+export const hasNewProblem = (small: string, complete: string): boolean => {
+  const known = new Set(triedIn(complete));
+  return triedIn(small).some((key) => key.startsWith('unread: ') || !known.has(key));
+};

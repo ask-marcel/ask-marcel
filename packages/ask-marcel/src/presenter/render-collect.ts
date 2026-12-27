@@ -16,6 +16,7 @@ export type CollectView = {
     | { readonly status: 'needs-owner' | 'needs-browser' | 'not-checked'; readonly reason: string };
   readonly zoneKept?: string;
   readonly zoneChanged?: string;
+  readonly restAsOf?: string;
 };
 
 export const renderCollect = (summary: CollectView): string => toJsonDocument(summary);
