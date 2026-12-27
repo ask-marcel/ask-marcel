@@ -21,7 +21,7 @@ import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
-import { changedNotesFor, copiesKeptDays } from './changed-notes.ts';
+import { changedNotesFor, copiesLimit } from './changed-notes.ts';
 import type { Clock } from './ports/clock.ts';
 import type { CommandStart } from '../domain/shell-line.ts';
 import type { Files } from './ports/files.ts';
@@ -196,6 +196,8 @@ export const createPlan =
     const { parts } = carried.value;
     const storeZone = await zoneLinesFor(deps.files, deps.home, collected.value.record, storeConfig);
     const failed = await failedStateAt(deps.files, deps.home);
+    const { day: today } = localOf(now.toISOString(), zone.zone);
+    const copiesKept = await copiesLimit(deps.files, deps.home, storeConfig, today);
     const view = {
       now,
       zone,
@@ -205,7 +207,7 @@ export const createPlan =
       version: deps.version,
       sources: sourcesOf(collected.value.text),
       failed,
-      changedNotes: changedNotesLines(await changedNotesFor(deps.files, deps.home, now), deps.store, await copiesKeptDays(deps.files, deps.home, storeConfig)),
+      changedNotes: changedNotesLines(await changedNotesFor(deps.files, deps.home, now), deps.store, copiesKept),
       stuck: await stuckNotes(deps.files, deps.store),
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
