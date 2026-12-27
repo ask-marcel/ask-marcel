@@ -113,7 +113,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 1. Run `changes --collect <collect-file>`. Read `<run>/digest.md`, not the full `changes.jsonl`. Read again each plugin that `pluginsChanged` names. It gives two groups: **news** (changes from other people: to triage) and **owner's changes** (to the learn loop, and to close plan rows).
 2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news: read no chats live. A note holds the messages of the owner and of other persons: the triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
-3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, for a browser exactly when `needs-browser`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.marcel/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>"), run `done --collect <collect-file>`, and stop.
+3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, for a browser exactly when `needs-browser`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.marcel/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>", or the words of the digest), run `done --collect <collect-file>`, and stop.
 4. These are not news: `extensionBaseline` (items that a store sync added), `pruned` (mails that a prune removed) and `emptied` (mails that left Deleted Items). When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
 5. The first run after a package update: `references/store-setup.md`, section 6.
 6. Run `people`. Then run `words` (`references/glossary.md`).
@@ -172,7 +172,7 @@ Read the Inbox, Sent Items and the drafts one more time right before the last wr
 
 ## Two phases
 
-A scheduled run starts with no owner, in two phases. Phase 1 asks nothing. Phase 2 starts when the owner opens it.
+A scheduled run starts with no owner, in two phases. Phase 1 asks nothing.
 
 **Phase 1** ("run Ask Marcel phase 1"):
 

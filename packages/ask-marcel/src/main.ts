@@ -182,6 +182,7 @@ const runStep = async (options: StepOptions): Promise<number> => {
       home: options.home,
       storeFolder: options.store,
       setUpCommand: await setUpCommandOf(tools, self, options),
+      computerZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
       aloneOnItems: aloneOn(options.home, 'items', 'items'),
     };
     const plugins = { plugins: list.value.plugins, accounted: accountedOf(list.value.plugins) };
