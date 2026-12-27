@@ -34,13 +34,13 @@ const OWN_ADDRESSES = 'the owner wrote the addresses of this person: only the ow
 
 // What the mail shows of each fact. A role is a guess until the owner says it.
 const shown = (cells: Cells, address: string, mail: MailProof): Result<Cells, string> => {
-  const { Company: company, Role: role, ...others } = cells;
-  const proof = company === undefined ? 'sure' : companyProof(company, address, mail.text);
+  const { Company: company = '', Role: role = '', ...others } = cells;
+  const proof = company === '' ? 'sure' : companyProof(company, address, mail.text);
   if (proof === 'none') return err('neither the mail nor the address names this company');
   return ok({
     ...others,
-    ...(company !== undefined && { Company: proof === 'sure' ? company : `${company} ${GUESS}` }),
-    ...(role !== undefined && { Role: `${role} ${GUESS}` }),
+    ...(company !== '' && { Company: proof === 'sure' ? company : `${company} ${GUESS}` }),
+    ...(role !== '' && { Role: `${role} ${GUESS}` }),
   });
 };
 
