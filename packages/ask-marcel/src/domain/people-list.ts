@@ -1,4 +1,5 @@
 import type { Met } from './met-people.ts';
+import { peopleKeysOf } from './people-table.ts';
 import type { Cells } from './sure-table.ts';
 import type { KeptRow, RowBook } from './row-book.ts';
 import { fillRow, hasOwn, newRow } from './row-book.ts';
@@ -57,11 +58,25 @@ const newPerson = ({ address, name, days }: Contact, close: ReadonlySet<string>)
   return { row: { ...newRow({ Name: name, Addresses: address, Source: 'mail', Sure: 'yes' }), last }, days: days.size, last, isNew: true, isClose: close.has(address) };
 };
 
+const NO_FACTS: Cells = { Company: '', Role: '', Title: '', Manager: '', About: '', Source: 'mail' };
+
+// The owner put another address in a line: then it can be another person, and what the program found on the old address goes
+// out. The words of the owner stay.
+export const withoutOldFacts = (book: RowBook): RowBook => ({
+  ...book,
+  rows: book.rows.map((row) => {
+    const { sources = [], ...rest } = row;
+    const now = peopleKeysOf(row.cells);
+    return sources.every((source) => now.includes(source)) ? row : fillRow(rest, NO_FACTS);
+  }),
+});
+
 const byContact = (one: Ranked, other: Ranked): number => Number(other.isClose) - Number(one.isClose) || other.days - one.days || other.last.localeCompare(one.last);
 
 // The list after the contacts of today. A row in which the owner wrote never leaves. A person that the owner took out does
 // not come back. A person of another company comes in only when the owner wrote to them: so sales mail does not fill the list.
-export const peopleAfter = (book: RowBook, contacts: Contacts): PeopleChange => {
+export const peopleAfter = (before: RowBook, contacts: Contacts): PeopleChange => {
+  const book = withoutOldFacts(before);
   const [byAddress, close] = [contactsOf(contacts), new Set(contacts.close)];
   const companies = new Set([...contacts.owners].map((address) => domainOf(address)));
   const known = new Set([...book.gone, ...book.rows.flatMap(({ keys }) => keys)]);
@@ -82,18 +97,17 @@ export const peopleAfter = (book: RowBook, contacts: Contacts): PeopleChange => 
   return { book: { ...book, rows: [...kept, ...added].map(({ row }) => row) }, added: added.length, left: rows.length - kept.length };
 };
 
-// `found`: by the number of the row. `nobody`: addresses.
-export type Facts = { readonly found: ReadonlyMap<number, Cells>; readonly nobody: ReadonlySet<string> };
+// `found`: by the address that was asked. `nobody`: addresses.
+export type Facts = { readonly found: ReadonlyMap<string, Cells>; readonly nobody: ReadonlySet<string> };
 
 // The list with what Microsoft 365 says: title and manager of each person that was looked up. A row that is no person
 // leaves, never one in which the owner wrote.
 export const withFacts = (book: RowBook, { found, nobody }: Facts): RowBook => ({
   ...book,
-  rows: book.rows
-    .filter((row) => hasOwn(row) || row.keys.some((key) => !nobody.has(key)))
+  rows: withoutOldFacts(book)
+    .rows.filter((row) => hasOwn(row) || row.keys.some((key) => !nobody.has(key)))
     .map((row) => {
-      const cells = found.get(row.nr);
-      if (cells === undefined) return row;
-      return fillRow(row, cells);
+      const address = peopleKeysOf(row.cells).find((key) => found.has(key));
+      return address === undefined ? row : { ...fillRow(row, found.get(address) ?? {}), sources: [address] };
     }),
 });

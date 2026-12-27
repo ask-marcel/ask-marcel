@@ -1,4 +1,5 @@
 import { dayBefore } from './calendar-day.ts';
+import { peopleKeysOf } from './people-table.ts';
 import type { KeptRow } from './row-book.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
@@ -14,7 +15,7 @@ export type LookupBook = {
   // The look-ups of the last day that had some.
   readonly day: string;
   readonly count: number;
-  // The last look-up of each row, by its number, and of the owner with their manager and reports.
+  // The last look-up of each address, and of the owner with their manager and reports.
   readonly looked: Readonly<Record<string, string>>;
   readonly ownerDay: string;
   readonly owner: string;
@@ -22,11 +23,13 @@ export type LookupBook = {
   readonly close: ReadonlyArray<string>;
   // The other addresses of the owner.
   readonly mine: ReadonlyArray<string>;
-  // The addresses that Microsoft 365 does not know, with the day of the look-up.
+  // The addresses that Microsoft 365 did not know one time, with that day. A busy moment can give this answer too.
+  readonly doubt: Readonly<Record<string, string>>;
+  // The addresses that it did not know on two days, with the second one.
   readonly nobody: Readonly<Record<string, string>>;
 };
 
-export const NO_LOOKUPS: LookupBook = { day: '', count: 0, looked: {}, ownerDay: '', owner: '', close: [], mine: [], nobody: {} };
+export const NO_LOOKUPS: LookupBook = { day: '', count: 0, looked: {}, ownerDay: '', owner: '', close: [], mine: [], doubt: {}, nobody: {} };
 const VERSION = 1;
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -37,7 +40,7 @@ const daysOf = (value: unknown): Readonly<Record<string, string>> =>
 
 // A file that cannot be read costs only new look-ups, so it is no error.
 export const parseLookups = (text: string): LookupBook => {
-  const { version, day, count, looked, ownerDay, owner, close, mine, nobody } = jsonFieldsOf(text);
+  const { version, day, count, looked, ownerDay, owner, close, mine, doubt, nobody } = jsonFieldsOf(text);
   if (version !== VERSION) return NO_LOOKUPS;
   return {
     day: textOf(day),
@@ -47,6 +50,7 @@ export const parseLookups = (text: string): LookupBook => {
     owner: textOf(owner),
     close: listOf(close),
     mine: listOf(mine),
+    doubt: daysOf(doubt),
     nobody: daysOf(nobody),
   };
 };
@@ -56,28 +60,46 @@ export const roomOn = (book: LookupBook, now: Date): number => Math.max(0, MAX_L
 export const isOwnerDue = (book: LookupBook, now: Date): boolean => book.ownerDay <= dayBefore(now, WEEK);
 const unknownOn = (book: LookupBook, now: Date): ReadonlyArray<string> => Object.keys(book.nobody).filter((address) => (book.nobody[address] ?? '') > dayBefore(now, NOBODY_DAYS));
 // The addresses that are no person of the list. An address that writes mails is somebody, also when Microsoft 365 does not
-// know it: an older address of a colleague, for example.
+// know it: an older address of a colleague, for example. The manager and the reports are always somebody.
 export const nobodyOn = (book: LookupBook, senders: ReadonlySet<string>, now: Date): ReadonlySet<string> =>
-  new Set([...book.mine, ...unknownOn(book, now).filter((address) => !senders.has(address))]);
+  new Set([...book.mine, ...unknownOn(book, now).filter((address) => !senders.has(address) && !book.close.includes(address))]);
 
 const onlyOf = (days: Readonly<Record<string, string>>, keys: ReadonlySet<string>): Readonly<Record<string, string>> =>
   Object.fromEntries(Object.entries(days).filter(([key]) => keys.has(key)));
 
 // Only what still has a row, or is still nobody: so the file does not grow with no stop.
 export const trimmed = (book: LookupBook, rows: ReadonlyArray<KeptRow>, now: Date): LookupBook => {
-  const [there, nobody] = [new Set(rows.map(({ nr }) => String(nr))), new Set(unknownOn(book, now))];
-  return { ...book, looked: onlyOf(book.looked, there), nobody: onlyOf(book.nobody, nobody) };
+  const [there, nobody] = [new Set(rows.flatMap(({ cells }) => peopleKeysOf(cells))), new Set(unknownOn(book, now))];
+  return { ...book, looked: onlyOf(book.looked, there), doubt: onlyOf(book.doubt, there), nobody: onlyOf(book.nobody, nobody) };
 };
 
 // The day of a look-up that is due again tomorrow.
 export const againTomorrow = (now: Date): string => dayBefore(now, WEEK - 1);
 
-export type Lookup = { readonly nr: number; readonly address: string };
+const without = (days: Readonly<Record<string, string>>, address: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(Object.entries(days).filter(([key]) => key !== address));
 
-// The persons to look up now: first the new ones, in the order of the list, then the oldest look-ups, a seventh of the list.
-export const dueLookups = (rows: ReadonlyArray<KeptRow>, companies: ReadonlySet<string>, book: LookupBook, now: Date): ReadonlyArray<Lookup> => {
+// Tomorrow again, but behind the new persons: one address that always fails stops nobody.
+export const failedIn = (book: LookupBook, address: string, now: Date): LookupBook => ({ ...book, looked: { ...book.looked, [address]: againTomorrow(now) } });
+// Microsoft 365 knows the address, or it does not: the second time on another day, the address is nobody.
+export const knownIn = (book: LookupBook, address: string, now: Date): LookupBook => ({
+  ...book,
+  looked: { ...book.looked, [address]: dayBefore(now, 0) },
+  doubt: without(book.doubt, address),
+});
+export const unknownIn = (book: LookupBook, address: string, now: Date): LookupBook => {
+  const [today, first] = [dayBefore(now, 0), book.doubt[address] ?? ''];
+  if (first !== '' && first < today) return { ...knownIn(book, address, now), nobody: { ...book.nobody, [address]: today } };
+  return { ...failedIn(book, address, now), doubt: { ...book.doubt, [address]: today } };
+};
+
+// The addresses to look up now: first the new ones, in the order of the list, then the oldest look-ups, a seventh of the list.
+export const dueLookups = (rows: ReadonlyArray<KeptRow>, companies: ReadonlySet<string>, book: LookupBook, now: Date): ReadonlyArray<string> => {
   const addressIn = (keys: ReadonlyArray<string>): string => keys.findLast((key) => companies.has(key.slice(key.indexOf('@') + 1))) ?? '';
-  const people = rows.map(({ nr, keys }) => ({ nr, address: addressIn(keys), day: book.looked[nr] ?? '' })).filter(({ address }) => address !== '');
+  const people = rows
+    .map(({ cells }) => addressIn(peopleKeysOf(cells)))
+    .filter((address) => address !== '')
+    .map((address) => ({ address, day: book.looked[address] ?? '' }));
   const old = people.filter(({ day }) => day !== '' && day <= dayBefore(now, WEEK)).toSorted((one, other) => one.day.localeCompare(other.day));
-  return [...people.filter(({ day }) => day === ''), ...old.slice(0, Math.ceil(people.length / WEEK))].map(({ nr, address }) => ({ nr, address }));
+  return [...people.filter(({ day }) => day === ''), ...old.slice(0, Math.ceil(people.length / WEEK))].map(({ address }) => address);
 };

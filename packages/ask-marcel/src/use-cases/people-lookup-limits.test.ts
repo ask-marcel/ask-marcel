@@ -44,10 +44,12 @@ describe('how many persons are looked up', () => {
   it('the person of the oldest look-up is first', async () => {
     const files = world(3);
     await runWith(files, everybody());
-    await files.writeText(LOOKUPS, JSON.stringify({ version: 1, ownerDay: '2026-12-17', looked: { 1: '2026-12-09', 2: '2026-12-01', 3: '2026-12-05' } }));
-    const [asked] = await askedIn(files, everybody());
+    await files.writeText(
+      LOOKUPS,
+      JSON.stringify({ version: 1, ownerDay: '2026-12-17', looked: { [colleague(0)[1]]: '2026-12-09', [colleague(1)[1]]: '2026-12-01', [colleague(2)[1]]: '2026-12-05' } })
+    );
 
-    expect(files.written[FILE]).toContain(`| 2 | Some Body | ${asked}`);
+    expect(await askedIn(files, everybody())).toEqual([colleague(1)[1]]);
   });
 
   it('with room for less than the 3 look-ups of the owner, it does not begin them', async () => {
@@ -100,6 +102,15 @@ describe('a look-up that fails', () => {
     expect(nextDay.processes.started[0]?.command).toContain('get-current-user');
   });
 
+  it('a table that is not sure costs no look-up', async () => {
+    const files = world(1);
+    await files.writeText(FILE, '| Name |\n|---|\n');
+    const { processes, result } = await runWith(files, everybody());
+
+    expect(result).toMatchObject({ ok: false, error: { cause: 'unsure-table' } });
+    expect(processes.started).toHaveLength(0);
+  });
+
   it('three failures one after the other stop the look-ups, two do not', async () => {
     const slow = Object.fromEntries([0, 1, 3].map((at) => [lineOf(colleague(at)[1]), SLOW]));
     const two = await runWith(world(5), { ...everybody(), ...slow });
@@ -136,7 +147,7 @@ describe('a look-up that fails', () => {
   it('after 50 seconds it stops, and keeps what it found', async () => {
     const files = world(5);
     const processes = createProcessesFake({ ...ALONE, ...everybody() });
-    const people = createPeople({ files, processes, clock: createClockFake(NOW, 20), logger: createLoggerFake(), home: HOME, workspace: '/work', storeFolder: STORE });
+    const people = createPeople({ files, processes, clock: createClockFake(NOW, 6), logger: createLoggerFake(), home: HOME, workspace: '/work', storeFolder: STORE });
 
     expect(await people.refresh()).toMatchObject({ value: { lookedUp: 2, stopped: 'the time for the look-ups of this run is over' } });
     expect((files.written[FILE] ?? '').split('Microsoft 365')).toHaveLength(3);
@@ -157,6 +168,30 @@ describe('the file of the look-ups', () => {
 
     expect(JSON.parse(files.written[LOOKUPS] ?? '')).toMatchObject({ nobody: { 'new@contoso.example': '2026-09-19' } });
     expect(files.written[LOOKUPS]).not.toContain('old@contoso.example');
+  });
+
+  it('has the count before each look-up starts, so a stopped run does not begin the count again', async () => {
+    const files = world(50);
+    const stop = createProcessesFake({ ...ALONE, ...everybody() });
+    const processes = {
+      ...stop,
+      run: async (...call: Parameters<typeof stop.run>): ReturnType<typeof stop.run> => {
+        if (stop.started.length === 30) throw new Error('stopped');
+        return stop.run(...call);
+      },
+    };
+    const people = createPeople({ files, processes, clock: createClockFake(NOW, 0), logger: createLoggerFake(), home: HOME, workspace: '/work', storeFolder: STORE });
+    await expect(people.refresh()).rejects.toThrow('stopped');
+    const again = await runWith(files, everybody());
+
+    expect(again.processes.started).toHaveLength(9);
+    expect(again.result).toMatchObject({ value: { people: 50, lookedUp: 9 } });
+  });
+
+  it('a look-up that cannot be counted is not made', async () => {
+    const { processes } = await runWith(world(1, { failWriteAt: [LOOKUPS] }), everybody());
+
+    expect(processes.started).toHaveLength(0);
   });
 
   it('names no person who left the list', async () => {
