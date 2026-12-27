@@ -17,14 +17,23 @@ const STARTS_LARGE = /^\p{Lu}/u;
 
 const countOf = (text: string, letters: RegExp): number => text.matchAll(letters).toArray().length;
 
+// The text with no part from `open` to the next `close`. A part with no end stays. Split and not one pattern: a pattern gets
+// very slow on a text with many openings and no end.
+const withoutParts = (text: string, open: string, close: string, isInLine: boolean): string => {
+  const [first = '', ...others] = text.split(open);
+  const rest = others.map((part) => {
+    const at = part.indexOf(close);
+    const isWhole = at !== -1 && !(isInLine && part.slice(0, at).includes('\n'));
+    return isWhole ? part.slice(at + close.length) : part;
+  });
+  return [first, ...rest].join(' ');
+};
+
 // The text of a note that a person wrote: no front matter, no mark of the program, no code, no address of a page or a mail.
-export const plainNote = (note: string): string =>
-  note
-    .replace(/^---\n[\s\S]*?\n---\n/, '')
-    .replaceAll(/<!--[\s\S]*?-->/g, ' ')
-    .replaceAll(/`[^`\n]*`/g, ' ')
-    .replaceAll(/\]\([^)\n]*\)/g, '] ')
-    .replaceAll(/\S+/g, (word) => (word.includes('@') || word.includes('://') ? ' ' : word));
+export const plainNote = (note: string): string => {
+  const text = withoutParts(note.replace(/^---\n[\s\S]*?\n---\n/, ''), '<!--', '-->', false);
+  return withoutParts(text.replaceAll(/`[^`\n]*`/g, ' '), '](', ')', true).replaceAll(/\S+/g, (word) => (word.includes('@') || word.includes('://') ? ' ' : word));
+};
 
 // A line in capital letters makes each word look like a short form.
 const isShouted = (line: string): boolean => line.trim().split(/\s+/).length > 3 && countOf(line, /\p{Lu}/gu) > countOf(line, /\p{Ll}/gu);
@@ -32,8 +41,10 @@ const isShouted = (line: string): boolean => line.trim().split(/\s+/).length > 3
 // "TFRs" is TFR.
 const singular = (word: string): string => (/^\p{Lu}{2,}s$/u.test(word) ? word.slice(0, -1) : word);
 
+// Each special word has a capital after its first letter: the quick look first, because a note has many words.
+const CAPITAL_INSIDE = /.\p{Lu}/u;
 const isSpecial = (word: string): boolean => {
-  if (word.length < SHORTEST || word.length > LONGEST || countOf(word, /\p{N}/gu) > MOST_DIGITS || KNOWN_TO_ALL.has(word.toLowerCase())) return false;
+  if (!CAPITAL_INSIDE.test(word) || word.length < SHORTEST || word.length > LONGEST || countOf(word, /\p{N}/gu) > MOST_DIGITS || KNOWN_TO_ALL.has(word.toLowerCase())) return false;
   const isShort = countOf(word, /\p{Lu}/gu) >= SHORTEST && countOf(word, /\p{Ll}/gu) === 0;
   return isShort || /\p{Ll}\p{Lu}/u.test(word);
 };
@@ -49,11 +60,9 @@ const wordsIn = (line: string): ReadonlyArray<string> => {
   return [...words, ...projects];
 };
 
-// Each special word of the note one time, by its key, as it is written there.
-export const specialWords = (note: string): ReadonlyMap<string, string> => {
-  const lines = plainNote(note)
-    .split('\n')
-    .filter((line) => !isShouted(line));
+// `text`: from `plainNote`. Each special word of it one time, by its key, as it is written there.
+export const specialWords = (text: string): ReadonlyMap<string, string> => {
+  const lines = text.split('\n').filter((line) => !isShouted(line));
   return new Map(lines.flatMap((line) => wordsIn(line)).map((word) => [wordKey(word), word]));
 };
 
@@ -69,8 +78,8 @@ const initialsOf = (words: ReadonlyArray<string>): string =>
 
 // The words just before `(TFR)`, or in `TFR (…)`, when their first letters are the short form. A text that explains it in
 // another way is for the run to read.
-export const longFormOf = (note: string, word: string): string | undefined => {
-  const [text, letters] = [plainNote(note), wordKey(word).replaceAll('&', '')];
+export const longFormOf = (text: string, word: string): string | undefined => {
+  const letters = wordKey(word).replaceAll('&', '');
   const before = text
     .split(`(${word})`)
     .slice(0, -1)
@@ -82,4 +91,29 @@ export const longFormOf = (note: string, word: string): string | undefined => {
     .map((rest) => partsOf(rest.split(')', 1)[0] ?? ''));
   const found = [...before, ...inside].find((words) => initialsOf(words) === letters && !isSmall(words[0] ?? ''));
   return found?.join(' ');
+};
+
+const tokensOf = (text: string): ReadonlyArray<string> => wordKey(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+// Where the words of `part` stand in `all`.
+const placesOf = (all: ReadonlyArray<string>, part: ReadonlyArray<string>): ReadonlyArray<number> =>
+  all.flatMap((_word, at) => (part.every((one, next) => all[at + next] === one) ? at : []));
+// "TFR is the short form of a technical file review" has 6 words between the two.
+const MOST_BETWEEN = 6;
+const isBeside = (sentence: string, word: ReadonlyArray<string>, meaning: ReadonlyArray<string>): boolean => {
+  const all = tokensOf(sentence);
+  const [words, meanings] = [placesOf(all, word), placesOf(all, meaning)];
+  const between = (one: number, other: number): number => (one < other ? other - one - word.length : one - other - meaning.length);
+  return words.some((one) => meanings.some((other) => between(one, other) >= 0 && between(one, other) <= MOST_BETWEEN));
+};
+
+// Why a text (from `plainNote`) does not explain the word: undefined when it does. The meaning must be there in the same
+// words. It stands in one sentence with the word, or its first letters are the short form.
+export const meaningProblem = (text: string, word: string, meaning: string): string | undefined => {
+  const [all, words, meanings] = [tokensOf(text), tokensOf(word), tokensOf(meaning)];
+  if (words.length === 0 || placesOf(all, words).length === 0) return 'the note does not have this word';
+  if (meanings.length === 0 || placesOf(all, meanings).length === 0) return 'the note does not have the meaning in these words';
+  if (meanings.every((one) => words.includes(one))) return 'the meaning is the word itself';
+  if (initialsOf(meanings) === words.join('')) return undefined;
+  const isNear = text.split(/[.!?;]\s|\n\s*\n/).some((sentence) => isBeside(sentence, words, meanings));
+  return isNear ? undefined : 'the word and the meaning do not stand together in the note: ask the owner';
 };

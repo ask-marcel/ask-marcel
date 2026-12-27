@@ -55,6 +55,22 @@ describe('which words are special', () => {
     expect(await foundIn(text)).toEqual([]);
   });
 
+  it.each([
+    ['openings of marks with no end', '<!--'.repeat(50_000)],
+    ['openings of links with no end', ']('.repeat(100_000)],
+    ['one long line', 'a '.repeat(200_000)],
+  ])('reads %s in a short time', async (_what, odd) => {
+    const start = performance.now();
+
+    expect(await foundIn(`the TFR is late\n${odd}`)).toEqual(['TFR']);
+    expect(performance.now() - start).toBeLessThan(4000);
+  });
+
+  it('a mark or a link with no end is text', async () => {
+    expect(await foundIn('see <!-- the TFR')).toEqual(['TFR']);
+    expect(await foundIn('see [a](the TFR\nand the OKR)')).toEqual(['TFR', 'OKR']);
+  });
+
   it('a line between two rules inside the text is text', async () => {
     expect(await foundIn('Hello\n---\nthe TFR\n---\nthe OKR')).toEqual(['TFR', 'OKR']);
   });

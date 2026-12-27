@@ -33,6 +33,31 @@ describe('a meaning from a note', () => {
     expect(rowsIn(world.files)).toEqual([]);
   });
 
+  it.each([
+    ['The TFR is late. We need a new car park soon.', 'a new car park', false],
+    ['The TFR is late', 'TFR', false],
+    ['The TFR is late and Jane and Kim need a new car park', 'a new car park', false],
+    ['The TFR is the new car park', 'the new car park', true],
+    ['TFR: a new\ncar park', 'a new car park', true],
+    ['the new car park, or TFR', 'the new car park', true],
+    ['TFR\n\na new car park', 'a new car park', false],
+    ['TFR is one two three four five a new car park', 'a new car park', true],
+    ['TFR is one two three four five six a new car park', 'a new car park', false],
+    ['The TFR is late. It is a technical file review.', 'technical file review', true],
+  ])('must stand together with the word: %j, %s', async (text, meaning, isDone) => {
+    const world = createWordsWorld(notes(1, text));
+    await world.input({ ...MEANING, meaning });
+
+    expect(rowsIn(world.files)).toHaveLength(isDone ? 1 : 0);
+  });
+
+  it.each([
+    ['The TFR is late. We need a new car park soon.', 'a new car park', 'the word and the meaning do not stand together in the note: ask the owner'],
+    ['The TFR is late', 'TFR', 'the meaning is the word itself'],
+  ])('and says why it is refused: %s', async (text, meaning, why) => {
+    expect(await createWordsWorld(notes(1, text)).input({ ...MEANING, meaning })).toMatchObject(refusedWith(why));
+  });
+
   it('a newer note changes the meaning of an older one', async () => {
     const world = createWordsWorld({ ...notes(1, REVIEW), ...notes(1, 'TFR: tax form return', undefined, 'Chats') });
     await world.input(MEANING);
@@ -111,12 +136,12 @@ describe('the word of the owner', () => {
 
 describe('a full glossary', () => {
   const words = Array.from({ length: 200 }, (_, nr) => `W${nr}W`);
-  const text = words.map((word) => `${word} word`).join('\n');
+  const text = words.map((word, nr) => `${word} is mark ${nr}.`).join('\n');
 
   it('loses the word that nobody used for the longest time', async () => {
     const first = createWordsWorld(notes(1, text, undefined, 'Chats'));
-    await first.input(...words.map((word) => ({ op: 'meaning', word, meaning: `${word} word`, note: 'Chats/0.md' })));
-    const today = `${text.replace('W7W word\n', '')}\nTFR is a technical file review`;
+    await first.input(...words.map((word, nr) => ({ op: 'meaning', word, meaning: `mark ${nr}`, note: 'Chats/0.md' })));
+    const today = `${text.replace('W7W is mark 7.\n', '')}\nTFR is a technical file review`;
     const later = createWordsWorld(notes(1, today, '2026-12-21T08:00:00Z', 'Chats'), { now: '2026-12-21T12:00:00Z', texts: first.files.written });
     await later.refreshed();
 
@@ -174,13 +199,17 @@ describe('a step that fails', () => {
 
     expect(result).toMatchObject({ ok: false, error: { step: 'words', cause: 'read-failed' } });
     expect(result.ok ? '' : result.error.message).toContain(path);
-    expect(files.written[ASKED]).toBeUndefined();
   });
 
-  it('says so when the day of the question cannot be written', async () => {
+  it('changes nothing when the day of the question cannot be written', async () => {
     const { deps } = createWordsWorld({});
-    const files = createFilesFake({ texts, failWriteAt: [ASKED] });
+    const operations = [
+      { op: 'asked', word: 'TFR' },
+      { op: 'confirm', word: 'OKR', meaning: 'goals' },
+    ];
+    const files = createFilesFake({ texts: { [OPS]: JSON.stringify({ operations }) }, failWriteAt: [ASKED] });
 
     expect(await applyWordsInput({ ...deps, files }, OPS)).toEqual({ ok: false, error: { step: 'words', cause: 'write-failed', message: `cannot write ${ASKED}` } });
+    expect(files.written).toEqual({});
   });
 });

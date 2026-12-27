@@ -3,7 +3,7 @@ import { dayBefore } from '../domain/calendar-day.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RowBook } from '../domain/row-book.ts';
-import { longFormOf, specialWords } from '../domain/special-words.ts';
+import { longFormOf, plainNote, specialWords } from '../domain/special-words.ts';
 import { wordsAfter } from '../domain/word-list.ts';
 import { updateTable } from './kept-table.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -53,7 +53,7 @@ const seenWords = async ({ files, storeFolder }: WordsDeps, notes: ReadonlyArray
   const seen = new Map<string, Seen>();
   for (const { path, modifiedAt } of notes) {
     const read = await files.readText(`${storeFolder}/${path}`);
-    const text = read.ok ? read.value : '';
+    const text = plainNote(read.ok ? read.value : '');
     for (const [key, word] of specialWords(text)) {
       const known = seen.get(key) ?? { word, notes: 0, note: path, meaning: null, day: modifiedAt.slice(0, 10) };
       seen.set(key, { ...known, notes: known.notes + 1, meaning: known.meaning ?? longFormOf(text, word) ?? null });
