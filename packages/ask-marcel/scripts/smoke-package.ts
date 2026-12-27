@@ -18,7 +18,7 @@
  *   - the work folder has settings files of Bun (bunfig.toml, .env): in no step does the program read them, also not when it
  *     starts itself, and not in the installer of the browser, whose download address is one where nothing answers. The
  *     installer is the one beside the program: the work folder, its parent and the folder above the skill have files that
- *     must not count.
+ *     must not count. The same holds for the optional packages of Playwright, also when the program loads Playwright.
  *   - by `npx skills`: the skill text only, with no bin folder, then get-tools.ps1 with the built zip as a local
  *     source (no network), then ask-marcel.exe from the per-user folder must name its tools inside itself.
  *
@@ -242,6 +242,17 @@ for (const name of ['tsconfig.json', 'jsconfig.json']) {
   passed = installBrowser(`with a ${name} above the skill`) && passed;
   rmSync(path.join(skills, name));
 }
+const optional = path.join(skills, 'node_modules', 'bufferutil');
+mkdirSync(optional, { recursive: true });
+writeFileSync(path.join(optional, 'package.json'), JSON.stringify({ name: 'bufferutil', version: '1.0.0' }));
+writeFileSync(path.join(optional, 'index.js'), MARK);
+passed = installBrowser('with an optional package of Playwright above the skill') && passed;
+const loadText = `console.log(typeof require(${JSON.stringify(path.join(path.dirname(exe), 'node_modules', 'playwright', 'index.js'))}).chromium.launch)`;
+const loaded = Bun.spawnSync([exe, '-e', loadText], { env: { ...env, BUN_BE_BUN: '1' }, cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+const loadOk = loaded.exitCode === 0 && outputOf(loaded).trim() === 'function';
+passed &&= loadOk;
+console.log(`\n== Playwright loads with an optional package above the skill: ${loadOk ? 'ok' : 'FAILED'}\n${outputOf(loaded)}`);
+rmSync(path.join(skills, 'node_modules'), { recursive: true });
 const settingsRead = existsSync(settingsMark) ? await Bun.file(settingsMark).text() : '';
 passed &&= settingsRead === '';
 console.log(`\n== the settings files of Bun in the work folder are not read: ${settingsRead === '' ? 'ok' : 'FAILED'}\n${settingsRead}`);

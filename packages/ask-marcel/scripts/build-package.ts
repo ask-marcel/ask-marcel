@@ -61,7 +61,7 @@ import { findNotices } from './package/notice-texts.ts';
 import { NOTICES, noticesText, publishedText } from './package/notices.ts';
 import { pinnedTexts } from './package/pinned-text.ts';
 import { checkOfficePair, officeCopiesOf } from './package/office-pair.ts';
-import { copyPlaywright } from './package/playwright-folder.ts';
+import { checkPlaywright, copyPlaywright } from './package/playwright-folder.ts';
 import { signerFromEnv, signExe } from './package/sign.ts';
 import { checkSkillText } from './package/skill-text.ts';
 import { testedOf } from './package/tested.ts';
@@ -204,6 +204,7 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   };
   writeFileSync(path.join(stage, 'VERSION.json'), `${JSON.stringify(versionFile, undefined, 2)}\n`);
   checkStage(stage);
+  checkPlaywright(stage);
   const programSize = megabytes(program);
   const secondsNow = (): number => Math.round((performance.now() - started) / 1000);
   if (forSigning && platform.name === 'win-x64') {

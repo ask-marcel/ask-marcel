@@ -253,7 +253,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 ### The package and its release
 
 - The program no longer reads settings files of Bun (`bunfig.toml`, `.env`) from the folder where it starts. A value for the
-  program goes into the environment, as the texts say. It finds Playwright only beside itself, in `bin/node_modules`.
+  program goes into the environment, as the texts say. It finds Playwright, and each package that
+  Playwright asks for, only beside itself, in `bin/node_modules`.
 - The zips have no version in their name: `ask-marcel-win-x64.zip`, `ask-marcel-linux-x64.zip` and
   `ask-marcel-macos-arm64.zip`. The version is in `VERSION.json` of the zip.
 - Each zip has `LICENSE`, the license of Ask Marcel, and `THIRD-PARTY-NOTICES.txt`, the license texts of the libraries and
