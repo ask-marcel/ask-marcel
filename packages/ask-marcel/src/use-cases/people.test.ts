@@ -78,9 +78,68 @@ describe('the list of people, counted from the mail', () => {
     'notify',
     'alert',
     'digest',
+    'reply+ab12',
+    'replies',
+    'unsubscribe',
+    'unsub-771',
+    'helpdesk+id778',
+    'servicedesk',
+    'support',
+    'ticket',
+    'tickets-7',
+    'bounces-12',
+    'newsletter-de',
+    'news-letter',
+    'notifications-jira',
+    'calendar-notification',
+    'jira.notifications',
+    'shop-newsletters',
+    'shop-bounce',
+    'shop.bounces',
+    'shop_unsubscribe',
+    'auto-confirm',
+    'auto-reply',
   ])('does not count the robot %s, also when the owner answered it', async (name) => {
     expect(await listOf(mail({ from: OWNER, to: [['A name', `${name}@contoso.example`], KIM] }))).toEqual([KIM[1]]);
   });
+
+  it.each(['anne-marie.alerte', 'jo.support', 'newsome', 'kim+work'])('counts the person %s', async (name) => {
+    expect(await listOf(mail({ from: OWNER, to: [['A name', `${name}@contoso.example`]] }))).toEqual([`${name}@contoso.example`]);
+  });
+
+  it('takes the name of the sender, and spaces before a name do not count', async () => {
+    const { files } = await refreshOn([
+      mail({ day: '2026-06-01', from: OWNER, to: [KIM] }),
+      mail({ from: KIM, to: [OWNER] }),
+      mail({ from: OWNER, to: [[`   ${'y'.repeat(80)}`, ROBIN_MAIL[1]]] }),
+    ]);
+
+    expect(files.written[FILE]).toContain('| Kim Sample | kim@contoso.example |');
+    expect(files.written[FILE]).toContain(`| ${'y'.repeat(80)} | ${ROBIN_MAIL[1]} |`);
+  });
+
+  it('counts the people with no mail address for the limit of 10', async () => {
+    const others = Array.from({ length: 7 }, (_, at): readonly [string, string] => [`Person ${at}`, `p${at}@contoso.example`]);
+    const nameless = [1, 2, 3].map((at): readonly [string, string] => [`Old ${at}`, `/o=exchange/cn=${at}`]);
+
+    const two = nameless.slice(1);
+    expect(await listOf(mail({ from: OWNER, to: others, cc: two }))).toHaveLength(7);
+    expect(await listOf(mail({ from: OWNER, to: others, cc: nameless }))).toEqual([]);
+  });
+
+  it('cuts a long name, and takes out the signs that nobody sees', async () => {
+    const name = `Kim\u{202E}\u{200B}\n\u{7} Sample ${'x'.repeat(30_000)}`;
+    const { files } = await refreshOn([mail({ from: OWNER, to: [[name, KIM[1]]] })]);
+
+    expect(files.written[FILE]).toContain(`| Kim Sample ${'x'.repeat(69)} | ${KIM[1]} |`);
+  });
+
+  it.each([`${'k'.repeat(250)}@contoso.example`, 'kim\u{202E}@contoso.example', 'kim@contoso.example (work)', 'Kim kim@contoso.example'])(
+    'does not count an address that is none: %s',
+    async (address) => {
+      expect(await listOf(mail({ from: OWNER, to: [['Kim', address]] }))).toEqual([]);
+    }
+  );
 
   it('does not count another address of the owner, and knows an address in capital letters', async () => {
     const other: readonly [string, string] = ['Alex Owner', 'alex@fabrikam.example'];
