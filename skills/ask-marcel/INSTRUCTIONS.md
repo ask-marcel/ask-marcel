@@ -41,30 +41,30 @@ In this text, "ask the owner" means a choice question, and "a helper agent" mean
 - `<writes-log>`: `<workspace>/.marcel/writes.jsonl`, one line for each write of this package (`references/writes.md`, section 5).
 - `<pending-file>`: `<workspace>/.marcel/pending-run.json`. Phase 1 of a morning run writes it, and phase 2 deletes it ("Two phases").
 
-Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each command prints one JSON document on stdout.
+Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each command prints one JSON document on stdout. **Before the first command of a run, read `references/commands.md`**: the flags, the fields and the exit codes that this table leaves out.
 
 | Command | What it does |
 |:---|:---|
 | `paths` | Prints `version`, `tools` (one for each tool, with its `command`) and `missing`. With a newer version of Ask Marcel, also `update` (step 11). |
 | `update` | The newer version, and the owner's answer on it (`references/update.md`). |
-| `plugins` | Lists the plugins: `plugins`, `invalid`, `waiting` (no yes yet), `research` (with a `## Research` section) and `rules` (`steps`, `rules`, `map`). |
+| `plugins` | Lists the plugins. |
 | `plugins approve <name>` | Keeps the owner's yes for a plugin. |
-| `check [--store <folder>]` | Tells if the workspace is ready: tools, memory files, plugin files, research tools, and the store (`storeSetUp`, `storeSync`, `store`). Exit 3 = not ready. Also prints `overLimit`, `staleFollowUps` and `noProof` (`references/receipt.md`). These do not change `ready`. |
-| `store-setup --days <n> \| --since <YYYY-MM-DD\|all> <ask-marcel-office-sync source flags>` | Starts an `ask-marcel-office-sync` sync, with a time limit of 4 hours. `--background` returns at once (`references/store-setup.md`). Prints `ok`, `since`, `sources`, `lastLine`. Exit 1 = failed. |
-| `store-prune --days <n> --keep-folder <folder> [--apply] \| --off` | A size limit for the store: a dry run, or a prune with `--apply` (`references/store-setup.md`, section 5). |
-| `collect` | `ask-marcel-office-sync update`, then each `script` plugin, one after the other, each with a time limit (15 min, or `timeout_minutes` of the plugin). Exit 3 = a plugin failed, or a store sync runs (`storeBusy: true`, `ok: false`). |
-| `changes --collect <collect-file>` | The change gate. It reads the store and the `output` folder of each script plugin. It gives each change after the cursor, with no cap. Writes `<run>/changes.jsonl` and `<run>/digest.md`, and prints `baseline`, `nothingNew`, `since`, `news`, `owner`, `ownWrites`, `extensionBaseline`, `noAccess`, `noAccessWhole`, `noAccessUnread`, `noAccessGap`, `noAccessFile`, `pruned`, `inboxFile`, `inboxThreads`, `pluginsChanged`, `alwaysDue`. |
-| `tidy [--delete-archives]` | Moves the old rows of `decisions.md`, `follow-ups.md` and `key-dates.md` to `memory/archive/<YYYY-MM>/`, and deletes expired data (`references/memory.md`, section 1). Prints `deleted`, `moved`, `unreadRows`, `expiredArchives`, `expiredRows`. |
+| `check` | Tells if the workspace is ready. Exit 3 = not ready. |
+| `store-setup` | Starts an `ask-marcel-office-sync` sync. |
+| `store-prune` | A size limit for the store. |
+| `collect` | Updates the store, then runs each `script` plugin. |
+| `changes --collect <collect-file>` | The change gate. Writes `<run>/changes.jsonl` and `<run>/digest.md`. |
+| `tidy [--delete-archives]` | Moves old rows of the memory files to the archive, and deletes expired data. |
 | `context-file --thread <conversationId>` | Prints `path` and `exists` of the context file of a mail thread (`references/drafts.md`). |
-| `items [--input <file>]` | The open work of the owner in `.marcel/items.json`, with numbers that never change. `--input` applies an operations file: one bad operation refuses the file (exit 1). Prints `changes` and `open`, or with no `--input`, the open `items` (`references/plan-commands.md`). |
-| `people [--input <json>]` | Counts the owner's contacts of the last 90 days into `memory/people.md`, and looks up some titles. With `--input`: facts and answers about persons (`references/people.md`). Exit 1: write its message in "Need to know", and go on. |
+| `items [--input <file>]` | The open work of the owner in `.marcel/items.json`. |
+| `people [--input <json>]` | The owner's contacts, in `memory/people.md`. Exit 1: write its message in "Need to know", and go on. |
 | `words [--input <json>]` | The same for company words, in `memory/glossary.md`. |
-| `plan --collect <collect-file> --text <file>` | Writes the week file again from the items, the agenda of the store, the collect and the text file. Keeps the old file in `<run>/plan-before.md`. Prints `file`, `zone`, `zoneSource`, `open`, `agendaRows`, `agendaBadLines`. |
-| `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect, and keeps the message snapshot for the next `changes`. Exit 1 = refused (a collect with `ok: false`, older than the cursor, or a wrong plugin receipt: `references/receipt.md`): the cursor stays. A busy collect gives `moved: false`. |
+| `plan --collect <collect-file> --text <file>` | Writes the week file again. |
+| `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect. Exit 1 = refused: the cursor stays. |
 | `write plan --collect <collect-file>` | After `plan`: a dry run of the tasks, calendar drafts and mail moves of the run, in one batch. Changes nothing in Microsoft 365. |
 | `write apply`, `write undo` | Writes the batch after the owner's yes, or puts it back (`references/writes.md`, section 1). |
-| `snapshot --collect <collect-file> --input <file>` | Saves the drafts and the moves that the run proposed, from an input file, in `learn/snapshots/<stamp>/` (`references/learn-loop.md`, section 3). |
-| `diff --collect <collect-file>` | Compares each open draft with the store now, and writes plain facts to `<run>/learn-facts.jsonl` (`references/learn-loop.md`, section 4). |
+| `snapshot --collect <collect-file> --input <file>` | Saves the drafts and the moves that the run proposed. |
+| `diff --collect <collect-file>` | Compares each open draft with the store now. |
 
 Microsoft 365: read the local store (`<workspace>/.marcel/store/`, made by `ask-marcel-office-sync`) first, then `ask-marcel-office-read` for live data. Write mail drafts with `ask-marcel-office-write`. The tasks, calendar drafts and mail moves go through the write batch. An attachment, a mail mark, a series and an assignment with a notice are **separate writes**: they get their own yes (`references/writes.md`, section 6).
 
@@ -211,6 +211,7 @@ A scheduled run starts with no owner, in two phases. Phase 1 asks nothing.
 | `references/learn-loop.md` | Step 4, and each time the owner corrects an output. |
 | `references/memory.md` | Step 1, and each time you write a memory file. |
 | `references/folder-roles.md` | You sort the mail, you write the plan, or `folder-rules.md` is missing. |
+| `references/commands.md` | Before the first command of a run. |
 | `references/plan-commands.md` | You run `items` or `plan`. |
 | `references/writes.md` | Any write other than a mail draft. |
 | `references/write-help.md` | A write command is off, or a `write` command does not exit with 0. |
