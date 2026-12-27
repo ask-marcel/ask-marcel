@@ -53,20 +53,35 @@ const isQuoteHead = (lines: ReadonlyArray<string>, at: number): boolean => {
   return isDivider || WROTE.test(first) || (FROM.test(first) && LABEL.test(second) && LABEL.test(third));
 };
 
+// For a proof, one line that only looks like a quote head is enough. A head can stand in a table.
+const isLikeHead = (lines: ReadonlyArray<string>, at: number): boolean => {
+  const line = lines[at] ?? '';
+  return line.startsWith('>') || FROM.test(line) || isQuoteHead(lines, at);
+};
+// "Reply-To: …" with an address, above the line "From:".
+const LABELLED = /^\p{L}[\p{L} -]{0,20}[:：].*@/u;
+
+// The text of a mail above its first quoted or forwarded part, for a proof. A head can be broken over some lines ("On Monday,
+// Ann <address>", then "wrote:"), so its whole paragraph goes. In each language, a paragraph that names an address up to a
+// line with a colon at its end is a head.
+export const aboveQuote = (text: string): string => {
+  const own = text.split('\n');
+  const lines = own.map((line) => plainOf(line.replaceAll('|', ' ')));
+  const place = { start: 0, hasAddress: false };
+  const isHead = (line: string, at: number): boolean => {
+    if (line === '') Object.assign(place, { start: at + 1, hasAddress: false });
+    place.hasAddress ||= line.includes('@');
+    return isLikeHead(lines, at) || (place.hasAddress && /[:：]$/.test(line));
+  };
+  if (lines.every((line, at) => !isHead(line, at))) return text;
+  const above = lines.slice(0, place.start);
+  const last = above.findLastIndex((line) => line !== '' && !LABELLED.test(line));
+  return own.slice(0, last + 1).join('\n');
+};
+
 // The text of the mail now, up to the signature. The text of the draft has no signature, so the signature comes after
 // the last line that both have. A line of the text can look like it ("**Owner Name** (IT): send the form"), so the last
 // such line is the signature. A quoted mail can hold an older one: the lines above it are read first.
-// A line that names an address and ends with a colon starts a quote in each language.
-const namesWriter = (line: string): boolean => line.includes('@') && /[:：]$/.test(line);
-// The text of a mail above its first quoted or forwarded part. For a proof: so one line that only looks like a quote head
-// is enough.
-export const aboveQuote = (text: string): string => {
-  const lines = text.split('\n');
-  const isHead = (line: string, at: number): boolean => /^\s*>/.test(line) || FROM.test(plainOf(line)) || namesWriter(plainOf(line)) || isQuoteHead(lines, at);
-  const quote = lines.findIndex((line, at) => isHead(line, at));
-  return quote === -1 ? text : lines.slice(0, quote).join('\n');
-};
-
 const unsigned = (now: ReadonlyArray<string>, draft: ReadonlyArray<string>, signature: string): ReadonlyArray<string> => {
   const words = new Set(draft.map((line) => bareWords(line)));
   const signatureIn = (lines: ReadonlyArray<string>): number => {
