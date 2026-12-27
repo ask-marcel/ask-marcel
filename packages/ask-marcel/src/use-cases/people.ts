@@ -1,6 +1,7 @@
 import { dayBefore } from '../domain/calendar-day.ts';
 import type { MailMet } from '../domain/met-people.ts';
 import { metInMails } from '../domain/met-people.ts';
+import { metInChats, metInMeetings } from '../domain/met-places.ts';
 import type { LookupBook } from '../domain/lookup-book.ts';
 import { nobodyOn, trimmed } from '../domain/lookup-book.ts';
 import { sameNames } from '../domain/people-changes.ts';
@@ -91,6 +92,23 @@ const notCounted = async (deps: PeopleDeps): Promise<Result<PeopleSummary, StepE
   return updated.ok ? ok(summaryOf(deps, { people: updated.value.book.rows.length })) : updated;
 };
 
+// The file of the people of a source. The copy can have none: an older version of the sync tool, or a source that is left out.
+const peopleOf = async ({ files, storeFolder }: PeopleDeps, source: string): Promise<Result<string, StepError>> => {
+  const text = await files.readText(`${storeFolder}/${source}/_meta/people.jsonl`);
+  if (text.ok) return text;
+  return text.error.kind === 'not-found' ? ok('') : err({ step: STEP, cause: text.error.kind, message: text.error.message });
+};
+
+// The contacts of the mails, the meetings and the chats together.
+const metIn = async (deps: PeopleDeps, index: string, now: Date): Promise<Result<MailMet, StepError>> => {
+  const [meetings, chats] = [await peopleOf(deps, 'Calendar'), await peopleOf(deps, 'Chats')];
+  if (!meetings.ok) return meetings;
+  if (!chats.ok) return chats;
+  const mail = metInMails(index);
+  const { owners, met } = metInMeetings(meetings.value, mail.owners, now.toISOString());
+  return ok({ ...mail, owners, met: [...mail.met, ...met, ...metInChats(chats.value, owners)] });
+};
+
 const refresh = async (deps: PeopleDeps): Promise<Result<PeopleSummary, StepError>> => {
   const index = await deps.files.readText(`${deps.storeFolder}/Mailbox/_meta/messages.jsonl`);
   if (!index.ok) return index.error.kind === 'not-found' ? notCounted(deps) : err({ step: STEP, cause: index.error.kind, message: index.error.message });
@@ -98,7 +116,9 @@ const refresh = async (deps: PeopleDeps): Promise<Result<PeopleSummary, StepErro
   // A table that is not sure costs no look-up.
   const ready = await updateTable(placeOf(deps), withoutOldFacts);
   if (!ready.ok) return ready;
-  const [mail, owner] = [metInMails(index.value), await lookUpOwner(deps, await readLookups(deps))];
+  const all = await metIn(deps, index.value, now);
+  if (!all.ok) return all;
+  const [mail, owner] = [all.value, await lookUpOwner(deps, await readLookups(deps))];
   const contacts = { ...mail, since: dayBefore(now, COUNTED_DAYS), close: owner.book.close, nobody: nobodyOn(owner.book, mail.senders, now) };
   const count = await countInto(deps, contacts);
   if (!count.ok) return count;
