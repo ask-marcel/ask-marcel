@@ -3,14 +3,16 @@ import type { MailMet } from '../domain/met-people.ts';
 import { metInMails } from '../domain/met-people.ts';
 import type { LookupBook } from '../domain/lookup-book.ts';
 import { nobodyOn, trimmed } from '../domain/lookup-book.ts';
+import { sameNames } from '../domain/people-changes.ts';
 import type { Contacts } from '../domain/people-list.ts';
 import { domainOf, peopleAfter, withFacts, withoutOldFacts } from '../domain/people-list.ts';
-import { PEOPLE_COLUMNS, PEOPLE_HEAD, peopleKeysOf } from '../domain/people-table.ts';
-import type { KeptRow } from '../domain/row-book.ts';
+import type { KeptRow, RowBook } from '../domain/row-book.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
-import type { TablePlace, TableSpec } from './kept-table.ts';
+import type { TablePlace } from './kept-table.ts';
 import { updateTable } from './kept-table.ts';
+import { readApart } from './people-input.ts';
+import { PEOPLE_TABLE } from './people-place.ts';
 import type { Looked, LookupDeps } from './people-lookups.ts';
 import { lookUp, lookUpOwner, readLookups, writeLookups } from './people-lookups.ts';
 import type { Logger } from './ports/logger.ts';
@@ -29,6 +31,8 @@ export type PeopleSummary = {
   readonly lookedUp: number;
   readonly noPerson: number;
   readonly stopped: string | null;
+  // The rows with one name and other addresses, by their numbers: perhaps one person. Not when the owner said no.
+  readonly sameName: ReadonlyArray<ReadonlyArray<number>>;
 };
 
 export type People = { readonly refresh: () => Promise<Result<PeopleSummary, StepError>> };
@@ -36,20 +40,11 @@ export type People = { readonly refresh: () => Promise<Result<PeopleSummary, Ste
 const STEP = 'people';
 const COUNTED_DAYS = 90;
 
-export const PEOPLE_TABLE: TableSpec = {
-  step: STEP,
-  file: 'memory/people.md',
-  state: 'people-state.json',
-  head: PEOPLE_HEAD,
-  columns: PEOPLE_COLUMNS,
-  keysOf: peopleKeysOf,
-};
-
-const NOTHING = { people: 0, added: 0, left: 0, counted: false, lookedUp: 0, noPerson: 0, stopped: null };
+const NOTHING = { sameName: [], people: 0, added: 0, left: 0, counted: false, lookedUp: 0, noPerson: 0, stopped: null };
 const summaryOf = (deps: PeopleDeps, some: Partial<PeopleSummary>): PeopleSummary => {
-  const { stopped, ...counts } = { ...NOTHING, ...some };
-  deps.logger.info('people.counted', { ...counts, stopped: stopped !== null });
-  return { file: `${deps.home}/${PEOPLE_TABLE.file}`, ...counts, stopped };
+  const { stopped, sameName, ...counts } = { ...NOTHING, ...some };
+  deps.logger.info('people.counted', { ...counts, sameName: sameName.length, stopped: stopped !== null });
+  return { file: `${deps.home}/${PEOPLE_TABLE.file}`, ...counts, stopped, sameName };
 };
 
 const placeOf = (deps: PeopleDeps): TablePlace => ({ files: deps.files, home: deps.home, spec: PEOPLE_TABLE });
@@ -72,7 +67,7 @@ const lookInto = async (
   rows: ReadonlyArray<KeptRow>,
   mail: MailMet,
   { start, book }: { readonly start: Date; readonly book: LookupBook }
-): Promise<Result<Looked & { readonly people: number; readonly noPerson: number }, StepError>> => {
+): Promise<Result<Looked & { readonly list: RowBook; readonly noPerson: number }, StepError>> => {
   const companies = new Set([...mail.owners].map((address) => domainOf(address)));
   const looked = await lookUp(deps, { rows, companies, start, book });
   const now = deps.clock.now();
@@ -86,8 +81,8 @@ const lookInto = async (
   const kept = await writeLookups(deps, updated.ok ? trimmed(looked.book, updated.value.book.rows, now) : { ...book, day, count });
   if (!updated.ok) return updated;
   if (!kept.ok) return kept;
-  const people = updated.value.book.rows.length;
-  return ok({ ...looked, people, noPerson: before.rows - people });
+  const list = updated.value.book;
+  return ok({ ...looked, list, noPerson: before.rows - list.rows.length });
 };
 
 // The store has no mail index: nobody is counted, and the list only follows the owner.
@@ -110,9 +105,13 @@ const refresh = async (deps: PeopleDeps): Promise<Result<PeopleSummary, StepErro
   // The owner's own look-up found no sign-in: the others would fail too.
   const looked = await lookInto(deps, owner.reason === null ? count.value.rows : [], mail, { start: now, book: owner.book });
   if (!looked.ok) return looked;
+  const { list, noPerson, count: lookedUp } = looked.value;
+  // With a "no" of the owner that cannot be read, it asks nothing: the question can be an old one.
+  const apart = await readApart(deps);
+  const sameName = apart.ok ? sameNames({ book: list, apart: apart.value }) : [];
   const { added, left } = count.value;
-  const reason = owner.reason ?? looked.value.reason;
-  return ok(summaryOf(deps, { people: looked.value.people, added, left, counted: true, lookedUp: looked.value.count, noPerson: looked.value.noPerson, stopped: reason }));
+  const stopped = owner.reason ?? looked.value.reason;
+  return ok(summaryOf(deps, { people: list.rows.length, added, left, counted: true, lookedUp, noPerson, stopped, sameName }));
 };
 
 export const createPeople = (deps: PeopleDeps): People => ({ refresh: async () => refresh(deps) });

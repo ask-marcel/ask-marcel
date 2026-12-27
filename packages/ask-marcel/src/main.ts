@@ -29,7 +29,7 @@ import { renderChanges } from './presenter/render-changes.ts';
 import { renderCollect } from './presenter/render-collect.ts';
 import { renderContextFile } from './presenter/render-context-file.ts';
 import { renderItems } from './presenter/render-items.ts';
-import { renderPeople } from './presenter/render-people.ts';
+import { renderPeople, renderPeopleInput } from './presenter/render-people.ts';
 import { renderStorePrune } from './presenter/render-store-prune.ts';
 import { renderDiff } from './presenter/render-diff.ts';
 import { renderDone } from './presenter/render-done.ts';
@@ -54,6 +54,7 @@ import type { Alone } from './use-cases/alone.ts';
 import { createAlone } from './use-cases/alone.ts';
 import { createItems, createItemsAlone } from './use-cases/items.ts';
 import { createPeople } from './use-cases/people.ts';
+import { applyPeopleInput } from './use-cases/people-input.ts';
 import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
@@ -219,7 +220,10 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   }
   if (options.command === 'people') {
     const people = createPeople({ files, processes, clock: createSystemClock(), logger, home: options.home, workspace: path.dirname(options.home), storeFolder: options.store });
-    return answer(await aloneOn(options.home, 'people', 'people')(async () => people.refresh()), renderPeople, () => EXIT_DONE);
+    const alone = aloneOn(options.home, 'people', 'people');
+    if (options.inputFile === '') return answer(await alone(async () => people.refresh()), renderPeople, () => EXIT_DONE);
+    const input = { files, store: createOfficeStore(), logger, home: options.home, storeFolder: options.store };
+    return answer(await alone(async () => applyPeopleInput(input, options.inputFile)), renderPeopleInput, () => EXIT_DONE);
   }
   if (options.command === 'plan') {
     // The plan shows each time in one zone: the zone of this computer is the last choice, after the profile and the store.
