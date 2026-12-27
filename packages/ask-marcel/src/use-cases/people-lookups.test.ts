@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'bun:test';
+import { ALONE, askedIn, data, lineOf, LOOKUPS, MANAGER_LINE, NOBODY, OWNER_LINE, REPORTS_LINE, runWith, user } from '../test-helpers/directory-world.ts';
+import type { FilesFake } from '../test-helpers/files-fake.ts';
+import { createFilesFake } from '../test-helpers/files-fake.ts';
+import { INDEX, KIM, mail, OWNER, peopleIn, ROBIN_MAIL } from '../test-helpers/mail-lines.ts';
+import { FILE, textIn } from '../test-helpers/table-world.ts';
+
+const world = (lines: ReadonlyArray<string>): FilesFake => createFilesFake({ texts: { [INDEX]: lines.join('\n') } });
+const TEAM = 'team@contoso.example';
+const KIM_USER = user('k', 'Kim B. Sample', { mail: KIM[1], jobTitle: 'Buyer', department: 'Purchasing', manager: { id: 'j', displayName: 'Jane Doe' } });
+const rowsIn = (files: FilesFake): ReadonlyArray<string> => textIn(files, FILE).split('\n').slice(-3, -1);
+
+describe('the title and the manager of a person of the company', () => {
+  it('come from Microsoft 365, and a person of another company is not looked up', async () => {
+    const files = world([mail({ day: '2026-12-02', from: OWNER, to: [KIM] }), mail({ day: '2026-12-01', from: OWNER, to: [ROBIN_MAIL] })]);
+    const { result, asked, processes } = await runWith(files, { [lineOf(KIM[1])]: data(KIM_USER) });
+
+    expect(result).toMatchObject({ ok: true, value: { people: 2, lookedUp: 1, noPerson: 0, stopped: null } });
+    expect(asked).toEqual([KIM[1]]);
+    expect(processes.started.at(-1)).toMatchObject({ cwd: '/work', timeoutMs: 15_000, wholeStdout: true });
+    expect(rowsIn(files)).toEqual([
+      '| 1 | Kim B. Sample | kim@contoso.example |  |  | Buyer, Purchasing | Jane Doe |  | Microsoft 365 | yes |',
+      '| 2 | Robin Example | robin@northwind.example |  |  |  |  |  | mail | yes |',
+    ]);
+  });
+
+  it('never write over a title of the owner', async () => {
+    const files = world([mail({ from: OWNER, to: [KIM] })]);
+    await runWith(files, { [lineOf(KIM[1])]: data(KIM_USER) });
+    await files.writeText(FILE, textIn(files, FILE).replace('Buyer, Purchasing', 'Head buyer'));
+    const { asked } = await runWith(files, { [lineOf(KIM[1])]: data({ ...KIM_USER, manager: { displayName: 'Robin New' } }) }, '2026-12-24T08:00:00Z');
+
+    expect(asked).toEqual([KIM[1]]);
+    expect(textIn(files, FILE)).toContain('| Head buyer | Robin New |  | Microsoft 365 | you |');
+  });
+
+  it('a long title is cut', async () => {
+    const files = world([mail({ from: OWNER, to: [KIM] })]);
+    await runWith(files, { [lineOf(KIM[1])]: data({ ...KIM_USER, jobTitle: 'x'.repeat(500) }) });
+
+    expect(textIn(files, FILE)).toContain(`| ${'x'.repeat(80)} | Jane Doe |`);
+  });
+
+  it('a title with no department, and a department with no title, have no comma', async () => {
+    const lines = ['a', 'b'].map((name) => mail({ from: OWNER, to: [[name, `${name}@contoso.example`]] }));
+    const files = world(lines);
+    await runWith(files, {
+      [lineOf('a@contoso.example')]: data(user('a', 'Ann', { jobTitle: 'Buyer' })),
+      [lineOf('b@contoso.example')]: data(user('b', 'Ben', { department: 'Legal' })),
+    });
+
+    expect(textIn(files, FILE)).toContain('| Ann | a@contoso.example |  |  | Buyer |  |');
+    expect(textIn(files, FILE)).toContain('| Ben | b@contoso.example |  |  | Legal |  |');
+  });
+});
+
+describe('an address that Microsoft 365 does not know', () => {
+  const toTeam = mail({ from: OWNER, to: [['Team', TEAM]] });
+
+  it('leaves the list when it never wrote a mail: it is a group', async () => {
+    const files = world([toTeam]);
+    const { result } = await runWith(files, { [lineOf(TEAM)]: NOBODY });
+
+    expect(result).toMatchObject({ value: { people: 0, lookedUp: 1, noPerson: 1 } });
+    expect(peopleIn(files)).toEqual([]);
+    expect(await askedIn(files, {}, '2026-12-18T08:00:00Z')).toEqual([]);
+    expect(peopleIn(files)).toEqual([]);
+  });
+
+  it('stays when it wrote a mail: it is an older address of a person', async () => {
+    const files = world([mail({ day: '2026-06-01', from: OWNER, to: [KIM] }), mail({ from: KIM, to: [OWNER] })]);
+    const { result } = await runWith(files, { [lineOf(KIM[1])]: NOBODY });
+
+    expect(result).toMatchObject({ value: { people: 1, noPerson: 0 } });
+    expect(rowsIn(files)[1]).toContain('| Kim Sample | kim@contoso.example |  |  |  |  |  | mail | yes |');
+  });
+
+  it('comes back when it writes', async () => {
+    const files = world([toTeam]);
+    await runWith(files, { [lineOf(TEAM)]: NOBODY });
+    await files.writeText(INDEX, [toTeam, mail({ from: ['Team', TEAM], to: [OWNER] })].join('\n'));
+    await runWith(files, { [lineOf(TEAM)]: NOBODY }, '2026-12-18T08:00:00Z');
+
+    expect(peopleIn(files)).toEqual([TEAM]);
+  });
+
+  it('stays when the owner wrote in its line', async () => {
+    const files = world([toTeam]);
+    await runWith(files, { [lineOf(TEAM)]: data(user('t', 'Team')) });
+    await files.writeText(FILE, textIn(files, FILE).replace('| Team |', '| Our team |'));
+    await runWith(files, { [lineOf(TEAM)]: NOBODY }, '2026-12-24T08:00:00Z');
+
+    expect(peopleIn(files)).toEqual([TEAM]);
+  });
+
+  it('is looked up again after 90 days', async () => {
+    const files = world([toTeam]);
+    const known = (day: string): string => JSON.stringify({ version: 1, ownerDay: '2026-12-17', nobody: { [TEAM]: day } });
+    await files.writeText(LOOKUPS, known('2026-09-19'));
+    expect(await askedIn(files, {})).toEqual([]);
+    await files.writeText(LOOKUPS, known('2026-09-18'));
+    expect(await askedIn(files, {})).toEqual([TEAM]);
+  });
+});
+
+describe('the owner, their manager and their reports', () => {
+  const boss = user('m', 'Morgan Lead', { userPrincipalName: 'Morgan@contoso.example' });
+  const report = user('r', 'Rae Report', { mail: 'rae@contoso.example' });
+  const circle = { ...ALONE, [MANAGER_LINE]: data(boss), [REPORTS_LINE]: data({ value: [report, {}] }) };
+
+  it('the manager and the reports are on the list, also with no mail, and first', async () => {
+    const files = world([mail({ from: OWNER, to: [KIM] })]);
+    await runWith(files, circle);
+    expect(peopleIn(files)).toEqual(['morgan@contoso.example', 'rae@contoso.example', KIM[1]]);
+
+    await runWith(files, circle, '2026-12-18T08:00:00Z');
+    expect(peopleIn(files)).toEqual(['morgan@contoso.example', 'rae@contoso.example', KIM[1]]);
+  });
+
+  it('a person who is no longer a report, and has no contact, leaves', async () => {
+    const files = world([mail({ from: OWNER, to: [KIM] })]);
+    await runWith(files, circle);
+    await runWith(files, ALONE, '2026-12-24T08:00:00Z');
+
+    expect(peopleIn(files)).toEqual([KIM[1]]);
+  });
+
+  it('another address of the owner is no person, also when it writes', async () => {
+    const alias = 'a.owner@contoso.example';
+    const files = world([mail({ from: OWNER, to: [KIM] }), mail({ from: ['Alex', alias], to: [OWNER] })]);
+    const { result } = await runWith(files, { [lineOf(alias)]: data(user('owner', 'Alex Owner')) });
+    expect(result).toMatchObject({ value: { people: 1, noPerson: 1 } });
+    await runWith(files, {}, '2027-01-20T08:00:00Z');
+
+    expect(peopleIn(files)).toEqual([KIM[1]]);
+  });
+
+  it('are looked up one time in 7 days', async () => {
+    const files = world([mail({ from: OWNER, to: [KIM] })]);
+    const asksOwner = async (now: string): Promise<boolean> => {
+      const { processes } = await runWith(files, {}, now);
+      return processes.started.some(({ command }) => command.join(' ') === OWNER_LINE);
+    };
+
+    expect(await asksOwner('2026-12-17T08:00:00Z')).toBe(true);
+    expect(await asksOwner('2026-12-23T08:00:00Z')).toBe(false);
+    expect(await asksOwner('2026-12-24T08:00:00Z')).toBe(true);
+  });
+});
