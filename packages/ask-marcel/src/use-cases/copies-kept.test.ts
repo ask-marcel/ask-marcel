@@ -62,6 +62,14 @@ describe('the line on the copies of notes, with a size limit', () => {
     expect(await endOfLine([DAY_8], one)).toContain('only the last day, so they stay there until 2026-12-09.');
   });
 
+  it('names only the copies that are left of a run that made some on two days', async () => {
+    const line = await lineWith([['_archive/2026-12-06', '_archive/2026-12-07']], JSON.stringify({ days: 2 }));
+
+    expect(line).toContain('changed: up to 2 notes**');
+    expect(line).not.toContain('2026-12-06');
+    expect(line).toContain('so they stay there until 2026-12-09.');
+  });
+
   it.each([
     ['there is no limit', [DAY_8], undefined, '{}'],
     ['the limit cannot be read', [DAY_8], '{"days":"soon"}', '{}'],
