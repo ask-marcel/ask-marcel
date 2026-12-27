@@ -33,23 +33,32 @@ On the owner's yes, turn on the names of the row that are off. The run does this
 | `state` | What it means | What to do |
 |:---|:---|:---|
 | `stayed` | Nothing changed. A newer mail came in the thread, the item changed after `write plan`, the dry run gave an error, or the new mails could not be read. | Say the reason. Propose the write again in the next run. |
-| `failed` | Nothing changed now. Microsoft 365 refused the write (no access, not found, too many requests), or an earlier move of the same task is still open. | For too many requests, run the same command again later. For an open move, see below. For another reason, tell the owner. |
+| `failed` | Microsoft 365 refused the write before a change: no access, not found, or too many requests. Or an earlier move of the same task is still open: this try changed nothing, but the earlier one can have made the copy. | For a move of a To Do task, see below first. For too many requests, run the same command again later. For another reason, tell the owner. |
 | `partial` | Some items of the line changed, and some did not. | Say what stayed. Do not write the line again. |
 | `unknown` | The write possibly changed the item: it was interrupted, or it gave no clear answer. It has no undo. | Look at the item. Never write the line again before you know. |
 | `refused` | The dry run of `write plan` refused the line, or a different batch of this run did it already. | Say the reason. For a wrong entry, correct `ops.json` for the next run. |
 
 The same command, started again, tries only the lines `planned`, `stayed` and `failed`. It never writes a finished line two times.
 
-**A move of a To Do task that did not end.** To Do has no real move: the tool makes a copy in the new list, then deletes the task in the old one. After a stop between the two, the task can be in both lists. No task is lost. `reason` says what to do:
+**A move of a To Do task that did not end.** To Do has no real move: the tool makes a copy in the new list, then deletes the task in the old one. After a stop between the two, the task can be in both lists, and Microsoft can still delete the old one some minutes later. So this order holds for each move that is `failed` or `unknown`:
 
-| `reason` says | What to do |
+1. **Wait 10 minutes** after the try. Before that, ask nothing about the two tasks, and let nobody delete one: the other one can go a moment later, and then the task is lost.
+2. **Look in both lists** with `list-todo-tasks`. Never say "nothing changed" before you looked.
+3. Do what the table says.
+
+| The task is | What to do |
 |:---|:---|
-| Wait 10 minutes | Tell the owner that the earlier move can still be at work. After 10 minutes, run the same command again: it makes no second copy. |
-| The task is in both lists, or its copy can be there already | Look first: `list-todo-tasks` for each of the two lists. When both are there, say which one is complete, and ask which one to keep. The owner deletes the other one in To Do, or you do it after a yes (`permissions.md`). With only one there, nothing is left to do. |
-| Another run is at work | Wait 10 minutes, then run the same command again. When it comes back, ask if Ask Marcel is open in another window or on another computer. Delete the file that the message names only after the owner says no. |
-| The note of an earlier run is not readable | Look in both lists as above. The owner moves the task in To Do. |
+| only in the new list | The move is done. Say so. |
+| only in the old list | The move is not done. Run the same command again (an `unknown` line: propose the move in the next run). If the owner wants the task to stay, take the line out, see below. |
+| in both lists | Line `failed`, first time: run the same command again. On the same computer it ends the earlier move and makes no second copy. When the task is still in both lists, or the line is `unknown`: say which one is complete, and ask which one to keep. The owner deletes the other one in To Do, or you do it after a yes (`permissions.md`). |
 
-In your words to the owner, give the title of the task and the names of the lists. Never give an id, a file path or words such as "journal" or "CLI". Example: "The task "Send the offer" is now in both lists, Tasks and Later. Nothing is lost. Which one shall I keep?"
+**Take a settled line out.** When the owner keeps the task in the old list, or moved it by hand, give `--without <n>` for a `failed` line the next time that you run the command. The batch remembers it. Without it, the command moves the task after all. An `unknown` line needs nothing: the command never starts it again, and it stops when you name that line in `--without`. Do not propose a settled move in the next run.
+
+**Another run is at work** (`reason`): wait 10 minutes, then run the same command again. Only when the second try gives the same message, ask: "Is Ask Marcel at work in another window or on another computer? If you are sure that it is not, may I remove the mark of the stopped run?" Only on a clear yes, delete the one file that this message names, and only when its name ends with `.lock`. On "I don't know", leave it: the owner moves the task by hand in To Do.
+
+**The note of an earlier run is not readable** (`reason`): never delete that note (`.json`). Look in both lists as above. The owner moves the task by hand in To Do.
+
+In your words to the owner, give the title of the task and the names of the lists. Never give an id, a file path or words such as "journal" or "CLI". Example, after the 10 minutes: "The task "Send the offer" is in both lists, Tasks and Later. Both are complete. Which one shall I keep?"
 
 ## 3. The lines that `write undo` did not bring back
 
@@ -57,6 +66,10 @@ An undo worked only when the `status` of each item is `undone` or `already-undon
 
 - `noUndo`: the write has no run id, for example an `unknown` line. Look at the item, and tell the owner what to change by hand.
 - `status` `changed` or `missing`: the item changed after the write, or it is not there. The undo passes over it, so that a later change of the owner is not lost. Tell the owner each one, from `items`.
-- `status` `failed`: the item did not come back, or not completely. Read its `reason`. "Wait 10 minutes", "Both stay for now", a copy that can be there already, or another undo at work: do as the table of section 2 says, with the same undo in place of the command. The same undo, started again, makes no second item. This holds for a task, a file of a draft, a calendar draft and a Planner task.
+- `status` `failed`: the item did not come back, or not completely. This holds for a task, a file of a draft, a calendar draft and a Planner task. Read its `reason`:
+  - "Wait 10 minutes", or "Both stay for now": wait 10 minutes, then run the same undo again. It ends the work: do not ask which one to keep, and delete nothing yourself. On the same computer it makes no second item.
+  - A copy can be there already: wait 10 minutes after the last try, look at both items, say which one is complete, and ask which one to keep. For a task that was moved, the undo is done when it is only in the old list. When the owner settled it, do not run this undo again.
+  - Another reason, for example no access: tell the owner.
+- Another undo is at work: do as for "Another run is at work" in section 2, with the same undo in place of the command.
 - No `items`: the undo did not start, or it gave no clear answer. `reason` says why. Look at the item, then run the same undo again.
 - A mail that comes back gets a new id. A batch older than 30 days has no undo.
