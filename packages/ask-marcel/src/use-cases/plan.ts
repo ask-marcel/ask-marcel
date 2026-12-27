@@ -1,3 +1,4 @@
+import { changedNotesLines } from '../domain/changed-notes.ts';
 import type { CleanUp, CleanUpState } from '../domain/clean-up.ts';
 import { checkCleanUp, cleanUpStatus } from '../domain/clean-up.ts';
 import { inboxFoldersOf } from '../domain/folder-rules.ts';
@@ -20,6 +21,7 @@ import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
+import { changedNotesFor } from './changed-notes.ts';
 import type { Clock } from './ports/clock.ts';
 import type { CommandStart } from '../domain/shell-line.ts';
 import type { Files } from './ports/files.ts';
@@ -202,6 +204,7 @@ export const createPlan =
       version: deps.version,
       sources: sourcesOf(collected.value.text),
       failed,
+      changedNotes: changedNotesLines(await changedNotesFor(deps.files, deps.home, now), deps.store),
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
       firstCopy: firstCopy.news,

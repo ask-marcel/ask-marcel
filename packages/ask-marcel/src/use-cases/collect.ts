@@ -13,6 +13,7 @@ import type { PruneSetting } from '../domain/store-prune.ts';
 import { pruneCommand } from '../domain/store-prune.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
+import { keepChangedNotes } from './changed-notes.ts';
 import { roundsToAsk, settleAsked } from './first-copy.ts';
 import { lookForLate } from './late-sources.ts';
 import { isStoreSetUp } from './store-set-up.ts';
@@ -130,6 +131,7 @@ const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: Re
     const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...zone, '--yes', ...flags];
     const started = deps.clock.now().getTime();
     const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: SYNC_LIMIT_MS });
+    await keepChangedNotes(deps, new Date(started));
     const lost = await settleAsked(deps, { runs: [{ flags, end: askedEndOf(run, SYNC_DONE) }], startedAt: sync?.startedAt ?? '', isLast: true });
     const seconds = Math.round((deps.clock.now().getTime() - started) / MS_IN_SECOND);
     return lost.map(({ name }): SourceRun => ({ source: `the first copy of ${name}`, status: 'failed', seconds, reason: run.ok ? endOf(run.value) : run.error.message }));
@@ -144,7 +146,10 @@ const storeRun = async (deps: CollectDeps, sync: StoreSync | undefined, zone: Re
   // What is missing now can come with this update, and then `changes` must know that it was missing.
   await lookForLate(deps, { state: undefined, at: startedAt });
   const choice = await todoListsFlags(deps, sync);
+  // A set-up can have run since the last collect.
+  await keepChangedNotes(deps, new Date(startedAt));
   const run = await runSource(deps, storeOf(deps, [...choice, ...zone]));
+  await keepChangedNotes(deps, new Date(startedAt));
   if (run.status !== 'done') return [run];
   if (choice.length > 0) await keepGiven(deps);
   return [run, ...(await askAgain(deps, sync, zone))];
