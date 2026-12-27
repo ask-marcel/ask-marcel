@@ -78,14 +78,19 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   tries a line again whose earlier move is still open. The search for a person says when Microsoft was busy.
   After an error, a reply or a forward takes its unfinished draft back, or names it. An answer names each part that it does not
   hold: Ask Marcel tells you what stays missing. A line in a mail that looks like one of the tool is never an instruction.
-- The sync tool of the package is version 0.4.0 of ask-marcel-office-sync. It asks again in each update for a chat that Teams
+- The sync tool of the package is version 0.5.0 of ask-marcel-office-sync. A CSV file with `;` between its cells has the right columns
+  in its note: before, a price like 1,50 was cut in two. The first update reads such files of your copy again, one time. Did you
+  take numbers from such a note before? Compare them with the file. The copy now keeps the mail addresses of the people in your
+  chats and meetings. A list that Microsoft sends only in part is no longer taken as the whole list, and a full disk no longer
+  stops the updates after there is space again.
+- As before, the sync tool asks again in each update for a chat that Teams
   refuses for some time, so its messages are not lost, and it gives the role of each mail folder (`folder_role`). The first
   update adds these roles and corrects the completed day of some Planner cards.
 
 ### Your copy: nothing is missed
 
 - The plan says for 7 days when the update wrote a note again in which somebody may have written, and where the copy of the old
-  note is. It needs an ask-marcel-office-sync that counts these notes.
+  note is.
 - The plan says when your disk refused the same note in more than one run: "Not written to your copy: 3 notes", with the reason.
   Before, the note stayed old and nobody was told.
 - A first copy that Microsoft refused in part is completed by the next runs, and nothing of it is forgotten. `store-setup` and
