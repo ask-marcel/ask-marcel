@@ -51,8 +51,8 @@ const lastDayOf = (folder: string, days: number): string | undefined => {
 const isThere = (folder: string, limit: CopiesLimit | undefined): boolean => limit === undefined || (lastDayOf(folder, limit.days) ?? limit.today) >= limit.today;
 
 const keptLine = (folders: ReadonlyArray<string>, days: number): string => {
-  const [first, ...others] = [...new Set(folders.flatMap((folder) => lastDayOf(folder, days) ?? []))].toSorted((a, b) => a.localeCompare(b));
-  if (first === undefined) return '';
+  const [first = '', ...others] = [...new Set(folders.flatMap((folder) => lastDayOf(folder, days) ?? []))].toSorted((a, b) => a.localeCompare(b));
+  if (first === '') return '';
   const kept = days === 1 ? 'day' : `${days} days`;
   return ` Your copy keeps only the last ${kept}, so ${others.length === 0 ? 'they' : 'the oldest of them'} stay there until ${first}. Take your own words out before.`;
 };
