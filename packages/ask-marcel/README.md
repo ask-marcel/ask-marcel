@@ -178,6 +178,22 @@ bun run src/main.ts tidy --workspace <folder> [--delete-archives]
 
 `tidy` writes the archive file first and the active file last: a stop leaves the row in the active file. A row with a date that `tidy` cannot read stays, and `unreadRows` names it. `tidy` prints `deleted` (paths from `.marcel`), `moved`, `unreadRows`, `expiredArchives` and `expiredRows`.
 
+### The tables that the program and the owner both write
+
+`memory/people.md` (who is who, at most 150 people and 24 KB) and `memory/glossary.md` (what the words of the company mean, at most 200 words and 16 KB) are Markdown tables. The owner can change, add or delete a line in them. `check` names each one over its limit in `overLimit` (`unit`: `rows` or `bytes`).
+
+- Whose word it is, is one fact of each cell. The program keeps the text that it wrote last (`people-state.json`, `glossary-state.json` in `.marcel/`). The same text is the program's; another text, also an empty one, is the owner's, and the program never writes over it.
+- `Nr` is the number of a row and never changes, so a person stays the same person after a corrected name or address. When the owner writes another person over a line, the old address still leads to that line and the other cells stay: for another person, delete the line and add a new one. On a new line, the owner leaves it empty.
+- A row that the owner deleted does not come back, by none of its addresses, until the owner writes it again. When the file is gone or empty, all rows come back, with the owner's words.
+- All that is not this table stays letter by letter: words above and below, other tables, an own column of the owner, and each cell that the program does not write.
+- The program writes only when it knows the table for sure. Else it changes nothing, and the error (`unsure-table`) names the file, the line and what is wrong with it: a renamed column, two such tables, a line with a cell too few or too many, or a number that is not known.
+- After a stop in the middle of a write, the next run still knows which words are the program's.
+- When the owner saves the table while the program works, it begins again, 3 times at most, and then leaves the table for this run (`busy`).
+
+What stays open: a save in the moment between the last look at the table and its write (some thousandths of a second) is lost. An editor that holds an old copy and saves it later takes out the newer rows, and this counts as the owner's change. After a stop, a row that the program was just adding or taking out, and that the owner deletes before the next run, can come back one time. After a stop, a cell to which the owner gives back exactly the older text of the program can count as the program's. After a stop, a cell that the program had just emptied can count as emptied by the owner, and then it stays empty. Two computers must not write one workspace at the same time.
+
+A state file that cannot be read stops the step, and nothing is written. No command writes these two tables yet.
+
 ### The context file of a mail thread: `context-file`
 
 ```bash
