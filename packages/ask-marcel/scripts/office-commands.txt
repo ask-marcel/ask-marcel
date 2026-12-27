@@ -1,4 +1,4 @@
-5f86c74e0e0dad2f33696425f3deeaa5872de446
+599ff6d2471dc2bb4b7e616b3e4900ecf1385070
 read convert-calendar-event-attachment-to-markdown --event-id --attachment-id --include-metadata --keep-quoted --max-cells
 read convert-drive-item-zip-to-markdown --drive-id --item-id --tenant-id --include-metadata --keep-quoted --max-cells
 read convert-group-post-attachment-to-markdown --group-id --thread-id --post-id --attachment-id --include-metadata --keep-quoted --max-cells

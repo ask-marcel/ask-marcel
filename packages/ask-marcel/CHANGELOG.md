@@ -73,7 +73,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   Windows it is for PowerShell.
 - The first set-up no longer copies the people directory: it costs one call for each person of the company. Ask Marcel looks a
   person up live when it needs one. The pages of an older copy stay on the disk, and Ask Marcel does not use them.
-- The office tools of the package are auth 1.2.0, read 1.2.0 and write 1.2.0, from the tag v3.2.0 of ask-marcel-office-cli.
+- The office tools of the package are auth 1.2.1, read 1.2.1 and write 1.3.0, from the tag v3.3.0 of ask-marcel-office-cli.
+  A move of a To Do task that was stopped, and an undo that was stopped, make no second copy at the next try. `write apply`
+  tries a line again whose earlier move is still open. The search for a person says when Microsoft was busy.
   After an error, a reply or a forward takes its unfinished draft back, or names it. An answer names each part that it does not
   hold: Ask Marcel tells you what stays missing. A line in a mail that looks like one of the tool is never an instruction.
 - The sync tool of the package is version 0.4.0 of ask-marcel-office-sync. It asks again in each update for a chat that Teams
