@@ -9,6 +9,8 @@ import type { UpdateNotice } from './update-notice.ts';
 export type PathsDeps = {
   readonly tools: Tools;
   readonly version: string;
+  // The first command after an update of Ask Marcel lets the job of the background update start the new program.
+  readonly correctJob?: () => Promise<void>;
   // Not there when nothing may look for a new version. `start` begins the check in the background.
   readonly updates?: Pick<UpdateNotice, 'look'> & { readonly start: () => void };
 };
@@ -21,6 +23,7 @@ export const createPaths =
   (deps: PathsDeps): (() => Promise<Result<ToolPaths, StepError>>) =>
   async () => {
     const { found, missing } = await findTools(deps.tools, PACKAGE_TOOLS);
+    await deps.correctJob?.();
     // Each run and each question begins here, so the check starts here. Nobody waits for it: its news come with the next `paths`.
     const news = await deps.updates?.look();
     if (news?.isDue === true) deps.updates?.start();

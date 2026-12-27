@@ -60,6 +60,8 @@ export type Options =
       readonly pluginsFile: string | null;
       readonly noReceipt: string | null;
     }
+  // `background-job`: what the job of the scheduler starts, for each work folder. `isHold`: the job goes away before an update of Ask Marcel.
+  | { readonly command: 'background-job'; readonly isHold: boolean }
   // `background`: the update of the copy with no plan. Its state, the owner's answer, or one start of it.
   | {
       readonly command: 'background';
@@ -376,6 +378,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   update: updateOptions,
   plugins: pluginsOptions,
   background: backgroundOptions,
+  'background-job': ({ flags }) => ok({ command: 'background-job', isHold: flags.includes('--hold') }),
   check: (context) =>
     ok({
       command: 'check',
