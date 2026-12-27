@@ -19,7 +19,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   plugins: PLACE,
   'plugins approve': PLACE,
   check: STORED,
-  collect: { ...STORED, '--out': 'value' },
+  collect: { ...STORED, '--out': 'value', '--complete': 'switch' },
   changes: OF_RUN,
   done: { ...OF_RUN, '--plugins': 'value', '--no-receipt': 'value' },
   tidy: { ...PLACE, '--delete-archives': 'switch' },
