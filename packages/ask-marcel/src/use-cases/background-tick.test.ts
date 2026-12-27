@@ -347,7 +347,7 @@ describe('an update that ended well', () => {
   };
 
   it('is followed by a complete one when the last complete one read nothing, and not when one source worked', async () => {
-    expect([await askedAfter(all), await askedAfter(all.slice(1)), await askedAfter([])]).toEqual([[true], [false], [false]]);
+    expect([await askedAfter(all), await askedAfter(all.slice(1)), await askedAfter(all.slice(0, 2)), await askedAfter([])]).toEqual([[true], [false], [false], [false]]);
   });
 
   it('is no sign that the owner signed in when a plan read nothing', async () => {
@@ -355,6 +355,13 @@ describe('an update that ended well', () => {
     const [nothing, some] = [await after(all, false, { ranAt: '2026-12-07T08:00:00.000Z', more }), await after(all.slice(1), false, { ranAt: '2026-12-07T08:00:00.000Z', more })];
 
     expect([nothing.summary, some.asked]).toEqual([{ result: 'needs-owner' }, [true]]);
+    // The plan asked for mail, calendar, chats and tasks only: the team says nothing of it.
+    const complete = JSON.stringify({ at: '2026-12-07T06:30:00.000Z', last_run: '2026-12-07T08:00:00.000Z' });
+    const small = await after(all.slice(0, 2), true, { ranAt: '2026-12-07T08:00:00.000Z', more: { ...more, [LAST]: complete } });
+    expect(small.summary).toEqual({ result: 'needs-owner' });
+    const whole = JSON.stringify({ at: '2026-12-07T08:00:00.000Z', last_run: '2026-12-07T08:00:00.000Z' });
+    const good = await after(all.slice(0, 2), true, { ranAt: '2026-12-07T08:00:00.000Z', more: { ...more, [LAST]: whole } });
+    expect(good.asked).toEqual([false]);
   });
 
   it('is good when a small one had nothing to ask for', async () => {
