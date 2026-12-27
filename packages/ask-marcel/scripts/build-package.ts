@@ -54,13 +54,14 @@ import { compileExe } from './package/compile.ts';
 import { checkStage, zipStage } from './package/finish.ts';
 import type { InsideTool } from './package/one-exe.ts';
 import { oneExeEntryText, patchesOf } from './package/one-exe.ts';
-import { BROWSER_INSTALLER, CHILD, LOCATOR, LOCATOR_BUNDLE, NAMES, PLAYWRIGHT_SOURCE } from './package/patches.ts';
+import { BROWSER_INSTALLER, CHILD, LOCATOR, LOCATOR_BUNDLE, NAMES, PLAYWRIGHT_PLACE, PLAYWRIGHT_SOURCE } from './package/patches.ts';
 import type { SignedBy } from './package/sign.ts';
 import type { Pins, Sources } from './package/notice-texts.ts';
 import { findNotices } from './package/notice-texts.ts';
 import { NOTICES, noticesText, publishedText } from './package/notices.ts';
 import { pinnedTexts } from './package/pinned-text.ts';
 import { checkOfficePair, officeCopiesOf } from './package/office-pair.ts';
+import { copyPlaywright } from './package/playwright-folder.ts';
 import { signerFromEnv, signExe } from './package/sign.ts';
 import { checkSkillText } from './package/skill-text.ts';
 import { testedOf } from './package/tested.ts';
@@ -131,7 +132,7 @@ rmSync(DIST, { recursive: true, force: true });
 // The tools inside ask-marcel.exe, one line each. A tool runs as `ask-marcel.exe tool <name> ...`.
 const INSIDE: ReadonlyArray<InsideTool> = [
   { tool: 'ask-marcel-office-sync', entry: path.join(OFFICE_SYNC, 'src', 'main.ts'), patches: [LOCATOR_BUNDLE, CHILD] },
-  { tool: 'ask-marcel-office-auth', entry: path.join(OFFICE, 'auth', 'src', 'main.ts'), patches: [PLAYWRIGHT_SOURCE, NAMES, BROWSER_INSTALLER] },
+  { tool: 'ask-marcel-office-auth', entry: path.join(OFFICE, 'auth', 'src', 'main.ts'), patches: [PLAYWRIGHT_SOURCE, NAMES, BROWSER_INSTALLER, PLAYWRIGHT_PLACE] },
   { tool: 'ask-marcel-office-read', entry: path.join(OFFICE, 'read', 'src', 'main.ts'), patches: [LOCATOR, NAMES] },
   { tool: 'ask-marcel-office-write', entry: path.join(OFFICE, 'write', 'src', 'main.ts'), patches: [LOCATOR, NAMES] },
 ];
@@ -180,8 +181,7 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   // The Windows program prints its version and ends: the proof that a signature did not break it.
   const signedBy: SignedBy | undefined = signer === undefined || platform.name !== 'win-x64' ? undefined : signExe(program, ['--version'], signer);
   const macSignature = platform.name === 'macos-arm64' ? macSignatureOf(readFileSync(program)) : undefined;
-  // Playwright cannot be inside the program: auth loads it from bin/node_modules, in the version that auth installs.
-  for (const module of ['playwright', 'playwright-core']) cpSync(path.join(OFFICE, 'node_modules', module), path.join(bin, 'node_modules', module), { recursive: true });
+  copyPlaywright(path.join(OFFICE, 'node_modules'), bin);
   // The skill text (every file of skills/ask-marcel: the clean tree holds only committed files), then the change log.
   cpSync(TEXT, stage, { recursive: true });
   cpSync(path.join(ROOT, 'CHANGELOG.md'), path.join(stage, 'CHANGELOG.md'));

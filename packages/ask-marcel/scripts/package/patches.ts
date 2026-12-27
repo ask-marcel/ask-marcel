@@ -30,6 +30,9 @@
  *                the folder where it starts: compile.ts switches that off only for our own code. So it starts in
  *                the folder of Playwright. INIT_CWD keeps the folder of the user: from it, Playwright takes a relative
  *                PLAYWRIGHT_BROWSERS_PATH.
+ *   playwright-place
+ *                auth asks two places for the folder of playwright-core. The exe finds Playwright only beside itself, in
+ *                bin/node_modules. When it is not there, auth says that it is missing.
  */
 import type { BunPlugin } from 'bun';
 
@@ -83,6 +86,18 @@ export const BROWSER_INSTALLER: Patch = {
   file: /browser-installer\.ts$/,
   from: "runner.run(execPath, [join(core, 'cli.js'), ...args], {",
   to: "((process.env['INIT_CWD'] ??= process.cwd()), process.chdir(core), runner).run(execPath, [join(core, 'cli.js'), ...args], {",
+};
+export const PLAYWRIGHT_PLACE: Patch = {
+  name: 'playwright-place',
+  file: /playwright-browsers\.ts$/,
+  from: 'export const findPlaywrightCore = (places: ReadonlyArray<string>): string | undefined => {',
+  to: [
+    'export const findPlaywrightCore = (_places: ReadonlyArray<string>): string | undefined => {',
+    "  const beside = join(dirname(process.execPath), 'node_modules', 'playwright-core');",
+    "  return createRequire(process.execPath)('node:fs').existsSync(join(beside, 'package.json')) ? beside : undefined;",
+    '};',
+    'export const findInPlaces = (places: ReadonlyArray<string>): string | undefined => {',
+  ].join('\n'),
 };
 
 // The loader of a file: TypeScript for the sources, JavaScript for a built package.
