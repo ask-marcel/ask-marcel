@@ -14,7 +14,9 @@ const isTexts = (value: unknown): value is ReadonlyArray<string> => Array.isArra
 const isCells = (value: unknown): value is Cells => isFields(value) && isTexts(Object.values(value));
 const isNumber = (value: unknown): value is number => Number.isSafeInteger(value);
 
-const isRow = (value: unknown): value is KeptRow => isFields(value) && isNumber(value['nr']) && isCells(value['cells']) && isCells(value['wrote']) && isTexts(value['keys']);
+const isDay = (value: unknown): boolean => value === undefined || typeof value === 'string';
+const isRow = (value: unknown): value is KeptRow =>
+  isFields(value) && isDay(value['last']) && isNumber(value['nr']) && isCells(value['cells']) && isCells(value['wrote']) && isTexts(value['keys']);
 const isBook = (value: unknown): value is RowBook =>
   isFields(value) && Array.isArray(value['rows']) && value['rows'].every((row) => isRow(row)) && isTexts(value['gone']) && isNumber(value['top']);
 
