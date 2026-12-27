@@ -1,4 +1,5 @@
 import type { Change, FileChange } from '../domain/changes.ts';
+import { nothingNewWords } from '../domain/copy-age.ts';
 import { dayStart } from '../domain/calendar-day.ts';
 import { inboxFoldersOf, parseFolderRules } from '../domain/folder-rules.ts';
 import type { InboxList } from '../domain/inbox-list.ts';
@@ -19,6 +20,7 @@ import { outputFolders } from '../domain/plugin-outputs.ts';
 import type { Plugin } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
+import { readToOf } from '../domain/read-border.ts';
 import { collectStartOf } from '../domain/run-state.ts';
 import { isChatNote } from '../domain/chat-news.ts';
 import { indexCopyPath, runStamp } from '../domain/run-stamp.ts';
@@ -53,7 +55,9 @@ import { runCollectPath, summaryPath } from './open-runs.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
 import { prunedBefore } from '../domain/store-prune.ts';
 import { readCollect } from './read-collect.ts';
+import { zoneOf } from './plan-inputs.ts';
 import { readRunState } from './read-run-state.ts';
+import { storeSettingsPath } from './store-settings.ts';
 import { readSyncRecord } from './store-sync.ts';
 import { writeFiles } from './write-files.ts';
 
@@ -121,6 +125,8 @@ export type ChangesDeps = {
   readonly marker: string;
   // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
   readonly setUpCommand?: CommandStart | null;
+  // The zone of this computer, when the profile and the store name none (UTC with no such zone).
+  readonly computerZone?: string;
   // Keeps the due days that it corrects and an `items --input` of the same moment apart.
   readonly aloneOnItems?: Alone;
 };
@@ -164,9 +170,9 @@ const takeLate = async (deps: ChangesDeps, found: Found, late: ReadonlyArray<Lat
 };
 
 // Without the notes of tasks, of cards and of group threads that ask-marcel-office-sync wrote again with no change at the source.
-const withoutRewrites = async (deps: ChangesDeps, kept: Kept): Promise<Kept> => {
+const withoutRewrites = async (deps: ChangesDeps, kept: Kept, readTo: number): Promise<Kept> => {
   const cursor = Date.parse(kept.since);
-  const [threads, tasks] = [await rewrittenNotes(deps, kept.changes, cursor), await rewrittenTasks(deps, kept.changes, cursor)];
+  const [threads, tasks] = [await rewrittenNotes(deps, kept.changes, cursor, readTo), await rewrittenTasks(deps, kept.changes, cursor)];
   const cards = await rewrittenCards(deps, kept.changes, cursor, deps.clock.now());
   const rewritten = threads.union(tasks).union(cards);
   const changes = kept.changes.filter((change) => change.source !== 'file' || !rewritten.has(change.path));
@@ -182,13 +188,13 @@ const withFolders = (earlier: Earlier | undefined, folders: ReadonlyArray<string
 
 // Without what the copy brought and no person changed: the items that came a second time, the late sources, the notes that were only written again, the sources that
 // came in a set-up that failed, and then the rest of the last extension.
-type Since = { readonly cursor: string; readonly lastStart: string };
+type Since = { readonly cursor: string; readonly lastStart: string; readonly readTo: number };
 type Known = Omit<LateItems, 'found'> & Counted & { readonly kept: Kept };
-const takeKnown = async (deps: ChangesDeps, found: Found, late: ReadonlyArray<LateFolder>, { cursor, lastStart }: Since): Promise<Known> => {
+const takeKnown = async (deps: ChangesDeps, found: Found, late: ReadonlyArray<LateFolder>, { cursor, lastStart, readTo }: Since): Promise<Known> => {
   const sync = await readSyncRecord(deps);
-  const again = await cameAgain(deps, found.changes, Date.parse(cursor), Date.parse(lastStart));
+  const again = await cameAgain(deps, found.changes, Date.parse(cursor), Math.min(Date.parse(lastStart), readTo));
   const first = await takeLate(deps, { ...found, changes: found.changes.filter((change) => change.source !== 'file' || !again.told.has(change.path)) }, late);
-  const { extensionBaseline, ...news } = await withoutRewrites(deps, { ...first.found, extensionBaseline: 0 });
+  const { extensionBaseline, ...news } = await withoutRewrites(deps, { ...first.found, extensionBaseline: 0 }, readTo);
   const came = await takeLate(deps, news, cameFolders(sync, cursor));
   const kept = withoutExtension({ ...came.found, extensionBaseline }, withFolders(extensionFor(sync, cursor), again.folders));
   return { kept, late: [...first.late, ...came.late], older: sumOf(first.older, came.older), again: again.counts, count: first.count + came.count + again.told.size };
@@ -240,10 +246,23 @@ const digestOf = (found: Judged, counts: { readonly news: number; readonly owner
   return withNoAccess(withTaskDays(renderDigest({ since, ...counts, emptied, newLists, again, corrected: days.length }, changes), days), whole);
 };
 
-// `at`: the end time of the collect of the run.
+// After a small fetch, the digest of a run with nothing new says from when the other sources are.
+const withAge = async (
+  deps: ChangesDeps,
+  digest: string,
+  age: { readonly at: string; readonly since: string; readonly restAsOf: string | undefined; readonly isNothingNew: boolean }
+): Promise<string> => {
+  const { restAsOf, isNothingNew, ...times } = age;
+  if (restAsOf === undefined || !isNothingNew) return digest;
+  const storeConfig = await storeSettingsPath(deps.files, deps.storeFolder);
+  const { zone } = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig }, deps.computerZone ?? 'UTC');
+  return `${digest.trimEnd()}\n\n${nothingNewWords({ ...times, restAsOf }, zone)}`;
+};
+
+// `at`: the end time of the collect of the run. `restAsOf`: only after a small fetch.
 const report = async (
   deps: ChangesDeps,
-  when: { readonly startedAt: string; readonly stamp: string; readonly at: string; readonly copies: Writes },
+  when: { readonly startedAt: string; readonly stamp: string; readonly at: string; readonly copies: Writes; readonly restAsOf: string | undefined },
   index: MessageIndex,
   found: Judged,
   baseline: boolean
@@ -281,7 +300,8 @@ const report = async (
   const pluginNews = await pluginNewsOf(deps);
   const base = withPluginsChanged(baseline ? BASELINE_DIGEST : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
   const said = failed.inDigest(oldLists.inDigest(cutChats.inDigest(base)), isChatExact);
-  const digest = withFirstCopy(withNoMail(said, copy.news), { ...copy.news, older: found.older }, copy.isBehind);
+  const whole = withFirstCopy(withNoMail(said, copy.news), { ...copy.news, older: found.older }, copy.isBehind);
+  const digest = await withAge(deps, whole, { at: startedAt, since: found.since, restAsOf: when.restAsOf, isNothingNew: summary.nothingNew });
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
@@ -314,7 +334,7 @@ export const createChanges =
   async (collectFile) => {
     const collected = await readCollect(deps.files, collectFile);
     if (!collected.ok) return collected;
-    const { startedAt, endedAt } = collected.value.record;
+    const { startedAt, endedAt, restAsOf } = collected.value.record;
     const stamp = runStamp(new Date(startedAt));
     // The copy first, then the messages: a mail that comes between the two reads is news two times, and never lost.
     const copies = await copiesOf(deps, stamp, collected.value.text);
@@ -322,7 +342,7 @@ export const createChanges =
     if (!index.ok) return index;
     // A store with no mail yet has nothing to copy, and `done` needs a snapshot: an empty one, so that its mail is news later.
     const empty: Writes = index.value === NO_MESSAGES ? [[indexCopyPath(deps.home, stamp), '']] : [];
-    const when = { startedAt, stamp, at: endedAt, copies: [...copies, ...empty] };
+    const when = { startedAt, stamp, at: endedAt, copies: [...copies, ...empty], restAsOf };
     const state = await readRunState(deps.files, deps.home);
     if (!state.ok) return state;
     const late = await lookForLate({ files: deps.files, store: deps.storeFolder, home: deps.home }, { state: state.value, at: endedAt });
@@ -339,14 +359,15 @@ export const createChanges =
     const limit = setting.value === undefined ? undefined : prunedBefore(deps.clock.now(), setting.value);
     const found = await findChanges(deps, state.value, index.value, outputFolders(deps.plugins, deps.workspace), limit);
     if (!found.ok) return found;
-    const taken = await takeKnown(deps, found.value, late, { cursor: state.value.cursor, lastStart: collectStartOf(state.value) });
+    const readTo = readToOf(state.value);
+    const taken = await takeKnown(deps, found.value, late, { cursor: state.value.cursor, lastStart: collectStartOf(state.value), readTo });
     const days = await correctTaskDays(deps, Date.parse(state.value.cursor));
     if (!days.ok) return days;
     const listed = await withoutNewLists(deps, taken.kept, collectStartOf(state.value));
     const chats = await withChatMessages(deps, [...listed.changes, ...taken.late], Date.parse(state.value.cursor), deps.clock.now());
     const all = await withNewChats(deps, { ...listed, changes: chats.changes }, collectStartOf(state.value));
     const counts = { extensionBaseline: all.extensionBaseline + taken.count, older: taken.older, again: taken.again };
-    const last = { cursor: Date.parse(state.value.cursor), lastStart: Date.parse(collectStartOf(state.value)), now: deps.clock.now() };
+    const last = { cursor: Date.parse(state.value.cursor), lastStart: Math.min(Date.parse(collectStartOf(state.value)), readTo), now: deps.clock.now() };
     const changes = await withSourceNames(deps.files, deps.storeFolder, await withOlderFilesLast(deps, all.changes, last));
     return report(deps, when, index.value, { ...listed, ...all, ...counts, changes, isChatExact: chats.isExact, days: days.value }, false);
   };

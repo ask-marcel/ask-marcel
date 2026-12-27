@@ -24,8 +24,8 @@ export const changeFilesAfter = async (deps: RewriteDeps, cursor: number): Promi
 
 // The changed group thread notes that ask-marcel-office-sync only wrote again: no row names the note, and its last post came before the
 // cursor. The time of the post is the second proof, because ask-marcel-office-sync deletes old run folders. When the program cannot
-// tell, the note stays news.
-export const rewrittenNotes = async (deps: RewriteDeps, changes: ReadonlyArray<Change>, cursor: number): Promise<ReadonlySet<string>> => {
+// tell, the note stays news. `readTo`: up to where the last closed run had read the group inboxes. A small fetch leaves them out.
+export const rewrittenNotes = async (deps: RewriteDeps, changes: ReadonlyArray<Change>, cursor: number, readTo = cursor): Promise<ReadonlySet<string>> => {
   const notes = changes.flatMap((change) => (change.source === 'file' && isGroupNote(change.path) ? change.path : []));
   const texts = notes.length === 0 ? undefined : await changeFilesAfter(deps, cursor);
   if (texts === undefined) return new Set();
@@ -33,7 +33,7 @@ export const rewrittenNotes = async (deps: RewriteDeps, changes: ReadonlyArray<C
   const judged = await Promise.all(
     notes.map(async (path) => {
       const note = await deps.files.readText(`${deps.storeFolder}/${path}`);
-      return !named.has(path) && note.ok && lastPostOf(note.value) < cursor ? path : [];
+      return !named.has(path) && note.ok && lastPostOf(note.value) < readTo ? path : [];
     })
   );
   return new Set(judged.flat());
