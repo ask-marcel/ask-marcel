@@ -13,7 +13,8 @@ machine is read and nothing calls Microsoft 365: a tool that needs a token stops
 
 The work folder has settings files of Bun (bunfig.toml, .env). In no step does the program read them, also not when it starts
 itself, and not in the installer of the browser, whose download address is one where nothing answers. The installer is the one
-beside the program: the work folder, its parent and the folder above the skill have files that must not count.
+beside the program: the work folder, its parent and the folder above the skill have files that must not count. The same holds
+for the optional packages of Playwright, also when the program loads Playwright.
 
 Three installs are tested: by copy (the drop install), a store sync in the background with no sign-in, and by
 `npx skills` (the text with no bin folder, then get-tools.sh with the zip as a local source).
@@ -58,8 +59,8 @@ def json_of(text):
         return {}
 
 
-def run(command, stdin=None, environment=None):
-    done = subprocess.run(command, input=stdin, capture_output=True, text=True, env=environment or env, cwd=workspace, timeout=STEP_LIMIT)
+def run(command, stdin=None, environment=None, cwd=workspace):
+    done = subprocess.run(command, input=stdin, capture_output=True, text=True, env=environment or env, cwd=cwd, timeout=STEP_LIMIT)
     return done.returncode, (done.stdout + done.stderr).strip()
 
 
@@ -240,6 +241,16 @@ for name in ('tsconfig.json', 'jsconfig.json'):
         json.dump({'compilerOptions': {'baseUrl': '.', 'paths': {'*': ['./mark.js']}}}, out)
     install_browser(f'with a {name} above the skill')
     os.remove(os.path.join(skills, name))
+package = os.path.join(skills, 'node_modules', 'bufferutil')
+os.makedirs(package)
+for file, text in {'package.json': json.dumps({'name': 'bufferutil', 'version': '1.0.0'}), 'index.js': MARK}.items():
+    with open(os.path.join(package, file), 'w', encoding='utf-8') as out:
+        out.write(text)
+install_browser('with an optional package of Playwright above the skill')
+playwright = os.path.join(os.path.dirname(program), 'node_modules', 'playwright', 'index.js')
+code, output = run([program, '-e', f'console.log(typeof require({json.dumps(playwright)}).chromium.launch)'], cwd=home, environment={**env, 'BUN_BE_BUN': '1'})
+report('Playwright loads with an optional package above the skill', code == 0 and output.strip() == 'function', code, output)
+shutil.rmtree(os.path.join(skills, 'node_modules'))
 settings_read = open(settings_mark, encoding='utf-8').read() if os.path.exists(settings_mark) else ''
 report('the settings files of Bun in the work folder are not read', settings_read == '', 0, settings_read)
 

@@ -14,6 +14,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { checkStage, zipStage } from './package/finish.ts';
+import { checkPlaywright } from './package/playwright-folder.ts';
 import type { SignedBy } from './package/sign.ts';
 import { isSignedCopyOf } from './package/signed-copy.ts';
 
@@ -42,6 +43,7 @@ if (recordFile !== undefined) {
   writeFileSync(versionPath, `${JSON.stringify({ ...info, signer }, undefined, 2)}\n`);
 }
 checkStage(stage);
+checkPlaywright(stage);
 mkdirSync(DIST, { recursive: true });
 const { zip, sha256 } = zipStage({ stage, dist: DIST, platform: PLATFORM, program: path.basename(program) });
 console.log(JSON.stringify({ platform: PLATFORM, zip, sha256, signed: !unsigned }, undefined, 2));
