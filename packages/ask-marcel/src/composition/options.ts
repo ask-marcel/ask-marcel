@@ -6,6 +6,8 @@ import { releaseOf } from '../domain/release-name.ts';
 import { isTime } from '../domain/run-state.ts';
 import { err, ok } from '../domain/result.ts';
 import type { StoreWindow } from '../use-cases/store-setup.ts';
+import type { BackgroundOrder } from './background-options.ts';
+import { backgroundOrder, backgroundWord } from './background-options.ts';
 import { checkFlags, splitValues } from './known-flags.ts';
 import { sourceFlagsOf } from './source-flags.ts';
 
@@ -57,6 +59,15 @@ export type Options =
       readonly pluginsFolder: string;
       readonly pluginsFile: string | null;
       readonly noReceipt: string | null;
+    }
+  // `background`: the update of the copy with no plan. Its state, the owner's answer, or one start of it.
+  | {
+      readonly command: 'background';
+      readonly workspace: string;
+      readonly home: string;
+      readonly store: string;
+      readonly marker: string;
+      readonly order: BackgroundOrder;
     }
   | { readonly command: 'tidy'; readonly pluginsFolder: string; readonly home: string; readonly deleteArchives: boolean }
   | { readonly command: 'snapshot'; readonly home: string; readonly collectFile: string; readonly inputFile: string }
@@ -126,6 +137,7 @@ export const USAGE = [
   '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete]',
   '       ask-marcel changes --collect <file> [--workspace <folder>] [--store <folder>]',
   '       ask-marcel done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel background [on [--days <mon-fri> --from <07:00> --to <17:00>] | pause --until <YYYY-MM-DD> | off] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel tidy [--workspace <folder>] [--delete-archives]',
   '       ask-marcel snapshot --collect <file> --input <file> [--workspace <folder>]',
   '       ask-marcel diff --collect <file> [--workspace <folder>] [--store <folder>]',
@@ -337,7 +349,8 @@ const pluginsOptions = (context: Context): Result<Options, OptionsError> => {
 const flagsToCheck = (command: string, flags: ReadonlyArray<string>): readonly [string, ReadonlyArray<string>] => {
   if (command === 'write') return [`write ${flags[0]}`, flags.slice(1)];
   if (command === 'plugins' && flags[0] === APPROVE) return ['plugins approve', flags.slice(1 + namesAfterApprove(flags).length)];
-  return [command, flags];
+  const word = command === 'background' ? backgroundWord(flags) : undefined;
+  return word === undefined ? [command, flags] : [`background ${word}`, flags.slice(1)];
 };
 
 const UPDATE_ACTS = ['check', 'on', 'off'] as const;
@@ -351,12 +364,18 @@ const updateOptions = ({ flags }: Context): Result<Options, OptionsError> => {
   return release === undefined ? refuse('update --skip needs a version, for example test-2 or 0.1.0') : ok({ command: 'update', act: { kind: 'skip', release } });
 };
 
+const backgroundOptions = ({ flags, workspace, home, store, marker }: Context): Result<Options, OptionsError> => {
+  const order = backgroundOrder(flags, (flag) => flagOf(flags, flag, ''));
+  return order.ok ? ok({ command: 'background', workspace, home, store, marker, order: order.value }) : refuse(order.error);
+};
+
 const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, OptionsError>>> = {
   '--version': () => ok({ command: 'version' }),
   // The absolute path of each tool of the package, for the agents that start them.
   paths: () => ok({ command: 'paths' }),
   update: updateOptions,
   plugins: pluginsOptions,
+  background: backgroundOptions,
   check: (context) =>
     ok({
       command: 'check',
