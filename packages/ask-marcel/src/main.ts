@@ -30,6 +30,7 @@ import { renderChanges } from './presenter/render-changes.ts';
 import { renderCollect } from './presenter/render-collect.ts';
 import { renderContextFile } from './presenter/render-context-file.ts';
 import { renderItems } from './presenter/render-items.ts';
+import { renderPeople } from './presenter/render-people.ts';
 import { renderStorePrune } from './presenter/render-store-prune.ts';
 import { renderDiff } from './presenter/render-diff.ts';
 import { renderDone } from './presenter/render-done.ts';
@@ -54,6 +55,7 @@ import { createContextFile } from './use-cases/context-file.ts';
 import type { Alone } from './use-cases/alone.ts';
 import { createAlone } from './use-cases/alone.ts';
 import { createItems, createItemsAlone } from './use-cases/items.ts';
+import { createPeople } from './use-cases/people.ts';
 import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
@@ -114,14 +116,14 @@ const answer = <T>(step: Result<T, StepError>, render: (value: T) => string, exi
 // The steps of a run that read the collect file or the store, and need no plugin list.
 type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'snapshot' | 'diff' | 'store-setup' }>;
 // The commands of the workspace files: the context file, the size limit of the store, the items and the plan file.
-type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'plan' }>;
+type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'plan' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
 type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | 'plugins-approve' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
-const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'plan']);
+const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'people', 'plan']);
 const isStep = (options: Options): options is StepOptions => STEPS.has(options.command);
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
@@ -218,6 +220,10 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     const items = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
     const alone = createItemsAlone(aloneOn(options.home, 'items', 'items'), items);
     return answer(options.inputFile === '' ? await alone.open() : await alone.apply(options.inputFile), renderItems, () => EXIT_DONE);
+  }
+  if (options.command === 'people') {
+    const people = createPeople({ files, clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
+    return answer(await aloneOn(options.home, 'people', 'people')(async () => people.refresh()), renderPeople, () => EXIT_DONE);
   }
   if (options.command === 'plan') {
     // The plan shows each time in one zone: the zone of this computer is the last choice, after the profile and the store.
