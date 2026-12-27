@@ -6,7 +6,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 
 ## 1. What this mode never does
 
-- **No run.** Of the program, use only `paths` and `tool`. Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
+- **No run.** Of the program, use only `paths` and `tool` (and `update`, section 5). Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
 - **No setup.** The mode needs no work folder, no local store, no memory and no plugin.
 - **No change in `.marcel/`** (before its move `.auto-chef/`, also below). Read it when there. Write nothing in it.
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or ask for a run by name.
@@ -32,7 +32,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 1. Tell the owner in one line: "You are not signed in to Microsoft 365. A browser window opens now. Sign in there, then I answer." Then run the login command that the message names (`login`, or `login --renew`) of `ask-marcel-office-auth`.
-2. After the sign-in, continue with the question.
+2. Then answer the question.
 3. `browser_missing`: `browser.md`. If the sign-in fails, or no browser can open here, stop the live search. Say it, with the owner's next step. Answer from the local store only when it has the answer, and give the date of what you read. Never answer from your own knowledge.
 
 `secondary_token_unavailable` means that only the second key ended. `status` of `ask-marcel-office-auth` shows each key. Continue with the commands that do not need it (`question-routes.md`, section 5), and run the plain `login` only for what is still missing. Use `login --force` only when a key stays bad after a plain `login`: tell the owner first that the password is needed again.
@@ -49,7 +49,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 **Files for the work.** Put a download or a long output in a new temporary folder. Delete it after the answer.
 
-**A long document:** when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and it writes in the temporary folder. Ask it for the place of each figure.
+**A long document:** when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and writes in the temporary folder. Ask it for the place of each figure.
 
 ## 5. The answer
 
@@ -75,8 +75,9 @@ End with the sources that you used:
 
 - A document link opens in the browser with `web=1`: add `?web=1`, or `&web=1` when the link has a `?`.
 - Give the place of each figure.
-- List each source that you could not open or read, with the reason in plain words.
-- For a fact from the local store or from `decisions.md`, say so, with its date.
+- List each source that you could not open or read, and why.
+- A fact from the local store or `decisions.md`: say so, with its date.
+- `paths` gave `update`: `update.md`, section 3.
 
 ## 6. A draft on request
 
