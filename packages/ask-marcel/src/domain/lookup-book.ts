@@ -95,7 +95,11 @@ export const unknownIn = (book: LookupBook, address: string, now: Date): LookupB
 
 // The addresses to look up now: first the new ones, in the order of the list, then the oldest look-ups, a seventh of the list.
 export const dueLookups = (rows: ReadonlyArray<KeptRow>, companies: ReadonlySet<string>, book: LookupBook, now: Date): ReadonlyArray<string> => {
-  const addressIn = (keys: ReadonlyArray<string>): string => keys.findLast((key) => companies.has(key.slice(key.indexOf('@') + 1))) ?? '';
+  // With two addresses of the company in one line, one that Microsoft 365 did not know leaves the place to the other.
+  const addressIn = (keys: ReadonlyArray<string>): string => {
+    const ours = keys.filter((key) => companies.has(key.slice(key.indexOf('@') + 1)));
+    return ours.findLast((key) => book.doubt[key] === undefined && book.nobody[key] === undefined) ?? ours.at(-1) ?? '';
+  };
   const people = rows
     .map(({ cells }) => addressIn(peopleKeysOf(cells)))
     .filter((address) => address !== '')
