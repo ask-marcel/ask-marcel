@@ -36,7 +36,10 @@ export const wordsAfter = (book: RowBook, used: ReadonlyMap<string, string>, day
 // One more row. When the list is full, the word that nobody used for the longest time leaves.
 const withRow = (book: RowBook, row: KeptRow): Step => {
   if (book.rows.length < MAX_WORD_ROWS) return ok({ ...book, rows: [...book.rows, row] });
-  const [oldest] = book.rows.filter((one) => !hasOwn(one)).toSorted((one, other) => byDay(lastOf(one), lastOf(other)));
+  const oldest = book.rows
+    .filter((one) => !hasOwn(one))
+    .toSorted((one, other) => byDay(lastOf(one), lastOf(other)))
+    .at(0);
   if (oldest === undefined) return err(`the list has ${MAX_WORD_ROWS} words of the owner: only the owner takes one out`);
   return ok({ ...book, rows: [...book.rows.filter((one) => one !== oldest), row] });
 };
