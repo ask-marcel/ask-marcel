@@ -1,0 +1,44 @@
+import type { Release } from './release-name.ts';
+import { isTest, releaseOf } from './release-name.ts';
+import { jsonFieldsOf } from './utilities/json-fields.ts';
+
+// The file `latest.json` in the root of our public repository: the newest version that people can download.
+// Installed programs read it for years, so its form never changes. A new form gets a new file name.
+export const RELEASE_FILE_LIMIT = 200;
+
+const PAGES = 'https://github.com/ask-marcel/ask-marcel/releases';
+
+// Exactly the two keys, and a version of the right form. A file with one more key counts as no news.
+export const releaseInFile = (text: string): Release | undefined => {
+  if (text.length > RELEASE_FILE_LIMIT) return undefined;
+  const fields = jsonFieldsOf(text);
+  // Two keys, with both of ours there (`version` gives no release when it is not).
+  return Object.keys(fields).length === 2 && fields['format'] === 1 ? releaseOf(fields['version']) : undefined;
+};
+
+// The page with the zips. The address comes from here and never from the file. A normal version has a tag with a "v".
+export const pageOf = (release: Release | null): string => {
+  if (release === null) return PAGES;
+  return `${PAGES}/tag/${isTest(release) ? '' : 'v'}${release}`;
+};
+
+export type Computer = { readonly platform: string; readonly arch: string };
+
+const ZIPS: Readonly<Record<string, string>> = {
+  'win32 x64': 'ask-marcel-win-x64.zip',
+  'darwin arm64': 'ask-marcel-macos-arm64.zip',
+  'linux x64': 'ask-marcel-linux-x64.zip',
+};
+
+// The zip for a computer, or null when there is none for it.
+export const zipOf = ({ platform, arch }: Computer): string | null => ZIPS[`${platform} ${arch}`] ?? null;
+
+// What the user does to get a version. The words for the install say when the zip has no signature.
+export const stepsFor = (release: Release, computer: Computer): ReadonlyArray<string> => {
+  const zip = zipOf(computer);
+  const open = `Open ${pageOf(release)}`;
+  if (zip === null) return [open, 'There is no zip for this computer.'];
+  const browser = computer.platform === 'darwin' ? ' Use Chrome or Edge: Safari can unzip the file by itself.' : '';
+  const words = isTest(release) ? 'Install this skill. It is a test zip with no signature.' : 'Install this skill.';
+  return [open, `Download ${zip}, and do not unzip it.${browser}`, `Drop the zip into a new message here, and write: "${words}"`];
+};
