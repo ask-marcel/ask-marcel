@@ -70,7 +70,7 @@ export const withoutOwnerFailures = (log: BackgroundLog): BackgroundLog => ({ ..
 // Any other failure can pass by itself.
 const MANY = 3;
 const DAYS_WITH_NAME_MS = 518_400_000;
-const sinceWords = (since: string, now: Date, zone: string): string => {
+export const sinceWords = (since: string, now: Date, zone: string): string => {
   const { day, time, weekday } = localOf(since, zone);
   if (day === localOf(now.toISOString(), zone).day) return time;
   return `${now.getTime() - Date.parse(since) < DAYS_WITH_NAME_MS ? weekday : day} ${time}`;

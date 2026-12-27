@@ -11,6 +11,8 @@ export type Background = Hours & {
   readonly since: string;
   // The day on which it goes on.
   readonly pausedUntil: string | null;
+  // The scheduler of the computer has a job that starts it. Without one, only a person starts it.
+  readonly hasJob?: true;
 };
 
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -41,9 +43,9 @@ const isText = (value: unknown): value is string => typeof value === 'string';
 
 // Undefined for a file that says nothing clear: then nothing runs.
 export const parseBackground = (text: string): Background | undefined => {
-  const { isOn, since, days, from, to, pausedUntil } = jsonFieldsOf(text);
+  const { isOn, since, days, from, to, pausedUntil, hasJob } = jsonFieldsOf(text);
   if (typeof isOn !== 'boolean' || !isTime(since) || !Array.isArray(days) || !isText(from) || !isText(to)) return undefined;
-  return { isOn, since, days: days.filter(isText), from, to, pausedUntil: isText(pausedUntil) ? pausedUntil : null };
+  return { isOn, since, days: days.filter(isText), from, to, pausedUntil: isText(pausedUntil) ? pausedUntil : null, ...(hasJob === true && { hasJob }) };
 };
 
 export const backgroundText = (background: Background): string => `${JSON.stringify(background, undefined, 2)}\n`;
