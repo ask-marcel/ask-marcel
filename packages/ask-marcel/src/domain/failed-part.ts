@@ -27,6 +27,9 @@ const OTHERS: ReadonlyArray<Other> = [
 // A file of a meeting that came, and that the disk refused.
 export const NOT_KEPT = 'the file could not be kept: ';
 
+// A calendar, a mail folder, a channel or a library whose list came only in part. What came is in the copy, and each run asks again for the rest.
+const CUT_SHORT = 'Microsoft gave the same page of the list two times, so only a part was read';
+
 // The causes of a single file, message, page or card. Such an item has no line.
 const ITEM_CAUSES: ReadonlyArray<string> = [
   'its headers could not be read: ',
@@ -51,7 +54,15 @@ const LISTED_PART = /^(?:library|channel|chat) /;
 const PART_AFTER_SOURCE = /^, (?:(?:library|channel|chat|folder|folders inside|part) |the search for mail |the list of your meetings$)/;
 
 type PartRow = Required<Omit<FailedRow, 'id'>>;
-const startOf = ({ kind, part, reason }: PartRow): { readonly part: string; readonly length: number } | undefined => {
+const cutPart = ({ kind, source, part }: PartRow): string => {
+  const word = CAUSES.find((cause) => cause.kind === kind)?.word;
+  if (word !== undefined) return `${word} ${oneLine(part)}`;
+  return part === source ? 'part of it' : oneLine(part);
+};
+
+const startOf = (row: PartRow): { readonly part: string; readonly length: number } | undefined => {
+  const { kind, part, reason } = row;
+  if (reason.startsWith(CUT_SHORT)) return { part: cutPart(row), length: 0 };
   const listed = CAUSES.find((cause) => cause.kind === kind && reason.startsWith(cause.start));
   if (listed !== undefined) return { part: `${listed.word} ${oneLine(part)}`, length: listed.start.length };
   const other = OTHERS.find((one) => one.kind === kind && reason.startsWith(one.start) && (one.item === undefined || one.item === part));
