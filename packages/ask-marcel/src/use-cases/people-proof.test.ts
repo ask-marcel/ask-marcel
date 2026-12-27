@@ -108,6 +108,27 @@ describe('a forwarded text is not the text of the sender', () => {
     });
   });
 
+  it.each([
+    [`Thanks.\n\nOn Monday, 1 December, Robin Example <${NEW_ROBIN}>\nwrote:\n\nhi`],
+    [`Thanks.\n\nOn Monday, 1 December, Robin Example\n<${NEW_ROBIN}>\nwrote:\n\nhi`],
+    [`Merci.\n\nLe lun. 1 déc., Robin Example <${NEW_ROBIN}> a\nécrit :\n\nsalut`],
+    [`Merci.\n\nLe lun. 1 déc., Robin Example <${NEW_ROBIN}> a\nécrit :\nsalut`],
+    [`Reply-To: ${NEW_ROBIN}\nFrom: Robin`],
+    [`See below.\n\n**Reply-To:** ${NEW_ROBIN}\n\n**From:** Robin`],
+    [`| From: | ${NEW_ROBIN} |\n| --- | --- |\n| Sent: | Monday |`],
+    [`FYI\n\n| **Von:** | Robin |\n| Mail | ${NEW_ROBIN} |`],
+  ])('also when its head is broken over lines or stands in a table: %j', async (text) => {
+    expect(await reasonFor(NEW_ROBIN, text)).toBe('the own text of the mail does not name the second address');
+  });
+
+  it.each([
+    [`My new address is ${NEW_ROBIN}.\n\nOn Monday, Kim <kim@contoso.example>\nwrote:\n\nhi`],
+    [`My new address is ${NEW_ROBIN}.\n\nPlease note:\nthe old one ends soon`],
+    [`Hello,\n\nmy new address: ${NEW_ROBIN}\n\nThanks`],
+  ])('and what the sender wrote above it is still a proof: %j', async (text) => {
+    expect(await reasonFor(NEW_ROBIN, text)).toBeUndefined();
+  });
+
   it('and the company in it is only a guess', async () => {
     const { files, input } = await listWith({ key: '<m1>', from: ROBIN, text: `FYI\n> ${NEW}` });
     await input({ op: 'fact', address: ROBIN, message: '<m1>', company: 'Northwind' });
