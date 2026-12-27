@@ -68,7 +68,7 @@ Line format: one JSON object, for example `{"at":"2026-11-30T09:15:00Z","kind":"
 
 Only the main run does them, at step 11 before the batch or when the owner asks for one, and never in phase 1. The reports of the drafters name them ("Attach", a series, a notice): phase 1 keeps them in `<pending-file>`. Ask one question for all that wait, with one line for each write. The owner can take out lines. A separate write cannot use an item that the batch of this run makes (a file on a new prep block): propose it in the next run.
 
-Start `ask-marcel-office-write` with its `command` array from `paths` (`INSTRUCTIONS.md`, "Paths and commands"), with an argument array and `--output json`, never as one shell string. For each write: run it with `--dry-run`, get the owner's yes for its line, run it with no `--dry-run`, and give the owner the `runId`. `undo <runId>` shows its undo, then `undo <runId> --apply` does it.
+Start `ask-marcel-office-write` with its `command` array from `paths` (`INSTRUCTIONS.md`, "Paths and commands"), with an argument array and `--output json`, never as one shell string. For each write: run it with `--dry-run`, get the owner's yes for its line, run it with no `--dry-run`, and give the owner the `runId`. `undo <runId>` shows its undo, then `undo <runId> --apply` does it (look at `status`).
 
 - Mark unread: `mark-mail-message --ids-file <file> --read false`.
 - Attachments: `add-mail-draft-attachment --message-id <draftId> --file <file>`, or `add-calendar-draft-attachment --event-id <eventId> --file <file>`, one call for each file.

@@ -25,7 +25,7 @@ Ask the deletes and the removes in one question of their own, with one line for 
   - PowerShell: `$env:ASKMARCEL_WRITE_COMMANDS='<names>'; <the call>; Remove-Item Env:ASKMARCEL_WRITE_COMMANDS`
 - If your harness cannot set a variable: `config --enable <names>`, the calls, then `config --disable <names>` at once, also when a call failed.
 - Add one line to `<writes-log>` for each call (`writes.md`, section 5).
-- Give the `runId` of each call to the owner, for the undo.
+- Give the `runId` of each call to the owner, for the undo. After an undo, look at the `status` of each item: `write-help.md`, section 3.
 - A yes holds for that question only. The next time, ask again.
 - When `config --list` shows a `delete-*` or `remove-*` command that is on, an old yes left it on. Tell the owner one time, and propose `config --disable <name>`. Record the answer in `decisions.md`, and do not ask again after a no: the owner can want it on.
 - On a no, do nothing. Tell the owner what stays.
