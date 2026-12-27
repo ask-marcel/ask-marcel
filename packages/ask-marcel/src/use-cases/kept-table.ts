@@ -108,7 +108,7 @@ const tableAfter = ({ book, table }: KeptTable, nrColumn: string, next: RowBook)
 type Write = { readonly kept: KeptTable; readonly text: string; readonly next: RowBook };
 
 const isDone = ({ kept, text, next }: Write): boolean => {
-  const isNothing = kept.state === '' && next.rows.length === 0;
+  const isNothing = kept.state === '' && next.rows.length === 0 && next.gone.length === 0;
   return text === kept.text && (isNothing || kept.state === renderBookFile({ book: next }));
 };
 
