@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { plainReason } from './plain-reason.ts';
+import { lastTryReason, plainReason } from './plain-reason.ts';
 
 const NOT_FOUND = 'Microsoft does not find it any more. It was perhaps moved or deleted.';
 const NO_NETWORK = 'there was no network. Ask Marcel tries again by itself.';
@@ -63,5 +63,15 @@ describe('the reason that the owner reads', () => {
     ["BadRequest: Parameter 'DeltaToken' not supported (/home/sam)", NOT_KNOWN],
   ])('of "%s" has plain words', (raw, plain) => {
     expect(plainReason(raw)).toBe(plain);
+  });
+
+  it('of a list that came only in part says that it is asked again, also behind the step that failed', () => {
+    const only = 'Microsoft sent only a part of the list. Ask Marcel tries again by itself.';
+
+    expect(plainReason('Microsoft gave the same page of the list two times, so the rest of the list is not known')).toBe(only);
+    expect(lastTryReason('failed at listTasks: Microsoft gave the same page of the list two times, so the rest of the list is not known')).toBe(
+      'Microsoft sent only a part of the list. Ask for it again.'
+    );
+    expect(plainReason('no Teams chat is named the same page of the list')).toBe(NOT_KNOWN);
   });
 });
