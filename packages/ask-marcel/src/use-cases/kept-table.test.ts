@@ -51,6 +51,14 @@ describe('the words of the owner in a memory table', () => {
     expect(gone).toEqual([]);
   });
 
+  it('a person whose name and address the owner empties is still known by the old address', async () => {
+    const files = await afterOwner((text) => text.replace('| Robin Example | robin@northwind.example |', '| | |'));
+    const { rows, gone } = await bookOn(files);
+
+    expect(rows[0]).toMatchObject({ nr: 1, cells: { Name: '', Addresses: '' }, keys: ['robin@northwind.example'] });
+    expect(gone).toEqual([]);
+  });
+
   it('a row that the owner took out stays out, by each address that it ever had, until the owner writes it again', async () => {
     const corrected = await afterOwner((text) => text.replace('robin@northwind.example', 'robin@north.example'));
     await run(corrected);

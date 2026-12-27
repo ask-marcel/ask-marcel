@@ -60,6 +60,13 @@ describe('a note that somebody may have changed, and that the update had to writ
     expect(await linesAt(files, DAY_8)).toEqual([FIRST]);
   });
 
+  it('has its line also when the name of the folder starts with a dot', async () => {
+    const files = newDisk();
+    await collectAt(files, DAY_8, lastRunOf(DAY_8, { count: 1, folders: ['_archive/.2026-12-08'] }));
+
+    expect(await linesAt(files, DAY_8)).toEqual([FIRST.replace('2026-12-08', '.2026-12-08')]);
+  });
+
   it('keeps its line for 7 days, also when a later run had none: a scheduled run can have no reader', async () => {
     const files = newDisk();
     await collectAt(files, DAY_8, lastRunOf(DAY_8, ONE));
@@ -124,6 +131,13 @@ describe('no line in the plan', () => {
   it('for a folder that is not below the archive', async () => {
     const files = newDisk();
     await collectAt(files, DAY_8, lastRunOf(DAY_8, { count: 1, folders: ['_archive/.', '_archive/..'] }));
+
+    expect(files.written[KEPT]).toBeUndefined();
+  });
+
+  it('for a folder that only has the archive in the middle of its path', async () => {
+    const files = newDisk();
+    await collectAt(files, DAY_8, lastRunOf(DAY_8, { count: 1, folders: ['../_archive/2026-12-08', 'Mailbox/_archive/2026-12-08'] }));
 
     expect(files.written[KEPT]).toBeUndefined();
   });

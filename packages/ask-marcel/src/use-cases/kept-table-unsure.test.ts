@@ -124,6 +124,7 @@ describe('a table that the program does not know for sure', () => {
     ['a row with no cells', { version: 1, book: { ...good, rows: [{ ...row, cells: ['Jane'] }] } }, 'its rows are damaged'],
     ['a cell that is no text', { version: 1, book: { ...good, rows: [{ ...row, wrote: { Name: 1 } }] } }, 'its rows are damaged'],
     ['a row with no keys', { version: 1, book: { ...good, rows: [{ ...row, keys: 'jane' }] } }, 'its rows are damaged'],
+    ['a last day that is no text', { version: 1, book: { ...good, rows: [{ ...row, last: 7 }] } }, 'its rows are damaged'],
     ['no list of the rows that are gone', { version: 1, book: { ...good, gone: undefined } }, 'its rows are damaged'],
     ['no highest number', { version: 1, book: { ...good, top: undefined } }, 'its rows are damaged'],
     ['a next book that is damaged', { version: 1, book: good, next: 7 }, 'its rows are damaged'],
