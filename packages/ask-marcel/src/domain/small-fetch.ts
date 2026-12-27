@@ -1,4 +1,6 @@
+import { areAllFailing, wholeRows } from './failed-part.ts';
 import { failedRowsIn } from './failed-source.ts';
+import type { SyncedSource } from './synced-source.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // The sources that a plan asks for again when the rest of the copy is fresh: mail, calendar, chats and tasks. The kinds of
@@ -31,6 +33,14 @@ const triedIn = (problems: string): ReadonlyArray<string> =>
 // Does one of these sources, or a whole part of it, fail since the last complete update? Only a complete update can say
 // that it works again.
 export const isSmallKindFailing = (problems: string): boolean => failedRowsIn(problems).some(({ kind }) => SMALL_KINDS.includes(kind));
+
+// Why an update read nothing at all: the cause of the first source, when each one that it asked for fails as a whole. The sync
+// tool passes over a source that fails, so it ends well also with no network. Undefined: it read something.
+export const whyNothingRead = (problems: string, kept: ReadonlyArray<SyncedSource>, isSmall: boolean): string | undefined => {
+  const asked = isSmall ? kept.filter(({ kind }) => SMALL_KINDS.includes(kind)) : kept;
+  const rows = wholeRows(failedRowsIn(problems), kept);
+  return areAllFailing(rows, asked) ? rows.find((row) => row.part === undefined && asked.some(({ kind }) => kind === row.kind))?.reason : undefined;
+};
 
 // Has a small fetch a problem that the last complete update did not have? The plan reads the problems of the complete update
 // only, so it would not name this one.

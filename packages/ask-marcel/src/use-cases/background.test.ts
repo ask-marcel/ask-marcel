@@ -118,6 +118,12 @@ const lineWith = async (signIn: PlanSignIn | null, run: object = BAD, texts = se
   return stoppedForPlan({ files, home: HOME }, { now: new Date(NOW), zone: 'UTC' }, signIn);
 };
 
+// The line of a plan that knows that the sign-in is good.
+const lineAfter = async (...runs: ReadonlyArray<object>): Promise<string | null> => {
+  const { files } = createDiskFake({ texts: { ...setting(ON), [LOG]: logText(GOOD, BAD, ...runs) } });
+  return stoppedForPlan({ files, home: HOME }, { now: new Date(NOW), zone: 'UTC' }, { status: 'ok', endsAt: null });
+};
+
 describe('the line at the top of the plan', () => {
   const LINE = 'The background update has not worked since 08:30: Microsoft wants you to sign in again.';
 
@@ -125,6 +131,13 @@ describe('the line at the top of the plan', () => {
     expect([await lineWith(null), await lineWith({ status: 'not-checked' })]).toEqual([LINE, LINE]);
     expect([await lineWith({ status: 'ok', endsAt: null }), await lineWith({ status: 'needs-owner' })]).toEqual([null, null]);
     expect(await lineWith({ status: 'ok', endsAt: null }, { ...BAD, cause: 'browser' })).toBeNull();
+  });
+
+  it('names what failed beside the sign-in when the plan knows that the sign-in is good', async () => {
+    const others = ['46', '47', '48'].map((minute) => ({ at: `2026-12-07T08:${minute}:00.000Z`, result: 'failed', cause: 'other', reason: 'there was no network.' }));
+
+    expect(await lineAfter(...others.slice(1))).toBeNull();
+    expect(await lineAfter(...others)).toBe('The background update has not worked since 08:30: there was no network.');
   });
 
   it('is not there when nobody switched it on', async () => {

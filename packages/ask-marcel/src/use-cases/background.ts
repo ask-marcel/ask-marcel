@@ -1,7 +1,7 @@
 import type { Background, Hours, Moment } from '../domain/background.ts';
 import { backgroundText, momentOf, parseBackground } from '../domain/background.ts';
 import type { BackgroundLog, BackgroundRun } from '../domain/background-log.ts';
-import { lastFailure, NO_LOG, parseBackgroundLog, stoppedWords } from '../domain/background-log.ts';
+import { NO_LOG, parseBackgroundLog, stoppedWords, withoutOwnerFailures } from '../domain/background-log.ts';
 import type { PlanSignIn } from '../domain/plan-sign-in.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
@@ -115,6 +115,5 @@ export const createBackground =
 export const stoppedForPlan = async (places: BackgroundPlaces, at: { readonly now: Date; readonly zone: string }, signIn: PlanSignIn | null): Promise<string | null> => {
   const [background, log] = [await backgroundAt(places), await backgroundLogAt(places)];
   const isKnown = signIn !== null && signIn.status !== 'not-checked';
-  const cause = background === undefined ? undefined : lastFailure(log, background.since)?.cause;
-  return isKnown && (cause === 'sign-in' || cause === 'browser') ? null : (stoppedWords(background, log, at) ?? null);
+  return stoppedWords(background, isKnown ? withoutOwnerFailures(log) : log, at) ?? null;
 };

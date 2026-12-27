@@ -126,3 +126,11 @@ export const wholeRows = (found: ReadonlyArray<FailedRow>, kept: ReadonlyArray<S
   };
   return byKey(rows.map((row) => (isWhole(row) ? { kind: row.kind, source: row.source, reason: row.reason } : row)));
 };
+
+// No update asks for the people directory, so it has no row when each other source fails.
+const PEOPLE = 'people';
+// Does each of these sources fail as a whole? `rows`: the answer of `wholeRows`.
+export const areAllFailing = (rows: ReadonlyArray<FailedRow>, kept: ReadonlyArray<SyncedSource>): boolean => {
+  const asked = kept.filter(({ kind }) => kind !== PEOPLE);
+  return asked.length > 0 && asked.every(({ kind, name }) => rows.some((row) => keyOf(row) === keyOf({ kind, source: name })));
+};

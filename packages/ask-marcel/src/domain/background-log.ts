@@ -43,21 +43,27 @@ export const withRun = (log: BackgroundLog, run: BackgroundRun): BackgroundLog =
   runs: [...log.runs.filter(({ at }) => at !== run.at), run].slice(-KEPT),
 });
 
-// What failed since the last good update and since the switch on, the oldest first. An update that was stopped (the computer went
+// Did it fail after the switch on, and after the last pause? The days before a pause say nothing of now.
+const isCounted = ({ since, pausedUntil }: Background, at: string, zone: string): boolean => at >= since && (pausedUntil === null || localOf(at, zone).day >= pausedUntil);
+
+// What failed since the last good update, the switch on and the last pause, the oldest first. An update that was stopped (the computer went
 // off) says nothing at its end, so the next one shows that it did not work.
-export const failuresIn = ({ runs }: BackgroundLog, since: string): ReadonlyArray<BackgroundRun> => {
+const failuresIn = ({ runs }: BackgroundLog, background: Background, zone: string): ReadonlyArray<BackgroundRun> => {
   const lastDone = runs.findLastIndex(({ result }) => result === 'done');
-  return runs.slice(lastDone + 1).filter(({ at, result }, index, all) => at >= since && (result === 'failed' || (result === 'started' && index < all.length - 1)));
+  return runs
+    .slice(lastDone + 1)
+    .filter(({ at, result }, index, all) => isCounted(background, at, zone) && (result === 'failed' || (result === 'started' && index < all.length - 1)));
 };
 
-// Only the owner can help, so one time is enough. Any other failure can pass by itself.
+const isForOwner = ({ cause }: BackgroundRun): boolean => cause === 'sign-in' || cause === 'browser';
+// The last failure that only the owner can end. It counts until an update works, whatever failed after it.
+export const failureForOwner = (log: BackgroundLog, background: Background, zone: string): BackgroundRun | undefined =>
+  failuresIn(log, background, zone).findLast((run) => isForOwner(run));
+// The log for a plan that knows by itself how the sign-in is.
+export const withoutOwnerFailures = (log: BackgroundLog): BackgroundLog => ({ ...log, runs: log.runs.filter((run) => !isForOwner(run)) });
+
+// Any other failure can pass by itself.
 const MANY = 3;
-export const lastFailure = (log: BackgroundLog, since: string): BackgroundRun | undefined => {
-  const failures = failuresIn(log, since);
-  const last = failures.at(-1);
-  return last?.cause === 'sign-in' || last?.cause === 'browser' || failures.length >= MANY ? last : undefined;
-};
-
 const DAYS_WITH_NAME_MS = 518_400_000;
 const sinceWords = (since: string, now: Date, zone: string): string => {
   const { day, time, weekday } = localOf(since, zone);
@@ -65,12 +71,22 @@ const sinceWords = (since: string, now: Date, zone: string): string => {
   return `${now.getTime() - Date.parse(since) < DAYS_WITH_NAME_MS ? weekday : day} ${time}`;
 };
 
+const openFailure = (failures: ReadonlyArray<BackgroundRun>): BackgroundRun | undefined =>
+  failures.findLast((run) => isForOwner(run)) ?? (failures.length >= MANY ? failures.at(-1) : undefined);
+
+// The last good update or the switch on. After a pause: the first start that failed.
+const stoppedSince = (background: Background, { lastGood }: BackgroundLog, [first]: ReadonlyArray<BackgroundRun>, zone: string): string => {
+  const since = lastGood !== null && lastGood > background.since ? lastGood : background.since;
+  return first === undefined || isCounted(background, since, zone) ? since : first.at;
+};
+
 export type StoppedAt = { readonly now: Date; readonly zone: string };
 
 // Why the background update does not work, for the owner. Undefined: it works, or it is off, or this was only one bad moment.
 export const stoppedWords = (background: Background | undefined, log: BackgroundLog, { now, zone }: StoppedAt): string | undefined => {
-  const failure = background?.isOn === true ? lastFailure(log, background.since) : undefined;
-  if (failure === undefined || background === undefined) return undefined;
-  const lastGood = log.lastGood !== null && log.lastGood > background.since ? log.lastGood : background.since;
-  return `The background update has not worked since ${sinceWords(lastGood, now, zone)}: ${failure.reason ?? STOPPED}`;
+  if (background?.isOn !== true) return undefined;
+  const failures = failuresIn(log, background, zone);
+  const failure = openFailure(failures);
+  if (failure === undefined) return undefined;
+  return `The background update has not worked since ${sinceWords(stoppedSince(background, log, failures, zone), now, zone)}: ${failure.reason ?? STOPPED}`;
 };
