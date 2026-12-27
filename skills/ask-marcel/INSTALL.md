@@ -1,6 +1,6 @@
 # Install the skill ask-marcel
 
-For the agent that installs this skill. Each platform has one zip: `ask-marcel-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. Its program is `bin/ask-marcel.exe` on Windows and `bin/ask-marcel` on Linux and Mac.
+Each platform has one zip: `ask-marcel-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`), with a `.sha256` file. Its program is `bin/ask-marcel.exe` on Windows and `bin/ask-marcel` on Linux and Mac.
 
 - Case A: the user gave the zip, or its path.
 - Case B: `npx skills add` or a marketplace copied the skill text, with no `bin/`.
@@ -21,7 +21,7 @@ Do not start a program of the zip, download a file or change a setting.
 2. In a git repository, add `bin/` to `.gitignore` after a yes.
 3. Do step 5 in each other skills folder too, also `~/.copilot/skills/` and `~/.gemini/skills/`.
 4. Compare a given SHA-256: `certutil -hashfile "<zip>" SHA256` (Windows), `sha256sum` (Linux), `shasum -a 256` (Mac). Stop if it differs.
-5. If `<skills folder>/ask-marcel/` exists, look for `INSTRUCTIONS.md` in it. With it, it is this skill: tell the user both versions (`VERSION.json`). Without it, it is another skill, probably the small one of ask-marcel-office-cli: say so. Remove the folder after a yes, before step 6: it holds no user data. On a no in `<skills folder>`, stop.
+5. If `<skills folder>/ask-marcel/` exists, look for `INSTRUCTIONS.md` in it. With it, it is this skill: tell the user both versions (`release`, else `version`, of `VERSION.json`). Without it, it is another skill, probably the small one of ask-marcel-office-cli: say so. Remove the folder after a yes, before step 6: it holds no user data. On a no in `<skills folder>`, stop.
 6. Extract: `tar -xf "<zip>" -C "<skills folder>"` (Windows), `unzip "<zip>" -d "<skills folder>"` (Linux, Mac).
 7. Check that `SKILL.md`, `VERSION.json`, the program and `bin/node_modules/` exist. If not, stop.
 
