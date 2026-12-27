@@ -31,6 +31,7 @@ export type UpdateAnswer = {
   readonly zip: string | null;
   readonly steps: ReadonlyArray<string>;
   readonly checks: 'on' | 'off';
+  // The day on which GitHub gave its last answer. A try that failed does not change it.
   readonly checkedOn: string | null;
 };
 
@@ -73,12 +74,12 @@ const askOnce = async (deps: UpdateDeps, isDue: (state: UpdateState, today: stri
   const claim = { isOurs: false };
   const claimed = await changeState(deps, (state) => {
     claim.isOurs = deps.mayAsk && isDue(state, today);
-    return claim.isOurs ? { ...state, checkedOn: today } : state;
+    return claim.isOurs ? { ...state, triedOn: today } : state;
   });
   if (!claimed.ok || !claim.isOurs) return claimed;
   const text = await deps.feed.read();
   const newest = text.ok ? releaseInFile(text.value) : undefined;
-  return newest === undefined ? claimed : changeState(deps, (state) => ({ ...state, newest }));
+  return newest === undefined ? claimed : changeState(deps, (state) => ({ ...state, newest, checkedOn: today }));
 };
 
 const answerOf = (deps: UpdateDeps, state: UpdateState): UpdateAnswer => {
@@ -114,7 +115,7 @@ export const createUpdateNotice = (deps: UpdateDeps): UpdateNotice => ({
   },
   // An owner who asks for it gets an answer also after "stop", but not a second question to GitHub on the same day.
   tell: async () => {
-    const state = await askOnce(deps, ({ checkedOn }, today) => checkedOn !== today);
+    const state = await askOnce(deps, ({ triedOn }, today) => triedOn !== today);
     if (!state.ok) return state;
     return answered(deps, (now) => {
       const newer = newerThan(deps.installed, now);
