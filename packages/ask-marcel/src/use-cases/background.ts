@@ -12,6 +12,7 @@ import { zoneOf } from './plan-inputs.ts';
 import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 import { storeSettingsPath } from './store-settings.ts';
+import { currentLog } from './updated-since.ts';
 
 // The background update as the owner sees it: on, paused, off, and how it goes. The update itself is in `background-tick.ts`.
 
@@ -69,7 +70,7 @@ const statusOf = async (deps: BackgroundDeps): Promise<BackgroundStatus> => {
     pausedUntil: moment === 'paused' ? (background?.pausedUntil ?? null) : null,
     lastGood: log.lastGood,
     last: log.runs.at(-1) ?? null,
-    stopped: stoppedWords(background, log, { now, zone }) ?? null,
+    stopped: stoppedWords(background, await currentLog(deps, log, background, zone), { now, zone }) ?? null,
   };
 };
 
@@ -112,8 +113,12 @@ export const createBackground =
 
 // The line at the top of the plan when the background update stopped working. The collect of the plan looked at the sign-in too:
 // when it knows how that is, the plan says so by itself, and a sign-in that works again is no news.
-export const stoppedForPlan = async (places: BackgroundPlaces, at: { readonly now: Date; readonly zone: string }, signIn: PlanSignIn | null): Promise<string | null> => {
+export const stoppedForPlan = async (
+  places: BackgroundPlaces & { readonly store: string },
+  at: { readonly now: Date; readonly zone: string },
+  signIn: PlanSignIn | null
+): Promise<string | null> => {
   const [background, log] = [await backgroundAt(places), await backgroundLogAt(places)];
   const isKnown = signIn !== null && signIn.status !== 'not-checked';
-  return stoppedWords(background, isKnown ? withoutOwnerFailures(log) : log, at) ?? null;
+  return stoppedWords(background, isKnown ? withoutOwnerFailures(log) : await currentLog(places, log, background, at.zone), at) ?? null;
 };

@@ -5,9 +5,7 @@ import { isCompleteDue, momentOf } from '../domain/background.ts';
 import { plainReason } from '../domain/plain-reason.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
-import { isTime } from '../domain/run-state.ts';
 import { whyNothingRead } from '../domain/small-fetch.ts';
-import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Alone } from './alone.ts';
 import { backgroundAt, backgroundLogAt, logPath, zoneOfOwner } from './background.ts';
 import { NO_STORE } from './collect.ts';
@@ -20,6 +18,7 @@ import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import { problemsAfter } from './small-fetch.ts';
 import { syncedSources } from './synced-sources.ts';
+import { currentLog } from './updated-since.ts';
 
 // One start of the background update. The computer starts it each half hour, and it decides by itself what there is to do.
 
@@ -79,25 +78,13 @@ const outcomeOf = async ({ files, store }: TickDeps, collected: Result<SignedInS
 
 type Now = { readonly background: Background | undefined; readonly zone: string; readonly now: Date };
 
-const endOf = ({ at, seconds = 0 }: BackgroundRun): number => Date.parse(at) + (seconds + 1) * MS_IN_SECOND;
-
-// Did another update work after the end of this one, for example the one of a plan? Then the owner signed in again. A later start
-// of the background that read nothing is not such an update.
-const isUpdatedSince = async ({ files, store }: TickDeps, { runs }: BackgroundLog, failure: BackgroundRun): Promise<boolean> => {
-  const text = await files.readText(`${store}/.last-update.json`);
-  const { last_run: lastRun } = jsonFieldsOf(text.ok ? text.value : '');
-  if (!isTime(lastRun)) return false;
-  const time = Date.parse(lastRun);
-  return time > endOf(failure) && runs.every((run) => !(time >= Date.parse(run.at) && time <= endOf(run)));
-};
-
 // The hours count from the last try, also when that one ended in another way: it can have opened a window too.
 const isHeldBack = async (deps: TickDeps, log: BackgroundLog, { background, zone, now }: Now): Promise<boolean> => {
+  const open = await currentLog(deps, log, background, zone);
   const last = log.runs.findLast(({ result }) => result !== 'busy');
-  const failure = background === undefined ? undefined : failureForOwner(log, background, zone);
-  if (last === undefined || failure === undefined) return false;
+  if (last === undefined || background === undefined || failureForOwner(open, background, zone) === undefined) return false;
   const age = now.getTime() - Date.parse(last.at);
-  return age >= 0 && age < HOLD_MS && !(await isUpdatedSince(deps, log, failure));
+  return age >= 0 && age < HOLD_MS;
 };
 
 const update = async (deps: TickDeps, log: BackgroundLog, now: Date): Promise<TickSummary> => {
@@ -106,9 +93,13 @@ const update = async (deps: TickDeps, log: BackgroundLog, now: Date): Promise<Ti
   const keep = async (run: BackgroundRun): Promise<unknown> => deps.files.writeText(logPath(deps.home), backgroundLogText(withRun(log, run)));
   await keep({ at, result: 'started' });
   const last = await lastUpdateOf(deps.files, deps.store);
-  const outcome = await outcomeOf(deps, await deps.collect(isCompleteDue(last?.at, now)));
+  // With no network, a complete one reads nothing: then the rest of the copy does not wait two hours for the next one.
+  const hasReadNothing = last !== undefined && whyNothingRead(last.text, await syncedSources(deps.files, deps.store), false) !== undefined;
+  const collected = await deps.collect(hasReadNothing || isCompleteDue(last?.at, now));
+  const outcome = await outcomeOf(deps, collected);
+  const isSignedIn = outcome.result === 'failed' && collected.ok && collected.value.signIn.status === 'ok';
   const seconds = Math.round((deps.clock.now().getTime() - now.getTime()) / MS_IN_SECOND);
-  await keep({ at, ...outcome, seconds });
+  await keep({ at, ...outcome, seconds, ...(isSignedIn && { isSignedIn }) });
   deps.logger.info('background.done', { result: outcome.result, kind: outcome.kind, cause: outcome.cause, seconds });
   return outcome;
 };
