@@ -125,6 +125,7 @@ describe('a forwarded text is not the text of the sender', () => {
     [`My new address is ${NEW_ROBIN}.\n\nOn Monday, Kim <kim@contoso.example>\nwrote:\n\nhi`],
     [`My new address is ${NEW_ROBIN}.\n\nPlease note:\nthe old one ends soon`],
     [`Hello,\n\nmy new address: ${NEW_ROBIN}\n\nThanks`],
+    [`Kim is at kim@contoso.example now.\n\nPlease note:\nmy new address is ${NEW_ROBIN}`],
   ])('and what the sender wrote above it is still a proof: %j', async (text) => {
     expect(await reasonFor(NEW_ROBIN, text)).toBeUndefined();
   });
