@@ -12,7 +12,8 @@ only /usr/bin and /bin (no bun, no ask-marcel-office-sync, no ask-marcel-* tool)
 machine is read and nothing calls Microsoft 365: a tool that needs a token stops with not_authenticated.
 
 The work folder has settings files of Bun (bunfig.toml, .env). In no step does the program read them, also not when it starts
-itself, and not in the installer of the browser, whose download address is one where nothing answers.
+itself, and not in the installer of the browser, whose download address is one where nothing answers. The installer is the one
+beside the program: the work folder, its parent and the folder above the skill have files that must not count.
 
 Three installs are tested: by copy (the drop install), a store sync in the background with no sign-in, and by
 `npx skills` (the text with no bin folder, then get-tools.sh with the zip as a local source).
@@ -90,8 +91,9 @@ def report(name, ok, code, output):
 # Settings files of Bun in the work folder, where each step starts. The code of bunfig.toml leaves a mark, and the value of
 # .env takes the sign-in away from the token helper: a step that needs not_authenticated then fails.
 settings_mark = os.path.join(root, 'settings-mark')
+MARK = f"require('node:fs').appendFileSync({json.dumps(settings_mark)}, process.argv.slice(1).join(' ') + '\\n');"
 SETTINGS = {
-    'mark.js': f"require('node:fs').appendFileSync({json.dumps(settings_mark)}, process.argv.slice(1).join(' ') + '\\n');",
+    'mark.js': MARK,
     'bunfig.toml': 'preload = ["./mark.js"]\n',
     '.env': 'ASKMARCEL_TOKEN_COMMAND=no-such-program-of-the-settings\n',
 }
@@ -216,8 +218,28 @@ zone_name = 'Asia/Calcutta' if sys.platform == 'darwin' else 'Asia/Kolkata'
 report('the time zone of the profile in the packed program', f'from UTC to {zone_name}:' in zone_said and 'zoneKept' not in started, code, zone_said)
 
 # The installer of the browser runs scripts of Playwright with the program as their runtime. Nothing answers at this address.
-code, output = run([program, 'tool', 'ask-marcel-office-auth', 'install-browser'], environment={**env, 'PLAYWRIGHT_DOWNLOAD_HOST': 'http://127.0.0.1:9'})
-report('install-browser with an address where nothing answers', code == 1 and '127.0.0.1:9' in output and 'The browser was not installed.' in output, code, output)
+def install_browser(name):
+    code, output = run([program, 'tool', 'ask-marcel-office-auth', 'install-browser'], environment={**env, 'PLAYWRIGHT_DOWNLOAD_HOST': 'http://127.0.0.1:9'})
+    report(f'install-browser {name}', code == 1 and '127.0.0.1:9' in output and 'The browser was not installed.' in output, code, output)
+
+
+install_browser('with an address where nothing answers')
+for folder in (workspace, root):
+    for name in ('playwright', 'playwright-core'):
+        package = os.path.join(folder, 'node_modules', name)
+        os.makedirs(package)
+        for file, text in {'package.json': json.dumps({'name': name, 'version': '1.0.0'}), 'cli.js': MARK}.items():
+            with open(os.path.join(package, file), 'w', encoding='utf-8') as out:
+                out.write(text)
+    install_browser(f'with another Playwright in {"the work folder" if folder == workspace else "its parent"}')
+    shutil.rmtree(os.path.join(folder, 'node_modules'))
+with open(os.path.join(skills, 'mark.js'), 'w', encoding='utf-8') as out:
+    out.write(MARK)
+for name in ('tsconfig.json', 'jsconfig.json'):
+    with open(os.path.join(skills, name), 'w', encoding='utf-8') as out:
+        json.dump({'compilerOptions': {'baseUrl': '.', 'paths': {'*': ['./mark.js']}}}, out)
+    install_browser(f'with a {name} above the skill')
+    os.remove(os.path.join(skills, name))
 settings_read = open(settings_mark, encoding='utf-8').read() if os.path.exists(settings_mark) else ''
 report('the settings files of Bun in the work folder are not read', settings_read == '', 0, settings_read)
 
