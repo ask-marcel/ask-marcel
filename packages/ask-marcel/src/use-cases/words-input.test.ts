@@ -58,6 +58,15 @@ describe('a meaning from a note', () => {
     expect(await createWordsWorld(notes(1, text)).input({ ...MEANING, meaning })).toMatchObject(refusedWith(why));
   });
 
+  it('is read in a short time in one very long sentence', async () => {
+    const world = createWordsWorld(notes(1, `${'TFR '.repeat(20_000)}a b c d e f g ${'car park '.repeat(20_000)}`));
+    const start = performance.now();
+    await world.input({ ...MEANING, meaning: 'car park' });
+
+    expect(rowsIn(world.files)).toHaveLength(0);
+    expect(performance.now() - start).toBeLessThan(4000);
+  });
+
   it('a newer note changes the meaning of an older one', async () => {
     const world = createWordsWorld({ ...notes(1, REVIEW), ...notes(1, 'TFR: tax form return', undefined, 'Chats') });
     await world.input(MEANING);
