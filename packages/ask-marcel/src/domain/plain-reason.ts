@@ -84,7 +84,20 @@ export const plainReason = (raw: string): string => {
   return REASONS.find(([pattern]) => pattern.test(cause))?.[1] ?? NOT_KNOWN;
 };
 
-// The same, for a source with its name. `part`: one chat, or one channel, of it.
+// `collect` asks one time more for a source that a set-up did not get. This is the start of the name of its row when that brought nothing.
+export const LAST_TRY = 'the first copy of ';
+const BEFORE_REASON = /(?:exit code \d+: )?(?:failed at [^:]+: )?/;
+const ASK_AGAIN = 'Ask for it again.';
+
+// Why the last try brought nothing. Nobody asks for this source again, so no words may say that Ask Marcel does.
+export const lastTryReason = (raw: string): string => {
+  const why = plainReason(raw.replace(BEFORE_REASON, ''));
+  if (why === NOT_KNOWN) return `Ask Marcel could not copy it. ${ASK_AGAIN}`;
+  if (why.endsWith(AGAIN)) return `${why.slice(0, -AGAIN.length)}${ASK_AGAIN}`;
+  return /ask for it again/i.test(why) ? why : `${why} Then ask for it again.`;
+};
+
+// The words of `plainReason`, for a source with its name. `part`: one chat, or one channel, of it.
 export const reasonFor = ({ kind, part }: { readonly kind: string; readonly part?: string }, raw: string): string => {
   const why = plainReason(raw);
   const isOwn = OWN_KINDS.has(kind) || (kind === 'chats' && part === undefined);

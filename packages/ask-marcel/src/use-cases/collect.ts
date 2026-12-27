@@ -1,3 +1,4 @@
+import { LAST_TRY } from '../domain/plain-reason.ts';
 import { keepRunsFlags } from '../domain/problem-file.ts';
 import type { Plugin, ScriptPlugin } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
@@ -134,7 +135,7 @@ const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: Re
     await keepChangedNotes(deps, new Date(started));
     const lost = await settleAsked(deps, { runs: [{ flags, end: askedEndOf(run, SYNC_DONE) }], startedAt: sync?.startedAt ?? '', isLast: true });
     const seconds = Math.round((deps.clock.now().getTime() - started) / MS_IN_SECOND);
-    return lost.map(({ name }): SourceRun => ({ source: `the first copy of ${name}`, status: 'failed', seconds, reason: run.ok ? endOf(run.value) : run.error.message }));
+    return lost.map(({ name }): SourceRun => ({ source: `${LAST_TRY}${name}`, status: 'failed', seconds, reason: run.ok ? endOf(run.value) : run.error.message }));
   });
   return rows.flat();
 };
