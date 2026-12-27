@@ -97,6 +97,7 @@ const platforms = chosen === undefined ? PLATFORMS : PLATFORMS.filter((platform)
 if (platforms.length === 0) throw new Error(`--platform needs one of: ${PLATFORMS.map((platform) => platform.name).join(', ')}`);
 
 const version = await versionOf(path.join(ROOT, 'package.json'));
+const { release } = (await Bun.file(path.join(ROOT, 'package.json')).json()) as { readonly release: string };
 const stageRoot = path.join(DIST, 'stage');
 const stage = path.join(stageRoot, SKILL);
 const bin = path.join(stage, 'bin');
@@ -185,6 +186,8 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   const versionFile = {
     name: SKILL,
     version,
+    // The public name of this version, `test-2` or `0.1.0`: two test versions have the same `version`.
+    release,
     platform: platform.name,
     ...testedOf(platform.system, releaseRun),
     bun: Bun.version,
