@@ -49,6 +49,7 @@ import '../src/presenter/render-snapshot.ts';
 import '../src/presenter/render-store-prune.ts';
 import '../src/presenter/render-store-setup.ts';
 import '../src/presenter/render-tidy.ts';
+import '../src/presenter/render-words.ts';
 import '../src/presenter/render-write-apply.ts';
 import '../src/presenter/render-write-plan.ts';
 import '../src/presenter/render-write-undo.ts';
