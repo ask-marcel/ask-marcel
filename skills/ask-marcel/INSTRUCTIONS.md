@@ -51,8 +51,8 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `plugins approve <name>` | Keeps the owner's yes for a plugin. |
 | `check` | Tells if the workspace is ready. Exit 3 = not ready. |
 | `store-setup` | Starts an `ask-marcel-office-sync` sync. |
-| `store-prune` | A size limit for the store. |
-| `collect` | Updates the store, then runs each `script` plugin. |
+| `store-prune` | A size limit for the store. With no `--apply`, a dry run. `--apply` deletes old notes from the copy: only after the owner's yes (`references/store-setup.md`, section 5). |
+| `collect` | Updates the store, then runs each `script` plugin. `storeBusy: true`: go on with the store as it is. |
 | `changes --collect <collect-file>` | The change gate. Writes `<run>/changes.jsonl` and `<run>/digest.md`. |
 | `tidy [--delete-archives]` | Moves old rows of the memory files to the archive, and deletes expired data. |
 | `context-file --thread <conversationId>` | Prints `path` and `exists` of the context file of a mail thread (`references/drafts.md`). |
@@ -60,7 +60,7 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `people [--input <json>]` | The owner's contacts, in `memory/people.md`. Exit 1: write its message in "Need to know", and go on. |
 | `words [--input <json>]` | The same for company words, in `memory/glossary.md`. |
 | `plan --collect <collect-file> --text <file>` | Writes the week file again. |
-| `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect. Exit 1 = refused: the cursor stays. |
+| `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect. Exit 1 = refused: the cursor stays. `moved: false` = the cursor stays too. |
 | `write plan --collect <collect-file>` | After `plan`: a dry run of the tasks, calendar drafts and mail moves of the run, in one batch. Changes nothing in Microsoft 365. |
 | `write apply`, `write undo` | Writes the batch after the owner's yes, or puts it back (`references/writes.md`, section 1). |
 | `snapshot --collect <collect-file> --input <file>` | Saves the drafts and the moves that the run proposed. |
