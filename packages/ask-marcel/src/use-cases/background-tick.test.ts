@@ -262,6 +262,7 @@ describe('a sign-in that needs the owner', () => {
       return summary;
     };
 
+    expect(await resultWith('2026-12-07T06:59:59.999Z')).toEqual({ result: 'needs-owner' });
     expect(await resultWith('2026-12-07T08:00:00.000Z')).toMatchObject({ result: 'done' });
     expect(await resultWith('2026-12-07T08:30:00.000Z')).toEqual({ result: 'needs-owner' });
     expect(await resultWith('2026-12-07T08:30:21.000Z')).toEqual({ result: 'needs-owner' });
