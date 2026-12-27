@@ -13,6 +13,9 @@ const PART_OF_NAME = 'Ask Marcel needs the whole name of this chat. Give it, the
 export const isWrongName = (reason: string): boolean => [NOT_FOUND, MANY_CHATS, PART_OF_NAME].includes(reason);
 
 const NO_PART = 'no part of it is chosen for the copy.';
+const DAMAGED = 'the record of its copy was damaged. Ask Marcel reads all of it again by itself.';
+const NOT_WRITTEN = 'Ask Marcel could not write to your disk. If this line stays for some days, ask for help.';
+const GONE = 'Microsoft does not find it any more. It was perhaps moved or deleted.';
 const NOT_ITS_FOLDER = 'your copy has a folder with this name, and it is not known to be its own. Move that folder out of the copy, then ask for it again.';
 // The messages of the sync tool with the name of a source, or the path of its folder, before or after the cause. Their own words
 // tell them, so they are looked for in the whole text, and before each other cause.
@@ -21,7 +24,7 @@ const OWN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
     / is damaged and does not say any more what it is the record of/,
     'the record of its copy is damaged, so nothing new comes in. Ask for it again. If it has a new name in Microsoft 365, use that name.',
   ],
-  [/ is damaged\. A run that is no dry run /, 'the record of its copy was damaged. Ask Marcel reads all of it again by itself.'],
+  [/ is damaged\. A run that is no dry run /, DAMAGED],
   [/ is damaged, and nothing says any more whose files are in this folder| holds the files of another source with the name /, NOT_ITS_FOLDER],
   [
     / cannot be read \(.*\)\. (?:Another program can have it open|You can have no right to read it|(?:Nothing was copied, .*)?Close each program that uses this file)/,
@@ -51,10 +54,10 @@ const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
   [/^no record of the /, NOT_KNOWN],
   [/^this computer does not know the time zone /, 'this computer does not know the time zone of your chats. Update Ask Marcel, or use the computer that made the copy.'],
   [/\bENOSPC\b/, 'your disk is full. Make some space.'],
-  [/write-failed|\b(?:EACCES|EPERM|EBUSY)\b/, 'Ask Marcel could not write to your disk. If this line stays for some days, ask for help.'],
+  [/write-failed|\b(?:EACCES|EPERM|EBUSY)\b/, NOT_WRITTEN],
   [/\binstall-browser\b/, 'Ask Marcel has no browser that it can open to sign in. Start a run with Ask Marcel to repair it.'],
   [/auth login|refresh failed|not signed in|sign in again|HTTP 401\b/i, 'your sign-in to Microsoft ended. Sign in again.'],
-  [/[nN]otFound\b|HTTP 404\b/, 'Microsoft does not find it any more. It was perhaps moved or deleted.'],
+  [/[nN]otFound\b|HTTP 404\b/, GONE],
   [/\b(?:ENOTFOUND|EAI_AGAIN|ECONN[A-Z]+|ENETUNREACH)\b/, NO_NETWORK],
   [/fetch failed|unable to connect|network request failed|socket (?:hang up|connection)/i, NO_NETWORK],
   [
@@ -88,13 +91,22 @@ export const plainReason = (raw: string): string => {
 export const LAST_TRY = 'the first copy of ';
 const BEFORE_REASON = /(?:exit code \d+: )?(?:failed at [^:]+: )?/;
 const ASK_AGAIN = 'Ask for it again.';
+// The reasons that speak of a later run, and the ones that need other words before the source is asked for again.
+const LAST_WORDS: ReadonlyMap<string, string> = new Map([
+  [NOT_KNOWN, `Ask Marcel could not copy it. ${ASK_AGAIN}`],
+  [NO_PART, `${NO_PART} Ask for it again and say which parts.`],
+  [DAMAGED, `the record of its copy was damaged. ${ASK_AGAIN}`],
+  [NOT_WRITTEN, 'Ask Marcel could not write to your disk. Close the programs that use your copy, then ask for it again.'],
+  [GONE, 'Microsoft does not find it any more. It was perhaps moved or deleted. Look where it is now, then ask for it again.'],
+]);
 
 // Why the last try brought nothing. Nobody asks for this source again, so no words may say that Ask Marcel does.
 export const lastTryReason = (raw: string): string => {
   const why = plainReason(raw.replace(BEFORE_REASON, ''));
-  if (why === NOT_KNOWN) return `Ask Marcel could not copy it. ${ASK_AGAIN}`;
+  const last = LAST_WORDS.get(why);
+  if (last !== undefined) return last;
   if (why.endsWith(AGAIN)) return `${why.slice(0, -AGAIN.length)}${ASK_AGAIN}`;
-  return /ask for it again/i.test(why) ? why : `${why} Then ask for it again.`;
+  return /(?:ask for it|run it|choose your sources) again/i.test(why) ? why : `${why} Then ask for it again.`;
 };
 
 // The words of `plainReason`, for a source with its name. `part`: one chat, or one channel, of it.
