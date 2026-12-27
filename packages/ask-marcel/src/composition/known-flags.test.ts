@@ -24,6 +24,7 @@ const COMMANDS: ReadonlyArray<ReadonlyArray<string>> = [
   ['collect'],
   ['changes', '--collect', 'c.json'],
   ['done', '--collect', 'c.json'],
+  ['background'],
   ['tidy'],
   ['snapshot', '--collect', 'c.json', '--input', 'in.json'],
   ['diff', '--collect', 'c.json'],

@@ -53,6 +53,7 @@ import { createApprovedPlugins, createApprovePlugins } from './use-cases/approve
 import { createChanges } from './use-cases/changes.ts';
 import { createCheckWorkspace } from './use-cases/check-workspace.ts';
 import { createCollectToFile } from './use-cases/collect-file.ts';
+import type { CollectDeps } from './use-cases/collect.ts';
 import { createCollect } from './use-cases/collect.ts';
 import { createContextFile } from './use-cases/context-file.ts';
 import type { Alone } from './use-cases/alone.ts';
@@ -65,7 +66,12 @@ import { applyWordsInput } from './use-cases/words-input.ts';
 import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
+import { BACKGROUND, createBackground } from './use-cases/background.ts';
+import { createBackgroundTick } from './use-cases/background-tick.ts';
+import { createWaitingCollect } from './use-cases/wait-for-update.ts';
 import { createSignedInCollect } from './use-cases/keep-signed-in.ts';
+import type { SignedInCollect } from './use-cases/keep-signed-in.ts';
+import { renderBackground, renderTick } from './presenter/render-background.ts';
 import { createClosingDone, createOpeningCollect } from './use-cases/open-plan.ts';
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
@@ -143,7 +149,8 @@ type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 's
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
 type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | 'plugins-approve' }>;
-type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions>;
+type BackgroundOptions = Extract<Options, { readonly command: 'background' }>;
+type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | BackgroundOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
 const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'people', 'words', 'plan']);
@@ -279,6 +286,25 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   return answer(await storePrune({ mode: options.mode, days: options.days, keepFolders: options.keepFolders }), renderStorePrune, () => EXIT_DONE);
 };
 
+type CollectPlaces = Pick<Extract<Options, { readonly command: 'collect' }>, 'home' | 'workspace' | 'store' | 'marker'>;
+// The collect with the check of the sign-in before it.
+const signedInCollect = ({ home, workspace, store, marker }: CollectPlaces, how: Pick<CollectDeps, 'isComplete' | 'isBackground' | 'waiting'>): SignedInCollect => {
+  const access = { files, processes, logger, marker, store };
+  const collect = createCollect({ ...access, clock: createSystemClock(), workspace, home, ...how });
+  const isStoreBusy = async (): Promise<boolean> => (await busyNow(access, createSystemClock().now())) !== undefined;
+  return createSignedInCollect({ processes, logger, workspace, collect, isStoreBusy });
+};
+
+const runBackground = async (options: BackgroundOptions): Promise<number> => {
+  const { home, store, order } = options;
+  const deps = { files, processes, clock: createSystemClock(), pid: process.pid, home, store, computerZone: computerZoneNow() };
+  if (order.kind !== 'tick') return answer(await createBackground(deps)(order), renderBackground, () => EXIT_DONE);
+  // No plugin: only the owner's own run starts the programs of a plugin.
+  const collect = async (isComplete: boolean): ReturnType<SignedInCollect> => signedInCollect(options, { isBackground: true, isComplete })([]);
+  const tick = createBackgroundTick({ ...deps, logger, alone: aloneOn(home, BACKGROUND, BACKGROUND), collect });
+  return answer(await tick(), renderTick, ({ result }) => (result === 'failed' ? EXIT_STOPPED : EXIT_DONE));
+};
+
 const runWithPlugins = async (options: PluginOptions, list: PluginList, workspace: MovedWorkspace): Promise<number> => {
   if (options.command === 'check') {
     const folders = {
@@ -295,24 +321,13 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
     return answer(await check(list), renderReadiness, (readiness) => (readiness.ready ? EXIT_DONE : EXIT_DONE_WITH_FAILURES));
   }
   if (options.command === 'collect') {
-    const opening = { files, clock: createSystemClock(), home: options.home };
-    const collect = createCollect({
-      files,
-      processes,
-      clock: createSystemClock(),
-      logger,
-      store: options.store,
-      workspace: options.workspace,
-      marker: options.marker,
-      home: options.home,
-      waiting: offPluginsOf(list.waiting),
-      ...(options.isComplete === true && { isComplete: true }),
-    });
-    // Inside the file writer: the file that the next steps read holds the check of the sign-in too.
-    const syncAccess = { files, processes, logger, marker: options.marker, store: options.store };
-    const isStoreBusy = async (): Promise<boolean> => (await busyNow(syncAccess, createSystemClock().now())) !== undefined;
-    const signedIn = createSignedInCollect({ processes, logger, workspace: options.workspace, collect, isStoreBusy });
-    const opened = createOpeningCollect(opening, signedIn);
+    const { home, store, marker } = options;
+    const access = { files, clock: createSystemClock(), home };
+    const waiting = { ...access, folders: createBunFolderMove(), processes, logger, store, marker, pid: process.pid };
+    // Inside the file writer: the file that the next steps read holds the check of the sign-in too. The plan is open before it waits,
+    // so that no new background update starts.
+    const signedIn = signedInCollect(options, { waiting: offPluginsOf(list.waiting), ...(options.isComplete === true && { isComplete: true }) });
+    const opened = createOpeningCollect(access, createWaitingCollect(waiting, signedIn));
     const collected = options.outFile === undefined ? opened : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect: opened });
     return answer(await collected(list.plugins), renderCollect, exitCodeOfCollect);
   }
@@ -350,6 +365,7 @@ const runInWorkspace = async (chosen: InWorkspace, workspace: MovedWorkspace): P
   if (isStep(chosen)) return runStep(chosen);
   if (isWorkspace(chosen)) return runWorkspace(chosen);
   if (isWrite(chosen)) return runWrite(chosen);
+  if (chosen.command === 'background') return runBackground(chosen);
   const list = await listPluginsOf(chosen.pluginsFolder)();
   return list.ok ? runWithPlugins(chosen, list.value, workspace) : answer(list, renderPlugins, () => EXIT_DONE);
 };
