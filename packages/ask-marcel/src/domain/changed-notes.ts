@@ -7,7 +7,7 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 export type ChangedNotes = { readonly at: string; readonly count: number; readonly folders: ReadonlyArray<string> };
 
 const KEEP_MS = 7 * 86_400_000;
-const FOLDER = /^_archive\/[\w.-]+$/;
+const FOLDER = /^_archive\/(?!\.+$)[\w.-]+$/;
 
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Record<string, unknown>;
 

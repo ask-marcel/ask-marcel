@@ -121,6 +121,13 @@ describe('no line in the plan', () => {
     expect(noTime.written[KEPT]).toBeUndefined();
   });
 
+  it('for a folder that is not below the archive', async () => {
+    const files = newDisk();
+    await collectAt(files, DAY_8, lastRunOf(DAY_8, { count: 1, folders: ['_archive/.', '_archive/..'] }));
+
+    expect(files.written[KEPT]).toBeUndefined();
+  });
+
   it('for a run that is older than 7 days, and with a damaged list', async () => {
     const files = newDisk({ texts: { [LAST]: lastRunOf('2026-11-20T08:00:00.000Z', ONE), [KEPT]: '{"runs":7}' } });
     await collectAt(files, DAY_8);
