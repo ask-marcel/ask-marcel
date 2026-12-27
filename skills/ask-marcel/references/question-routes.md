@@ -76,6 +76,7 @@ A chat message gives its files in `files`: open a link with `resolve-drive-share
 - An older set-up can have left a `People` folder in the store. Its pages can be old. Do not use them, and do not name them as a fault.
 - A person whose id is not a GUID is an external contact: ask again with the mail address.
 - The full profile can need the second key. When it gives `secondary_token_unavailable`, use `get-user-manager`, `list-user-direct-reports` and `list-relevant-people`: they give title, department and mail. Say which fields are missing.
+- Only a clear "not found" says that nobody has this name or address. After another error (Microsoft is busy, or its answer cannot be read), ask one time more. Then say that Microsoft did not answer, never that the person is not there or has left.
 - The directory can be months old. When the owner says something else, believe the owner.
 - A person can have two managers: a direct one, and one for the subject. When the directory has no manager, look for the organization chart in the files. Say which manager is which.
 - A role has another title in each company, country and language. The search finds names, not titles. Search other words for the role, then check who reports to whom. Give the real title, and say that nobody has the exact one.

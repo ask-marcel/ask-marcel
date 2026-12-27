@@ -33,15 +33,30 @@ On the owner's yes, turn on the names of the row that are off. The run does this
 | `state` | What it means | What to do |
 |:---|:---|:---|
 | `stayed` | Nothing changed. A newer mail came in the thread, the item changed after `write plan`, the dry run gave an error, or the new mails could not be read. | Say the reason. Propose the write again in the next run. |
-| `failed` | Microsoft 365 refused the write before a change: no access, not found, or too many requests. | For too many requests, run the same command again later. For another reason, tell the owner. |
+| `failed` | Nothing changed now. Microsoft 365 refused the write (no access, not found, too many requests), or an earlier move of the same task is still open. | For too many requests, run the same command again later. For an open move, see below. For another reason, tell the owner. |
 | `partial` | Some items of the line changed, and some did not. | Say what stayed. Do not write the line again. |
 | `unknown` | The write possibly changed the item: it was interrupted, or it gave no clear answer. It has no undo. | Look at the item. Never write the line again before you know. |
 | `refused` | The dry run of `write plan` refused the line, or a different batch of this run did it already. | Say the reason. For a wrong entry, correct `ops.json` for the next run. |
 
 The same command, started again, tries only the lines `planned`, `stayed` and `failed`. It never writes a finished line two times.
 
+**A move of a To Do task that did not end.** To Do has no real move: the tool makes a copy in the new list, then deletes the task in the old one. After a stop between the two, the task can be in both lists. No task is lost. `reason` says what to do:
+
+| `reason` says | What to do |
+|:---|:---|
+| Wait 10 minutes | Tell the owner that the earlier move can still be at work. After 10 minutes, run the same command again: it makes no second copy. |
+| The task is in both lists, or its copy can be there already | Look first: `list-todo-tasks` for each of the two lists. When both are there, say which one is complete, and ask which one to keep. The owner deletes the other one in To Do, or you do it after a yes (`permissions.md`). With only one there, nothing is left to do. |
+| Another run is at work | Wait 10 minutes, then run the same command again. When it comes back, ask if Ask Marcel is open in another window or on another computer. Delete the file that the message names only after the owner says no. |
+| The note of an earlier run is not readable | Look in both lists as above. The owner moves the task in To Do. |
+
+In your words to the owner, give the title of the task and the names of the lists. Never give an id, a file path or words such as "journal" or "CLI". Example: "The task "Send the offer" is now in both lists, Tasks and Later. Nothing is lost. Which one shall I keep?"
+
 ## 3. The lines that `write undo` did not bring back
 
+An undo worked only when the `status` of each item is `undone` or `already-undone`. Look at it each time: a separate `undo <runId> --apply` ends with exit 0 also when it put nothing back. Never say "it is back" before that.
+
 - `noUndo`: the write has no run id, for example an `unknown` line. Look at the item, and tell the owner what to change by hand.
-- `complete: false`: some items changed after the write, or they are not there. The undo passes over them, so that a later change of the owner is not lost. Tell the owner each one, from `items`.
+- `status` `changed` or `missing`: the item changed after the write, or it is not there. The undo passes over it, so that a later change of the owner is not lost. Tell the owner each one, from `items`.
+- `status` `failed`: the item did not come back, or not completely. Read its `reason`. "Wait 10 minutes", "Both stay for now", a copy that can be there already, or another undo at work: do as the table of section 2 says, with the same undo in place of the command. The same undo, started again, makes no second item. This holds for a task, a file of a draft, a calendar draft and a Planner task.
+- No `items`: the undo did not start, or it gave no clear answer. `reason` says why. Look at the item, then run the same undo again.
 - A mail that comes back gets a new id. A batch older than 30 days has no undo.

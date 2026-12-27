@@ -33,6 +33,9 @@ const REFUSALS: ReadonlySet<unknown> = new Set([
   'PreconditionFailed',
 ]);
 
+// The write tool did not start: the work of an earlier move of the same task is open, or cannot be read.
+const NOT_STARTED: ReadonlySet<unknown> = new Set(['todo_move_not_finished', 'work_running', 'work_unreadable']);
+
 type Fields = Readonly<Record<string, unknown>>;
 
 const fieldsOf = (value: unknown): Fields => new Object(value) as Fields;
@@ -60,7 +63,7 @@ const reasonsOf = (items: ReadonlyArray<unknown>, other: string): ReadonlyArray<
 const readError = ({ error, errorCode, hint }: Fields): WriteAnswer => {
   if (typeof error !== 'string') return NO_ANSWER;
   if (errorCode === 'write_command_off' || SIGN_IN_CODES.has(errorCode)) return { kind: 'stopped', message: error };
-  return written(REFUSALS.has(errorCode) ? 'failed' : 'unknown', withHint(error, hint));
+  return written(REFUSALS.has(errorCode) || NOT_STARTED.has(errorCode) ? 'failed' : 'unknown', withHint(error, hint));
 };
 
 export const readWriteAnswer = (text: string): WriteAnswer => {
