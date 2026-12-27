@@ -59,8 +59,8 @@ def json_of(text):
         return {}
 
 
-def run(command, stdin=None, environment=None, cwd=workspace):
-    done = subprocess.run(command, input=stdin, capture_output=True, text=True, env=environment or env, cwd=cwd, timeout=STEP_LIMIT)
+def run(command, stdin=None, environment=None):
+    done = subprocess.run(command, input=stdin, capture_output=True, text=True, env=environment or env, cwd=workspace, timeout=STEP_LIMIT)
     return done.returncode, (done.stdout + done.stderr).strip()
 
 
@@ -248,8 +248,10 @@ for file, text in {'package.json': json.dumps({'name': 'bufferutil', 'version': 
         out.write(text)
 install_browser('with an optional package of Playwright above the skill')
 playwright = os.path.join(os.path.dirname(program), 'node_modules', 'playwright', 'index.js')
-code, output = run([program, '-e', f'console.log(typeof require({json.dumps(playwright)}).chromium.launch)'], cwd=home, environment={**env, 'BUN_BE_BUN': '1'})
-report('Playwright loads with an optional package above the skill', code == 0 and output.strip() == 'function', code, output)
+load = [program, '-e', f'console.log(typeof require({json.dumps(playwright)}).chromium.launch)']
+loaded = subprocess.run(load, capture_output=True, text=True, env={**env, 'BUN_BE_BUN': '1'}, cwd=home, timeout=STEP_LIMIT)
+output = (loaded.stdout + loaded.stderr).strip()
+report('Playwright loads with an optional package above the skill', loaded.returncode == 0 and output == 'function', loaded.returncode, output)
 shutil.rmtree(os.path.join(skills, 'node_modules'))
 settings_read = open(settings_mark, encoding='utf-8').read() if os.path.exists(settings_mark) else ''
 report('the settings files of Bun in the work folder are not read', settings_read == '', 0, settings_read)
