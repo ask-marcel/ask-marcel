@@ -2,6 +2,8 @@ import type { AgendaRow } from './agenda.ts';
 import { isShown, meetingType } from './agenda.ts';
 import type { CleanUpCounts, CleanUpState } from './clean-up.ts';
 import { cleanUpCounts } from './clean-up.ts';
+import type { CopyAge } from './copy-age.ts';
+import { copyAgeLines } from './copy-age.ts';
 import type { Failed } from './failed-source.ts';
 import { cutChatsLine } from './cut-chats.ts';
 import { failedLines } from './failed-source.ts';
@@ -35,6 +37,8 @@ export type PlanView = {
   readonly made: string | null;
   readonly version: string;
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: string; readonly reason?: string }>;
+  // How old the parts of the copy are, when they are not of one age (`copy-age.ts`).
+  readonly copyAge?: CopyAge | null;
   // The sources of the store that the last update could not read (`failed-source.ts`).
   readonly failed?: Failed;
   // The line on the notes that the sync tool copied to the archive (`changed-notes.ts`), or none.
@@ -128,6 +132,7 @@ const headerOf = (view: PlanView): string => {
     '',
     ...signInRequest(view.signIn),
     `- Made: ${view.made ?? stampOf(now, view.zone.zone)} · Updated: **${stampOf(now, view.zone.zone)}**`,
+    ...copyAgeLines(view.copyAge, view.zone.zone),
     `- Time zone: ${zoneLine(view.zone)}`,
     ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
