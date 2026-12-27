@@ -36,6 +36,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 
 ### New
 
+- `update`: tells when there is a newer version of Ask Marcel, with its page and the zip for this computer. It installs
+  nothing. At most once a day, `paths` starts a check of one small file on GitHub in the background. The request says
+  nothing about the user. `--skip`, `--off` and `--on` keep the owner's answer. `VERSION.json` has the new field `release`.
 - The skill answers one question about mail, files, calendar, tasks, people or Teams, or makes one mail draft, with no
   name, no work folder and no run. A run starts only when the name comes with an order to run or to make the
   daily plan.
