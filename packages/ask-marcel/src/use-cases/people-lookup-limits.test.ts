@@ -186,6 +186,10 @@ describe('the file of the look-ups', () => {
 
     expect(again.processes.started).toHaveLength(9);
     expect(again.result).toMatchObject({ value: { people: 50, lookedUp: 9 } });
+    const next = await runWith(files, everybody(), '2026-12-18T08:00:00Z');
+
+    expect(next.asked).toHaveLength(40);
+    expect(new Set([...again.asked, ...next.asked]).size).toBe(49);
   });
 
   it('a look-up that cannot be counted is not made', async () => {

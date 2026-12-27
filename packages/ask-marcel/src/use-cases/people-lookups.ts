@@ -43,11 +43,13 @@ export const writeLookups = async ({ files, home }: LookupDeps, book: LookupBook
 
 type Asked = { readonly answer: DirectoryAnswer; readonly book: LookupBook };
 
-// One look-up. It is counted in the file before it starts: so a run that is stopped does not begin the count again.
-const ask = async (deps: LookupDeps, args: ReadonlyArray<string>, before: LookupBook): Promise<Asked> => {
+// One look-up. It is counted in the file before it starts: so a run that is stopped does not begin the count again. The file
+// gets only the count on top of `kept`: what the look-ups found is not in the table yet, so no person is done.
+const ask = async (deps: LookupDeps, args: ReadonlyArray<string>, before: LookupBook, kept: LookupBook): Promise<Asked> => {
   const today = dayBefore(deps.clock.now(), 0);
-  const book = { ...before, day: today, count: (before.day === today ? before.count : 0) + 1 };
-  const noted = await writeLookups(deps, book);
+  const count = { day: today, count: (before.day === today ? before.count : 0) + 1 };
+  const book = { ...before, ...count };
+  const noted = await writeLookups(deps, { ...kept, ...count });
   if (!noted.ok) return { answer: { kind: 'failed', code: NOT_COUNTED, message: noted.error.message }, book: before };
   const run = await deps.processes.run(['ask-marcel-office-read', ...args], { cwd: deps.workspace, timeoutMs: LOOKUP_LIMIT_MS, wholeStdout: true });
   return { answer: run.ok ? readDirectoryAnswer(run.value.output) : { kind: 'failed', code: '', message: run.error.message }, book };
@@ -67,7 +69,7 @@ export const lookUpOwner = async (deps: LookupDeps, book: LookupBook): Promise<O
   const answers: DirectoryAnswer[] = [];
   let noted = book;
   for (const args of OWNER_CALLS) {
-    const asked = await ask(deps, args, noted);
+    const asked = await ask(deps, args, noted, book);
     noted = asked.book;
     answers.push(asked.answer);
     if (asked.answer.kind === 'failed' && ENDS.has(asked.answer.code)) return { book: noted, reason: asked.answer.message };
@@ -106,7 +108,7 @@ export const lookUp = async (deps: LookupDeps, { rows, companies, start, book }:
   const due = dueLookups(rows, companies, book, now).slice(0, roomOn(book, now));
   for (const address of due) {
     if (deps.clock.now().getTime() - start.getTime() > RUN_LIMIT_MS) return { ...progress.looked, reason: 'the time for the look-ups of this run is over' };
-    progress = after(progress, address, await ask(deps, personArguments(address), progress.looked.book), now);
+    progress = after(progress, address, await ask(deps, personArguments(address), progress.looked.book, book), now);
     if (progress.looked.reason !== null) break;
   }
   return progress.looked;
