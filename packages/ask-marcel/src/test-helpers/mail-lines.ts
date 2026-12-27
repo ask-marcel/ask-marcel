@@ -6,6 +6,7 @@ import { createClockFake } from './clock-fake.ts';
 import type { FilesFake } from './files-fake.ts';
 import { createFilesFake } from './files-fake.ts';
 import { createLoggerFake } from './logger-fake.ts';
+import { createProcessesFake } from './processes-fake.ts';
 import { FILE, HOME } from './table-world.ts';
 
 // Lines of the message index of the store, as the sync tool writes them, and the count of the people on them.
@@ -40,8 +41,8 @@ export const mail = ({ day = '2026-12-10', from, to = [], cc = [], direction, ro
     folder_role: role,
   });
 
-export const runsOf = async (files: FilesFake, now = NOW, logger = createLoggerFake()): Promise<Result<PeopleSummary, StepError>> =>
-  createPeople({ files, clock: createClockFake(now, 0), logger, home: HOME, storeFolder: STORE }).refresh();
+export const runsOf = async (files: FilesFake, now = NOW, logger = createLoggerFake(), processes = createProcessesFake()): Promise<Result<PeopleSummary, StepError>> =>
+  createPeople({ files, processes, clock: createClockFake(now, 0), logger, home: HOME, workspace: '/work', storeFolder: STORE }).refresh();
 
 export const refreshOn = async (
   lines: ReadonlyArray<string>,
