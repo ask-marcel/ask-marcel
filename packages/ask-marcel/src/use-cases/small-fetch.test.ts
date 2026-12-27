@@ -34,6 +34,9 @@ type Setting = {
   readonly ranAt?: string | null;
   readonly problems?: string;
   readonly isComplete?: boolean;
+  // A file that cannot be read, and the start of an update of another program that runs after the small fetch.
+  readonly shut?: string;
+  readonly otherSince?: string;
 };
 type Ran = {
   readonly summary: CollectSummary;
@@ -46,13 +49,17 @@ type Ran = {
 const AT = '2026-11-17T08:30:00.000Z';
 const RAN_AT = '2026-11-17T10:00:05.000Z';
 
-const collectAfter = async (setting: Setting = {}): Promise<Ran> => {
-  const { at = AT, before, last = {}, texts = {}, end = ok({ exitCode: 0, output: '' }), ranAt = RAN_AT, problems, isComplete } = setting;
-  const files = createFilesFake({
+const diskOf = ({ at = AT, before, last = {}, texts = {}, shut }: Setting): FilesFake =>
+  createFilesFake({
+    ...(shut !== undefined && { failReadAt: [shut] }),
     entries: { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: NOW }] },
     texts: { [LAST]: JSON.stringify({ at, last_run: at, ...last }), ...(before !== undefined && { [runFolder(at)]: before }), ...texts },
   });
-  const fake = createProcessesFake({ [SMALL]: end });
+
+const collectAfter = async (setting: Setting = {}): Promise<Ran> => {
+  const { at = AT, last = {}, end = ok({ exitCode: 0, output: '' }), ranAt = RAN_AT, problems, isComplete, otherSince } = setting;
+  const files = diskOf(setting);
+  const fake = createProcessesFake({ [SMALL]: end }, { running: [77] });
   const processes = {
     ...fake,
     run: async (...asked: Parameters<typeof fake.run>) => {
@@ -62,6 +69,7 @@ const collectAfter = async (setting: Setting = {}): Promise<Ran> => {
         await files.writeText(LAST, JSON.stringify({ at, ...last, last_run: ranAt }));
         if (problems !== undefined) await files.writeText(runFolder(ranAt), problems);
       }
+      if (otherSince !== undefined) await files.writeText(`${STORE}/.sync.lock`, JSON.stringify({ pid: 77, started: otherSince }));
       return fake.run(...asked);
     },
   };
@@ -141,6 +149,33 @@ describe('a plan soon after a complete update', () => {
     expect(await commandsAfter(zoneOf('Europe/Paris'))).toEqual([`${SMALL} --timezone Europe/Paris`]);
   });
 
+  it('is a complete update when the store gets the choice of every To Do list, and the next one is small again', async () => {
+    const [record, settings] = [`${HOME}/store-sync.json`, `${STORE}/.sync-settings.json`];
+    const sync = {
+      pid: 5,
+      startedAt: '2026-11-10T08:00:00.000Z',
+      window: { sinceDays: 3 },
+      sources: ['--todo-lists', 'all'],
+      background: false,
+      earlier: null,
+      end: { endedAt: '2026-11-10T08:10:00.000Z', ok: true, exitCode: 0, lastLine: 'done' },
+    };
+    const old = { [record]: JSON.stringify(sync), [settings]: '{}' };
+
+    // The store of this test has no To Do list, so each collect asks for them again after its update.
+    const [first] = await commandsAfter({ texts: old });
+    expect(first).toBe(`${COMPLETE} --todo-lists all`);
+    const [next] = await commandsAfter({ texts: { ...old, [`${HOME}/todo-lists.json`]: '{}' } });
+    expect(next).toBe(SMALL);
+  });
+
+  it('ends for the next plan just before the update of another program that runs now, and not before its own start', async () => {
+    const during = await collectAfter({ otherSince: '2026-11-17T10:00:03.000Z' });
+    expect(during.summary.endedAt).toBe('2026-11-17T10:00:02.000Z');
+    const early = await collectAfter({ otherSince: '2026-11-17T09:59:00.000Z' });
+    expect(early.summary.endedAt).toBe(NOW);
+  });
+
   it('keeps the notes that the small fetch wrote again over the words of somebody, before the complete update forgets them', async () => {
     const changed = { count: 2, folders: ['_archive/2026-11-17'] };
     const { commands, files } = await collectAfter({ last: { changed_notes: changed }, end: ok({ exitCode: 1, output: 'no network' }) });
@@ -197,6 +232,8 @@ describe('a small fetch that is not enough', () => {
   it('without the word of the sync tool on that run, nobody knows its problems', async () => {
     const some = ok({ exitCode: 3, output: '1 failed' });
 
+    // The problem file is there and cannot be read.
+    expect(await commandsAfter({ shut: runFolder(RAN_AT) })).toEqual([SMALL, COMPLETE]);
     // No row file though something failed, and a last run that is an older one or none.
     expect(await commandsAfter({ end: some })).toEqual([SMALL, COMPLETE]);
     expect(await commandsAfter({ ranAt: null })).toEqual([SMALL, COMPLETE]);
