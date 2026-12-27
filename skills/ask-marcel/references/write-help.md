@@ -50,7 +50,7 @@ The same command, started again, tries only the lines `planned`, `stayed` and `f
 |:---|:---|
 | only in the new list | The move is done. Say so. |
 | only in the old list | The move is not done. Run the same command again (an `unknown` line: propose the move in the next run). If the owner wants the task to stay, take the line out, see below. |
-| in both lists | Line `failed`, first time: run the same command again. On the same computer it ends the earlier move and makes no second copy. When the task is still in both lists, or the line is `unknown`: say which one is complete, and ask which one to keep. The owner deletes the other one in To Do, or you do it after a yes (`permissions.md`). |
+| in both lists | Line `failed`, first time: run the same command again. On the same computer it ends the earlier move and makes no second copy. On another computer than the first try, do not run it again: ask which one to keep. When the task is still in both lists, or the line is `unknown`: say which one is complete, and ask which one to keep. The owner deletes the other one in To Do, or you do it after a yes (`permissions.md`). |
 
 **Take a settled line out.** When the owner keeps the task in the old list, or moved it by hand, give `--without <n>` for a `failed` line the next time that you run the command. The batch remembers it. Without it, the command moves the task after all. An `unknown` line needs nothing: the command never starts it again, and it stops when you name that line in `--without`. Do not propose a settled move in the next run.
 
