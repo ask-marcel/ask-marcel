@@ -1,5 +1,5 @@
 import type { FailedRow } from './failed-part.ts';
-import { cut, isKept, isPartOf, keyOf, nameOf, partRow, refusedPart, shownNameOf, wholeRows } from './failed-part.ts';
+import { areAllFailing, cut, isKept, isPartOf, keyOf, nameOf, partRow, refusedPart, shownNameOf, wholeRows } from './failed-part.ts';
 import { plainReason, reasonFor } from './plain-reason.ts';
 import type { WholePlace } from './problem-file.ts';
 import { idIn } from './problem-file.ts';
@@ -51,8 +51,6 @@ const VERSION = 1;
 // The row of a whole source has the name of the source as its item, and says at which step it failed.
 const AT_STEP = /^failed at [^:]+: /;
 const CHATS = 'chats';
-// No update asks for the people directory, so it has no row when each other source fails.
-const PEOPLE = 'people';
 // More lines than this say nothing to a person. The digest gives more of them.
 const [PLAN_LINES, DIGEST_LINES] = [5, 30];
 const DIGEST_NAME = 120;
@@ -161,9 +159,7 @@ export const nextState = (last: FailedState | undefined, { at, cursor, found, ke
     const { since, exact, readTo: readBefore } = firstFailure(known, row, !failing.has(keyOf(row))) ?? first;
     return { ...row, since, exact, readTo: readBefore, ...(isKept(row, kept) && { isKept: true as const }) };
   });
-  const asked = kept.filter(({ kind }) => kind !== PEOPLE);
-  const isAll = asked.length > 0 && asked.every(({ kind, name }) => rows.some((row) => keyOf(row) === keyOf({ kind, source: name })));
-  return { at, sources, told: before?.told ?? null, chatGap: gapAfter(before, rows, isNoChat), ...(isAll && { isAll: true }), asksAgain: true };
+  return { at, sources, told: before?.told ?? null, chatGap: gapAfter(before, rows, isNoChat), ...(areAllFailing(rows, kept) && { isAll: true }), asksAgain: true };
 };
 
 // Does this update name a source for the first time?

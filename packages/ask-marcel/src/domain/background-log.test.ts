@@ -48,6 +48,31 @@ describe('the line on a background update that stopped working', () => {
     expect(after(one, two, three, run('09:30', 'started'))).toBe('The background update has not worked since 2026-12-01 09:00: the last updates were stopped before their end.');
   });
 
+  it('names the sign-in until an update works, whatever fails after it', () => {
+    const [signIn, other, killed] = [run('08:00', 'failed', SIGN_IN), run('08:30', 'failed', BUSY), run('08:45', 'started')];
+
+    expect(after(signIn, other)).toContain(': Microsoft wants you to sign in again.');
+    expect(after(signIn, killed, run('09:00', 'started'))).toContain(': Microsoft wants you to sign in again.');
+    expect(after(signIn, other, run('09:00', 'done'), run('09:30', 'failed', BUSY))).toBeUndefined();
+  });
+
+  it('counts nothing from before a pause, and then says since when it does not work after it', () => {
+    const paused = { ...ON, pausedUntil: '2026-12-07' };
+    const before = [2, 3].map((day): BackgroundRun => ({ at: `2026-12-0${day}T09:00:00.000Z`, result: 'failed', ...BUSY }));
+    // Midnight in Paris is 23:00 of the day before.
+    const first: BackgroundRun = { at: '2026-12-06T23:00:00.000Z', result: 'failed', ...BUSY };
+    const [second, third] = [run('07:00', 'failed', BUSY), run('07:30', 'failed', BUSY)];
+    const atEleven = { ...first, at: '2026-12-06T22:59:59.999Z' };
+
+    expect(wordsOf(logOf(...before, first), paused)).toBeUndefined();
+    const signIn = logOf({ ...first, ...SIGN_IN, at: '2026-12-02T09:00:00.000Z' });
+    expect(wordsOf(signIn, paused)).toBeUndefined();
+    expect(wordsOf(logOf(...before, atEleven, second, third), paused)).toBeUndefined();
+    expect(wordsOf(logOf(...before, first, second, third), paused)).toBe('The background update has not worked since 00:00: Microsoft is busy.');
+    const withGood = logOf(...before, run('06:00', 'done'), second, third, run('08:00', 'failed', BUSY));
+    expect(wordsOf(withGood, paused)).toContain('since 07:00:');
+  });
+
   it('does not come when it is off, when nothing ran, and for what failed before it was switched on again', () => {
     const log = logOf(run('07:30', 'done'), run('08:00', 'failed', SIGN_IN));
 

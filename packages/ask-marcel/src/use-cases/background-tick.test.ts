@@ -11,6 +11,7 @@ import { createAlone } from './alone.ts';
 import type { TickSummary } from './background-tick.ts';
 import { createBackgroundTick } from './background-tick.ts';
 import type { SignedInSummary, SignInCheck } from './keep-signed-in.ts';
+import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 
 const HOME = 'C:/work/.marcel';
@@ -36,6 +37,16 @@ type Ran = {
   readonly logged: ReadonlyArray<unknown>;
 };
 
+// The disk with the folders that its files stand in.
+const withFolders = ({ files, texts }: DiskFake): Files => ({
+  ...files,
+  listEntries: async (folder) => {
+    const inside = texts.keys().filter((path) => path.startsWith(`${folder}/`));
+    const names = new Set(inside.map((path) => path.slice(folder.length + 1).split('/', 1)[0] ?? ''));
+    return ok([...names].map((name) => ({ name, isFolder: true, modifiedAt: NOW })));
+  },
+});
+
 const tickWith = async (collected: Result<SignedInSummary, StepError>, { at = NOW, setting = ON, texts = {}, fail }: Seed = {}): Promise<Ran> => {
   const text = typeof setting === 'string' ? setting : JSON.stringify(setting);
   const settings: Readonly<Record<string, string>> = text === '' ? {} : { [`${HOME}/background.json`]: text };
@@ -45,7 +56,7 @@ const tickWith = async (collected: Result<SignedInSummary, StepError>, { at = NO
   const asked: boolean[] = [];
   const during: { log: string | undefined } = { log: undefined };
   const logger = createLoggerFake();
-  const deps = { files: disk.files, clock, logger, home: HOME, store: STORE, computerZone: 'Europe/Paris' };
+  const deps = { files: withFolders(disk), clock, logger, home: HOME, store: STORE, computerZone: 'Europe/Paris' };
   const alone = createAlone({ ...deps, folders: disk.folders, processes: createProcessesFake({}, { running: [7, 8] }), pid: 7, name: 'background', step: 'background' });
   const collect = async (isComplete: boolean): Promise<Result<SignedInSummary, StepError>> => {
     asked.push(isComplete);
@@ -135,6 +146,12 @@ describe('one start of the background update', () => {
     expect(unknown.summary).toMatchObject({ reason: 'Ask Marcel does not know why. If this line stays for some days, ask for help.' });
   });
 
+  it('says so when there is no copy yet', async () => {
+    const { summary } = await tickWith(failedWith('the store is not set up: run store-setup first'));
+
+    expect(summary).toMatchObject({ result: 'failed', reason: 'there is no copy yet. Say "first Ask Marcel run".' });
+  });
+
   it('says that the store was busy, and that is no failure', async () => {
     const { summary, log } = await tickWith(summaryOf({ ok: false, storeBusy: true }));
 
@@ -218,6 +235,39 @@ describe('a sign-in that needs the owner', () => {
     expect(await at(NOW, { ...FAILED, at: '2026-12-07T09:00:00.001Z' })).toMatchObject({ result: 'done' });
   });
 
+  // The start at this time, after the failure and these other starts.
+  const resultAt = async (time: string, ...runs: ReadonlyArray<object>): Promise<unknown> => {
+    const { summary } = await tickWith(summaryOf(), { at: time, texts: { [LOG]: JSON.stringify({ lastGood: null, runs: [FAILED, ...runs] }) } });
+    return summary;
+  };
+
+  it('is held back for four hours from the last try, also when that one was stopped or ended in another way', async () => {
+    const [at, NEXT] = ['2026-12-07T08:00:00.000Z', '2026-12-07T08:30:00.000Z'];
+    const later = [
+      { at, result: 'started' },
+      { at, result: 'failed', cause: 'other', reason: 'x', seconds: 20 },
+    ];
+    for (const run of later) {
+      expect(await resultAt('2026-12-07T11:59:59.999Z', run)).toEqual({ result: 'needs-owner' });
+      expect(await resultAt('2026-12-07T12:00:00.000Z', run)).toMatchObject({ result: 'done' });
+    }
+    expect(await resultAt('2026-12-07T11:00:00.000Z', { at: NEXT, result: 'busy' })).toMatchObject({ result: 'done' });
+    expect(await resultAt(NOW, { at, result: 'done' })).toMatchObject({ result: 'done' });
+  });
+
+  it('is over when a plan updated the copy, also when a start after that failed, and not by that start itself', async () => {
+    const other = { at: '2026-12-07T08:30:00.000Z', result: 'failed', cause: 'other', reason: 'x', seconds: 20 };
+    const resultWith = async (lastRun: string): Promise<unknown> => {
+      const { summary } = await tickWith(summaryOf(), { texts: { [LOG]: JSON.stringify({ lastGood: null, runs: [FAILED, other] }), ...lastRunAt(lastRun) } });
+      return summary;
+    };
+
+    expect(await resultWith('2026-12-07T08:00:00.000Z')).toMatchObject({ result: 'done' });
+    expect(await resultWith('2026-12-07T08:30:00.000Z')).toEqual({ result: 'needs-owner' });
+    expect(await resultWith('2026-12-07T08:30:21.000Z')).toEqual({ result: 'needs-owner' });
+    expect(await resultWith('2026-12-07T08:30:21.001Z')).toMatchObject({ result: 'done' });
+  });
+
   it('is tried again at once when another update worked since, or when the owner switched it on again', async () => {
     const [own, other] = [
       await tickWith(summaryOf(), logWith(FAILED, lastRunAt('2026-12-07T07:01:01.000Z'))),
@@ -227,5 +277,62 @@ describe('a sign-in that needs the owner', () => {
 
     expect(own.summary).toEqual({ result: 'needs-owner' });
     expect([other.summary, again.summary]).toMatchObject([{ result: 'done' }, { result: 'done' }]);
+  });
+});
+
+describe('an update that ended well', () => {
+  const SOURCES = { Mailbox: ['mailbox', 'Mailbox'], Chats: ['chats', 'Chats'], 'Teams/Northwind': ['team', 'Northwind'] } as const;
+  type Folder = keyof typeof SOURCES;
+  const failing = (folder: Folder): string => {
+    const [kind, source] = SOURCES[folder];
+    return JSON.stringify({ version: 1, source_kind: kind, source, list: 'failed', item: source, message: 'failed at list: connect ECONNREFUSED /teams/Northwind' });
+  };
+  // The store keeps the three sources, and these ones failed as a whole in the run that started at `ranAt`.
+  const after = async (
+    rows: ReadonlyArray<string>,
+    isSmall: boolean,
+    { ranAt = NOW, signIn = OK }: { readonly ranAt?: string; readonly signIn?: SignInCheck } = {}
+  ): Promise<Ran> => {
+    const states = Object.entries(SOURCES).map(([folder, [kind, name]]) => [`${STORE}/${folder}/.sync-state.json`, JSON.stringify({ source: { kind, name } })]);
+    const problems = { [`${STORE}/_runs/${ranAt.replaceAll(':', '-')}/problems.jsonl`]: rows.join('\n') };
+    const texts = { ...Object.fromEntries(states), ...problems, ...lastRunAt(ranAt) };
+    return tickWith(summaryOf({ signIn, ...(isSmall && { restAsOf: '2026-12-07T08:00:00.000Z' }) }), { texts });
+  };
+  const all: ReadonlyArray<string> = [failing('Mailbox'), failing('Chats'), failing('Teams/Northwind')];
+  const NOTHING = { result: 'failed', cause: 'other', reason: 'there was no network. Ask Marcel tries again by itself.' } as const;
+
+  it('and read nothing is a failure, in words of its own', async () => {
+    const [complete, small] = [await after(all, false), await after(all.slice(0, 2), true)];
+
+    expect([complete.summary, small.summary]).toEqual([NOTHING, NOTHING]);
+    expect(complete.log).toEqual({ lastGood: null, runs: [{ at: NOW, ...NOTHING, seconds: 20 }] });
+    const person = await after(all, false, { signIn: { status: 'needs-owner', reason: 'x' } });
+    expect(person.summary).toMatchObject({ result: 'failed', cause: 'sign-in' });
+  });
+
+  it('is good when one source works, and when nobody knows the problems of this run', async () => {
+    const oneItem = JSON.stringify({ version: 1, source_kind: 'mailbox', source: 'Mailbox', list: 'failed', item: 'offer.pdf', message: 'busy' });
+    const done = [
+      await after(all.slice(0, 2), false),
+      await after(all.slice(1), true),
+      await after([oneItem, ...all.slice(1)], true),
+      await after([], false),
+      await after(all, false, { ranAt: '2026-12-07T08:59:59.999Z' }),
+    ];
+
+    expect(done.map(({ summary }) => summary)).toEqual([
+      { result: 'done', kind: 'complete' },
+      { result: 'done', kind: 'small' },
+      { result: 'done', kind: 'small' },
+      { result: 'done', kind: 'complete' },
+      { result: 'done', kind: 'complete' },
+    ]);
+  });
+
+  it('is good when a small one had nothing to ask for', async () => {
+    const texts = { [`${STORE}/Teams/Northwind/.sync-state.json`]: JSON.stringify({ source: { kind: 'team', name: 'Northwind' } }), ...lastRunAt(NOW) };
+    const { summary } = await tickWith(summaryOf({ restAsOf: NOW }), { texts });
+
+    expect(summary).toEqual({ result: 'done', kind: 'small' });
   });
 });
