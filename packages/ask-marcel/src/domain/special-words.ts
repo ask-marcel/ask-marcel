@@ -1,7 +1,7 @@
 // The words of a note that look like words of the company: short forms (TFR, R&D), words with a capital inside (DevOps)
 // and names of projects. Most of them are normal words for somebody: the run drops those.
 
-const SHORTEST = 2;
+const LEAST_CAPITALS = 2;
 const LONGEST = 12;
 const MOST_DIGITS = 2;
 // Everybody knows these, in each company.
@@ -44,8 +44,8 @@ const singular = (word: string): string => (/^\p{Lu}{2,}s$/u.test(word) ? word.s
 // Each special word has a capital after its first letter: the quick look first, because a note has many words.
 const CAPITAL_INSIDE = /.\p{Lu}/u;
 const isSpecial = (word: string): boolean => {
-  if (!CAPITAL_INSIDE.test(word) || word.length < SHORTEST || word.length > LONGEST || countOf(word, /\p{N}/gu) > MOST_DIGITS || KNOWN_TO_ALL.has(word.toLowerCase())) return false;
-  const isShort = countOf(word, /\p{Lu}/gu) >= SHORTEST && countOf(word, /\p{Ll}/gu) === 0;
+  if (!CAPITAL_INSIDE.test(word) || word.length > LONGEST || countOf(word, /\p{N}/gu) > MOST_DIGITS || KNOWN_TO_ALL.has(word.toLowerCase())) return false;
+  const isShort = countOf(word, /\p{Lu}/gu) >= LEAST_CAPITALS && countOf(word, /\p{Ll}/gu) === 0;
   return isShort || /\p{Ll}\p{Lu}/u.test(word);
 };
 
