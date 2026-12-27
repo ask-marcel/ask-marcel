@@ -1,10 +1,10 @@
-import { failedRowsIn } from './failed-source.ts';
+import { failedRowsIn, givenUpKeysIn } from './failed-source.ts';
 import { shownNameOf } from './failed-part.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 
-// A note of the copy that the disk refuses to take, by its row in a problem file of ask-marcel-office-sync. The update passes over it,
-// tries again in the next run and ends well.
-export type StuckNote = { readonly key: string; readonly name: string; readonly message: string };
+// A note of the copy that the disk refuses to take, by its row in a problem file of ask-marcel-office-sync. The update passes over it and
+// ends well. It tries again in the next two runs, and then gives the note up: from there on it tries one time a day.
+export type StuckNote = { readonly key: string; readonly name: string; readonly message: string; readonly isGivenUp: boolean };
 
 const VERSION = 1;
 const BY_THE_DISK = /(?:^|: )write-failed: /;
@@ -18,19 +18,22 @@ const NAMES = 3;
 const fileOf = (item: string): string => item.slice(item.lastIndexOf('/') + 1);
 
 // The plan has a line of its own for a whole source, or a whole part of it.
-const isStuck = (line: string, item: string, message: string): boolean => BY_THE_DISK.test(message) && !PAGES.has(fileOf(item)) && failedRowsIn(line).length === 0;
+const isStuck = (line: string, item: string, message: string): boolean =>
+  BY_THE_DISK.test(message) && !PAGES.has(fileOf(item)) && failedRowsIn(line).length + givenUpKeysIn(line).length === 0;
+
+const isTried = (list: unknown): boolean => list === 'failed' || list === 'given-up';
 
 export const stuckNotesIn = (problems: string): ReadonlyArray<StuckNote> =>
   problems.split('\n').flatMap((line) => {
     const { version, source_kind: kind, source, list, place, day, item, message } = jsonFieldsOf(line);
-    if (version !== VERSION || list !== 'failed' || typeof item !== 'string' || typeof message !== 'string' || !isStuck(line, item, message)) return [];
-    return { key: JSON.stringify([kind, source, place, day, item]), name: fileOf(item), message };
+    if (version !== VERSION || typeof item !== 'string' || typeof message !== 'string' || !isTried(list) || !isStuck(line, item, message)) return [];
+    return { key: JSON.stringify([kind, source, place, day, item]), name: fileOf(item), message, isGivenUp: list === 'given-up' };
   });
 
 const reasonOf = (notes: ReadonlyArray<StuckNote>): string => {
-  if (notes.some(({ message }) => NO_SPACE.test(message))) return 'your disk is full. Make some space. The next run tries again.';
+  if (notes.some(({ message }) => NO_SPACE.test(message))) return 'your disk is full. Make some space. Ask Marcel tries again by itself.';
   if (notes.every(({ message }) => IS_HELD.test(message)))
-    return 'another program holds them, or you have no right to write there. Close the programs that use your copy. The next run tries again.';
+    return 'another program holds them, or you have no right to write there. Close the programs that use your copy. Ask Marcel tries again by itself.';
   return 'Ask Marcel could not write to your disk. If this line stays for some days, ask for help.';
 };
 
