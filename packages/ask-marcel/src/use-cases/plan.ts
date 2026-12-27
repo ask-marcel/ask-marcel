@@ -17,6 +17,7 @@ import { runStamp } from '../domain/run-stamp.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { hasCutChats } from './cut-chats.ts';
 import { oldListsForPlan } from './old-lists.ts';
+import { stoppedForPlan } from './background.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
 import type { OffPlugin } from '../domain/off-plugins.ts';
 import { keepPlacesShown } from './find-no-access.ts';
@@ -219,6 +220,7 @@ export const createPlan =
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
       firstCopy: firstCopy.news,
       signIn: signInOf(collected.value.text),
+      stopped: await stoppedForPlan(deps, { now, zone: zone.zone }, signInOf(collected.value.text)),
       noAccess,
       cleanUp: cleanUp.value.state,
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),

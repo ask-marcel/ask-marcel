@@ -55,6 +55,8 @@ export type PlanView = {
   readonly firstCopy?: CopyNews;
   // The check of the sign-in by `collect`; an older collect made none.
   readonly signIn?: PlanSignIn | null;
+  // The background update stopped working (`background-log.ts`).
+  readonly stopped?: string | null;
   readonly noAccess: { readonly files: number; readonly whole: number; readonly unread: number; readonly gap: boolean } | null;
   // What `plan` knows about the clean-up counts of the text (`checkCleanUp`).
   readonly cleanUp: CleanUpState;
@@ -125,12 +127,15 @@ const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
   return [sectionOf(`Mail clean-up (proposed ${time})`, tableOf(['Where', 'Threads', 'Why'], rows))];
 };
 
+const stoppedLines = (stopped: PlanView['stopped']): ReadonlyArray<string> => (typeof stopped === 'string' ? [`**${stopped}**`, ''] : []);
+
 const headerOf = (view: PlanView): string => {
   const now = view.now.toISOString();
   return [
     `# Plan, week of ${view.weekStart}`,
     '',
     ...signInRequest(view.signIn),
+    ...stoppedLines(view.stopped),
     `- Made: ${view.made ?? stampOf(now, view.zone.zone)} · Updated: **${stampOf(now, view.zone.zone)}**`,
     ...copyAgeLines(view.copyAge, view.zone.zone),
     `- Time zone: ${zoneLine(view.zone)}`,
