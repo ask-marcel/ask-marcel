@@ -4,8 +4,9 @@ import { plainText } from './utilities/plain-text.ts';
 // One day on which the owner had contact with one person: `written` when the owner wrote to them.
 export type Met = { readonly address: string; readonly name: string; readonly day: string; readonly written: boolean };
 
-// `owners`: the addresses from which the owner writes. They are no person of the list.
-export type MailMet = { readonly owners: ReadonlySet<string>; readonly met: ReadonlyArray<Met> };
+// `owners`: the addresses from which the owner writes. They are no person of the list. `senders`: who wrote a mail that is
+// in the store: a group or a mailing list does not write.
+export type MailMet = { readonly owners: ReadonlySet<string>; readonly senders: ReadonlySet<string>; readonly met: ReadonlyArray<Met> };
 
 type Person = { readonly address: string; readonly name: string };
 // `nameless`: how many people in To and Cc have no mail address.
@@ -98,5 +99,6 @@ export const metInMails = (text: string): MailMet => {
   const mails = text.split('\n').map((line) => mailOf(line));
   const owners = new Set(mails.filter(({ direction }) => direction === 'sent').flatMap(({ from }) => from.map(({ address }) => address)));
   const counted = mails.filter(({ direction, isJunk }) => (direction === 'sent' || direction === 'received') && !isJunk);
-  return { owners, met: counted.flatMap((mail) => metIn(mail, owners)) };
+  const senders = new Set(counted.filter(({ direction }) => direction === 'received').flatMap(({ from }) => from.map(({ address }) => address)));
+  return { owners, senders, met: counted.flatMap((mail) => metIn(mail, owners)) };
 };
