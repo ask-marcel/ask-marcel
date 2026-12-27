@@ -76,6 +76,9 @@ export type CollectDeps = {
   readonly waiting?: ReadonlyArray<OffPlugin>;
   // The owner wants each source updated, also when the last complete update is fresh.
   readonly isComplete?: boolean;
+  // An update with no plan: nobody reads its summary. A source of the first copy that is not found is told there one time, so the
+  // next plan asks for it.
+  readonly isBackground?: boolean;
 };
 
 export type Collect = (plugins: ReadonlyArray<Plugin>) => Promise<Result<CollectSummary, StepError>>;
@@ -140,6 +143,7 @@ const busy = (since: string): SourceRun => ({
 // keeps them in its list. Its failure does not change the result of the update: `check` and the plan name what is missing.
 // A source that it does not find has a row of its own, one time.
 const askAgain = async (deps: CollectDeps, sync: StoreSync | undefined, zone: ReadonlyArray<string>): Promise<ReadonlyArray<SourceRun>> => {
+  if (deps.isBackground === true) return [];
   const rows = await Array.fromAsync(await roundsToAsk(deps, sync), async (flags) => {
     const command = ['ask-marcel-office-sync', '--out', deps.store, ...keepRunsFlags, ...zone, '--yes', ...flags];
     const started = deps.clock.now().getTime();
