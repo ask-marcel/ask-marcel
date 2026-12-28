@@ -37,5 +37,6 @@ Run `update`. When `isNewer` is true, add this line under the sources: "A new ve
   - The command fails: say that Ask Marcel could not look, and give <https://github.com/ask-marcel/ask-marcel/releases>.
 - **"Stop checking for updates":** `update --off`. **"Check for updates again":** `update --on`.
 - **With a zip:** `INSTALL.md`.
+- **After the update**, each plugin stays on, also one that starts Ask Marcel. One that is off all the same is in `waiting` of `plugins`, in `waitingPlugins` of `collect`, and in the plan. Name it. The owner says: "Ask Marcel, switch on the plugin <name>" (`plugins.md`, section 1).
 
 When the owner asks what the check sends: at most once a day it reads one public file on GitHub. GitHub sees the internet address of the computer, as at a download. Nothing goes to the people who make Ask Marcel.
