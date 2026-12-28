@@ -41,8 +41,9 @@ export const withRun = (runs: ReadonlyArray<ChangedNotes>, found: ReadonlyArray<
 // How many days the copy keeps, when the owner chose a limit, and the day of now in the zone of the copy.
 export type CopiesLimit = { readonly days: number; readonly today: string };
 
-// A prune deletes a folder of `_archive/` by the day in its name: "2026-12-08", or "2026-12-08-2" for the second one of that day. This
-// is the last day on which it is there. Undefined: no day in the name, so no prune takes it.
+// A prune looks at a folder of `_archive/` by the day in its name: "2026-12-08", or "2026-12-08-2" for the second one of that day. This
+// is the last day on which each copy of it is there for certain: later, only a copy that can hold own words stays. Undefined: no day in
+// the name, so no prune takes it.
 const lastDayOf = (folder: string, days: number): string | undefined => {
   const day = folder.slice('_archive/'.length, '_archive/2026-12-08'.length);
   return isDay(day) ? dayBefore(new Date(day), -days) : undefined;
@@ -54,7 +55,7 @@ const keptLine = (folders: ReadonlyArray<string>, days: number): string => {
   const [first = '', ...others] = [...new Set(folders.flatMap((folder) => lastDayOf(folder, days) ?? []))].toSorted((a, b) => a.localeCompare(b));
   if (first === '') return '';
   const kept = days === 1 ? 'day' : `${days} days`;
-  return ` Your copy keeps only the last ${kept}, so ${others.length === 0 ? 'they' : 'the oldest of them'} stay there until ${first}. Take your own words out before.`;
+  return ` Your copy keeps only the last ${kept}, so ${others.length === 0 ? 'they' : 'the oldest of them'} stay there until ${first}. A copy with your own words stays after that day too.`;
 };
 
 // A run whose copies a prune deleted does not count any more. One that lost only a part of them counts whole, as a limit.

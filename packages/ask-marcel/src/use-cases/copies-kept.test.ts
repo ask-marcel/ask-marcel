@@ -39,7 +39,7 @@ const [DAY_8, DAY_9] = ['_archive/2026-12-08', '_archive/2026-12-09'];
 
 describe('the line on the copies of notes, with a size limit', () => {
   it('says until when the copies stay', async () => {
-    const text = '. Your copy keeps only the last 30 days, so they stay there until 2027-01-07. Take your own words out before.';
+    const text = '. Your copy keeps only the last 30 days, so they stay there until 2027-01-07. A copy with your own words stays after that day too.';
 
     expect(await endOfLine([DAY_8], LIMIT)).toBe(text);
     expect(await endOfLine([`${DAY_8}-2`, DAY_8], LIMIT)).toBe(text);
@@ -47,7 +47,7 @@ describe('the line on the copies of notes, with a size limit', () => {
 
   it('gives the day of the oldest copies when there are more days', async () => {
     expect(await endOfLine([DAY_9, DAY_8], LIMIT)).toBe(
-      '. Your copy keeps only the last 30 days, so the oldest of them stay there until 2027-01-07. Take your own words out before.'
+      '. Your copy keeps only the last 30 days, so the oldest of them stay there until 2027-01-07. A copy with your own words stays after that day too.'
     );
   });
 
