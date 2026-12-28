@@ -1,4 +1,5 @@
 import { LAST_TRY } from '../domain/plain-reason.ts';
+import type { OffPlugin } from '../domain/off-plugins.ts';
 import { keepRunsFlags } from '../domain/problem-file.ts';
 import type { Plugin, ScriptPlugin } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
@@ -48,6 +49,8 @@ export type CollectSummary = {
   readonly sources: ReadonlyArray<SourceRun>;
   // The plugins that no script collects: the agent of the skill obeys their rules.
   readonly agentPlugins: ReadonlyArray<string>;
+  // Only when a plugin waits for the owner's yes: this collect did not start it. It does not change `ok`.
+  readonly waitingPlugins?: ReadonlyArray<OffPlugin>;
   // Only when the store did not get the zone of the profile, or gets another zone than it had: the line for the agent.
   readonly zoneKept?: string;
   readonly zoneChanged?: string;
@@ -64,6 +67,8 @@ export type CollectDeps = {
   readonly marker: string;
   // The `.marcel` folder: the size limit of the store (`store-prune.json`), the keep list and the context files.
   readonly home: string;
+  // The plugins that wait for the owner's yes.
+  readonly waiting?: ReadonlyArray<OffPlugin>;
 };
 
 export type Collect = (plugins: ReadonlyArray<Plugin>) => Promise<Result<CollectSummary, StepError>>;
@@ -198,5 +203,7 @@ export const createCollect =
     const failed = sources.filter((source) => source.status === 'failed').length;
     const stored = store.status === 'done';
     deps.logger.info('collect.done', { ok: stored, done: sources.length - failed, failed });
-    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins: plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name), ...zone.said });
+    const agentPlugins = plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name);
+    const off = deps.waiting === undefined || deps.waiting.length === 0 ? {} : { waitingPlugins: deps.waiting };
+    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins, ...off, ...zone.said });
   };

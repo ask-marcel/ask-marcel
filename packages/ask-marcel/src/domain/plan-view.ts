@@ -10,6 +10,8 @@ import { calendarWords, firstCopyLines } from './first-copy-view.ts';
 import type { Item } from './items.ts';
 import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waitingSection } from './plan-tables.ts';
 import { LAST_TRY, lastTryReason } from './plain-reason.ts';
+import type { OffPlugin } from './off-plugins.ts';
+import { offPluginLines } from './off-plugins.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanText } from './plan-text.ts';
@@ -43,6 +45,8 @@ export type PlanView = {
   readonly hasCutChats?: boolean;
   // The question about the places that an older version can have left out (`old-lists.ts`).
   readonly oldLists?: string | null;
+  // The plugins that wait for the owner's yes (`off-plugins.ts`).
+  readonly offPlugins?: ReadonlyArray<OffPlugin>;
   // The sources of the first copy that are not there (`first-copy-view.ts`).
   readonly firstCopy?: CopyNews;
   // The check of the sign-in by `collect`; an older collect made none.
@@ -128,6 +132,7 @@ const headerOf = (view: PlanView): string => {
     ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
+    ...offPluginLines(view.offPlugins ?? []),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
     ...(view.changedNotes ?? []),
     ...stuckNotesLines(view.stuck ?? []),

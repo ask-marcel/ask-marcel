@@ -9,6 +9,7 @@ export type CollectView = {
   readonly storeBusy: boolean;
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: 'done' | 'failed' | 'busy'; readonly seconds: number; readonly reason?: string }>;
   readonly agentPlugins: ReadonlyArray<string>;
+  readonly waitingPlugins?: ReadonlyArray<{ readonly name: string; readonly why: string; readonly files: ReadonlyArray<string> }>;
   // The check of the sign-in before the sources.
   readonly signIn?:
     | { readonly status: 'ok'; readonly renewed: boolean; readonly endsAt: string | null }
