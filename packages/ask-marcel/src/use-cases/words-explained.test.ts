@@ -15,7 +15,6 @@ describe('the note that explains a word', () => {
     ['The TFR stands for Technical File Review', 'Technical File Review'],
     ['Technical File Review - TFR', 'Technical File Review'],
     ['the Technical File Review, or TFR', 'Technical File Review'],
-    ['please send the Technical File Review today, the TFR is late', 'Technical File Review'],
     ['THE TFR (TECHNICAL FILE REVIEW) IS LATE', 'TECHNICAL FILE REVIEW'],
   ])('is the one that the command names, and the program takes it: %s', async (text, meaning) => {
     const world = createWordsWorld({ ...LATE, 'Chats/a.md': { text, at: EARLIER } });

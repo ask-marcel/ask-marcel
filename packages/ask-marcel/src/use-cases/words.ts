@@ -3,9 +3,11 @@ import { dayBefore } from '../domain/calendar-day.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RowBook } from '../domain/row-book.ts';
+import { longFormOf } from '../domain/long-form.ts';
 import { isSegment } from '../domain/machine-text.ts';
-import { longFormOf, meaningProblem, plainNote, specialWords } from '../domain/special-words.ts';
+import { meaningProblem, plainNote, specialWords } from '../domain/special-words.ts';
 import { LONGEST_MEANING } from '../domain/word-ops.ts';
+import { isTechnicalFile } from '../domain/store-files.ts';
 import { wordsAfter } from '../domain/word-list.ts';
 import { updateTable } from './kept-table.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -42,7 +44,7 @@ const newNotes = async ({ store, storeFolder, clock }: WordsDeps): Promise<Resul
   for (const folder of FOLDERS) {
     const files = await store.listFiles(`${storeFolder}/${folder}`);
     if (!files.ok && files.error.kind !== 'not-found') return err({ step: STEP, cause: files.error.kind, message: files.error.message });
-    const notes = files.ok ? files.value.filter(({ path, modifiedAt }) => path.endsWith('.md') && modifiedAt >= since) : [];
+    const notes = files.ok ? files.value.filter(({ path, modifiedAt }) => path.endsWith('.md') && !isTechnicalFile(path) && modifiedAt >= since) : [];
     all.push(...notes.map((file) => ({ ...file, path: `${folder}/${file.path}` })));
   }
   return ok(all.toSorted((one, other) => other.modifiedAt.localeCompare(one.modifiedAt)).slice(0, MAX_NOTES));

@@ -3,6 +3,7 @@ import { dayBefore } from '../domain/calendar-day.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { meaningProblem, plainNote, wordKey } from '../domain/special-words.ts';
+import { isTechnicalFile } from '../domain/store-files.ts';
 import type { RefusedWord } from '../domain/word-list.ts';
 import { applyWordOps } from '../domain/word-list.ts';
 import type { WordOp } from '../domain/word-ops.ts';
@@ -16,6 +17,7 @@ export type WordsInputSummary = { readonly file: string; readonly words: number;
 
 // Why the note does not explain the word. The meaning must be there in the same words: the run gives no meaning of its own.
 const problemOf = async ({ files, storeFolder }: WordsDeps, op: Extract<WordOp, { op: 'meaning' }>): Promise<string | undefined> => {
+  if (isTechnicalFile(op.note)) return 'the sync tool writes this file for itself: name the note that explains the word';
   const note = await files.readText(`${storeFolder}/${op.note}`);
   if (!note.ok) return 'the copy has no such note';
   return meaningProblem(plainNote(note.value), op.word, op.meaning);

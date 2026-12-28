@@ -1,4 +1,4 @@
-import { readLines, withoutEnds } from './machine-text.ts';
+import { readLines } from './machine-text.ts';
 
 // The words of a note that look like words of the company: short forms (TFR, R&D), words with a capital inside (DevOps)
 // and names of projects. Most of them are normal words for somebody: the run drops those.
@@ -98,83 +98,13 @@ export const specialWords = (text: string): ReadonlyMap<string, SeenWord> => {
 
 // The small words that a short form leaves out.
 const SMALL = new Set('a an the of for and to in on de du des la le les et en der die das und für von del di da e y o do dos das'.split(' '));
-const isSmall = (word: string): boolean => SMALL.has(word.toLowerCase());
-const partsOf = (text: string): ReadonlyArray<string> => text.trim().split(/\s+/);
-const initialsOf = (words: ReadonlyArray<string>): string =>
+export const isSmall = (word: string): boolean => SMALL.has(word.toLowerCase());
+export const partsOf = (text: string): ReadonlyArray<string> => text.trim().split(/\s+/);
+export const initialsOf = (words: ReadonlyArray<string>): string =>
   words
     .filter((word) => !isSmall(word))
     .map((word) => word.slice(0, 1).toLowerCase())
     .join('');
-
-// A sign between a short form and its words: "TFR = …", "TFR means …", "…, or TFR".
-const AFTER = /^(?:[(=:–—（：＝-]|(?:means|stands for|is short for|steht für|bedeutet|signifie|veut dire|significa)\s)/iu;
-const BEFORE = /(?:[(=:–—（：＝-]|, (?:or|oder|ou|o))$/iu;
-const LETTER = /[\p{Lu}\p{Ll}\p{Lt}\p{N}]/u;
-// With fewer letters, some words fit by chance.
-const LEAST_NEAR = 3;
-
-// The words from the start (or up to the end) of a text whose first letters are the short form.
-const fitting = (words: ReadonlyArray<string>, letters: string, from: 'start' | 'end'): ReadonlyArray<string> | undefined =>
-  Array.from({ length: letters.length * 2 }, (_, at) => (from === 'start' ? words.slice(0, at + 1) : words.slice(-1 - at))).find(
-    (some) => initialsOf(some) === letters && !isSmall(some[0] ?? '') && !isSmall(some.at(-1) ?? '')
-  );
-
-const CAPITAL_WORD = /(?:^|\s)\p{Lu}/gu;
-// The quick look: most lines with a short form have no other words with a capital letter.
-const hasCapitalWords = (line: string, least: number): boolean => countOf(line, CAPITAL_WORD) >= least;
-
-// Words in the same line with no sign between them: only when each one starts with a capital letter.
-const nearIn = (line: string, word: string, letters: string): ReadonlyArray<string> | undefined => {
-  if (letters.length < LEAST_NEAR || !hasCapitalWords(line, letters.length)) return undefined;
-  const words = partsOf(line);
-  const isName = (one: string): boolean => one !== word && (isSmall(one) || STARTS_LARGE.test(one));
-  const starts = words.flatMap((one, at) => (one.slice(0, 1).toLowerCase() === letters.slice(0, 1) && isName(one) ? at : []));
-  return starts.map((at) => fitting(words.slice(at, at + letters.length * 2), letters, 'start')).find((some) => some?.every((one) => isName(one)));
-};
-
-type Words = ReadonlyArray<string> | undefined;
-const wordsBefore = (text: string, letters: string): Words => {
-  const sign = BEFORE.exec(text)?.[0];
-  return sign === undefined ? undefined : fitting(partsOf(text.slice(0, -sign.length)), letters, 'end');
-};
-const wordsAfter = (text: string, letters: string): Words => {
-  const sign = AFTER.exec(text)?.[0];
-  return sign === undefined
-    ? undefined
-    : fitting(
-        partsOf(
-          text
-            .slice(sign.length)
-            .split(/[),.;）]/, 1)
-            .join('')
-        ),
-        letters,
-        'start'
-      );
-};
-// `before` and `after`: the text on the two sides of the word, up to the next place where it stands.
-const beside = (before: string, after: string, letters: string): Words =>
-  LETTER.test(before.slice(-1)) || LETTER.test(after.slice(0, 1)) ? undefined : (wordsBefore(before.trimEnd(), letters) ?? wordsAfter(after.trimStart(), letters));
-
-// `请看Technical`: a Chinese text has no space before a Latin word.
-const GLUED = /(\p{Lo})(?=\p{Lu}|\p{Ll})/gu;
-
-// What the word means, when a line has the words for it and their first letters are the short form. A text that explains it
-// in another way is for the run to read.
-export const longFormOf = (text: string, word: string): string | undefined => {
-  const letters = wordKey(word).replaceAll('&', '');
-  const lines = text
-    .replaceAll('**', '')
-    .split('\n')
-    .filter((line) => line.includes(word))
-    .map((line) => line.replaceAll(GLUED, '$1 '));
-  const signed = lines.flatMap((line) => {
-    const parts = line.split(word);
-    return parts.slice(1).map((after, at) => beside(parts[at] ?? '', after, letters));
-  });
-  const found = [...signed, ...lines.map((line) => nearIn(line, word, letters))].find((words) => words !== undefined);
-  return found === undefined ? undefined : withoutEnds(found.join(' '));
-};
 
 // Chinese, Japanese and Thai have no space between the words: each sign counts as a word. A letter of a script with no small
 // letters, such as Arabic, does not belong to the short form beside it.
@@ -193,10 +123,15 @@ const isBeside = (sentence: string, word: ReadonlyArray<string>, meaning: Readon
   return words.some((at) => steps.some((between) => meanings.has(at + word.length + between) || meanings.has(at - meaning.length - between)));
 };
 
+// "TFRs" is TFR, as `specialWords` counts it. Only with the capital letters: "has" is not HA.
+const PLURAL = /(?<![\p{L}\p{N}])(\p{Lu}{2,})s(?![\p{L}\p{N}])/gu;
+const withSingulars = (text: string): string => text.replaceAll(PLURAL, '$1');
+
 // Why a text (from `plainNote`) does not explain the word: undefined when it does. The meaning must be there in the same
 // words. It stands in one sentence with the word, or its first letters are the short form.
-export const meaningProblem = (text: string, word: string, meaning: string): string | undefined => {
-  const [all, words, meanings] = [tokensOf(text), tokensOf(word), tokensOf(meaning)];
+export const meaningProblem = (note: string, word: string, meaning: string): string | undefined => {
+  const text = withSingulars(note);
+  const [all, words, meanings] = [tokensOf(text), tokensOf(word), tokensOf(withSingulars(meaning))];
   if (words.length === 0 || placesOf(all, words).length === 0) return 'the note does not have this word';
   if (meanings.length === 0 || placesOf(all, meanings).length === 0) return 'the note does not have the meaning in these words';
   if (meanings.every((one) => words.includes(one))) return 'the meaning is the word itself';
