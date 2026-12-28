@@ -11,6 +11,13 @@ describe('the zone that a tool of the package gets for the word today', () => {
     expect(await zoneWith('- Time zone: Asia/Singapore', '')).toBe('Asia/Singapore');
   });
 
+  it('is the zone of the store when the profile has no zone name, as in the plan', async () => {
+    const store = { '/work/.marcel/store/.sync-settings.json': '{"timezone":"Asia/Singapore"}' };
+    const wrong = { ...store, '/work/.marcel/memory/profile.md': '- Time zone: Singapore Standard Time' };
+
+    expect(await toolZoneIn(createFilesFake({ texts: wrong }), '/work', undefined)).toBe('Asia/Singapore');
+  });
+
   it('is the one that somebody gave, when there is one', async () => {
     expect(await zoneWith('- Time zone: Asia/Singapore', 'Europe/Paris')).toBe('Europe/Paris');
   });
