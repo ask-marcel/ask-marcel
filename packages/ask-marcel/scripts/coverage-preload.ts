@@ -32,6 +32,7 @@ import '../src/composition/known-flags.ts';
 import '../src/composition/options.ts';
 import '../src/composition/set-up-command.ts';
 import '../src/composition/source-flags.ts';
+import '../src/composition/tool-zone.ts';
 import '../src/composition/updates.ts';
 
 // --- src/presenter/ ---
