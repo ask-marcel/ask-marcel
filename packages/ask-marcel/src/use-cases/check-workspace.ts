@@ -8,6 +8,8 @@ import { overLimitIn, staleIn } from './memory-sizes.ts';
 import type { MoveNews } from './move-news.ts';
 import { readMoveNews } from './move-news.ts';
 import type { Clock } from './ports/clock.ts';
+import type { OwnerNow } from './owner-now.ts';
+import { ownerNow } from './owner-now.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -60,6 +62,8 @@ export type Readiness = {
   // Each tool of the package that a run can start: its path, its place (package or PATH) and its version.
   readonly tools: ReadonlyArray<FoundTool>;
   readonly missingMemory: ReadonlyArray<string>;
+  // The day and the hour of the owner: an agent knows only the ones of its computer.
+  readonly ownerNow?: OwnerNow;
   readonly invalidPlugins: ReadonlyArray<InvalidPlugin>;
   // Only when a plugin is new or changed since the owner's yes: the run goes on without it, so it does not change `ready`.
   readonly waitingPlugins?: ReadonlyArray<WaitingPlugin>;
@@ -125,6 +129,8 @@ export type CheckWorkspaceDeps = {
   readonly oldHome: string;
   // The old folder that is there beside the new one, as the move at the start of the command saw it.
   readonly leftBehind?: string | null;
+  // The IANA zone of this computer: the last choice for the zone of the owner.
+  readonly computerZone?: string;
 };
 
 export type CheckWorkspace = (plugins: PluginList) => Promise<Result<Readiness, StepError>>;
@@ -196,7 +202,8 @@ export const createCheckWorkspace =
     const missingMemory = await missingOf(REQUIRED_MEMORY, (file) => hasMemory(deps, file));
     const overLimit = await overLimitIn(deps.files, deps.memoryFolder, deps.pluginsFolder);
     const storeSetUp = await isStoreSetUp(deps.files, deps.storeFolder);
-    const { read, held } = await readBusySync({ ...deps, store: deps.storeFolder }, deps.clock.now());
+    const now = deps.clock.now();
+    const { read, held } = await readBusySync({ ...deps, store: deps.storeFolder }, now);
     const storeSync = reportOf(read, held);
     const firstCopy = await copyStateOf(deps, storeSetUp, { sync: read?.sync, isRunning: held !== undefined });
     const store = await storeSizeOf(deps);
@@ -206,6 +213,7 @@ export const createCheckWorkspace =
     deps.logger.info('workspace.checked', { ready, missingTools: missingTools.length, missingMemory: missingMemory.length, invalidPlugins: plugins.invalid.length });
     return ok({
       ready,
+      ...(deps.computerZone !== undefined && { ownerNow: await ownerNow(deps.files, { memory: deps.memoryFolder, store: deps.storeFolder }, now, deps.computerZone) }),
       setUp: await isThere(deps.files, deps.memoryFolder),
       storeSetUp,
       storeSync,
@@ -219,7 +227,7 @@ export const createCheckWorkspace =
       ...(plugins.waiting !== undefined && plugins.waiting.length > 0 && { waitingPlugins: plugins.waiting }),
       overLimit,
       noProof: plugins.noProof,
-      staleFollowUps: await staleIn(deps.files, deps.memoryFolder, deps.clock.now()),
+      staleFollowUps: await staleIn(deps.files, deps.memoryFolder, now),
       missingResearchTools: await missingResearchOf(deps, plugins),
       ...(moved !== undefined && { moved }),
     });
