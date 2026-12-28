@@ -218,6 +218,35 @@ zone_said = str(started.get('zoneChanged'))
 zone_name = 'Asia/Calcutta' if sys.platform == 'darwin' else 'Asia/Kolkata'
 report('the time zone of the profile in the packed program', f'from UTC to {zone_name}:' in zone_said and 'zoneKept' not in started, code, zone_said)
 
+# A plugin that starts Ask Marcel: the yes holds the program of before. When the program that runs now is at that path, the
+# plugin stays on. Another program there, or one more byte in the plugin file, needs a new yes.
+starter = os.path.join(workspace, 'tools', 'starter')
+plugin_file = os.path.join(workspace, '.marcel', 'plugins', 'boards.md')
+for file, text in {starter: 'the program of before', plugin_file: '---\nkind: script\nrun: tools/starter paths\n---\n## Read\n- Read all.\n'}.items():
+    os.makedirs(os.path.dirname(file), exist_ok=True)
+    with open(file, 'w', encoding='utf-8') as out:
+        out.write(text)
+
+
+def plugin_state():
+    code, output = run([program, 'plugins', '--workspace', workspace])
+    listed = json_of(output)
+    return [one.get('name') for one in listed.get('plugins', [])], [one.get('files') for one in listed.get('waiting', [])], code, output
+
+
+run([program, 'plugins', 'approve', 'boards', '--workspace', workspace])
+with open(starter, 'a', encoding='utf-8') as out:
+    out.write(', changed')
+on, waiting, code, output = plugin_state()
+report('a plugin with another program waits', on == [] and waiting == [['tools/starter']], code, output)
+shutil.copyfile(program, starter)
+on, waiting, code, output = plugin_state()
+report('a plugin that starts Ask Marcel stays on after an update', on == ['boards'] and waiting == [], code, output)
+with open(plugin_file, 'a', encoding='utf-8') as out:
+    out.write('-')
+on, waiting, code, output = plugin_state()
+report('and waits when its own file changed', on == [] and waiting == [['.marcel/plugins/boards.md']], code, output)
+
 # The installer of the browser runs scripts of Playwright with the program as their runtime. Nothing answers at this address.
 def install_browser(name):
     code, output = run([program, 'tool', 'ask-marcel-office-auth', 'install-browser'], environment={**env, 'PLAYWRIGHT_DOWNLOAD_HOST': 'http://127.0.0.1:9'})

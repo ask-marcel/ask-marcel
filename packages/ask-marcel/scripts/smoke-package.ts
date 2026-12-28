@@ -212,6 +212,29 @@ const zoneOk = zoneSaid.includes('from UTC to Asia/Kolkata') && started['zoneKep
 passed &&= zoneOk;
 console.log(`\n== the time zone of the profile in the packed program: ${zoneOk ? 'ok' : 'FAILED'}\n${zoneSaid}`);
 
+// A plugin that starts Ask Marcel: the yes holds the program of before. When the program that runs now is at that path, the
+// plugin stays on. Another program there, or one more byte in the plugin file, needs a new yes.
+const starter = path.join(workspace, 'tools', 'starter.exe');
+const pluginFile = path.join(workspace, '.marcel', 'plugins', 'boards.md');
+mkdirSync(path.dirname(starter), { recursive: true });
+mkdirSync(path.dirname(pluginFile), { recursive: true });
+writeFileSync(starter, 'the program of before');
+writeFileSync(pluginFile, '---\nkind: script\nrun: tools/starter paths\n---\n## Read\n- Read all.\n');
+runExe(['plugins', 'approve', 'boards', '--workspace', workspace]);
+const pluginStep = (name: string, wanted: { readonly on: ReadonlyArray<string>; readonly waiting: ReadonlyArray<ReadonlyArray<string>> }): boolean => {
+  const output = runExe(['plugins', '--workspace', workspace]);
+  const listed = jsonOf(output) as { readonly plugins?: ReadonlyArray<{ readonly name: string }>; readonly waiting?: ReadonlyArray<{ readonly files: ReadonlyArray<string> }> };
+  const ok = JSON.stringify({ on: listed.plugins?.map((one) => one.name), waiting: listed.waiting?.map((one) => one.files) }) === JSON.stringify(wanted);
+  console.log(`\n== ${name}: ${ok ? 'ok' : 'FAILED'}\n${output}`);
+  return ok;
+};
+writeFileSync(starter, 'another program');
+passed = pluginStep('a plugin with another program waits', { on: [], waiting: [['tools/starter.exe']] }) && passed;
+cpSync(exe, starter);
+passed = pluginStep('a plugin that starts Ask Marcel stays on after an update', { on: ['boards'], waiting: [] }) && passed;
+writeFileSync(pluginFile, '-', { flag: 'a' });
+passed = pluginStep('and waits when its own file changed', { on: [], waiting: [['.marcel/plugins/boards.md']] }) && passed;
+
 // The installer of the browser runs scripts of Playwright with the program as their runtime. Nothing answers at this address.
 const installBrowser = (name: string): boolean => {
   const address = { PLAYWRIGHT_DOWNLOAD_HOST: 'http://127.0.0.1:9' };
