@@ -10,12 +10,14 @@ import { plainText } from './utilities/plain-text.ts';
 // `fact`: a mail of the person shows it. `confirm`: the owner said it.
 // `join`: two addresses are one person, shown by a mail from the known address, or said by the owner.
 // `apart`: the owner said that they are two persons. `split`: takes an address out of a person again.
+// `ignore`: the owner said that it is no person, for example a mailbox of a team.
 export type PeopleOp =
   | { readonly op: 'fact'; readonly address: string; readonly message: string; readonly cells: Cells }
   | { readonly op: 'confirm'; readonly address: string; readonly cells: Cells }
   | { readonly op: 'join'; readonly address: string; readonly to: string; readonly message: string | undefined }
   | { readonly op: 'apart'; readonly address: string; readonly to: string }
-  | { readonly op: 'split'; readonly address: string };
+  | { readonly op: 'split'; readonly address: string }
+  | { readonly op: 'ignore'; readonly address: string };
 
 type Fields = Readonly<Record<string, unknown>>;
 type Checked = Result<PeopleOp, string>;
@@ -78,11 +80,12 @@ const OPERATIONS: ReadonlyMap<unknown, (raw: Fields, address: string) => Checked
   ['join', joinOf],
   ['apart', apartOf],
   ['split', (_raw: Fields, address: string): Checked => ok({ op: 'split', address })],
+  ['ignore', (_raw: Fields, address: string): Checked => ok({ op: 'ignore', address })],
 ]);
 
 const operationOf = (raw: Fields): Checked => {
   const read = OPERATIONS.get(raw['op']);
-  if (read === undefined) return err('op must be fact, confirm, join, apart or split');
+  if (read === undefined) return err('op must be fact, confirm, join, apart, split or ignore');
   const address = addressOf(raw['address']);
   return address === '' ? err('address must be one mail address') : read(raw, address);
 };
