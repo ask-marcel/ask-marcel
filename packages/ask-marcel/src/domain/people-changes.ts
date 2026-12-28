@@ -165,11 +165,20 @@ const split = (state: PeopleState, address: string): Step => {
   return ok({ book: withoutOldFacts(book), apart: [...apart, ...rest.filter((one) => !isApart(apart, [address], [one])).map((one): Pair => [address, one])] });
 };
 
+// Out of the list, and it does not come back: as if the owner took the line out in the file.
+const ignore = ({ book, apart }: PeopleState, address: string): Step => {
+  const row = rowOf(book, address);
+  if (row !== undefined && hasOwn(row)) return err('the owner wrote in this line: only the owner deletes it, in the file');
+  const gone = [...new Set([...book.gone, address, ...(row?.keys ?? [])])];
+  return ok({ book: { ...book, rows: book.rows.filter((one) => one !== row), gone }, apart });
+};
+
 const apply = (state: PeopleState, op: PeopleOp, proofs: Proofs): Step => {
   if (op.op === 'fact') return addFact(state, op, proofs.mails);
   if (op.op === 'confirm') return confirm(state, op);
   if (op.op === 'join') return join(state, op, proofs);
   if (op.op === 'split') return split(state, op.address);
+  if (op.op === 'ignore') return ignore(state, op.address);
   const row = rowOf(state.book, op.address);
   if (row !== undefined && row === rowOf(state.book, op.to)) return err('they are one person in the list: use split');
   return ok(state.apart.some((pair) => isPair(pair, op.address, op.to)) ? state : { ...state, apart: [...state.apart, [op.address, op.to]] });

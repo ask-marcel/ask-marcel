@@ -131,8 +131,8 @@ describe('a file of operations that is not in order changes nothing', () => {
   const PROOF = 'a join needs message (the key of the mail that shows it), or owner: true, not the two';
 
   it.each([
-    [{ op: 'other', address: ROBIN }, 'op must be fact, confirm, join, apart or split'],
-    ['text', 'op must be fact, confirm, join, apart or split'],
+    [{ op: 'other', address: ROBIN }, 'op must be fact, confirm, join, apart, split or ignore'],
+    ['text', 'op must be fact, confirm, join, apart, split or ignore'],
     [fact({ address: 'Robin' }), 'address must be one mail address'],
     [fact({ address: `${ROBIN}; ${JANE}` }), 'address must be one mail address'],
     [fact({}), 'company, role or about is needed'],
