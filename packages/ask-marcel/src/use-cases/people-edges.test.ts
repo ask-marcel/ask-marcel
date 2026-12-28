@@ -29,7 +29,7 @@ describe('the answer on the rooms', () => {
     expect(peopleIn(files)).toEqual([ROOM[1]]);
   });
 
-  it('keeps the rooms of the first page when the 40 of the day are over before the second one', async () => {
+  it('keeps the rooms of the first page when the second one gives no answer', async () => {
     const files = createFilesFake({
       texts: { [INDEX]: mail({ from: OWNER, to: [ROOM] }), [LOOKUPS]: JSON.stringify({ version: 1, day: '2026-12-17', count: 38, ownerDay: '2026-12-17' }) },
     });
@@ -44,9 +44,9 @@ describe('the answer on the rooms', () => {
 describe('a line in doubt', () => {
   it('is none with a manager and no title', async () => {
     const files = createFilesFake({ texts: { [INDEX]: mail({ from: OWNER, to: [KIM] }) } });
-    const { processes } = await runWith(files, { [lineOf(KIM[1])]: data(user('k', 'Kim Sample', { manager: { displayName: 'Jo Lead' } })) });
+    await runWith(files, { [lineOf(KIM[1])]: data(user('k', 'Kim Sample', { manager: { displayName: 'Jo Lead' } })) });
 
-    expect(processes.started.map(({ command }) => command[1])).not.toContain('list-rooms');
+    expect(JSON.parse(textIn(files, LOOKUPS)).odd).toEqual({});
   });
 
   it('is none when one of two addresses is the manager of the owner, and that line is always first in a full list', async () => {

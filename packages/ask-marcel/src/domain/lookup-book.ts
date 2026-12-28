@@ -5,8 +5,12 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 
 // Which persons of the company the program looks up today, and what it remembers of it. A person is looked up when they
 // are new, and then about one time a week, a part of the list each day: never more than 40 look-ups on one day.
+// The questions on rooms and groups have places of their own, so that the persons never take them.
 
-export const MAX_LOOKUPS = 40;
+// How many questions of each kind one day can have. The rooms: one question for each 100 rooms. The groups: one for each 10
+// addresses, enough for a full list.
+const DAY_LIMITS = { count: 40, roomsCount: 20, groupsCount: 15 } as const;
+export type Counted = keyof typeof DAY_LIMITS;
 const WEEK = 7;
 // After this time, an address that was nobody can be somebody.
 const NOBODY_DAYS = 90;
@@ -15,6 +19,9 @@ export type LookupBook = {
   // The look-ups of the last day that had some.
   readonly day: string;
   readonly count: number;
+  // On the same day: the questions on the rooms, and those on the groups.
+  readonly roomsCount: number;
+  readonly groupsCount: number;
   // The last look-up of each address, and of the owner with their manager and reports.
   readonly looked: Readonly<Record<string, string>>;
   readonly ownerDay: string;
@@ -41,6 +48,8 @@ export type LookupBook = {
 export const NO_LOOKUPS: LookupBook = {
   day: '',
   count: 0,
+  roomsCount: 0,
+  groupsCount: 0,
   looked: {},
   ownerDay: '',
   owner: '',
@@ -58,17 +67,20 @@ const VERSION = 1;
 
 type Fields = Readonly<Record<string, unknown>>;
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
+const numberOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
 const listOf = (value: unknown): ReadonlyArray<string> => (Array.isArray(value) ? value.map(String) : []);
 const daysOf = (value: unknown): Readonly<Record<string, string>> =>
   Object.fromEntries(Object.entries(new Object(value) as Fields).flatMap(([key, day]) => (typeof day === 'string' ? [[key, day]] : [])));
 
 // A file that cannot be read costs only new look-ups, so it is no error.
 export const parseLookups = (text: string): LookupBook => {
-  const { version, day, count, looked, ownerDay, owner, close, mine, doubt, nobody, things, grouped, rooms, roomsDay, odd } = jsonFieldsOf(text);
+  const { version, day, count, roomsCount, groupsCount, looked, ownerDay, owner, close, mine, doubt, nobody, things, grouped, rooms, roomsDay, odd } = jsonFieldsOf(text);
   if (version !== VERSION) return NO_LOOKUPS;
   return {
     day: textOf(day),
-    count: typeof count === 'number' ? count : 0,
+    count: numberOf(count),
+    roomsCount: numberOf(roomsCount),
+    groupsCount: numberOf(groupsCount),
     looked: daysOf(looked),
     ownerDay: textOf(ownerDay),
     owner: textOf(owner),
@@ -88,7 +100,15 @@ export const renderLookups = (book: LookupBook): string => `${JSON.stringify({ v
 const onlyOf = (days: Readonly<Record<string, string>>, keys: ReadonlySet<string>): Readonly<Record<string, string>> =>
   Object.fromEntries(Object.entries(days).filter(([key]) => keys.has(key)));
 
-export const roomOn = (book: LookupBook, now: Date): number => Math.max(0, MAX_LOOKUPS - (book.day === dayBefore(now, 0) ? book.count : 0));
+export type Counts = Pick<LookupBook, 'day' | Counted>;
+export const countsOf = ({ day, count, roomsCount, groupsCount }: Counts): Counts => ({ day, count, roomsCount, groupsCount });
+const countsOn = (book: LookupBook, now: Date): Counts => (book.day === dayBefore(now, 0) ? countsOf(book) : { ...countsOf(NO_LOOKUPS), day: dayBefore(now, 0) });
+// How many questions of this kind the day still has, and the counts after one more.
+export const leftOn = (book: LookupBook, kind: Counted, now: Date): number => Math.max(0, DAY_LIMITS[kind] - countsOn(book, now)[kind]);
+export const countedOne = (book: LookupBook, kind: Counted, now: Date): Counts => {
+  const counts = countsOn(book, now);
+  return { ...counts, [kind]: counts[kind] + 1 };
+};
 export const isOwnerDue = (book: LookupBook, now: Date): boolean => book.ownerDay <= dayBefore(now, WEEK);
 const freshOf = (days: Readonly<Record<string, string>>, now: Date): ReadonlyArray<string> =>
   Object.keys(days).filter((address) => (days[address] ?? '') > dayBefore(now, NOBODY_DAYS));
@@ -107,9 +127,10 @@ export const withDoubt = (book: LookupBook, rows: ReadonlySet<string>, doubtful:
 
 // The addresses that are no person of the list. An address that writes mails is somebody, also when Microsoft 365 does not
 // know it: an older address of a colleague, for example. Not so a room or a group. The manager and the reports are always somebody.
+const thingsOn = (book: LookupBook, now: Date): ReadonlyArray<string> => [...freshOf(book.things, now), ...book.rooms];
 export const nobodyOn = (book: LookupBook, senders: ReadonlySet<string>, now: Date): ReadonlySet<string> => {
   const unknown = freshOf(book.nobody, now).filter((address) => !senders.has(address));
-  const things = [...unknown, ...freshOf(book.things, now), ...book.rooms];
+  const things = [...unknown, ...thingsOn(book, now)];
   return new Set([...book.mine, ...things.filter((address) => !book.close.includes(address))]);
 };
 
@@ -151,13 +172,13 @@ export const thingsIn = (book: LookupBook, addresses: ReadonlyArray<string>, fou
   ...book,
   things: { ...book.things, ...Object.fromEntries(addresses.filter((address) => found.has(address)).map((address) => [address, dayBefore(now, 0)])) },
 });
-// The unknown addresses to look for in the groups: one time a week, the longest waiting first. So one question that Microsoft
-// 365 refuses does not stop the others. An address with other signs stays out: it can spoil the whole question.
+// The addresses to look for in the groups: the unknown ones of `doubtful`, and `waiting`, for which the look-ups of today have no
+// place. One time a week, the longest waiting first. So one question that Microsoft 365 refuses does not stop the others. An address with other signs stays out: it can spoil the whole question.
 const PLAIN = /^[\w.+'-]+@[\w.-]+$/;
-export const unknownToGroups = (book: LookupBook, addresses: ReadonlyArray<string>, now: Date): ReadonlyArray<string> => {
+export const dueInGroups = (book: LookupBook, doubtful: ReadonlyArray<string>, waiting: ReadonlyArray<string>, now: Date): ReadonlyArray<string> => {
   const unknown = unknownIn365(book);
-  return addresses
-    .filter((address) => PLAIN.test(address) && unknown.has(address) && book.things[address] === undefined && (book.grouped[address] ?? '') <= dayBefore(now, WEEK))
+  return [...new Set([...doubtful.filter((address) => unknown.has(address)), ...waiting])]
+    .filter((address) => PLAIN.test(address) && book.things[address] === undefined && (book.grouped[address] ?? '') <= dayBefore(now, WEEK))
     .toSorted((one, other) => (book.grouped[one] ?? '').localeCompare(book.grouped[other] ?? ''));
 };
 export const groupsAsked = (book: LookupBook, addresses: ReadonlyArray<string>, isAnswered: boolean, now: Date): LookupBook => {
@@ -165,7 +186,7 @@ export const groupsAsked = (book: LookupBook, addresses: ReadonlyArray<string>, 
   return { ...book, grouped: { ...book.grouped, ...Object.fromEntries(addresses.map((address) => [address, day])) } };
 };
 
-// The rooms are asked at most one time a day: when a line is in doubt, or when the last answer is a week old.
+// The rooms are asked at most one time a day: when a line is in doubt or was never looked up, or when the last answer is a week old.
 export const isRoomsDue = (book: LookupBook, isOpen: boolean, now: Date): boolean =>
   isOpen ? book.roomsDay < dayBefore(now, 0) : book.roomsDay !== '' && book.roomsDay <= dayBefore(now, WEEK);
 // A list that is not whole only adds rooms.
@@ -177,9 +198,10 @@ export const roomsIn = (book: LookupBook, rooms: ReadonlyArray<string>, isWhole:
 
 // The addresses to look up now: first the new ones, in the order of the list, then the oldest look-ups, a seventh of the list.
 export const dueLookups = (rows: ReadonlyArray<KeptRow>, companies: ReadonlySet<string>, book: LookupBook, now: Date): ReadonlyArray<string> => {
-  // With two addresses of the company in one line, one that Microsoft 365 did not know leaves the place to the other.
+  // A room or a group costs no look-up. With two addresses of the company in one line, one that Microsoft 365 did not know leaves the place to the other.
+  const things = new Set(thingsOn(book, now));
   const addressIn = (keys: ReadonlyArray<string>): string => {
-    const ours = keys.filter((key) => companies.has(key.slice(key.indexOf('@') + 1)));
+    const ours = keys.filter((key) => companies.has(key.slice(key.indexOf('@') + 1)) && !things.has(key));
     return ours.findLast((key) => book.doubt[key] === undefined && book.nobody[key] === undefined) ?? ours.at(-1) ?? '';
   };
   const people = rows

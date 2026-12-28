@@ -117,26 +117,26 @@ describe('a company that refuses the lists', () => {
     const files = world();
     const answers = { ...DIRECTORY, [ROOMS]: REFUSED, [groupsLine(TEAM[1])]: REFUSED };
 
-    expect(await callsOf(files, answers)).toEqual(['list-groups', 'list-rooms']);
+    expect(await callsOf(files, answers)).toEqual(['list-rooms', 'list-groups']);
     expect(await callsOf(files, answers)).toEqual([]);
-    expect(await callsOf(files, answers, day(18))).toEqual(['list-groups', 'list-rooms']);
+    expect(await callsOf(files, answers, day(18))).toEqual(['list-rooms', 'list-groups']);
   });
 });
 
 describe('the questions on rooms and groups', () => {
-  it('are not asked when nobody is in doubt', async () => {
+  it('are not asked when nobody is new or in doubt', async () => {
     const files = createFilesFake({ texts: { [INDEX]: mail({ from: OWNER, to: [KIM] }) } });
 
-    expect(await callsOf(files, WITH_ROOMS)).toEqual([]);
+    expect([await callsOf(files, WITH_ROOMS), await callsOf(files, WITH_ROOMS, day(18))]).toEqual([['list-rooms'], []]);
   });
 
   it('a group is asked one time a week, and the rooms when a line in doubt is there or the list is a week old', async () => {
     const files = world();
     const noGroup = { ...WITH_ROOMS, [groupsLine(TEAM[1])]: page([]) };
-    expect(await callsOf(files, noGroup)).toEqual(['list-groups', 'list-rooms']);
+    expect(await callsOf(files, noGroup)).toEqual(['list-rooms', 'list-groups']);
     expect(await callsOf(files, noGroup, day(18))).toEqual(['list-rooms']);
 
-    expect(await callsOf(files, noGroup, day(24))).toEqual(['list-groups', 'list-rooms']);
+    expect(await callsOf(files, noGroup, day(24))).toEqual(['list-rooms', 'list-groups']);
   });
 
   it('the list of the rooms is made new after a week, also with nobody in doubt', async () => {
@@ -180,11 +180,11 @@ describe('the questions on rooms and groups', () => {
     expect(filter.match(/team\d\d/g)?.slice(0, 3)).toEqual(['team10', 'team11', 'team00']);
   });
 
-  it('count in the 40 of the day', async () => {
+  it('have places of their own, outside the 40 of the day', async () => {
     const files = world({ [LOOKUPS]: JSON.stringify({ version: 1, day: '2026-12-17', count: 34, ownerDay: '2026-12-17' }) });
 
-    expect(await callsOf(files, WITH_ROOMS)).toEqual(['list-groups']);
-    expect(JSON.parse(textIn(files, LOOKUPS))).toMatchObject({ count: 40, roomsDay: '' });
+    expect(await callsOf(files, WITH_ROOMS)).toEqual(['list-rooms', 'list-groups']);
+    expect(JSON.parse(textIn(files, LOOKUPS))).toMatchObject({ count: 38, roomsCount: 1, groupsCount: 1, roomsDay: '2026-12-17' });
   });
 });
 
@@ -255,7 +255,7 @@ describe('a line with two addresses', () => {
     expect(await callsOf(files, answers)).toEqual([]);
     expect(await callsOf(files, answers, day(18))).toEqual([]);
     expect(textIn(files, FILE).split('\n').at(-2)).not.toContain(old);
-    expect(await callsOf(files, { ...answers, [lineOf(KIM[1])]: NOBODY }, day(19))).toEqual(['list-groups', 'list-rooms']);
+    expect(await callsOf(files, { ...answers, [lineOf(KIM[1])]: NOBODY }, day(19))).toEqual(['list-groups']);
     expect(textIn(files, FILE).split('\n').at(-2)).toContain(old);
   });
 });

@@ -21,9 +21,9 @@ describe('how many persons are looked up', () => {
   it('never more than 40 look-ups on one day, the 3 for the owner with them; the next day goes on', async () => {
     const files = world(50);
     const first = await runWith(files, everybody());
-    expect(first.processes.started).toHaveLength(40);
+    expect(first.processes.started.filter(({ command }) => !['list-rooms', 'list-groups'].includes(command[1] ?? ''))).toHaveLength(40);
     const second = await runWith(files, everybody());
-    expect(second.processes.started).toHaveLength(0);
+    expect(second.processes.started.map(({ command }) => command[1])).toEqual(['list-groups']);
     const next = await runWith(files, everybody(), '2026-12-18T08:00:00Z');
 
     expect(next.asked).toHaveLength(13);
@@ -58,7 +58,7 @@ describe('how many persons are looked up', () => {
     const { processes, asked } = await runWith(files, everybody());
 
     expect(asked).toHaveLength(2);
-    expect(processes.started).toHaveLength(2);
+    expect(processes.started.map(({ command }) => command[1])).toEqual(['list-rooms', 'list-groups', 'get-user', 'get-user']);
   });
 
   it.each([['no JSON'], ['{"version":2,"count":40,"day":"2026-12-17"}'], ['{"version":1,"count":"40","day":"2026-12-17","looked":{"1":7},"close":"x"}']])(
@@ -147,7 +147,7 @@ describe('a look-up that fails', () => {
   it('after 50 seconds it stops, and keeps what it found', async () => {
     const files = world(5);
     const processes = createProcessesFake({ ...ALONE, ...everybody() });
-    const people = createPeople({ files, processes, clock: createClockFake(NOW, 6), logger: createLoggerFake(), home: HOME, workspace: '/work', storeFolder: STORE });
+    const people = createPeople({ files, processes, clock: createClockFake(NOW, 5), logger: createLoggerFake(), home: HOME, workspace: '/work', storeFolder: STORE });
 
     expect(await people.refresh()).toMatchObject({ value: { lookedUp: 2, stopped: 'the time for the look-ups of this run is over' } });
     expect((files.written[FILE] ?? '').split('Microsoft 365')).toHaveLength(3);
@@ -176,7 +176,7 @@ describe('the file of the look-ups', () => {
     const processes = {
       ...stop,
       run: async (...call: Parameters<typeof stop.run>): ReturnType<typeof stop.run> => {
-        if (stop.started.length === 30) throw new Error('stopped');
+        if (stop.started.length === 32) throw new Error('stopped');
         return stop.run(...call);
       },
     };
@@ -184,7 +184,7 @@ describe('the file of the look-ups', () => {
     await expect(people.refresh()).rejects.toThrow('stopped');
     const again = await runWith(files, everybody());
 
-    expect(again.processes.started).toHaveLength(9);
+    expect(again.processes.started).toHaveLength(11);
     expect(again.result).toMatchObject({ value: { people: 50, lookedUp: 9 } });
     const next = await runWith(files, everybody(), '2026-12-18T08:00:00Z');
 
