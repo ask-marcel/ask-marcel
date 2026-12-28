@@ -85,8 +85,8 @@ A chat message gives its files in `files`: open a link with `resolve-drive-share
 
 A date word (`today`, `tomorrow`, `monday`, `start-of-week`) means the day of this computer, and a server can be on another day than the owner. A meeting then goes missing, with no error.
 
-- **The zone:** `tenantTimeZone`, as an IANA name: "China Standard Time" is `Asia/Shanghai`. When it is not there, take the "Time zone:" line of `profile.md`, else the zone of this computer, and say in the answer which one you took.
+- **The zone**, as in the plan: the "Time zone:" line of `profile.md` when it is an IANA name. Else `tenantTimeZone`, as an IANA name: "China Standard Time" is `Asia/Shanghai`. With none of them, take the zone of this computer, and say so in the answer.
 - **Give `--tz <zone>` to each command with a date word.**
 - **Another day** (30 December): give its start and its end in UTC. In `Asia/Shanghai` that is `2026-12-29T16:00:00Z` to `2026-12-30T16:00:00Z`. A date alone (2026-12-30) starts at midnight UTC: never use it for a day of the owner.
 - **Your own "today"** can be the day of this computer too. Take the time in UTC, and change it to the zone.
-- **An entry for the whole day** (`isAllDay`) keeps its date: never change it to the zone. Leave it out when its date is another day than the one that the owner asks for.
+- **An entry for the whole day** (`isAllDay`) keeps its date: never change it to the zone. Its end is the day after its last day. Keep it when the day that the owner asks for is on or after its start, and before its end. Else leave it out.

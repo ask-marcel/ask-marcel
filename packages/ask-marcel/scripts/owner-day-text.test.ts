@@ -17,6 +17,18 @@ describe('the day of the owner in the text of the skill', () => {
     expect(routes).toContain('**Give `--tz <zone>` to each command with a date word.**');
   });
 
+  it('takes the zone in the order of the plan: the profile, then Microsoft 365, then the computer', () => {
+    const line = routes.split('\n').find((one) => one.startsWith('- **The zone**')) ?? '';
+    const places = ['of `profile.md`', '`tenantTimeZone`', 'the zone of this computer'].map((word) => line.indexOf(word));
+
+    expect(places.every((at) => at > 0)).toBe(true);
+    expect(places).toEqual(places.toSorted((one, other) => one - other));
+  });
+
+  it('keeps an entry of some days on each of its days', () => {
+    expect(routes).toContain('Keep it when the day that the owner asks for is on or after its start, and before its end.');
+  });
+
   it('the start of a question sends the agent to that section, and a run takes the day from check', () => {
     expect(textOf('references', 'one-question.md')).toContain('`tenantTimeZone` (`question-routes.md`, section 6)');
     expect(routes).toContain('\n## 6. The day and the hours of the owner\n');
