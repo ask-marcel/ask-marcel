@@ -250,6 +250,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   writes over it. When it does not know the table for sure, it changes nothing and names the line.
   With `--input`: the company and the role that a mail shows, the word of the owner, and two addresses of one person, joined
   or split again. A role is a guess until the owner confirms it.
+  Meeting rooms and groups are not in the list. A line that can be a shared mailbox stands at the end. `ignore` takes out
+  what the owner calls no person, and it does not come back. Lines that an earlier test version wrote correct themselves.
 - `words`: what the short forms and the project names of the company mean, in `.marcel/memory/glossary.md`, at most 200.
   It finds words that are in 3 notes or more. A meaning goes in only when a note of the copy has it in the same words, or
   when the owner says it. The owner can change, add or delete a line.

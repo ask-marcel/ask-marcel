@@ -7,6 +7,7 @@ import { fillRow, hasOwn, isOwn, newRow } from './row-book.ts';
 // Who is on the list of people: the persons with the most days of contact in the last 90 days.
 
 export const MAX_PEOPLE_ROWS = 150;
+const FROM_365 = 'Microsoft 365';
 
 export type PeopleChange = { readonly book: RowBook; readonly added: number; readonly left: number };
 // `since`: the first day that counts.
@@ -18,10 +19,12 @@ export type Contacts = {
   readonly close: ReadonlyArray<string>;
   // The addresses that are no person of the list: a group, a mailing list, or another address of the owner.
   readonly nobody: ReadonlySet<string>;
+  // The addresses that Microsoft 365 does not know.
+  readonly unknown: ReadonlySet<string>;
 };
 
 type Contact = { readonly address: string; readonly name: string; readonly nameDay: string; readonly days: ReadonlySet<string>; readonly written: boolean };
-type Ranked = { readonly row: KeptRow; readonly days: number; readonly last: string; readonly isNew: boolean; readonly isClose: boolean };
+type Ranked = { readonly row: KeptRow; readonly days: number; readonly last: string; readonly isNew: boolean; readonly isClose: boolean; readonly isDoubtful: boolean };
 
 // The end of a text that nobody confirmed. It is never a fact in a mail or a document.
 export const GUESS = '(guess)';
@@ -53,19 +56,43 @@ const newestOf = (days: Iterable<string>): string =>
     .toArray()
     .toSorted((one, other) => other.localeCompare(one))[0] ?? '';
 
-const rankedRow = (row: KeptRow, contacts: ReadonlyMap<string, Contact>, close: ReadonlySet<string>): Ranked => {
+// A line that can be a shared mailbox, a room or a group: Microsoft 365 gives no title, no department and no manager, or does
+// not know the address. It can also be a person whose profile is empty, so the line stays, behind the others. The manager
+// and the reports of the owner are always persons, and in a line with words of the owner the owner decides.
+export type Doubt = { readonly unknown: ReadonlySet<string>; readonly close: ReadonlyArray<string> };
+export const isInDoubt = (row: KeptRow, { unknown, close }: Doubt): boolean => {
+  const keys = peopleKeysOf(row.cells);
+  const facts = ['Title', 'Manager'].map((column) => row.cells[column] ?? '').join('');
+  if (facts !== '' || keys.length === 0 || hasOwn(row) || keys.some((key) => close.includes(key))) return false;
+  return row.cells['Source'] === FROM_365 || keys.every((key) => unknown.has(key));
+};
+
+// The program writes an address as the name of a person when it knows no name.
+const hasNoName = (row: KeptRow): boolean => {
+  const { Name: name = '' } = row.cells;
+  return name === '' || (name.includes('@') && !isOwn(row, 'Name'));
+};
+
+const rankedRow = (row: KeptRow, contacts: ReadonlyMap<string, Contact>, close: ReadonlySet<string>, doubt: Doubt): Ranked => {
   const mine = row.keys.flatMap((key) => contacts.get(key) ?? []);
   const days = new Set(mine.flatMap((contact) => [...contact.days]));
   const last = newestOf([...days, row.last ?? '']);
   const name = mine.find((contact) => contact.name !== '')?.name ?? '';
   const known = sureOf(row);
-  const named = name !== '' && (row.cells['Name'] ?? '') === '' ? fillRow(known, { Name: name }) : known;
-  return { row: last === '' ? named : { ...named, last }, days: days.size, last, isNew: false, isClose: row.keys.some((key) => close.has(key)) };
+  const named = name !== '' && hasNoName(row) ? fillRow(known, { Name: name }) : known;
+  return { row: last === '' ? named : { ...named, last }, days: days.size, last, isNew: false, isClose: row.keys.some((key) => close.has(key)), isDoubtful: isInDoubt(row, doubt) };
 };
 
 const newPerson = ({ address, name, days }: Contact, close: ReadonlySet<string>): Ranked => {
   const last = newestOf(days);
-  return { row: { ...newRow({ Name: name, Addresses: address, Source: 'mail', Sure: 'yes' }), last }, days: days.size, last, isNew: true, isClose: close.has(address) };
+  return {
+    row: { ...newRow({ Name: name, Addresses: address, Source: 'mail', Sure: 'yes' }), last },
+    days: days.size,
+    last,
+    isNew: true,
+    isClose: close.has(address),
+    isDoubtful: false,
+  };
 };
 
 const NO_FACTS: Cells = { Company: '', Role: '', Title: '', Manager: '', About: '', Source: 'mail' };
@@ -81,7 +108,8 @@ export const withoutOldFacts = (book: RowBook): RowBook => ({
   }),
 });
 
-const byContact = (one: Ranked, other: Ranked): number => Number(other.isClose) - Number(one.isClose) || other.days - one.days || other.last.localeCompare(one.last);
+const byContact = (one: Ranked, other: Ranked): number =>
+  Number(other.isClose) - Number(one.isClose) || Number(one.isDoubtful) - Number(other.isDoubtful) || other.days - one.days || other.last.localeCompare(one.last);
 
 // The list after the contacts of today. A row in which the owner wrote never leaves. A person that the owner took out does
 // not come back. A person of another company comes in only when the owner wrote to them: so sales mail does not fill the list.
@@ -93,7 +121,7 @@ export const peopleAfter = (before: RowBook, contacts: Contacts): PeopleChange =
   const isIn = ({ address, written }: Contact): boolean => close.has(address) || written || companies.has(domainOf(address));
   const silent = contacts.close.filter((address) => !byAddress.has(address)).map((address): Contact => ({ address, name: '', nameDay: '', days: new Set(), written: false }));
   const come = [...byAddress.values(), ...silent].filter((contact) => !known.has(contact.address) && !contacts.nobody.has(contact.address) && isIn(contact));
-  const rows = book.rows.map((row) => rankedRow(row, byAddress, close));
+  const rows = book.rows.map((row) => rankedRow(row, byAddress, close, contacts));
   const free = MAX_PEOPLE_ROWS - rows.filter(({ row }) => hasOwn(row)).length;
   const others = [...rows.filter(({ row, last, isClose }) => !hasOwn(row) && (isClose || last >= contacts.since)), ...come.map((contact) => newPerson(contact, close))].toSorted(
     byContact
@@ -108,16 +136,20 @@ export const peopleAfter = (before: RowBook, contacts: Contacts): PeopleChange =
 };
 
 // `found`: by the address that was asked. `nobody`: addresses.
-export type Facts = { readonly found: ReadonlyMap<string, Cells>; readonly nobody: ReadonlySet<string> };
+export type Facts = Doubt & { readonly found: ReadonlyMap<string, Cells>; readonly nobody: ReadonlySet<string> };
+
+const factsIn = (row: KeptRow, found: ReadonlyMap<string, Cells>): KeptRow => {
+  const address = peopleKeysOf(row.cells).find((key) => found.has(key));
+  return address === undefined ? row : { ...fillRow(row, found.get(address) ?? {}), sources: [...new Set([...(row.sources ?? []), address])] };
+};
+const withName = (row: KeptRow): KeptRow => (hasOwn(row) || (row.cells['Name'] ?? '') !== '' ? row : fillRow(row, { Name: peopleKeysOf(row.cells)[0] ?? '' }));
 
 // The list with what Microsoft 365 says: title and manager of each person that was looked up. A row that is no person
-// leaves, never one in which the owner wrote.
-export const withFacts = (book: RowBook, { found, nobody }: Facts): RowBook => ({
-  ...book,
-  rows: withoutOldFacts(book)
+// leaves, never one in which the owner wrote. The rows in doubt are at the end.
+export const withFacts = (book: RowBook, { found, nobody, ...doubt }: Facts): RowBook => {
+  const rows = withoutOldFacts(book)
     .rows.filter((row) => hasOwn(row) || row.keys.some((key) => !nobody.has(key)))
-    .map((row) => {
-      const address = peopleKeysOf(row.cells).find((key) => found.has(key));
-      return address === undefined ? row : { ...fillRow(row, found.get(address) ?? {}), sources: [...new Set([...(row.sources ?? []), address])] };
-    }),
-});
+    .map((row) => withName(factsIn(row, found)));
+  const doubtful = new Set(rows.filter((row) => isInDoubt(row, doubt)));
+  return { ...book, rows: [...rows.filter((row) => !doubtful.has(row)), ...doubtful] };
+};
