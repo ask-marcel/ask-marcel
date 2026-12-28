@@ -24,7 +24,7 @@ const MAX_PAGES = 20;
 const askPage = async (deps: LookupDeps, args: ReadonlyArray<string>, { start, kept }: ThingsPlan, book: LookupBook): Promise<Paged> => {
   if (roomOn(book, deps.clock.now()) === 0 || isTimeOver(deps, start)) return { book };
   const asked = await ask(deps, args, book, kept);
-  return { page: readAddressPage(asked.output), book: asked.book };
+  return { page: readAddressPage(asked.output ?? ''), book: asked.book };
 };
 
 const withGroups = async (deps: LookupDeps, plan: ThingsPlan, book: LookupBook): Promise<LookupBook> => {
