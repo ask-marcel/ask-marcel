@@ -24,7 +24,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 1. Find the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, say so, and obey `INSTALL.md`. After the install, answer the question, or give it to the owner to say again in the new session.
 2. Run its command `paths` one time. It prints the `command` array of each tool. A command in this text, such as `search-mail-messages`, means the array of `ask-marcel-office-read`, then the command.
-3. Run `my-quick-context` one time in the conversation. It gives the owner's name and job, `tenantTimeZone`, and the ids of the Inbox, the calendar and the drive.
+3. Run `my-quick-context` one time in the conversation. It gives the owner's name and job, `tenantTimeZone` (`question-routes.md`, section 6), and the ids of the Inbox, the calendar and the drive.
 4. When the current folder has `.marcel/memory/`, read `profile.md` and `feedback.md` there. Their rules win over this file, except sections 1 and 2.
 
 ### Not signed in
@@ -56,7 +56,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 - Write in the language of the question, short. Start with the newest state or the direct answer.
 - Say who owns the next action, and what the owner can do now.
 - Say who each person is who matters for the answer: role and company.
-- Give each time in the owner's time zone. The tools give UTC: change it with `tenantTimeZone`.
+- Give each time in the owner's time zone. The tools give UTC.
 - Give the date of a state: "on 12 May", not "recently".
 - Name what you did not find, and where you looked. Never guess.
 - With more than one possible person or document, list them (for a person: title and department), and ask which one. Do not choose for the owner.

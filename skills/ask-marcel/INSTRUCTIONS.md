@@ -89,7 +89,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 ### 1. Start check
 
-1. Run `paths`, then `check`. Then act on each list of the result:
+1. Run `paths`, then `check`. `ownerNow` is the owner's day and hour: take "today" from it, not this computer. Then, for each list:
    - `moved`, `oldWorkspace`, `invalidPlugins`, `missingResearchTools`, `overLimit`, `staleFollowUps`: when one of them is there and not empty, do its line of `references/start-check.md`.
    - `missingTools`: stop. Tell the owner how to install it. Never install a tool yourself.
    - Sign-in: run `<ask-marcel> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message asks for a sign-in, run the login command it names (`login`, or `login --renew`) through `<ask-marcel> tool ask-marcel-office-auth` with the owner. One sign-in serves all tools. With `browser_missing`: `references/browser.md`. `collect` renews it near its end: a window opens and closes (type nothing in it). In phase 1, never run `login`.
