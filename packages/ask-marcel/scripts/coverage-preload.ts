@@ -23,6 +23,7 @@ import '../src/infra/logger.ts';
 import '../src/infra/process-start.ts';
 import '../src/infra/processes-bun.ts';
 import '../src/infra/release-feed-fetch.ts';
+import '../src/infra/scheduler-unix.ts';
 import '../src/infra/scheduler-windows.ts';
 import '../src/infra/store-office.ts';
 import '../src/infra/tools-bun.ts';
