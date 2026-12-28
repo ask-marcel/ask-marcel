@@ -24,6 +24,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   its command names. A new plugin, or one with a change, waits: `plugins` gives it in `waiting`, `check` in
   `waitingPlugins`, and no command reads or starts it. After this update, each plugin that is there waits one time.
   A `warning` says that no program file of the command was found. `done` names a plugin that changed after the yes.
+  A plugin whose command names the program of Ask Marcel stays on after a later update: the new program counts as covered,
+  because it is the one that runs. Any other changed file of the plugin still waits for a new yes.
 - `store-setup` and `collect` give the time zone of the profile to the store, so an existing store on a server in UTC files
   new items under the owner's days, to the east and to the west. A store that names no zone gets no other one before one
   update in its old zone: `zoneKept` in the output says so one time, also in a folder that a Mac and a Windows computer use
@@ -229,6 +231,10 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - The skill text: an ask that the owner sends in a Teams chat gives a `waiting` item and a row in `follow-ups.md`.
 - The skill text: the researcher reads all the cards of a Planner plan with `list-plan-tasks`.
 - `plan`: an `otherMoves` entry out of the Inbox refuses the text file. A thread that stays cannot move too.
+- "What is on my calendar today?" is about the day of the owner. Before, a single question took the day and the hours of the
+  computer, so with a computer in another time zone a meeting could be missing. `check` gives the owner's day and hour in the new
+  field `ownerNow`, and the office tools get the owner's zone from the work folder. The plan was right before too.
+- The plan names each plugin that is off, why, and what to say to switch it on. `collect` gives it in `waitingPlugins`.
 - `plan`: the header no longer names `write` as a missing command.
 - `changes`: a Planner card whose note `ask-marcel-office-sync` 0.4.0 writes again, to correct its completed day, is
   not news. A card that changed in the same update is.
