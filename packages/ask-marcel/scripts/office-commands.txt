@@ -8,13 +8,13 @@ read convert-mail-attachment-to-markdown --message-id --attachment-id --include-
 read convert-mail-attachment-zip-to-markdown --message-id --attachment-id --include-metadata --keep-quoted --max-cells
 read convert-mail-to-markdown --message-id --inline-images --keep-quoted --mark-quoted
 read convert-team-channel-message-to-markdown --team-id --channel-id --message-id --inline-images
-read convert-team-channel-messages-to-markdown --team-id --channel-id --since --top --max-pages --inline-images
-read diff-drive-item-versions --drive-id --item-id --version-id --before --include-metadata --max-cells --sheet
+read convert-team-channel-messages-to-markdown --team-id --channel-id --since --top --max-pages --inline-images --tz
+read diff-drive-item-versions --drive-id --item-id --version-id --before --include-metadata --max-cells --sheet --tz
 read diff-drive-items --drive-id --item-id --other-drive-id --other-item-id --include-metadata --max-cells --sheet
 read download-drive-item-as-markdown --drive-id --item-id --tenant-id --include-metadata --keep-quoted --inline-images --max-cells --sheet
 read download-drive-item-as-pdf --drive-id --item-id --tenant-id
 read download-drive-item-content --drive-id --item-id --tenant-id
-read download-drive-item-version --drive-id --item-id --version-id --before --format --include-metadata --max-cells
+read download-drive-item-version --drive-id --item-id --version-id --before --format --include-metadata --max-cells --tz
 read extract-drive-item-images --drive-id --item-id --pages --tenant-id
 read extract-group-post-attachment-images --group-id --thread-id --post-id --attachment-id
 read extract-local-file-images --path
@@ -62,7 +62,7 @@ read get-planner-plan --planner-plan-id
 read get-planner-plan-details --planner-plan-id
 read get-planner-task --planner-task-id
 read get-planner-task-details --planner-task-id
-read get-schedule --schedules --start-date-time --end-date-time --availability-view-interval
+read get-schedule --schedules --start-date-time --end-date-time --availability-view-interval --tz
 read get-shared-mailbox-message --user-id --message-id --select --expand
 read get-sharepoint-list-column --site-id --list-id --column-id --select --expand
 read get-sharepoint-site --site-id --select --expand
@@ -84,15 +84,15 @@ read get-user-manager --user-id --select --expand
 read list-accessible-drives --max-groups --count-files
 read list-all-onenote-sections --top --skip --select --filter --orderby --expand
 read list-calendar-event-attachments --event-id --top --skip --select --filter --orderby --expand
-read list-calendar-event-instances --calendar-id --event-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-calendar-event-instances --calendar-id --event-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand --tz
 read list-calendar-events --top --skip --select --filter --orderby --expand
 read list-calendar-events-delta --top
 read list-calendar-group-calendars --calendar-group-id --top --skip --select --filter --orderby --expand
 read list-calendar-groups --top --skip --select --filter --orderby --expand
-read list-calendar-view --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
-read list-calendar-view-delta --start-date-time --end-date-time --top
+read list-calendar-view --start-date-time --end-date-time --top --skip --select --filter --orderby --expand --tz
+read list-calendar-view-delta --start-date-time --end-date-time --top --tz
 read list-calendars --top --skip --select --filter --orderby --expand
-read list-changed-files --since --query
+read list-changed-files --since --query --tz
 read list-chat-members --chat-id --skip --select --filter
 read list-chats --top --skip --select --filter
 read list-conversation-messages --conversation-id --top --skip --select --expand
@@ -111,7 +111,7 @@ read list-excel-worksheets --drive-id --item-id --skip --select --expand
 read list-focused-inbox-overrides --top --skip --select --filter --orderby --expand
 read list-folder-files --drive-id --item-id --top --select --filter --orderby --expand --tenant-id
 read list-followed-drive-items --top --select --filter --orderby --expand
-read list-group-calendar-view --group-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-group-calendar-view --group-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand --tz
 read list-group-conversations --group-id --top --skip --select --orderby --expand
 read list-group-events --group-id --top --skip --select --filter --orderby --expand
 read list-group-members --group-id --top --skip --select --filter --orderby --expand
@@ -122,7 +122,7 @@ read list-group-thread-posts --group-id --thread-id --select --expand
 read list-group-threads --group-id --top --skip --select --orderby --expand
 read list-groups --top --select --filter --orderby --expand
 read list-incomplete-planner-tasks --top --skip --select --filter --orderby --expand
-read list-incomplete-todo-tasks --todo-task-list-id --due-before --top --skip --select --filter --orderby --expand
+read list-incomplete-todo-tasks --todo-task-list-id --due-before --top --skip --select --filter --orderby --expand --tz
 read list-joined-teams
 read list-mail-attachments --message-id --top --skip --select --filter --orderby --expand
 read list-mail-child-folders --mail-folder-id --include-hidden-folders --top --skip --select --filter --orderby --expand
@@ -150,7 +150,7 @@ read list-room-lists --top --skip --select --filter --orderby --expand
 read list-rooms --top --skip --select --filter --orderby --expand
 read list-sensitivity-labels --top --skip --select --filter --orderby --expand
 read list-shared-calendar-events --user-id --top --skip --select --filter --orderby --expand
-read list-shared-calendar-view --user-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-shared-calendar-view --user-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand --tz
 read list-shared-insights --top --skip --select --filter --orderby --expand --with-item
 read list-shared-mailbox-child-folders --user-id --mail-folder-id --include-hidden-folders --top --skip --select --filter --orderby --expand
 read list-shared-mailbox-folder-messages --user-id --mail-folder-id --top --skip --select --filter --orderby --expand
@@ -170,22 +170,22 @@ read list-sharepoint-site-pages --site-id --top --select --filter --orderby --ex
 read list-site-columns --site-id --select --expand
 read list-site-content-types --site-id --top --select --filter --orderby --expand
 read list-specific-calendar-events --calendar-id --top --skip --select --filter --orderby --expand
-read list-specific-calendar-view --calendar-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand
+read list-specific-calendar-view --calendar-id --start-date-time --end-date-time --top --skip --select --filter --orderby --expand --tz
 read list-team-channel-members --team-id --channel-id --select --filter
 read list-team-channel-message-replies --team-id --channel-id --message-id --top --select
 read list-team-channel-messages --team-id --channel-id --top --select --expand
-read list-team-channel-messages-delta --team-id --channel-id --since --top --expand
+read list-team-channel-messages-delta --team-id --channel-id --since --top --expand --tz
 read list-team-channel-tabs --team-id --channel-id --select --filter
 read list-team-channels --team-id --select --filter
 read list-team-installed-apps --team-id
 read list-team-members --team-id --select --filter
-read list-teams-chat-history --chat-id --sync-state --page-size --max-pages --full --max-content-chars --since --skip-system --mentions-me
+read list-teams-chat-history --chat-id --sync-state --page-size --max-pages --full --max-content-chars --since --skip-system --mentions-me --tz
 read list-teams-chat-messages --chat-id --skip-system --mentions-me
 read list-teams-chats-with-messages --page-size --continuation-token
 read list-todo-linked-resources --todo-task-list-id --todo-task-id --top --skip --select --filter --orderby --expand
 read list-todo-task-attachments --todo-task-list-id --todo-task-id
 read list-todo-task-lists --top --skip --filter --expand
-read list-todo-tasks --todo-task-list-id --due-before --top --skip --select --filter --orderby --expand
+read list-todo-tasks --todo-task-list-id --due-before --top --skip --select --filter --orderby --expand --tz
 read list-todo-tasks-delta --todo-task-list-id
 read list-trending-insights --top --skip --select --filter --orderby --expand --with-item
 read list-user-direct-reports --user-id --top --skip --select --filter --orderby --expand

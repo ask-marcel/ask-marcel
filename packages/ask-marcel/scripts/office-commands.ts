@@ -24,11 +24,19 @@ const lineOf = (row: string): string => {
   return [name.replaceAll('`', ''), ...(options.match(/--[a-z-]+/g) ?? [])].join(' ');
 };
 
+// The zone option belongs to the program, not to one command, so COMMANDS.md does not name it. The list gives it to the read
+// commands with a date: only there it changes the answer.
+const ZONE = '--tz';
+const WITH_DATE = / --(?:start-date-time|since|before|due-before)(?: |$)/;
+const withZone = (line: string): string => (WITH_DATE.test(line) ? `${line} ${ZONE}` : line);
+const shell = Bun.spawnSync(['git', '-C', clone, 'show', `${commit}:core/src/composition/cli-shell.ts`]);
+if (!shell.stdout.toString().includes(`'${ZONE} <zone>'`)) throw new Error(`the office tools of ${commit} have no option ${ZONE} for each command`);
+
 const commandsOf = (tool: string): ReadonlyArray<string> => {
   const shown = Bun.spawnSync(['git', '-C', clone, 'show', `${commit}:${tool}/COMMANDS.md`]);
   if (!shown.success) throw new Error(shown.stderr.toString());
   const rows = shown.stdout.toString().split('\n');
-  return rows.filter((row) => /^\| `[a-z0-9-]+` \|/.test(row)).map((row) => `${tool} ${lineOf(row)}`);
+  return rows.filter((row) => /^\| `[a-z0-9-]+` \|/.test(row)).map((row) => withZone(`${tool} ${lineOf(row)}`));
 };
 
 const lines = ['read', 'write'].flatMap((tool) => commandsOf(tool)).toSorted((one, other) => one.localeCompare(other, 'en'));

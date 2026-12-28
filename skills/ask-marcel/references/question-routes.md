@@ -13,8 +13,8 @@ Which command answers which question, and how to read what it finds. Each comman
 | With whom do I work on X | `list-relevant-people` |
 | Who is the manager, who reports to X | `get-user-manager`, `list-user-direct-reports` |
 | Is X free, a time for all | `get-schedule` |
-| What is on my calendar | `list-calendars`, then `list-specific-calendar-view --calendar-id <id> --start-date-time today --end-date-time tomorrow`. Dates can be `start-of-week` or `+7d` |
-| What is on my plate | `list-todo-task-lists`, then for each list `list-incomplete-todo-tasks --todo-task-list-id <id>`. `--due-before tomorrow` leaves out the tasks with no date: say so when you use it. Also `list-incomplete-planner-tasks`, and the calendar of today |
+| What is on my calendar | `list-calendars`, then `list-specific-calendar-view --calendar-id <id> --start-date-time today --end-date-time tomorrow --tz <zone>` (section 6). Dates can be `start-of-week` or `+7d` |
+| What is on my plate | `list-todo-task-lists`, then for each list `list-incomplete-todo-tasks --todo-task-list-id <id>`. `--due-before tomorrow --tz <zone>` leaves out the tasks with no date: say so when you use it. Also `list-incomplete-planner-tasks`, and the calendar of today |
 | A card of a Planner plan | `list-planner-plans`, then `list-plan-tasks --planner-plan-id <id>`: all cards, also with no assignee. `get-planner-plan-details` gives the names of the labels |
 | What did X say in a chat | `find-chats-with-user --name '<person>'`, then `list-teams-chat-messages --chat-id <id> --skip-system true`. Add `--mentions-me true` for the asks to the owner. For a period: `list-teams-chat-history --since <date>` |
 | What is new in my chats | `list-teams-chats-with-messages` |
@@ -80,3 +80,13 @@ A chat message gives its files in `files`: open a link with `resolve-drive-share
 - The directory can be months old. When the owner says something else, believe the owner.
 - A person can have two managers: a direct one, and one for the subject. When the directory has no manager, look for the organization chart in the files. Say which manager is which.
 - A role has another title in each company, country and language. The search finds names, not titles. Search other words for the role, then check who reports to whom. Give the real title, and say that nobody has the exact one.
+
+## 6. The day and the hours of the owner
+
+A date word (`today`, `tomorrow`, `monday`, `start-of-week`) means the day of this computer, and a server can be on another day than the owner. A meeting then goes missing, with no error.
+
+- **The zone:** `tenantTimeZone`, as an IANA name: "China Standard Time" is `Asia/Shanghai`. When it is not there, take the "Time zone:" line of `profile.md`, else the zone of this computer, and say in the answer which one you took.
+- **Give `--tz <zone>` to each command with a date word.**
+- **Another day** (30 December): give its start and its end in UTC. In `Asia/Shanghai` that is `2026-12-29T16:00:00Z` to `2026-12-30T16:00:00Z`. A date alone (2026-12-30) starts at midnight UTC: never use it for a day of the owner.
+- **Your own "today"** can be the day of this computer too. Take the time in UTC, and change it to the zone.
+- **An entry for the whole day** (`isAllDay`) keeps its date: never change it to the zone. Leave it out when its date is another day than the one that the owner asks for.
