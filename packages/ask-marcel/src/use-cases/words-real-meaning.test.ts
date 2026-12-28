@@ -50,6 +50,17 @@ describe('words that only have the right first letters', () => {
     ['the TFR is too far right'],
     ['| the TFR is late | they found rules in it |'],
     ['| TFR | they found | rules |'],
+    ['TFR, they found rules (new)'],
+    ['they found rules (2 TFR)'],
+    ['they found rules (TFR x)'],
+    ['they found re-runs, or TFR'],
+    ['they found rules (TFR is no good)'],
+    ['see (new) they found rules, TFR, QA'],
+    ['x=3, they found rules, TFR'],
+    ['TFR, they found rules = 3'],
+    ['TFR, They Found Rules - all'],
+    ['now - They Found Rules, TFR'],
+    ['the TFR - tidyUp fileSync runAll'],
   ])('are no meaning of a longer one: %s', async (text) => {
     expect(await meaningIn(text, 'TFR')).toBeNull();
   });
@@ -112,6 +123,11 @@ describe('a real sign', () => {
     ['TFR', 'a) TFR: technical file review (new)', 'technical file review'],
     ['TFR', 'see Technical File Review "TFR"', 'Technical File Review'],
     ['TFR', 'see technical file review (“TFR”)', 'technical file review'],
+    ['TFR', 'the TFR ( = technical file review)', 'technical file review'],
+    ['TFR', 'the technical file review ( short: TFR)', 'technical file review'],
+    ['TFR', 'the technical file review ( = TFR)', 'technical file review'],
+    ['TFR', '| TFR | | Technical File Review |', 'Technical File Review'],
+    ['TFR', '请看technical file review（TFR）', 'technical file review'],
   ])('gives the meaning of %s: %s', async (word, text, meaning) => {
     expect(await meaningIn(text, word)).toBe(meaning);
   });
@@ -123,6 +139,12 @@ describe('the plural of a word', () => {
     await world.input({ op: 'meaning', word: 'TFR', meaning: 'Technical File Reviews', note: 'Chats/a.md' });
 
     expect(rowsIn(world.files)).toHaveLength(1);
+  });
+
+  it('is enough with two letters too', async () => {
+    const world = createWordsWorld({ 'Chats/a.md': { text: 'Purchase Orders (POs)', at: EARLIER } });
+
+    expect(await world.input({ op: 'meaning', word: 'PO', meaning: 'Purchase Orders', note: 'Chats/a.md' })).toMatchObject({ value: { done: 1, refused: [] } });
   });
 
   it('can be in the meaning too', async () => {
