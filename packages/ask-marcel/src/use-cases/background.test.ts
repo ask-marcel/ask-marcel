@@ -108,6 +108,7 @@ describe('the state of the background update', () => {
     expect(await stateWith(lockOf(8))).toMatchObject({ state: 'running' });
     expect(await stateWith(lockOf(999))).toMatchObject({ state: 'waiting' });
     expect(await stateWith({ ...setting(ON), [LOCK]: '' })).toMatchObject({ state: 'waiting' });
+    expect(await stateWith({ ...setting(ON), [LOCK]: JSON.stringify({ at: NOW, where: 'another computer' }) })).toMatchObject({ state: 'waiting' });
     expect(await stateWith(setting({ ...ON, pausedUntil: '2026-12-07' }))).toMatchObject({ state: 'waiting', pausedUntil: null });
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Background } from './background.ts';
 import type { BackgroundLog, BackgroundRun } from './background-log.ts';
-import { NO_LOG, parseBackgroundLog, stoppedWords, withRun } from './background-log.ts';
+import { backgroundLogText, NO_LOG, parseBackgroundLog, stoppedWords, withRun } from './background-log.ts';
 
 const ON: Background = { isOn: true, since: '2026-12-01T08:00:00.000Z', days: ['mon'], from: '07:00', to: '17:00', pausedUntil: null };
 const NOW = new Date('2026-12-07T10:00:00.000Z');
@@ -11,6 +11,14 @@ const BUSY = { cause: 'other', reason: 'Microsoft is busy.' } as const;
 const logOf = (...runs: ReadonlyArray<BackgroundRun>): BackgroundLog => runs.reduce((log, one) => withRun(log, one), NO_LOG);
 const wordsOf = (log: BackgroundLog, background: Background | undefined = ON, now = NOW): string | undefined => stoppedWords(background, log, { now, zone: 'Europe/Paris' });
 const after = (...runs: ReadonlyArray<BackgroundRun>): string | undefined => wordsOf(logOf(...runs));
+
+describe('the log of the background update', () => {
+  it('is read as it was written', () => {
+    const log = logOf(run('07:30', 'done', { kind: 'small', seconds: 20 }), run('08:00', 'failed', SIGN_IN));
+
+    expect(parseBackgroundLog(backgroundLogText(log))).toEqual(log);
+  });
+});
 
 describe('the line on a background update that stopped working', () => {
   it('comes after one time when only the owner can help, and names the last good update', () => {
