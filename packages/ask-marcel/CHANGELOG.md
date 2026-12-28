@@ -253,6 +253,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 - `words`: what the short forms and the project names of the company mean, in `.marcel/memory/glossary.md`, at most 200.
   It finds words that are in 3 notes or more. A meaning goes in only when a note of the copy has it in the same words, or
   when the owner says it. The owner can change, add or delete a line.
+  Codes of programs (EDI messages, names of files) are no words. With each word, it names a note that explains it, when there is one.
 - `items`: a `close` with `done` needs `by` (`mail`, `chat` or `other`). `by: "mail"` needs a proof: a sent mail of the
   owner after the ask, in the thread of the item, or the mail that `sent` names. A draft is refused. `chat` and
   `other` need `why`. The command takes `--store`.
