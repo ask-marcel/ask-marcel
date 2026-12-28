@@ -87,7 +87,12 @@ describe('the job in systemd of Linux', () => {
     expect(existsSync(unitOf(stays, 'timer'))).toBe(true);
     const gone = systemWith('linux', (words) => (words.includes('disable') || words.includes('is-active') ? 1 : 0));
     await gone.scheduler.make(COMMAND);
+    // The link that `enable` made: without its timer, systemd would name it at each sign-in.
+    const link = path.join(gone.folder, 'systemd', 'user', 'timers.target.wants', 'ask-marcel-background.timer');
+    mkdirSync(path.dirname(link));
+    writeFileSync(link, '');
     expect(await gone.scheduler.remove()).toEqual(ok(true));
+    expect(existsSync(link)).toBe(false);
     expect(existsSync(unitOf(gone, 'timer'))).toBe(false);
   });
 });
