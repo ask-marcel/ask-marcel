@@ -17,7 +17,8 @@ export type PeopleOp =
   | { readonly op: 'join'; readonly address: string; readonly to: string; readonly message: string | undefined }
   | { readonly op: 'apart'; readonly address: string; readonly to: string }
   | { readonly op: 'split'; readonly address: string }
-  | { readonly op: 'ignore'; readonly address: string };
+  // `isWhole`: the person with all their addresses, and not only this address.
+  | { readonly op: 'ignore'; readonly address: string; readonly isWhole: boolean };
 
 type Fields = Readonly<Record<string, unknown>>;
 type Checked = Result<PeopleOp, string>;
@@ -80,7 +81,7 @@ const OPERATIONS: ReadonlyMap<unknown, (raw: Fields, address: string) => Checked
   ['join', joinOf],
   ['apart', apartOf],
   ['split', (_raw: Fields, address: string): Checked => ok({ op: 'split', address })],
-  ['ignore', (_raw: Fields, address: string): Checked => ok({ op: 'ignore', address })],
+  ['ignore', (raw: Fields, address: string): Checked => ok({ op: 'ignore', address, isWhole: raw['person'] === true })],
 ]);
 
 const operationOf = (raw: Fields): Checked => {

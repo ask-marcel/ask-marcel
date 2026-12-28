@@ -16,8 +16,7 @@ type Meeting = Group & {
   readonly response: string;
   readonly organizer: ReadonlyArray<Person>;
 };
-// `resources`: the addresses that were invited as a room. An older sync tool does not name them.
-export type MeetingsMet = { readonly owners: ReadonlySet<string>; readonly met: ReadonlyArray<Met>; readonly resources: ReadonlySet<string> };
+export type MeetingsMet = { readonly owners: ReadonlySet<string>; readonly met: ReadonlyArray<Met> };
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 const listOf = (value: unknown): ReadonlyArray<unknown> => (Array.isArray(value) ? value : []);
@@ -63,8 +62,7 @@ export const metInMeetings = (text: string, known: ReadonlySet<string>, now: str
   const owners = new Set([...known, ...own]);
   const dates = new Set(meetings.filter(({ isSeries }) => !isSeries).map((meeting) => `${dayOf(meeting)} ${meeting.seriesId}`));
   const held = meetings.filter((meeting) => isMet(meeting, now) && !(meeting.isSeries && dates.has(`${dayOf(meeting)} ${meeting.id}`)));
-  const resources = new Set(linesOf(text).flatMap((raw) => groupOf(listOf(raw['rooms'])).people.map(({ address }) => address)));
-  return { owners, resources, met: held.flatMap((meeting) => metOn(meeting.people, dayOf(meeting), true, owners)) };
+  return { owners, met: held.flatMap((meeting) => metOn(meeting.people, dayOf(meeting), true, owners)) };
 };
 
 // The file names the other people of the chat, not who wrote: so a chat alone is no proof that the owner wrote to a person.

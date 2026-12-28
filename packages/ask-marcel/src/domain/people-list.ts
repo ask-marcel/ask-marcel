@@ -19,7 +19,7 @@ export type Contacts = {
   readonly close: ReadonlyArray<string>;
   // The addresses that are no person of the list: a group, a mailing list, or another address of the owner.
   readonly nobody: ReadonlySet<string>;
-  // The addresses that Microsoft 365 does not know.
+  // The addresses that Microsoft 365 does not know, or that were in doubt before.
   readonly unknown: ReadonlySet<string>;
 };
 
@@ -83,7 +83,7 @@ const rankedRow = (row: KeptRow, contacts: ReadonlyMap<string, Contact>, close: 
   return { row: last === '' ? named : { ...named, last }, days: days.size, last, isNew: false, isClose: row.keys.some((key) => close.has(key)), isDoubtful: isInDoubt(row, doubt) };
 };
 
-const newPerson = ({ address, name, days }: Contact, close: ReadonlySet<string>): Ranked => {
+const newPerson = ({ address, name, days }: Contact, close: ReadonlySet<string>, { unknown }: Doubt): Ranked => {
   const last = newestOf(days);
   return {
     row: { ...newRow({ Name: name, Addresses: address, Source: 'mail', Sure: 'yes' }), last },
@@ -91,7 +91,7 @@ const newPerson = ({ address, name, days }: Contact, close: ReadonlySet<string>)
     last,
     isNew: true,
     isClose: close.has(address),
-    isDoubtful: false,
+    isDoubtful: unknown.has(address),
   };
 };
 
@@ -123,9 +123,10 @@ export const peopleAfter = (before: RowBook, contacts: Contacts): PeopleChange =
   const come = [...byAddress.values(), ...silent].filter((contact) => !known.has(contact.address) && !contacts.nobody.has(contact.address) && isIn(contact));
   const rows = book.rows.map((row) => rankedRow(row, byAddress, close, contacts));
   const free = MAX_PEOPLE_ROWS - rows.filter(({ row }) => hasOwn(row)).length;
-  const others = [...rows.filter(({ row, last, isClose }) => !hasOwn(row) && (isClose || last >= contacts.since)), ...come.map((contact) => newPerson(contact, close))].toSorted(
-    byContact
-  );
+  const others = [
+    ...rows.filter(({ row, last, isClose }) => !hasOwn(row) && (isClose || last >= contacts.since)),
+    ...come.map((contact) => newPerson(contact, close, contacts)),
+  ].toSorted(byContact);
   const stay = new Set(others.slice(0, Math.max(0, free)));
   const kept = rows.filter((ranked) => hasOwn(ranked.row) || stay.has(ranked));
   const added = stay

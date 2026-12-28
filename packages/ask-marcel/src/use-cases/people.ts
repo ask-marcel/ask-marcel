@@ -3,7 +3,7 @@ import type { MailMet } from '../domain/met-people.ts';
 import { metInMails } from '../domain/met-people.ts';
 import { metInChats, metInMeetings } from '../domain/met-places.ts';
 import type { LookupBook } from '../domain/lookup-book.ts';
-import { nobodyOn, trimmed, unknownIn365 } from '../domain/lookup-book.ts';
+import { nobodyOn, oddOn, trimmed, withDoubt } from '../domain/lookup-book.ts';
 import { sameNames } from '../domain/people-changes.ts';
 import type { Contacts, Facts } from '../domain/people-list.ts';
 import { domainOf, isInDoubt, peopleAfter, withFacts, withoutOldFacts } from '../domain/people-list.ts';
@@ -65,24 +65,26 @@ const countInto = async (deps: PeopleDeps, contacts: Contacts): Promise<Result<C
   return updated.ok ? ok({ table: updated.value.book, ...count }) : updated;
 };
 
-type AllMet = MailMet & { readonly resources: ReadonlySet<string> };
-type Lookable = { readonly table: RowBook; readonly mail: AllMet; readonly start: Date; readonly book: LookupBook };
+type Lookable = { readonly table: RowBook; readonly mail: MailMet; readonly start: Date; readonly book: LookupBook };
 
 const factsOf = ({ found, book }: Looked, { mail }: Lookable, now: Date): Facts => ({
   found,
   nobody: nobodyOn(book, mail.senders, now),
-  unknown: unknownIn365(book),
+  unknown: oddOn(book, now),
   close: book.close,
 });
 
 // After the look-ups: which of the lines in doubt are a room or a group. Not today when the look-ups stopped early, or with no sign-in.
 const withThings = async (deps: PeopleDeps, plan: Lookable, looked: Looked): Promise<Looked> => {
-  if (looked.reason !== null || plan.table.rows.length === 0) return looked;
-  const facts = factsOf(looked, plan, deps.clock.now());
+  if (plan.table.rows.length === 0) return looked;
+  const now = deps.clock.now();
+  const facts = factsOf(looked, plan, now);
   const doubtful = withFacts(plan.table, facts)
     .rows.filter((row) => isInDoubt(row, facts))
     .flatMap(({ cells }) => peopleKeysOf(cells));
-  return { ...looked, book: await findThings(deps, { doubtful, resources: plan.mail.resources, start: plan.start, book: looked.book, kept: plan.book }) };
+  const listed = new Set(plan.table.rows.flatMap(({ cells }) => peopleKeysOf(cells)));
+  const book = withDoubt(looked.book, listed, doubtful, now);
+  return { ...looked, book: looked.reason === null ? await findThings(deps, { doubtful, start: plan.start, book, kept: plan.book }) : book };
 };
 
 // The look-ups of today, and what they say, in the table. When the table cannot be written, only their count is kept.
@@ -119,13 +121,13 @@ const peopleOf = async ({ files, storeFolder }: PeopleDeps, source: string): Pro
 };
 
 // The contacts of the mails, the meetings and the chats together.
-const metIn = async (deps: PeopleDeps, index: string, now: Date): Promise<Result<AllMet, StepError>> => {
+const metIn = async (deps: PeopleDeps, index: string, now: Date): Promise<Result<MailMet, StepError>> => {
   const [meetings, chats] = [await peopleOf(deps, 'Calendar'), await peopleOf(deps, 'Chats')];
   if (!meetings.ok) return meetings;
   if (!chats.ok) return chats;
   const mail = metInMails(index);
-  const { owners, met, resources } = metInMeetings(meetings.value, mail.owners, now.toISOString());
-  return ok({ ...mail, owners, resources, met: [...mail.met, ...met, ...metInChats(chats.value, owners)] });
+  const { owners, met } = metInMeetings(meetings.value, mail.owners, now.toISOString());
+  return ok({ ...mail, owners, met: [...mail.met, ...met, ...metInChats(chats.value, owners)] });
 };
 
 const refresh = async (deps: PeopleDeps): Promise<Result<PeopleSummary, StepError>> => {
@@ -138,7 +140,7 @@ const refresh = async (deps: PeopleDeps): Promise<Result<PeopleSummary, StepErro
   const all = await metIn(deps, index.value, now);
   if (!all.ok) return all;
   const [mail, owner] = [all.value, await lookUpOwner(deps, await readLookups(deps))];
-  const contacts = { ...mail, since: dayBefore(now, COUNTED_DAYS), close: owner.book.close, nobody: nobodyOn(owner.book, mail.senders, now), unknown: unknownIn365(owner.book) };
+  const contacts = { ...mail, since: dayBefore(now, COUNTED_DAYS), close: owner.book.close, nobody: nobodyOn(owner.book, mail.senders, now), unknown: oddOn(owner.book, now) };
   const count = await countInto(deps, contacts);
   if (!count.ok) return count;
   // The owner's own look-up found no sign-in: the others would fail too.

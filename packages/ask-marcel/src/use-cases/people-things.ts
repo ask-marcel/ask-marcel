@@ -8,11 +8,9 @@ import { ask, isTimeOver } from './people-lookups.ts';
 // Which addresses in doubt are a meeting room or a group. Each sign is one that Microsoft 365 gives. When it gives none, the
 // line stays: it can be a person whose title and manager nobody wrote down.
 
-// `doubtful`: the addresses in doubt. `resources`: the addresses that were invited as a room. `kept`: the book of before
-// the run, for the count.
+// `doubtful`: the addresses in doubt. `kept`: the book of before the run, for the count.
 export type ThingsPlan = {
   readonly doubtful: ReadonlyArray<string>;
-  readonly resources: ReadonlySet<string>;
   readonly start: Date;
   readonly book: LookupBook;
   readonly kept: LookupBook;
@@ -58,8 +56,7 @@ const withRooms = async (deps: LookupDeps, plan: ThingsPlan, before: LookupBook)
 
 export const findThings = async (deps: LookupDeps, plan: ThingsPlan): Promise<LookupBook> => {
   const now = deps.clock.now();
-  // Some people invite a person as a room, to hide them from the others. So this sign counts only with the doubt.
-  const book = await withGroups(deps, plan, thingsIn(plan.book, plan.doubtful, plan.resources, now));
+  const book = await withGroups(deps, plan, plan.book);
   const nobody = nobodyOn(book, new Set(), now);
   const isOpen = plan.doubtful.some((address) => !nobody.has(address));
   return isRoomsDue(book, isOpen, now) ? withRooms(deps, plan, book) : book;

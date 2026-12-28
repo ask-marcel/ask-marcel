@@ -34,6 +34,8 @@ export type LookupBook = {
   // The rooms of the company, and the day of this list.
   readonly rooms: ReadonlyArray<string>;
   readonly roomsDay: string;
+  // The addresses in doubt, with the last day: a line that leaves a full list does not come back as a sure one.
+  readonly odd: Readonly<Record<string, string>>;
 };
 
 export const NO_LOOKUPS: LookupBook = {
@@ -50,6 +52,7 @@ export const NO_LOOKUPS: LookupBook = {
   grouped: {},
   rooms: [],
   roomsDay: '',
+  odd: {},
 };
 const VERSION = 1;
 
@@ -61,7 +64,7 @@ const daysOf = (value: unknown): Readonly<Record<string, string>> =>
 
 // A file that cannot be read costs only new look-ups, so it is no error.
 export const parseLookups = (text: string): LookupBook => {
-  const { version, day, count, looked, ownerDay, owner, close, mine, doubt, nobody, things, grouped, rooms, roomsDay } = jsonFieldsOf(text);
+  const { version, day, count, looked, ownerDay, owner, close, mine, doubt, nobody, things, grouped, rooms, roomsDay, odd } = jsonFieldsOf(text);
   if (version !== VERSION) return NO_LOOKUPS;
   return {
     day: textOf(day),
@@ -77,26 +80,38 @@ export const parseLookups = (text: string): LookupBook => {
     grouped: daysOf(grouped),
     rooms: listOf(rooms),
     roomsDay: textOf(roomsDay),
+    odd: daysOf(odd),
   };
 };
 export const renderLookups = (book: LookupBook): string => `${JSON.stringify({ version: VERSION, ...book }, undefined, 2)}\n`;
+
+const onlyOf = (days: Readonly<Record<string, string>>, keys: ReadonlySet<string>): Readonly<Record<string, string>> =>
+  Object.fromEntries(Object.entries(days).filter(([key]) => keys.has(key)));
 
 export const roomOn = (book: LookupBook, now: Date): number => Math.max(0, MAX_LOOKUPS - (book.day === dayBefore(now, 0) ? book.count : 0));
 export const isOwnerDue = (book: LookupBook, now: Date): boolean => book.ownerDay <= dayBefore(now, WEEK);
 const freshOf = (days: Readonly<Record<string, string>>, now: Date): ReadonlyArray<string> =>
   Object.keys(days).filter((address) => (days[address] ?? '') > dayBefore(now, NOBODY_DAYS));
 // The addresses that Microsoft 365 did not know, one time or more.
-export const unknownIn365 = (book: LookupBook): ReadonlySet<string> => new Set([...Object.keys(book.doubt), ...Object.keys(book.nobody)]);
+const unknownIn365 = (book: LookupBook): ReadonlySet<string> => new Set([...Object.keys(book.doubt), ...Object.keys(book.nobody)]);
+// Those, and the ones that were in doubt before.
+export const oddOn = (book: LookupBook, now: Date): ReadonlySet<string> => new Set([...unknownIn365(book), ...freshOf(book.odd, now)]);
+// `rows`: the addresses of the list. `doubtful`: those in doubt. An address that is not on the list keeps its doubt.
+export const withDoubt = (book: LookupBook, rows: ReadonlySet<string>, doubtful: ReadonlyArray<string>, now: Date): LookupBook => ({
+  ...book,
+  odd: {
+    ...onlyOf(book.odd, new Set(freshOf(book.odd, now).filter((address) => !rows.has(address)))),
+    ...Object.fromEntries(doubtful.map((address) => [address, dayBefore(now, 0)])),
+  },
+});
+
 // The addresses that are no person of the list. An address that writes mails is somebody, also when Microsoft 365 does not
 // know it: an older address of a colleague, for example. Not so a room or a group. The manager and the reports are always somebody.
-export const nobodyOn = (book: LookupBook, senders: ReadonlySet<string>, now: Date): ReadonlySet<string> =>
-  new Set([
-    ...book.mine,
-    ...[...freshOf(book.nobody, now).filter((address) => !senders.has(address)), ...freshOf(book.things, now), ...book.rooms].filter((address) => !book.close.includes(address)),
-  ]);
-
-const onlyOf = (days: Readonly<Record<string, string>>, keys: ReadonlySet<string>): Readonly<Record<string, string>> =>
-  Object.fromEntries(Object.entries(days).filter(([key]) => keys.has(key)));
+export const nobodyOn = (book: LookupBook, senders: ReadonlySet<string>, now: Date): ReadonlySet<string> => {
+  const unknown = freshOf(book.nobody, now).filter((address) => !senders.has(address));
+  const things = [...unknown, ...freshOf(book.things, now), ...book.rooms];
+  return new Set([...book.mine, ...things.filter((address) => !book.close.includes(address))]);
+};
 
 // Only what still has a row, or is still nobody: so the file does not grow with no stop.
 export const trimmed = (book: LookupBook, rows: ReadonlyArray<KeptRow>, now: Date): LookupBook => {
@@ -136,19 +151,23 @@ export const thingsIn = (book: LookupBook, addresses: ReadonlyArray<string>, fou
   ...book,
   things: { ...book.things, ...Object.fromEntries(addresses.filter((address) => found.has(address)).map((address) => [address, dayBefore(now, 0)])) },
 });
-// The unknown addresses to look for in the groups: one time a week.
+// The unknown addresses to look for in the groups: one time a week, the longest waiting first. So one question that Microsoft
+// 365 refuses does not stop the others. An address with other signs stays out: it can spoil the whole question.
+const PLAIN = /^[\w.+'-]+@[\w.-]+$/;
 export const unknownToGroups = (book: LookupBook, addresses: ReadonlyArray<string>, now: Date): ReadonlyArray<string> => {
   const unknown = unknownIn365(book);
-  return addresses.filter((address) => unknown.has(address) && book.things[address] === undefined && (book.grouped[address] ?? '') <= dayBefore(now, WEEK));
+  return addresses
+    .filter((address) => PLAIN.test(address) && unknown.has(address) && book.things[address] === undefined && (book.grouped[address] ?? '') <= dayBefore(now, WEEK))
+    .toSorted((one, other) => (book.grouped[one] ?? '').localeCompare(book.grouped[other] ?? ''));
 };
 export const groupsAsked = (book: LookupBook, addresses: ReadonlyArray<string>, isAnswered: boolean, now: Date): LookupBook => {
   const day = isAnswered ? dayBefore(now, 0) : againTomorrow(now);
   return { ...book, grouped: { ...book.grouped, ...Object.fromEntries(addresses.map((address) => [address, day])) } };
 };
 
-// The rooms are asked at most one time a day: when a line is in doubt, or when the list is a week old.
+// The rooms are asked at most one time a day: when a line is in doubt, or when the last answer is a week old.
 export const isRoomsDue = (book: LookupBook, isOpen: boolean, now: Date): boolean =>
-  isOpen ? book.roomsDay < dayBefore(now, 0) : book.rooms.length > 0 && book.roomsDay <= dayBefore(now, WEEK);
+  isOpen ? book.roomsDay < dayBefore(now, 0) : book.roomsDay !== '' && book.roomsDay <= dayBefore(now, WEEK);
 // A list that is not whole only adds rooms.
 export const roomsIn = (book: LookupBook, rooms: ReadonlyArray<string>, isWhole: boolean, now: Date): LookupBook => ({
   ...book,
