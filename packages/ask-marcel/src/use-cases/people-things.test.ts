@@ -169,6 +169,17 @@ describe('the questions on rooms and groups', () => {
     expect(await askedNow()).toEqual([questionOn(teams.slice(10))]);
   });
 
+  it('an address that was never asked comes first on the next day, after a refused question', async () => {
+    const teams = Array.from({ length: 12 }, (_, at): Named => [`Team ${at}`, `team${String(at).padStart(2, '0')}@contoso.example`]);
+    const files = createFilesFake({ texts: { [INDEX]: teams.flatMap((team) => [mail({ from: OWNER, to: [team] }), mail({ from: team, to: [OWNER] })]).join('\n') } });
+    const unknown = Object.fromEntries(teams.map(([, address]) => [lineOf(address), NOBODY]));
+    await runWith(files, unknown);
+    const { processes } = await runWith(files, unknown, day(18));
+    const filter = processes.started.flatMap(({ command }) => command.filter((part) => part.startsWith('--filter='))).join('');
+
+    expect(filter.match(/team\d\d/g)?.slice(0, 3)).toEqual(['team10', 'team11', 'team00']);
+  });
+
   it('count in the 40 of the day', async () => {
     const files = world({ [LOOKUPS]: JSON.stringify({ version: 1, day: '2026-12-17', count: 34, ownerDay: '2026-12-17' }) });
 
@@ -193,6 +204,20 @@ describe('a person with an empty profile', () => {
     await runWith(files, { ...WITH_ROOMS, [manager]: data(user('q', 'Robin Quiet', { mail: QUIET[1] })) });
 
     expect(peopleIn(files)).toEqual([QUIET[1], KIM[1], SHARED[1]]);
+  });
+
+  it('is not in doubt any more after a title was known, also when the person left the list and comes back', async () => {
+    const early = mail({ day: '2026-09-26', from: OWNER, to: [QUIET] });
+    const files = createFilesFake({ texts: { [INDEX]: early } });
+    await runWith(files, { ...WITH_ROOMS, [ROOMS]: page([]) });
+    expect(JSON.parse(textIn(files, LOOKUPS))).toMatchObject({ odd: { [QUIET[1]]: '2026-12-17' } });
+    await runWith(files, { ...WITH_ROOMS, [lineOf(QUIET[1])]: data(user('q', 'Robin Quiet', { jobTitle: 'Gardener' })) }, day(24));
+    await runWith(files, WITH_ROOMS, day(26));
+    expect(peopleIn(files)).toEqual([]);
+    await files.writeText(INDEX, [mail({ day: '2026-12-26', from: OWNER, to: [QUIET] }), mail({ day: '2026-12-27', from: OWNER, to: [QUIET, KIM] })].join('\n'));
+    await runWith(files, { ...WITH_ROOMS, [lineOf(QUIET[1])]: REFUSED }, day(28));
+
+    expect(peopleIn(files)).toEqual([QUIET[1], KIM[1]]);
   });
 });
 

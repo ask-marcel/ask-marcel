@@ -36,7 +36,7 @@ The answer gives `done` and `refused`: the number of each refused operation and 
 
 ## 3. What to ask the owner
 
-At most one question about words or persons in a run (`people.md`, section 2), and only when `mayAsk` is true. Take a word that an item of today needs. Ask "What does Falcon mean?", with one sentence in which it is used. In phase 1 it goes to `<run>/questions.md`. The same word comes back after 30 days at the earliest.
+At most one question about words or persons in a run (`people.md`, section 3), and only when `mayAsk` is true. Take a word that an item of today needs. Ask "What does Falcon mean?", with one sentence in which it is used. In phase 1 it goes to `<run>/questions.md`. The same word comes back after 30 days at the earliest.
 
 ## 4. How to use it
 
