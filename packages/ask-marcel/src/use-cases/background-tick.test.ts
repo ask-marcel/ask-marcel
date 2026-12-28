@@ -27,7 +27,7 @@ const summaryOf = (more: Partial<SignedInSummary> = {}): Result<SignedInSummary,
 const failedWith = (reason: string, signIn: SignInCheck = OK): Result<SignedInSummary, StepError> =>
   summaryOf({ ok: false, sources: [{ source: 'ask-marcel-office-sync', status: 'failed', seconds: 1, reason }], signIn });
 
-type Seed = { readonly at?: string; readonly setting?: Background | string; readonly texts?: Readonly<Record<string, string>>; readonly fail?: DiskFakeSeed['fail'] };
+type Seed = Pick<DiskFakeSeed, 'fail'> & { readonly at?: string; readonly setting?: Background | string; readonly texts?: Readonly<Record<string, string>> };
 type Ran = {
   readonly summary: TickSummary | string;
   readonly disk: DiskFake;

@@ -79,7 +79,8 @@ const sinceWords = (since: string, now: Date, zone: string): string => {
 const openFailure = (failures: ReadonlyArray<BackgroundRun>): BackgroundRun | undefined => ownerFailureIn(failures) ?? (failures.length >= MANY ? failures.at(-1) : undefined);
 
 // The last good update or the switch on. After a pause: the first start that failed.
-const stoppedSince = (background: Background, { lastGood }: BackgroundLog, [first]: ReadonlyArray<BackgroundRun>, zone: string): string => {
+const stoppedSince = (background: Background, { lastGood }: BackgroundLog, failures: ReadonlyArray<BackgroundRun>, zone: string): string => {
+  const first = failures.at(0);
   const since = lastGood !== null && lastGood > background.since ? lastGood : background.since;
   return first === undefined || isCounted(background, since, zone) ? since : first.at;
 };
