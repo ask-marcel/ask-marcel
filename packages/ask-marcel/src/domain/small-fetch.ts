@@ -39,7 +39,7 @@ export const isSmallKindFailing = (problems: string): boolean => failedRowsIn(pr
 export const whyNothingRead = (problems: string, kept: ReadonlyArray<SyncedSource>, isSmall: boolean): string | undefined => {
   const asked = isSmall ? kept.filter(({ kind }) => SMALL_KINDS.includes(kind)) : kept;
   const rows = wholeRows(failedRowsIn(problems), kept);
-  return areAllFailing(rows, asked) ? rows[0]?.reason : undefined;
+  return areAllFailing(rows, asked) ? rows.map(({ reason }) => reason)[0] : undefined;
 };
 
 // Has a small fetch a problem that the last complete update did not have? The plan reads the problems of the complete update
