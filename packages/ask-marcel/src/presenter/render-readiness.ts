@@ -5,6 +5,7 @@ import type { WaitingPluginView } from './render-plugins.ts';
 // shape it renders; the readiness of the use-case fits it.
 export type ReadinessView = {
   readonly ready: boolean;
+  readonly ownerNow?: { readonly day: string; readonly weekday: string; readonly time: string; readonly zone: string; readonly zoneSource: string };
   readonly setUp: boolean;
   readonly storeSetUp: boolean;
   readonly storeSync: {

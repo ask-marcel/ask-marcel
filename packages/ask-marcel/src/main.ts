@@ -286,6 +286,7 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
       home: options.home,
       oldHome: options.oldHome,
       ...workspace,
+      computerZone: computerZoneNow(),
     };
     const check = createCheckWorkspace({ files, tools, processes, logger, clock: createSystemClock(), ...folders });
     return answer(await check(list), renderReadiness, (readiness) => (readiness.ready ? EXIT_DONE : EXIT_DONE_WITH_FAILURES));
