@@ -246,7 +246,7 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 
 - `people`: a list of the 150 persons with whom the owner has the most contact, in `.marcel/memory/people.md`, counted from
   the mail, the meetings and the chats of the last 90 days. The title and the manager of colleagues come from Microsoft 365, at most 40 look-ups on one
-  day. The owner can change, add or delete a line: the program never
+  day, and a few questions on rooms and groups before them. The owner can change, add or delete a line: the program never
   writes over it. When it does not know the table for sure, it changes nothing and names the line.
   With `--input`: the company and the role that a mail shows, the word of the owner, and two addresses of one person, joined
   or split again. A role is a guess until the owner confirms it.

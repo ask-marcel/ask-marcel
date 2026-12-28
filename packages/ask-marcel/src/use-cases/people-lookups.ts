@@ -1,8 +1,8 @@
 import { dayBefore } from '../domain/calendar-day.ts';
 import type { DirectoryAnswer, DirectoryPerson } from '../domain/directory-answer.ts';
 import { MANAGER_ARGUMENTS, OWNER_ARGUMENTS, personArguments, readDirectoryAnswer, REPORTS_ARGUMENTS } from '../domain/directory-answer.ts';
-import type { LookupBook } from '../domain/lookup-book.ts';
-import { againTomorrow, dueLookups, failedIn, isOwnerDue, knownIn, NO_LOOKUPS, parseLookups, renderLookups, roomOn, unknownIn } from '../domain/lookup-book.ts';
+import type { Counted, LookupBook } from '../domain/lookup-book.ts';
+import { againTomorrow, countedOne, dueLookups, failedIn, isOwnerDue, knownIn, leftOn, NO_LOOKUPS, parseLookups, renderLookups, unknownIn } from '../domain/lookup-book.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { KeptRow } from '../domain/row-book.ts';
@@ -29,6 +29,7 @@ const MAX_FAILURES = 3;
 const NOT_COUNTED = 'not_counted';
 // With no sign-in, no other look-up works. A look-up that cannot be counted is not made.
 const ENDS = new Set(['not_authenticated', NOT_COUNTED]);
+export const isNoSignIn = (answer: DirectoryAnswer): boolean => answer.kind === 'failed' && ENDS.has(answer.code);
 
 const lookupsPath = (home: string): string => `${home}/people-lookups.json`;
 
@@ -46,11 +47,10 @@ type Asked = { readonly answer: DirectoryAnswer; readonly output?: string; reado
 
 // One look-up. It is counted in the file before it starts: so a run that is stopped does not begin the count again. The file
 // gets only the count on top of `kept`: what the look-ups found is not in the table yet, so no person is done.
-export const ask = async (deps: LookupDeps, args: ReadonlyArray<string>, before: LookupBook, kept: LookupBook): Promise<Asked> => {
-  const today = dayBefore(deps.clock.now(), 0);
-  const count = { day: today, count: (before.day === today ? before.count : 0) + 1 };
-  const book = { ...before, ...count };
-  const noted = await writeLookups(deps, { ...kept, ...count });
+export const ask = async (deps: LookupDeps, args: ReadonlyArray<string>, before: LookupBook, kept: LookupBook, kind: Counted = 'count'): Promise<Asked> => {
+  const counts = countedOne(before, kind, deps.clock.now());
+  const book = { ...before, ...counts };
+  const noted = await writeLookups(deps, { ...kept, ...counts });
   if (!noted.ok) return { answer: { kind: 'failed', code: NOT_COUNTED, message: noted.error.message }, book: before };
   const run = await deps.processes.run(['ask-marcel-office-read', ...args], { cwd: deps.workspace, timeoutMs: LOOKUP_LIMIT_MS, wholeStdout: true });
   if (!run.ok) return { answer: { kind: 'failed', code: '', message: run.error.message }, book };
@@ -66,7 +66,7 @@ const peopleOf = (answer: DirectoryAnswer | undefined): ReadonlyArray<DirectoryP
 // tomorrow. Only with no sign-in the other look-ups stop too.
 export const lookUpOwner = async (deps: LookupDeps, book: LookupBook): Promise<OwnerLooked> => {
   const now = deps.clock.now();
-  if (!isOwnerDue(book, now) || roomOn(book, now) < OWNER_CALLS.length) return { book, reason: null };
+  if (!isOwnerDue(book, now) || leftOn(book, 'count', now) < OWNER_CALLS.length) return { book, reason: null };
   const today = dayBefore(now, 0);
   const answers: DirectoryAnswer[] = [];
   let noted = book;
@@ -74,7 +74,7 @@ export const lookUpOwner = async (deps: LookupDeps, book: LookupBook): Promise<O
     const asked = await ask(deps, args, noted, book);
     noted = asked.book;
     answers.push(asked.answer);
-    if (asked.answer.kind === 'failed' && ENDS.has(asked.answer.code)) return { book: noted, reason: asked.answer.message };
+    if (asked.answer.kind === 'failed' && isNoSignIn(asked.answer)) return { book: noted, reason: asked.answer.message };
   }
   const [owner, ...close] = answers;
   const isWhole = answers.every(({ kind }) => kind !== 'failed');
@@ -86,10 +86,17 @@ export const lookUpOwner = async (deps: LookupDeps, book: LookupBook): Promise<O
   return { book: { ...noted, ...facts }, reason: null };
 };
 
-export const isTimeOver = ({ clock }: LookupDeps, start: Date): boolean => clock.now().getTime() - start.getTime() > RUN_LIMIT_MS;
+export const isTimeOver = (now: Date, start: Date): boolean => now.getTime() - start.getTime() > RUN_LIMIT_MS;
 
-// `companies`: the domains of the owner. `start`: when the run began, with the look-ups of the owner.
-export type LookupPlan = { readonly rows: ReadonlyArray<KeptRow>; readonly companies: ReadonlySet<string>; readonly start: Date; readonly book: LookupBook };
+// `companies`: the domains of the owner. `start`: when the run began, with the look-ups of the owner. `kept`: the book of before
+// the questions on rooms and groups, for the count.
+export type LookupPlan = {
+  readonly rows: ReadonlyArray<KeptRow>;
+  readonly companies: ReadonlySet<string>;
+  readonly start: Date;
+  readonly book: LookupBook;
+  readonly kept: LookupBook;
+};
 type Progress = { readonly looked: Looked; readonly failures: number };
 
 const after = ({ looked, failures }: Progress, address: string, { answer, book }: Asked, now: Date): Progress => {
@@ -106,13 +113,13 @@ const after = ({ looked, failures }: Progress, address: string, { answer, book }
 };
 
 // The look-ups of today, one after the other. Three failures in a row, no sign-in or the time limit stop them.
-export const lookUp = async (deps: LookupDeps, { rows, companies, start, book }: LookupPlan): Promise<Looked> => {
+export const lookUp = async (deps: LookupDeps, { rows, companies, start, book, kept }: LookupPlan): Promise<Looked> => {
   const now = deps.clock.now();
   let progress: Progress = { looked: { found: new Map(), count: 0, reason: null, book }, failures: 0 };
-  const due = dueLookups(rows, companies, book, now).slice(0, roomOn(book, now));
+  const due = dueLookups(rows, companies, book, now).slice(0, leftOn(book, 'count', now));
   for (const address of due) {
-    if (isTimeOver(deps, start)) return { ...progress.looked, reason: 'the time for the look-ups of this run is over' };
-    progress = after(progress, address, await ask(deps, personArguments(address), progress.looked.book, book), now);
+    if (isTimeOver(deps.clock.now(), start)) return { ...progress.looked, reason: 'the time for the look-ups of this run is over' };
+    progress = after(progress, address, await ask(deps, personArguments(address), progress.looked.book, kept), now);
     if (progress.looked.reason !== null) break;
   }
   return progress.looked;

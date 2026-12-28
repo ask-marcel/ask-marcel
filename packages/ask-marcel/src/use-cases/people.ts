@@ -3,7 +3,7 @@ import type { MailMet } from '../domain/met-people.ts';
 import { metInMails } from '../domain/met-people.ts';
 import { metInChats, metInMeetings } from '../domain/met-places.ts';
 import type { LookupBook } from '../domain/lookup-book.ts';
-import { nobodyOn, oddOn, trimmed, withDoubt } from '../domain/lookup-book.ts';
+import { countsOf, nobodyOn, oddOn, trimmed, withDoubt } from '../domain/lookup-book.ts';
 import { sameNames } from '../domain/people-changes.ts';
 import type { Contacts, Facts } from '../domain/people-list.ts';
 import { domainOf, isInDoubt, peopleAfter, withFacts, withoutOldFacts } from '../domain/people-list.ts';
@@ -18,7 +18,7 @@ import { readApart } from './people-input.ts';
 import { PEOPLE_TABLE } from './people-place.ts';
 import type { Looked, LookupDeps } from './people-lookups.ts';
 import { lookUp, lookUpOwner, readLookups, writeLookups } from './people-lookups.ts';
-import { findThings } from './people-things.ts';
+import { findFirst, findGroups } from './people-things.ts';
 import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 
@@ -74,24 +74,30 @@ const factsOf = ({ found, book }: Looked, { mail }: Lookable, now: Date): Facts 
   close: book.close,
 });
 
-// After the look-ups: which of the lines in doubt are a room or a group. Not today when the look-ups stopped early, or with no sign-in.
-const withThings = async (deps: PeopleDeps, plan: Lookable, looked: Looked): Promise<Looked> => {
-  if (plan.table.rows.length === 0) return looked;
-  const now = deps.clock.now();
+const doubtfulIn = (looked: Looked, plan: Lookable, now: Date): ReadonlyArray<string> => {
   const facts = factsOf(looked, plan, now);
-  const doubtful = withFacts(plan.table, facts)
+  return withFacts(plan.table, facts)
     .rows.filter((row) => isInDoubt(row, facts))
     .flatMap(({ cells }) => peopleKeysOf(cells));
+};
+
+// After the look-ups: which of the addresses that they did not find are a group. When the time of the run is over, the next run
+// asks this first.
+const withGroups = async (deps: PeopleDeps, plan: Lookable, looked: Looked): Promise<Looked> => {
+  const now = deps.clock.now();
+  const doubtful = doubtfulIn(looked, plan, now);
   const listed = new Set(plan.table.rows.flatMap(({ cells }) => peopleKeysOf(cells)));
   const book = withDoubt(looked.book, listed, doubtful, now);
-  return { ...looked, book: looked.reason === null ? await findThings(deps, { doubtful, start: plan.start, book, kept: plan.book }) : book };
+  return { ...looked, book: await findGroups(deps, { doubtful, waiting: [], start: plan.start, book, kept: plan.book }) };
 };
 
 // The look-ups of today, and what they say, in the table. When the table cannot be written, only their count is kept.
 const lookInto = async (deps: PeopleDeps, plan: Lookable): Promise<Result<Looked & { readonly list: RowBook; readonly noPerson: number }, StepError>> => {
-  const { table, mail, start, book } = plan;
+  const { table, mail, start, book: kept } = plan;
   const companies = new Set([...mail.owners].map((address) => domainOf(address)));
-  const looked = await withThings(deps, plan, await lookUp(deps, { rows: table.rows, companies, start, book }));
+  const doubtful = doubtfulIn({ found: new Map(), count: 0, reason: null, book: kept }, plan, start);
+  const book = await findFirst(deps, { rows: table.rows, companies, doubtful, start, kept });
+  const looked = await withGroups(deps, plan, await lookUp(deps, { rows: table.rows, companies, start, book, kept }));
   const now = deps.clock.now();
   const facts = factsOf(looked, plan, now);
   const before = { rows: 0 };
@@ -99,10 +105,9 @@ const lookInto = async (deps: PeopleDeps, plan: Lookable): Promise<Result<Looked
     before.rows = current.rows.length;
     return withFacts(current, facts);
   });
-  const { day, count } = looked.book;
-  const kept = await writeLookups(deps, updated.ok ? trimmed(looked.book, updated.value.book.rows, now) : { ...book, day, count });
+  const written = await writeLookups(deps, updated.ok ? trimmed(looked.book, updated.value.book.rows, now) : { ...kept, ...countsOf(looked.book) });
   if (!updated.ok) return updated;
-  if (!kept.ok) return kept;
+  if (!written.ok) return written;
   const list = updated.value.book;
   return ok({ ...looked, list, noPerson: before.rows - list.rows.length });
 };
