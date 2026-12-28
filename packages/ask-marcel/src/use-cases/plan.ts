@@ -17,6 +17,7 @@ import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { hasCutChats } from './cut-chats.ts';
 import { oldListsForPlan } from './old-lists.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
+import type { OffPlugin } from '../domain/off-plugins.ts';
 import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
@@ -52,6 +53,8 @@ export type PlanDeps = {
   readonly computerZone: string;
   // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
   readonly setUpCommand?: CommandStart | null;
+  // The plugins that wait for the owner's yes when the plan is written: a yes in the run takes one away.
+  readonly offPlugins?: () => Promise<ReadonlyArray<OffPlugin>>;
 };
 
 export type PlanSummary = {
@@ -208,6 +211,7 @@ export const createPlan =
       sources: sourcesOf(collected.value.text),
       failed,
       changedNotes: changedNotesLines(await changedNotesFor(deps.files, deps.home, now), deps.store, copiesKept),
+      offPlugins: (await deps.offPlugins?.()) ?? [],
       stuck: await stuckNotes(deps.files, deps.store),
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),

@@ -16,6 +16,8 @@ import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
 import { updatesFor } from './composition/updates.ts';
 import { setUpCommandOf } from './composition/set-up-command.ts';
 import { NEW_HOME } from './domain/old-names.ts';
+import type { OffPlugin } from './domain/off-plugins.ts';
+import { offPluginsOf } from './domain/off-plugins.ts';
 import type { Result } from './domain/result.ts';
 import { formatError } from './domain/utilities/format-error.ts';
 import { createSystemClock } from './infra/clock-system.ts';
@@ -110,6 +112,13 @@ const approvalOf = (pluginsFolder: string): ApprovalDeps => {
   };
 };
 const listPluginsOf = (pluginsFolder: string): ListPlugins => createApprovedPlugins(approvalOf(pluginsFolder));
+// The plugins that wait for the yes. A folder that cannot be listed gives none here: `check` and `collect` name that fault.
+const offPluginsIn = async (pluginsFolder: string): Promise<ReadonlyArray<OffPlugin>> => {
+  const list = await listPluginsOf(pluginsFolder)();
+  return offPluginsOf(list.ok ? list.value.waiting : []);
+};
+// The zone of this computer: the last choice for a time of the owner, after the profile and the store.
+const computerZoneNow = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 // stdout carries the answer of the command and nothing else: the logs go to stderr.
 const print = (text: string): void => {
@@ -248,8 +257,6 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     return answer(await alone(async () => applyWordsInput(deps, options.inputFile)), renderWordsInput, () => EXIT_DONE);
   }
   if (options.command === 'plan') {
-    // The plan shows each time in one zone: the zone of this computer is the last choice, after the profile and the store.
-    const computerZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
     const places = { workspace: options.workspace, home: options.home, store: options.store };
     const plan = createPlan({
       files,
@@ -258,7 +265,8 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
       logger,
       ...places,
       version: packageJson.version,
-      computerZone,
+      computerZone: computerZoneNow(),
+      offPlugins: () => offPluginsIn(`${options.home}/plugins`),
       setUpCommand: await setUpCommandOf(tools, self, options),
     });
     return answer(await plan(options.collectFile, options.textFile), renderPlan, () => EXIT_DONE);
@@ -292,6 +300,7 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
       workspace: options.workspace,
       marker: options.marker,
       home: options.home,
+      waiting: offPluginsOf(list.waiting),
     });
     // Inside the file writer: the file that the next steps read holds the check of the sign-in too.
     const syncAccess = { files, processes, logger, marker: options.marker, store: options.store };
