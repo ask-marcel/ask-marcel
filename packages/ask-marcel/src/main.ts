@@ -98,7 +98,16 @@ const self = ownProgram === undefined ? [process.execPath, Bun.main] : [process.
 const approvalOf = (pluginsFolder: string): ApprovalDeps => {
   const home = path.dirname(pluginsFolder);
   const listAll = createListPlugins({ files, logger, pluginsFolder });
-  return { files, hashes: createBunFileHashes(), clock: createSystemClock(), logger, workspace: path.dirname(home), approvalsFile: `${home}/plugins-approved.json`, listAll };
+  return {
+    files,
+    hashes: createBunFileHashes(),
+    clock: createSystemClock(),
+    logger,
+    workspace: path.dirname(home),
+    approvalsFile: `${home}/plugins-approved.json`,
+    listAll,
+    ...(ownProgram !== undefined && { ownProgram }),
+  };
 };
 const listPluginsOf = (pluginsFolder: string): ListPlugins => createApprovedPlugins(approvalOf(pluginsFolder));
 
