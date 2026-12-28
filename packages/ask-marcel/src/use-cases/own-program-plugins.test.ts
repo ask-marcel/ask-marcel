@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { ok } from '../domain/result.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import { createFileHashesFake } from '../test-helpers/file-hashes-fake.ts';
 import type { FilesFake } from '../test-helpers/files-fake.ts';
@@ -44,6 +45,20 @@ const listAfterYes = async ({ disk = {}, ownProgram = PROGRAM }: Now): Promise<P
 };
 const waitingFiles = ({ waiting }: PluginList): unknown => (waiting ?? []).map(({ why, files }) => ({ why, files }));
 
+// How many times the list of plugins reads the program that runs now.
+const readsWith = async (disk: Readonly<Record<string, string>>, isApproved: boolean, own?: string): Promise<number> => {
+  const first = depsOn(BEFORE, undefined, undefined);
+  if (isApproved) await createApprovePlugins(first)(['boards']);
+  const deps = depsOn({ ...BEFORE, ...disk, '/own': 'program 2' }, first.files.written[APPROVALS], own);
+  const paths: string[] = [];
+  const hashOf = async (path: string): ReturnType<typeof deps.hashes.hashOf> => {
+    paths.push(path);
+    return deps.hashes.hashOf(path);
+  };
+  await createApprovedPlugins({ ...deps, hashes: { hashOf } })();
+  return paths.filter((path) => path === '/own' || path === undefined).length;
+};
+
 describe('a plugin that starts Ask Marcel, after an update of Ask Marcel', () => {
   it('stays on: the changed file is the program that runs now', async () => {
     const list = await listAfterYes({ disk: { [PROGRAM]: 'program 2' } });
@@ -81,5 +96,24 @@ describe('a plugin that starts Ask Marcel, after an update of Ask Marcel', () =>
     const list = await createApprovedPlugins(depsOn(disk, first.files.written[APPROVALS], '/other/ask-marcel'))();
 
     expect(list.ok && waitingFiles(list.value)).toEqual([{ why: 'changed', files: [PROGRAM] }]);
+  });
+
+  it('stays on also beside a new plugin, which waits', async () => {
+    const first = depsOn(BEFORE, undefined, PROGRAM);
+    await createApprovePlugins(first)(['boards']);
+    const text = '---\nkind: agent\n---\n## Collect\n- List the notes.\n';
+    const deps = depsOn({ ...BEFORE, [PROGRAM]: 'program 2', [`${FOLDER}/notes.md`]: text }, first.files.written[APPROVALS], PROGRAM);
+    const files = { ...deps.files, listFileNames: async () => ok(['boards.md', 'notes.md']) };
+    const listAll = createListPlugins({ files, logger: deps.logger, pluginsFolder: FOLDER });
+    const list = await createApprovedPlugins({ ...deps, listAll })();
+
+    expect(list.ok && [list.value.plugins.map(({ name }) => String(name)), waitingFiles(list.value)]).toEqual([['boards'], [{ why: 'new', files: ['.marcel/plugins/notes.md'] }]]);
+  });
+
+  it('reads the large program that runs now only when a plugin changed, and only when there is one', async () => {
+    expect(await readsWith({}, true, '/own')).toBe(0);
+    expect(await readsWith({}, false, '/own')).toBe(0);
+    expect(await readsWith({ [PROGRAM]: 'program 2' }, true)).toBe(0);
+    expect(await readsWith({ [PROGRAM]: 'program 2' }, true, '/own')).toBe(1);
   });
 });
