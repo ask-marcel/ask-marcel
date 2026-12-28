@@ -17,7 +17,7 @@ type Fields = Readonly<Record<string, unknown>>;
 type Checked = Result<WordOp, string>;
 
 const LONGEST_WORD = 40;
-const LONGEST_MEANING = 120;
+export const LONGEST_MEANING = 120;
 // A note of the three sources, from the folder of the copy, with no way out of it.
 const NOTE = /^(?:Mailbox|Chats|Calendar)\/.+\.md$/;
 const isNote = (note: unknown): note is string => typeof note === 'string' && NOTE.test(note) && !note.split(/[/\\]/).includes('..');

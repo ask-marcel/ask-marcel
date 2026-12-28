@@ -3,7 +3,9 @@ import { dayBefore } from '../domain/calendar-day.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RowBook } from '../domain/row-book.ts';
+import { isSegment } from '../domain/machine-text.ts';
 import { longFormOf, meaningProblem, plainNote, specialWords } from '../domain/special-words.ts';
+import { LONGEST_MEANING } from '../domain/word-ops.ts';
 import { wordsAfter } from '../domain/word-list.ts';
 import { updateTable } from './kept-table.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -46,6 +48,7 @@ const newNotes = async ({ store, storeFolder, clock }: WordsDeps): Promise<Resul
   return ok(all.toSorted((one, other) => other.modifiedAt.localeCompare(one.modifiedAt)).slice(0, MAX_NOTES));
 };
 
+// `notes` and `note`: where a person wrote the word. `day`: the newest day of the word, also in the text of a program.
 // `lines`: the different lines with the word, up to a limit. Persons write each time another one, a program the same.
 type Seen = { readonly word: string; readonly notes: number; readonly note: string; readonly day: string; readonly lines: ReadonlySet<string> };
 const MAX_LINES = 20;
@@ -62,7 +65,9 @@ const seenWords = async (deps: WordsDeps, notes: ReadonlyArray<StoreFile>): Prom
     const words = specialWords(await textOf(deps, path));
     for (const [key, { word, lines }] of words) {
       const known = seen.get(key) ?? { word, notes: 0, note: path, day: modifiedAt.slice(0, 10), lines: new Set<string>() };
-      seen.set(key, { ...known, notes: known.notes + 1, lines: new Set([...known.lines, ...lines].slice(0, MAX_LINES)) });
+      const isFirst = known.notes === 0;
+      if (lines.size === 0) seen.set(key, known);
+      else seen.set(key, { ...known, ...(isFirst && { word, note: path }), notes: known.notes + 1, lines: new Set([...known.lines, ...lines].slice(0, MAX_LINES)) });
     }
   }
   return seen;
@@ -72,7 +77,7 @@ const unknownIn = (seen: ReadonlyMap<string, Seen>, { rows, gone }: RowBook, ask
   const waiting = Object.keys(asked).filter((key) => (asked[key] ?? '') > askedSince);
   const known = new Set([...gone, ...rows.flatMap(({ keys }) => keys), ...waiting]);
   return [...seen]
-    .filter(([key, { notes }]) => notes >= MIN_NOTES && !known.has(key))
+    .filter(([key, { notes }]) => notes >= MIN_NOTES && !known.has(key) && !isSegment(key))
     .map(([, one]) => one)
     .toSorted((one, other) => other.lines.size - one.lines.size || other.notes - one.notes)
     .slice(0, MAX_FOUND)
@@ -88,7 +93,8 @@ const explained = async (deps: WordsDeps, notes: ReadonlyArray<StoreFile>, words
     const text = await textOf(deps, path);
     for (const one of open) {
       const meaning = longFormOf(text, one.word);
-      if (meaning !== undefined && meaningProblem(text, one.word, meaning) === undefined) meanings.set(one.word, { ...one, note: path, meaning });
+      if (meaning !== undefined && meaning.length <= LONGEST_MEANING && meaningProblem(text, one.word, meaning) === undefined)
+        meanings.set(one.word, { ...one, note: path, meaning });
     }
   }
   return words.map((one) => meanings.get(one.word) ?? one);

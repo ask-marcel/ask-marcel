@@ -1,4 +1,4 @@
-import { isSegment, personLines, withoutBlocks, withoutEnds } from './machine-text.ts';
+import { readLines, withoutEnds } from './machine-text.ts';
 
 // The words of a note that look like words of the company: short forms (TFR, R&D), words with a capital inside (DevOps)
 // and names of projects. Most of them are normal words for somebody: the run drops those.
@@ -14,10 +14,11 @@ const KNOWN_TO_ALL = new Set(
   ).split(' ')
 );
 const PROJECT = /(?<![\p{L}\p{N}])(?:project|projekt|projet|proyecto|progetto|projeto)\s+([\p{L}\p{N}]+)/giu;
-const WORD = /[\p{L}\p{N}]+(?:&[\p{L}\p{N}]+)*/gu;
+// With no letter of a script such as Chinese: it stands beside a short form with no space (`确认TFR的日期`).
+const WORD = /[\p{Lu}\p{Ll}\p{Lt}\p{N}]+(?:&[\p{Lu}\p{Ll}\p{Lt}\p{N}]+)*/gu;
 const STARTS_LARGE = /^\p{Lu}/u;
 
-const countOf = (text: string, letters: RegExp): number => text.matchAll(letters).toArray().length;
+const countOf = (text: string, letters: RegExp): number => text.split(letters).length - 1;
 
 // The text with no part from `open` to the next `close`. A part with no end stays. Split and not one pattern: a pattern gets
 // very slow on a text with many openings and no end.
@@ -31,14 +32,20 @@ const withoutParts = (text: string, open: string, close: string, isInLine: boole
   return [first, ...rest].join(' ');
 };
 
+const isWithAddress = (text: string): boolean => text.includes('@') || text.includes('://');
+
 // The text of a note that a person wrote: no front matter, no mark of the program, no code, no address of a page or a mail.
 export const plainNote = (note: string): string => {
-  const text = withoutParts(withoutBlocks(note.replace(/^---\n[\s\S]*?\n---\n/, '')), '<!--', '-->', false);
-  return withoutParts(text.replaceAll(/`[^`\n]*`/g, ' '), '](', ')', true).replaceAll(/\S+/g, (word) => (word.includes('@') || word.includes('://') ? ' ' : word));
+  const text = withoutParts(note.replace(/^---\n[\s\S]*?\n---\n/, ''), '<!--', '-->', false);
+  // Most lines have no address: only the others are read word by word.
+  return withoutParts(text.replaceAll(/`[^`\n]*`/g, ' '), '](', ')', true)
+    .split('\n')
+    .map((line) => (isWithAddress(line) ? line.replaceAll(/\S+/g, (word) => (isWithAddress(word) ? ' ' : word)) : line))
+    .join('\n');
 };
 
 // A line in capital letters makes each word look like a short form.
-const isShouted = (line: string): boolean => line.trim().split(/\s+/).length > 3 && countOf(line, /\p{Lu}/gu) > countOf(line, /\p{Ll}/gu);
+const isShouted = (line: string): boolean => line.trim().split(/\s+/).length > 3 && countOf(line, /\p{Lu}/gu) > countOf(line, /\p{Ll}|\p{Lo}/gu);
 
 // "TFRs" is TFR.
 const singular = (word: string): string => (/^\p{Lu}{2,}s$/u.test(word) ? word.slice(0, -1) : word);
@@ -46,34 +53,45 @@ const singular = (word: string): string => (/^\p{Lu}{2,}s$/u.test(word) ? word.s
 // Each special word has a capital after its first letter: the quick look first, because a note has many words.
 const CAPITAL_INSIDE = /.\p{Lu}/u;
 const isSpecial = (word: string): boolean => {
-  if (!CAPITAL_INSIDE.test(word) || word.length > LONGEST || countOf(word, /\p{N}/gu) > MOST_DIGITS || KNOWN_TO_ALL.has(word.toLowerCase()) || isSegment(word)) return false;
+  if (!CAPITAL_INSIDE.test(word) || word.length > LONGEST || countOf(word, /\p{N}/gu) > MOST_DIGITS || KNOWN_TO_ALL.has(word.toLowerCase())) return false;
   const isShort = countOf(word, /\p{Lu}/gu) >= LEAST_CAPITALS && countOf(word, /\p{Ll}/gu) === 0;
   return isShort || /\p{Ll}\p{Lu}/u.test(word);
 };
 
 export const wordKey = (word: string): string => word.normalize('NFC').toLowerCase();
 
+// The quick look, before the slow pattern.
+const MAY_BE_PROJECT = /pro[gjy]/i;
+const projectsIn = (line: string): ReadonlyArray<string> =>
+  MAY_BE_PROJECT.test(line)
+    ? Iterator.from(line.matchAll(PROJECT))
+        .map(([, name = '']) => name)
+        .filter((name) => STARTS_LARGE.test(name))
+        .toArray()
+    : [];
 const wordsIn = (line: string): ReadonlyArray<string> => {
-  const words = (line.match(WORD) ?? []).map((word) => singular(word)).filter((word) => isSpecial(word));
-  const projects = Iterator.from(line.matchAll(PROJECT))
-    .map(([, name = '']) => name)
-    .filter((name) => STARTS_LARGE.test(name))
-    .toArray();
-  return [...words, ...projects];
+  const words = CAPITAL_INSIDE.test(line) ? (line.match(WORD) ?? []).map((word) => singular(word)).filter((word) => isSpecial(word)) : [];
+  const all = [...words, ...projectsIn(line)];
+  return all.length === 0 || isShouted(line) ? [] : all;
 };
 
-// `text`: from `plainNote`. Each special word of it one time, by its key: as it is written there, and the lines that have it.
-// A number is the same in each line: automatic mails differ only in it.
+// `text`: from `plainNote`. Each special word of it one time, by its key: as it is written there, and the lines that have it
+// as a word of a person. None: it stands only in the text of a program. A number is the same in each line: automatic mails
+// differ only in it.
 export type SeenWord = { readonly word: string; readonly lines: ReadonlySet<string> };
 export const specialWords = (text: string): ReadonlyMap<string, SeenWord> => {
   const seen = new Map<string, { readonly word: string; readonly lines: Set<string> }>();
-  for (const line of personLines(text)) {
-    const same = line.replaceAll(/\p{N}+/gu, '0');
-    const words = isShouted(line) ? [] : wordsIn(line);
-    for (const word of words) {
-      const lines = seen.get(wordKey(word))?.lines ?? new Set();
-      seen.set(wordKey(word), { word, lines: lines.add(same) });
-    }
+  const see = (word: string): Set<string> => {
+    const lines = seen.get(wordKey(word))?.lines ?? new Set();
+    seen.set(wordKey(word), { word, lines });
+    return lines;
+  };
+  for (const { line, own } of readLines(text)) {
+    const words = wordsIn(line);
+    for (const word of words) see(word);
+    const ownWords = own === line ? words : wordsIn(own);
+    const same = ownWords.length === 0 ? '' : own.replaceAll(/\p{N}+/gu, '0');
+    for (const word of ownWords) see(word).add(same);
   }
   return seen;
 };
@@ -89,9 +107,9 @@ const initialsOf = (words: ReadonlyArray<string>): string =>
     .join('');
 
 // A sign between a short form and its words: "TFR = …", "TFR means …", "…, or TFR".
-const AFTER = /^(?:[(=:–—-]|(?:means|stands for|is short for|steht für|bedeutet|signifie|veut dire|significa)\s)/iu;
-const BEFORE = /(?:[(=:–—-]|, (?:or|oder|ou|o))$/iu;
-const LETTER = /[\p{L}\p{N}]/u;
+const AFTER = /^(?:[(=:–—（：＝-]|(?:means|stands for|is short for|steht für|bedeutet|signifie|veut dire|significa)\s)/iu;
+const BEFORE = /(?:[(=:–—（：＝-]|, (?:or|oder|ou|o))$/iu;
+const LETTER = /[\p{Lu}\p{Ll}\p{Lt}\p{N}]/u;
 // With fewer letters, some words fit by chance.
 const LEAST_NEAR = 3;
 
@@ -101,12 +119,17 @@ const fitting = (words: ReadonlyArray<string>, letters: string, from: 'start' | 
     (some) => initialsOf(some) === letters && !isSmall(some[0] ?? '') && !isSmall(some.at(-1) ?? '')
   );
 
+const CAPITAL_WORD = /(?:^|\s)\p{Lu}/gu;
+// The quick look: most lines with a short form have no other words with a capital letter.
+const hasCapitalWords = (line: string, least: number): boolean => countOf(line, CAPITAL_WORD) >= least;
+
 // Words in the same line with no sign between them: only when each one starts with a capital letter.
 const nearIn = (line: string, word: string, letters: string): ReadonlyArray<string> | undefined => {
-  if (letters.length < LEAST_NEAR) return undefined;
+  if (letters.length < LEAST_NEAR || !hasCapitalWords(line, letters.length)) return undefined;
   const words = partsOf(line);
   const isName = (one: string): boolean => one !== word && (isSmall(one) || STARTS_LARGE.test(one));
-  return words.map((_word, at) => fitting(words.slice(at, at + letters.length * 2), letters, 'start')).find((some) => some?.every((one) => isName(one)));
+  const starts = words.flatMap((one, at) => (one.slice(0, 1).toLowerCase() === letters.slice(0, 1) && isName(one) ? at : []));
+  return starts.map((at) => fitting(words.slice(at, at + letters.length * 2), letters, 'start')).find((some) => some?.every((one) => isName(one)));
 };
 
 type Words = ReadonlyArray<string> | undefined;
@@ -122,7 +145,7 @@ const wordsAfter = (text: string, letters: string): Words => {
         partsOf(
           text
             .slice(sign.length)
-            .split(/[),.;]/, 1)
+            .split(/[),.;）]/, 1)
             .join('')
         ),
         letters,
@@ -133,6 +156,9 @@ const wordsAfter = (text: string, letters: string): Words => {
 const beside = (before: string, after: string, letters: string): Words =>
   LETTER.test(before.slice(-1)) || LETTER.test(after.slice(0, 1)) ? undefined : (wordsBefore(before.trimEnd(), letters) ?? wordsAfter(after.trimStart(), letters));
 
+// `请看Technical`: a Chinese text has no space before a Latin word.
+const GLUED = /(\p{Lo})(?=\p{Lu}|\p{Ll})/gu;
+
 // What the word means, when a line has the words for it and their first letters are the short form. A text that explains it
 // in another way is for the run to read.
 export const longFormOf = (text: string, word: string): string | undefined => {
@@ -140,7 +166,8 @@ export const longFormOf = (text: string, word: string): string | undefined => {
   const lines = text
     .replaceAll('**', '')
     .split('\n')
-    .filter((line) => line.includes(word));
+    .filter((line) => line.includes(word))
+    .map((line) => line.replaceAll(GLUED, '$1 '));
   const signed = lines.flatMap((line) => {
     const parts = line.split(word);
     return parts.slice(1).map((after, at) => beside(parts[at] ?? '', after, letters));
@@ -149,7 +176,10 @@ export const longFormOf = (text: string, word: string): string | undefined => {
   return found === undefined ? undefined : withoutEnds(found.join(' '));
 };
 
-const tokensOf = (text: string): ReadonlyArray<string> => wordKey(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+// Chinese, Japanese and Thai have no space between the words: each sign counts as a word. A letter of a script with no small
+// letters, such as Arabic, does not belong to the short form beside it.
+const TOKEN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]|\p{Lo}+|(?:(?!\p{Lo})[\p{L}\p{N}])+/gu;
+const tokensOf = (text: string): ReadonlyArray<string> => wordKey(text).match(TOKEN) ?? [];
 // Where the words of `part` stand in `all`.
 const placesOf = (all: ReadonlyArray<string>, part: ReadonlyArray<string>): ReadonlyArray<number> =>
   all.flatMap((_word, at) => (part.every((one, next) => all[at + next] === one) ? at : []));
@@ -171,6 +201,6 @@ export const meaningProblem = (text: string, word: string, meaning: string): str
   if (meanings.length === 0 || placesOf(all, meanings).length === 0) return 'the note does not have the meaning in these words';
   if (meanings.every((one) => words.includes(one))) return 'the meaning is the word itself';
   if (initialsOf(meanings) === words.join('')) return undefined;
-  const isNear = text.split(/[.!?;]\s|\n\s*\n/).some((sentence) => isBeside(sentence, words, meanings));
+  const isNear = text.split(/[.!?;]\s|[。！？；]|\n\s*\n/).some((sentence) => isBeside(sentence, words, meanings));
   return isNear ? undefined : 'the word and the meaning do not stand together in the note: ask the owner';
 };
