@@ -38,4 +38,4 @@ export const silentSince = (background: Background | undefined, lastStart: strin
 };
 
 export const silentWords = (since: string, { now, zone }: StoppedAt): string =>
-  `The background update has not started since ${sinceWords(since, now, zone)}. Say "switch on the background update".`;
+  `The background update has not started since ${sinceWords(since, now, zone)}. Say "Ask Marcel, switch on the background update".`;
