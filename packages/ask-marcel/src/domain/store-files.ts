@@ -8,11 +8,11 @@ const SKIPPED_TOP: ReadonlySet<string> = new Set(['Mailbox', 'Picked']);
 const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(['_archive', '_meta', '_inline']);
 const SKIPPED_NAMES: ReadonlySet<string> = new Set(['_sync-report.md', '_index.md', '_board.md']);
 
-const isNote = (path: string): boolean => {
-  const parts = path.split('/');
-  const skipped = parts.some((part) => SKIPPED_FOLDERS.has(part) || part.startsWith('.'));
-  return path.endsWith('.md') && !SKIPPED_TOP.has(parts[0] ?? '') && !skipped && !SKIPPED_NAMES.has(path.slice(path.lastIndexOf('/') + 1));
-};
+// A file that the sync tool writes for itself, or an old copy: no note of a person.
+export const isTechnicalFile = (path: string): boolean => path.split('/').some((part) => SKIPPED_FOLDERS.has(part)) || SKIPPED_NAMES.has(path.slice(path.lastIndexOf('/') + 1));
+
+const isNote = (path: string): boolean =>
+  path.endsWith('.md') && !SKIPPED_TOP.has(path.split('/', 1)[0] ?? '') && path.split('/').every((part) => !part.startsWith('.')) && !isTechnicalFile(path);
 
 // A note of the store that changed after the cursor is news. ask-marcel-office-sync writes a note again when its item changes.
 export const fileChanges = (files: ReadonlyArray<{ readonly path: string; readonly modifiedAt: string }>, cursor: number): ReadonlyArray<FileChange> =>
