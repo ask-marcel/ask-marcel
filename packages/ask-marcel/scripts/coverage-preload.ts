@@ -23,12 +23,14 @@ import '../src/infra/logger.ts';
 import '../src/infra/process-start.ts';
 import '../src/infra/processes-bun.ts';
 import '../src/infra/release-feed-fetch.ts';
+import '../src/infra/scheduler-windows.ts';
 import '../src/infra/store-office.ts';
 import '../src/infra/tools-bun.ts';
 
 // --- src/composition/ ---
 import '../src/composition/background-options.ts';
 import '../src/composition/exit-code.ts';
+import '../src/composition/job.ts';
 import '../src/composition/known-flags.ts';
 import '../src/composition/options.ts';
 import '../src/composition/set-up-command.ts';
@@ -45,6 +47,7 @@ import '../src/presenter/render-context-file.ts';
 import '../src/presenter/render-diff.ts';
 import '../src/presenter/render-done.ts';
 import '../src/presenter/render-items.ts';
+import '../src/presenter/render-job.ts';
 import '../src/presenter/render-paths.ts';
 import '../src/presenter/render-people.ts';
 import '../src/presenter/render-plan.ts';
