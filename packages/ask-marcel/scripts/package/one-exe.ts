@@ -14,6 +14,7 @@
  * For `tool`, process.argv becomes [runtime, script, ...arguments], so that each tool reads its arguments as
  * a separate program does. `globalThis.askMarcelInsideTools` names the tools inside: ask-marcel starts them as
  * `ask-marcel.exe tool <name>`, and read and write start their token helper the same way (the patches `locator` and `locator-sync`).
+ * A tool that starts in the work folder gets the zone of the profile there, for `today` (src/composition/tool-zone.ts).
  * `globalThis.askMarcelToolCall` gives the line that a person copies to start a tool (the patch `names`).
  */
 import path from 'node:path';
@@ -22,7 +23,10 @@ import type { Patch } from './patches.ts';
 // One tool inside the exe: its name, the main module of its repository, and the patches of its bundle.
 export type InsideTool = { readonly tool: string; readonly entry: string; readonly patches: ReadonlyArray<Patch> };
 
-const TOOL_CALL = path.join(import.meta.dir, '..', '..', 'src', 'domain', 'tool-call.ts');
+const SRC = path.join(import.meta.dir, '..', '..', 'src');
+const TOOL_CALL = path.join(SRC, 'domain', 'tool-call.ts');
+const TOOL_ZONE = path.join(SRC, 'composition', 'tool-zone.ts');
+const FILES = path.join(SRC, 'infra', 'files-bun.ts');
 
 const slashes = (file: string): string => JSON.stringify(file.replaceAll('\\', '/'));
 
@@ -45,6 +49,9 @@ export const oneExeEntryText = (main: string, syncChild: string, tools: Readonly
     '    process.stderr.write(`ask-marcel: no tool "${name}" in this exe. The tools: ${Object.keys(TOOLS).join(\', \')}\\n`);',
     '    process.exit(2);',
     '  }',
+    `  const [{ toolZoneIn, TOOL_ZONE }, { createBunFiles }] = await Promise.all([import(${slashes(TOOL_ZONE)}), import(${slashes(FILES)})]);`,
+    '  const zone = await toolZoneIn(createBunFiles(), process.cwd(), process.env[TOOL_ZONE]);',
+    '  if (zone !== undefined) process.env[TOOL_ZONE] = zone;',
     '  process.argv = [runtime, script, ...rest];',
     '  await start();',
     "} else if (first === 'token' && Object.hasOwn(TOOLS, 'ask-marcel-office-auth')) {",
