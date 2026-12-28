@@ -236,8 +236,11 @@ The look-ups (`ask-marcel-office-read`, read only):
 - Only addresses with a domain from which the owner writes. New persons first, then those of 7 days ago or more, a seventh of the list on each day. Never more than 40 on one day.
 - One time in 7 days also the owner, their manager and their reports. The manager and the reports are always on the list.
 - Without a sign-in, after 3 failures one after the other, or 50 seconds after the start of the run, they stop, and the next run goes on. Each one is counted before it starts, so a run that is stopped does not begin the count again. The list itself is always written.
-- An address that Microsoft 365 does not know on two different days leaves the list for 90 days (one time can be a busy moment). It never leaves when it wrote a mail that is in the store: so a group leaves, and a colleague with an older address stays. A person who left the company, and wrote before, stays until 90 days after the last contact.
-- `.marcel/people-lookups.json` remembers the days of the look-ups. Without it, they begin again.
+- An address that Microsoft 365 does not know on two different days leaves the list for 90 days (one time can be a busy moment). It does not leave for that when it wrote a mail that is in the store: so a colleague with an older address stays. A person who left the company, and wrote before, stays until 90 days after the last contact.
+- A line is in doubt when Microsoft 365 gives no title, no department and no manager, or does not know the address. It stays, at the end of the list and behind the others when the list is full (the program remembers the doubt for 90 days after it left): it can be a shared mailbox, and it can be a person with an empty profile. The manager and the reports of the owner, and a line in which the owner wrote, are never in doubt.
+- With a line in doubt, the program asks two more questions, which count in the 40. `list-rooms`, at most one time a day: an address on it is a meeting room. `list-groups`, one time a week for each address that Microsoft 365 does not know, at most 10 in one question: one that is there is a group. A room and a group leave at once, also when they write mails, and do not come back. When Microsoft 365 refuses a question, the line stays in doubt. No other sign takes a line out: a guest that was invited in the place of a room can be a person.
+- A person with no known name has the address as the name, until a mail or Microsoft 365 gives one.
+- `.marcel/people-lookups.json` remembers the days of the look-ups, the rooms and the groups. Without it, they begin again.
 
 `people --input <file>` does what a mail shows or the owner said (`{"operations": [...]}`, see the page `references/people.md` of the skill). It prints `file`, `people`, `done` and `refused` (`at` and `why`):
 
@@ -245,6 +248,7 @@ The look-ups (`ask-marcel-office-read`, read only):
 - `join` needs a mail from an address that the person already has, with the second address in its own text, or the word of the owner. The new address itself is never a proof.
 - `split` takes one address out again, and `apart` keeps two persons apart. Both are kept in `.marcel/people-apart.json`, and then only the owner joins them. The facts of the line stay only when none of them came with the address that goes: else the program does not know whose they are, and it takes its own ones out.
 - `confirm` is the word of the owner: from then on no mail changes this cell.
+- `ignore` is the word of the owner too: "X is not a person". The line leaves and does not come back, as if the owner deleted it. It is refused when the owner wrote in the line: only the owner deletes that one, in the file. It is also refused for one of two addresses of a person: `split` first, or `person: true` for the person with all addresses.
 - `sameName` in the answer of `people` gives the numbers of the lines with one name and other addresses.
 
 What stays open: the program trusts the sender address of the mail that Microsoft delivered, and the text above the quoted part. A forwarded text that has no quote mark counts as the own text of the sender.

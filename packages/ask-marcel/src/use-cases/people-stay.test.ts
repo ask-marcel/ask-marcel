@@ -131,7 +131,7 @@ describe('a person on the list', () => {
     const first = await refreshOn([mail({ from: OWNER, to: [[KIM[1], KIM[1]]] })]);
     const second = await refreshOn([mail({ from: OWNER, to: [KIM] })], kept(first.files));
 
-    expect(textIn(first.files, FILE)).toContain('| 1 |  | kim@contoso.example |');
+    expect(textIn(first.files, FILE)).toContain('| 1 | kim@contoso.example | kim@contoso.example |');
     expect(textIn(second.files, FILE)).toContain('| 1 | Kim Sample | kim@contoso.example |');
 
     const third = await refreshOn([mail({ day: '2026-12-12', from: OWNER, to: [['Another Name', KIM[1]]] })], kept(second.files));
