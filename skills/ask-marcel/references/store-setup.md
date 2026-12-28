@@ -59,7 +59,7 @@ Use `next-page` when the result has more. Give a thread to the triage when its n
 
 ## 5. The size of the store
 
-A size limit keeps only the items of the last `<n>` days in the store, in each source: mail threads, events, tasks, chat days, channel posts, group inbox threads, OneNote pages and library files. A prune never removes people or SharePoint lists.
+A size limit keeps only the items of the last `<n>` days in each source: mail threads, events, tasks, chat days, channel posts, group inbox threads, OneNote pages and library files. A prune never removes people or SharePoint lists.
 
 A prune changes only the copy on this computer, nothing in Microsoft 365. `ask-marcel-office-sync get "<key>"` brings back a pruned mail thread or file. A pruned chat day, post or page does not come back by itself.
 
@@ -69,17 +69,18 @@ What stays after a prune:
 - Each thread with a context file. The program writes this keep list itself.
 - Each thread with an open flag or an unsent draft, and each open task.
 - An open follow-up or decision stays only with a context file, or with a mail in a kept folder.
-- A OneNote page and a channel post stay only when they changed in the last `<n>` days. A library file stays while a kept thread or chat day links to it.
-- A prune also removes the old items of `Picked/`. Each source of a context file names the mail key (`drafts.md`, section 2), so `ask-marcel-office-sync get "<key>"` gets it again.
+- A note with the owner's own words: one that he changed moves to `_archive/kept/`, and one of which nobody knows if he wrote in it stays.
+- Any other OneNote page or channel post stays only when it changed in the last `<n>` days. A library file stays while a kept thread or chat day links to it.
+- A prune also removes the old items of `Picked/`. Each source of a context file names the mail key (`drafts.md`, section 2) to get it again.
 
 The steps:
 
 1. Offer the limit at the end of the first run, after section 2, and when the owner asks. Never in phase 1: write the question in `questions.md`.
-2. Run the dry run: `<ask-marcel> store-prune --workspace <workspace> --days 30 --keep-folder "<own action folder>" --keep-folder "<waiting for others folder>"`. It deletes nothing and keeps no setting. For each source, `summary` gives the counts to prune and to keep, and the size to free.
-3. Tell the owner in plain words what the limit does, what stays, and the lines of `summary`. Name each source that it covers. Say that a OneNote page nobody edited for `<n>` days leaves the store. Say that the owner's own words in older notes, and their copies in `_archive`, go too, now and later; the originals at Microsoft stay. Then ask one choice question: "Keep only the last 30 days on this computer, in each source: mail, calendar, tasks, chats, team posts, group inboxes, OneNote pages and files? The older items stay in Microsoft 365." Options: "30 days (Recommended)", "90 days", "No limit".
+2. Run the dry run: `<ask-marcel> store-prune --workspace <workspace> --days 30 --keep-folder "<own action folder>" --keep-folder "<waiting for others folder>"`. It deletes nothing and keeps no setting. `summary` gives each source's counts to prune and keep, and size to free.
+3. Tell the owner in plain words what the limit does, what stays, and the lines of `summary`. Say that a OneNote page nobody edited for `<n>` days leaves the store. Say that no clean-up deletes the owner's own words, and where such notes go (the list above). Then ask one choice question: "Keep only the last 30 days on this computer, in each source: mail, calendar, tasks, chats, team posts, group inboxes, OneNote pages and files? The older items stay in Microsoft 365." Options: "30 days (Recommended)", "90 days", "No limit".
 4. The yes holds only for the number and folders of the dry run. For others, do a new dry run and ask again.
 5. On a yes, run the same command with `--apply`. It prunes, and keeps the setting in `.marcel/store-prune.json`. Tell the owner the lines "pruned" and "freed" of `summary`. Then `collect` prunes after each store update that is done: its result has the row `{ "source": "prune", "status": "done" }`.
-6. For no limit, run `<ask-marcel> store-prune --off --workspace <workspace>`. It removes the limit and deletes nothing.
+6. For no limit, run `<ask-marcel> store-prune --off --workspace <workspace>`. It deletes nothing.
 
 `store-prune` refuses while a store sync runs, and on a store with no source: offer it again at the next run. A prune that fails keeps no setting. With a limit, a later `store-setup` copies no item older than the limit.
 

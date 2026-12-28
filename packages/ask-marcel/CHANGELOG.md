@@ -279,6 +279,8 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   for its end. At the limit, `collect` now stops these programs too, and continues. After a program that ended by
   itself, it does not wait for a process that the program left.
 - `collect --out <file>` writes its summary to a file, in UTF-8. The skill text uses it in place of the `>` of the shell.
+- A clean-up of the store deletes no own words any more, with the new `ask-marcel-office-sync`: the question on the size limit and the line of
+  the plan on the copies of notes say so.
 - `check`: `store.keptSkip` names the kinds of source that `.sync-settings.json` keeps out of each prune also when that file has no
   number of days, because `ask-marcel-office-sync` 0.4.0 follows the list then too.
 - `done`: an `agent` plugin that is `applied` names its `files`. `done` refuses a file that is not there, or that is
