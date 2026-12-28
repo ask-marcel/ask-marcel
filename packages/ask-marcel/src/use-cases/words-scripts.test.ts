@@ -24,6 +24,10 @@ describe('a note in another script', () => {
     expect(await foundIn(text)).toEqual(words);
   });
 
+  it('more than four lines one under the other, each with a short form, are no list of codes', async () => {
+    expect(await foundIn('请确认 TFR\n我们需要 PMO\n下周 OKR 会议\nQRX 说可以\n请看 XQZ')).toEqual(['TFR', 'PMO', 'OKR', 'QRX', 'XQZ']);
+  });
+
   it('codes between Chinese lines are still codes', async () => {
     expect(await foundIn('你好\nNAD+CZ+XQZ\n请看 TFR\n谢谢')).toEqual(['TFR']);
   });
