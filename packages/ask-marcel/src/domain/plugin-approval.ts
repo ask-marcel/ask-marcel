@@ -66,21 +66,24 @@ const NO_PROGRAM = 'no program file of this command was found: a later change of
 export const warningOf = (command: string | null, files: ReadonlyArray<string>): string | undefined =>
   command === null || files.some((file) => isProgram(file)) ? undefined : NO_PROGRAM;
 
-// The files that are new, changed or gone since the yes.
-const changedSince = (approval: Approval, files: ReadonlyArray<ApprovedFile>): ReadonlyArray<string> => {
+// The files that are new, changed or gone since the yes. `own`: the hash of the program that runs now. The owner installed
+// it, and it is the one that looks here: a new yes for it protects from nothing. So a program that the yes covers, and that
+// is now this program, did not change: else each update of Ask Marcel turns off each plugin that starts it.
+const changedSince = (approval: Approval, files: ReadonlyArray<ApprovedFile>, own: string | undefined): ReadonlyArray<string> => {
   const [then, now] = [approval.files, files].map((list) => new Map(list.map(({ path, hash }) => [path, hash])));
-  return [...new Set([...now.keys(), ...then.keys()])].filter((path) => now.get(path) !== then.get(path));
+  const isOwn = (path: string): boolean => own !== undefined && then.has(path) && now.get(path) === own;
+  return [...new Set([...now.keys(), ...then.keys()])].filter((path) => now.get(path) !== then.get(path) && !isOwn(path));
 };
 
 // Why a plugin waits for the owner's yes, or undefined when the yes still holds for each file.
-export const waitingOf = (plugin: Plugin, files: ReadonlyArray<ApprovedFile>, approvals: ReadonlyArray<Approval>): WaitingPlugin | undefined => {
+export const waitingOf = (plugin: Plugin, files: ReadonlyArray<ApprovedFile>, approvals: ReadonlyArray<Approval>, own?: string): WaitingPlugin | undefined => {
   const approval = approvals.find((one) => one.name === plugin.name);
   const command = commandOfPlugin(plugin);
   const paths = files.map((file) => file.path);
   const warning = warningOf(command, paths);
   const base = { name: plugin.name, kind: plugin.kind, command, ...(warning !== undefined && { warning }) };
   if (approval === undefined) return { ...base, why: 'new', files: paths };
-  const changed = changedSince(approval, files);
+  const changed = changedSince(approval, files, own);
   return changed.length === 0 ? undefined : { ...base, why: 'changed', files: changed };
 };
 
