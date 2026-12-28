@@ -25,7 +25,7 @@ Write `<run>/people.json`, then run `people --input <run>/people.json`:
 | `join` | Two addresses are one person. With `message`: a mail from the **known** address names the second one in its own text, and the second one has the whole name of the person (`robin.example@…`). Never another person of the list, never the owner. With `"owner": true`: only after the owner said yes |
 | `apart` | The owner said no: these are two persons. The question does not come back |
 | `split` | The owner says "split Robin": takes one address out again. Facts that came with this address go out |
-| `ignore` | The owner says "X is not a person": a mailbox of a team, a room, a mailing list. The line goes out and does not come back. Only after the owner said it, never from your own idea |
+| `ignore` | The owner says "X is not a person": a mailbox of a team, a room, a mailing list. The line goes out and does not come back. Only after the owner said it, never from your own idea. When the person has other addresses too, it is refused: ask "Do you mean the person, or only this address?". Only the address: `split`, then `ignore`. The person: `ignore` with `"person": true` |
 
 When `ignore` is refused because the owner wrote in this line, tell the owner in plain words: "You wrote in this line yourself, so I do not delete it. Open `memory/people.md`, delete the whole line and save the file. It does not come back." Give the full path of the file.
 

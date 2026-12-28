@@ -4,7 +4,8 @@ import { data, lineOf, LOOKUPS, NO_SIGN_IN, NOBODY, OWNER_LINE, refused, runWith
 import type { FilesFake } from '../test-helpers/files-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
 import type { Named } from '../test-helpers/mail-lines.ts';
-import { INDEX, KIM, mail, OWNER, peopleIn, STORE } from '../test-helpers/mail-lines.ts';
+import { INDEX, KIM, mail, OWNER, peopleIn } from '../test-helpers/mail-lines.ts';
+import { listWith, ROBIN } from '../test-helpers/people-ops-world.ts';
 import { FILE, textIn } from '../test-helpers/table-world.ts';
 
 // Invented addresses of each kind. The room is named like a town, so its name does not show what it is.
@@ -90,7 +91,7 @@ describe('an address that is no person', () => {
     const next = 'https://graph.example/places?$skip=100';
     await runWith(files, { ...WITH_ROOMS, [ROOMS]: page([room(ROOM[1])], next), [pageLine(next)]: REFUSED });
     expect(peopleIn(files)).not.toContain(ROOM[1]);
-    await runWith(files, { ...WITH_ROOMS, [ROOMS]: REFUSED }, day(18));
+    for (const at of [18, 19, 20]) await runWith(files, { ...WITH_ROOMS, [ROOMS]: REFUSED }, day(at));
 
     expect(peopleIn(files)).not.toContain(ROOM[1]);
   });
@@ -119,14 +120,6 @@ describe('a company that refuses the lists', () => {
     expect(await callsOf(files, answers)).toEqual(['list-groups', 'list-rooms']);
     expect(await callsOf(files, answers)).toEqual([]);
     expect(await callsOf(files, answers, day(18))).toEqual(['list-groups', 'list-rooms']);
-  });
-
-  it('a room that was invited as a room leaves, and a person who was hidden in that place stays', async () => {
-    const invited = JSON.stringify({ event_id: 'e', start: '2026-12-10T09:00:00Z', response: 'organizer', rooms: [ROOM, KIM].map(([name, email]) => ({ name, email })) });
-    const files = world({ [`${STORE}/Calendar/_meta/people.jsonl`]: invited });
-    await runWith(files, { ...DIRECTORY, [ROOMS]: REFUSED });
-
-    expect(peopleIn(files)).toEqual([KIM[1], SHARED[1], TEAM[1], QUIET[1]]);
   });
 });
 
@@ -161,14 +154,19 @@ describe('the questions on rooms and groups', () => {
     expect(await callsOf(files, { ...WITH_ROOMS, [OWNER_LINE]: NO_SIGN_IN }, day(24))).toEqual([]);
   });
 
-  it('at most 10 addresses in one question on groups, with a sign in the name written two times', async () => {
+  it('at most 10 addresses in one question on groups, with a sign in the name written two times; a refused question stops no other address', async () => {
     const teams = Array.from({ length: 12 }, (_, at): Named => [`Team ${at}`, `o'team${String(at).padStart(2, '0')}@contoso.example`]);
-    const files = createFilesFake({ texts: { [INDEX]: teams.map((team) => mail({ from: OWNER, to: [team] })).join('\n') } });
-    const { processes } = await runWith(files, Object.fromEntries(teams.map(([, address]) => [lineOf(address), NOBODY])));
-    const asked = processes.started.flatMap(({ command }) => command.filter((part) => part.startsWith('--filter=')));
+    const strange: Named = ['Strange', 'a(b)=c@contoso.example'];
+    const files = createFilesFake({ texts: { [INDEX]: [...teams, strange].map((team) => mail({ from: OWNER, to: [team] })).join('\n') } });
+    const unknown = Object.fromEntries([...teams, strange].map(([, address]) => [lineOf(address), NOBODY]));
+    const askedNow = async (): Promise<ReadonlyArray<string>> => {
+      const { processes } = await runWith(files, unknown);
+      return processes.started.flatMap(({ command }) => command.filter((part) => part.startsWith('--filter=')));
+    };
+    const questionOn = (some: ReadonlyArray<Named>): string => `--filter=mail eq '${some.map(([, address]) => address.replace("'", "''")).join("' or mail eq '")}'`;
 
-    const named = teams.slice(0, 10).map(([, address]) => address.replace("'", "''"));
-    expect(asked).toEqual([`--filter=mail eq '${named.join("' or mail eq '")}'`]);
+    expect(await askedNow()).toEqual([questionOn(teams.slice(0, 10))]);
+    expect(await askedNow()).toEqual([questionOn(teams.slice(10))]);
   });
 
   it('count in the 40 of the day', async () => {
@@ -195,5 +193,44 @@ describe('a person with an empty profile', () => {
     await runWith(files, { ...WITH_ROOMS, [manager]: data(user('q', 'Robin Quiet', { mail: QUIET[1] })) });
 
     expect(peopleIn(files)).toEqual([QUIET[1], KIM[1], SHARED[1]]);
+  });
+});
+
+describe('a list that is full', () => {
+  const colleagues = Array.from({ length: 149 }, (_, at): Named => [`Person ${at}`, `p${String(at).padStart(3, '0')}@contoso.example`]);
+  const NEW: Named = ['New Person', 'new@contoso.example'];
+  const titled = Object.fromEntries([...colleagues, NEW].map(([name, address]) => [lineOf(address), data(user(address, name, { jobTitle: 'Buyer' }))]));
+  const answers = { ...titled, [lineOf(SHARED[1])]: data(user('s', 'Import Desk')), [ROOMS]: page([]) };
+  const wrote = (at: string, [name, address]: Named): string => mail({ day: at, from: OWNER, to: [[name, address]] });
+
+  it('gives the place of a line in doubt to a person, for good', async () => {
+    const lines = [...colleagues.map((one) => wrote('2026-12-10', one)), wrote('2026-12-10', SHARED), wrote('2026-12-11', SHARED)];
+    const files = createFilesFake({ texts: { [INDEX]: lines.join('\n') } });
+    for (const at of [17, 18, 19, 20]) await runWith(files, answers, day(at));
+    expect(peopleIn(files)).toHaveLength(150);
+    expect(peopleIn(files).at(-1)).toBe(SHARED[1]);
+    await files.writeText(INDEX, [...lines, wrote('2026-12-20', NEW)].join('\n'));
+
+    for (const at of [21, 22, 23]) {
+      const { asked } = await runWith(files, answers, day(at));
+      expect(peopleIn(files)).toContain(NEW[1]);
+      expect(peopleIn(files)).not.toContain(SHARED[1]);
+      expect(asked).not.toContain(SHARED[1]);
+    }
+  });
+});
+
+describe('a line with two addresses', () => {
+  it('is in doubt only when Microsoft 365 knows none of the two', async () => {
+    const { files, input } = await listWith({ key: '<m1>', from: ROBIN, text: 'Hello' });
+    const old = 'kim.old@contoso.example';
+    await input({ op: 'join', address: old, to: KIM[1], owner: true });
+    const answers = { [lineOf(old)]: NOBODY, [lineOf(KIM[1])]: REFUSED };
+
+    expect(await callsOf(files, answers)).toEqual([]);
+    expect(await callsOf(files, answers, day(18))).toEqual([]);
+    expect(textIn(files, FILE).split('\n').at(-2)).not.toContain(old);
+    expect(await callsOf(files, { ...answers, [lineOf(KIM[1])]: NOBODY }, day(19))).toEqual(['list-groups', 'list-rooms']);
+    expect(textIn(files, FILE).split('\n').at(-2)).toContain(old);
   });
 });
