@@ -75,6 +75,6 @@ it('the time of a start is kept as it was, and a damaged file has none', () => {
 
 it('the line names the day and what the owner can say', () => {
   expect(silentWords(ON.since, { now: new Date('2026-12-03T10:00:00.000Z'), zone: ZONE })).toBe(
-    'The background update has not started since Tuesday 09:00. Say "switch on the background update".'
+    'The background update has not started since Tuesday 09:00. Say "Ask Marcel, switch on the background update".'
   );
 });

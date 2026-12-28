@@ -95,6 +95,12 @@ describe('the job of the background update', () => {
     expect(elsewhere).toMatchObject({ error: { message: expect.stringContaining('needs the copy in its own place') } });
   });
 
+  it('a state that cannot be written is no word of the company: the owner can say yes again', async () => {
+    const refused = await say(newComputer({ fail: { write: STATE } }), NORTH, ON);
+
+    expect(refused).toMatchObject({ error: { message: `the background update is not on: write-failed ${STATE}` } });
+  });
+
   it('a no counts also when the job cannot be deleted, and says so; a no with no job asks nobody', async () => {
     const computer = newComputer();
     await say(computer, NORTH, ON);

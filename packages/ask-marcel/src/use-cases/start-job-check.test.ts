@@ -31,7 +31,7 @@ it('after a day with no start, the plan starts the job once: a computer that was
 });
 
 it('a job that is gone gives the line', async () => {
-  const line = 'The background update has not started since Monday 09:00. Say "switch on the background update".';
+  const line = 'The background update has not started since Monday 09:00. Say "Ask Marcel, switch on the background update".';
   expect(await planWith({})).toEqual({ order: ['start', 'collect'], line });
   expect(await planWith({ hasScheduler: false })).toEqual({ order: ['collect'], line });
 });

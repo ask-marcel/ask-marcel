@@ -127,7 +127,9 @@ const keep = async ({ files, home }: BackgroundPlaces, setting: Background): Pro
 const switchOn = async (deps: BackgroundDeps, job: NonNullable<JobPlace['job']>, workspace: string, setting: Background): Promise<Result<true, StepError>> => {
   if (deps.store !== `${deps.home}/store`) return refused('the background update needs the copy in its own place, .marcel/store of the work folder');
   const joined = await job.join(workspace);
-  if (!joined.ok) return refused(`the background update is not on: ${joined.error.message}. Your company can forbid such a job`);
+  // A lock or a full disk is no word of the company: the skill keeps a refusal of the computer as a no, and nothing else.
+  const why = !joined.ok && joined.error.cause === 'not-allowed' ? '. Your company can forbid such a job' : '';
+  if (!joined.ok) return refused(`the background update is not on: ${joined.error.message}${why}`);
   const written = await keep(deps, { ...setting, hasJob: true });
   // A no in another folder can have come before this yes was on the disk, and taken the job away.
   if (written.ok) return (await job.isThere(workspace)) ? written : job.join(workspace);
