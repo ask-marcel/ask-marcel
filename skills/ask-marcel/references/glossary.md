@@ -4,14 +4,14 @@
 
 ## 1. What the command finds
 
-`words` reads the notes of the last 14 days. Its answer has `found`: words that are in 3 notes or more and not in the glossary, at most 20. Each one has the number of notes, the path of the newest `note` in the store, and `meaning`: the full form, when a note gives it, else null. The program finds words by their form only, so many are normal words.
+`words` reads the notes of the last 14 days. Its answer has `found`: words that are in 3 notes or more and not in the glossary, at most 20. Each one has the number of notes, `meaning` (the full form, when a note of these days gives it, else null) and the path of a `note` in the store: the one that has the meaning, else the newest one with the word. The words of persons come before the words that stand in the same line of each automatic mail. Codes of programs are left out. The program finds words by their form only, so some are normal words.
 
 For each word, choose one:
 
 | What you see | Operation |
 |:---|:---|
-| `meaning` is there and it fits | `meaning`, with a note that has it |
-| `meaning` is null | Open the note. When it explains the word, `meaning` with the words of the note |
+| `meaning` is there and it fits | `meaning`, with this meaning and this `note` |
+| `meaning` is null | Open the note, and search the word in the other notes of these days. When one explains the word, `meaning` with the words of the note |
 | A word that everybody knows, the name of a person, a product or a place, or a code | `ignore`: it does not come back |
 | No note explains it | Nothing, or the question of section 3 |
 
@@ -36,7 +36,7 @@ The answer gives `done` and `refused`: the number of each refused operation and 
 
 ## 3. What to ask the owner
 
-At most one question about words or persons in a run (`people.md`, section 2), and only when `mayAsk` is true. Take a word that an item of today needs. Ask "What does Falcon mean?", with one sentence in which it is used. In phase 1 it goes to `<run>/questions.md`. The same word comes back after 30 days at the earliest.
+At most one question about words or persons in a run (`people.md`, section 3), and only when `mayAsk` is true. Take a word that an item of today needs. Ask "What does Falcon mean?", with one sentence in which it is used. In phase 1 it goes to `<run>/questions.md`. The same word comes back after 30 days at the earliest.
 
 ## 4. How to use it
 
