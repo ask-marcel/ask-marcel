@@ -43,4 +43,29 @@ describe('the owner says that an address is no person', () => {
 
     expect(peopleIn(files)).toContain(ROBIN);
   });
+
+  it('a person with other addresses stays until the owner says what is meant', async () => {
+    const { files, input } = await listWith(NO_MAIL);
+    const desk = 'desk@northwind.example';
+    await input({ op: 'join', address: desk, to: ROBIN, owner: true });
+    const why = 'this person has other addresses too. Ask the owner: only this address (split, then ignore), or the person (ignore with person: true)';
+    expect(await input({ op: 'ignore', address: desk })).toMatchObject({ value: { done: 0, refused: [{ at: 1, why }] } });
+    expect(await input({ op: 'split', address: desk }, { op: 'ignore', address: desk })).toMatchObject({ value: { done: 2, refused: [] } });
+    await files.writeText(INDEX, mail({ day: '2026-12-16', from: OWNER, to: [ROBIN_MAIL, ['Desk', desk], KIM] }));
+    await runsOf(files, '2026-12-18T08:00:00Z');
+
+    expect(peopleIn(files)).toContain(ROBIN);
+    expect(peopleIn(files)).not.toContain(desk);
+  });
+
+  it('the person leaves with all addresses when the owner means the person', async () => {
+    const { files, input } = await listWith(NO_MAIL);
+    const desk = 'desk@northwind.example';
+    await input({ op: 'join', address: desk, to: ROBIN, owner: true });
+    expect(await input({ op: 'ignore', address: desk, person: true })).toMatchObject({ value: { done: 1, refused: [] } });
+    await files.writeText(INDEX, mail({ day: '2026-12-16', from: OWNER, to: [ROBIN_MAIL, ['Desk', desk], KIM] }));
+    await runsOf(files, '2026-12-18T08:00:00Z');
+
+    expect(peopleIn(files)).toEqual([KIM[1], 'jane.doe@contoso-parts.example']);
+  });
 });
