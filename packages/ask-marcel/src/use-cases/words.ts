@@ -3,7 +3,7 @@ import { dayBefore } from '../domain/calendar-day.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RowBook } from '../domain/row-book.ts';
-import { longFormOf, plainNote, specialWords } from '../domain/special-words.ts';
+import { longFormOf, meaningProblem, plainNote, specialWords } from '../domain/special-words.ts';
 import { wordsAfter } from '../domain/word-list.ts';
 import { updateTable } from './kept-table.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -11,7 +11,7 @@ import type { StoreFile } from './ports/store.ts';
 import type { WordsDeps } from './words-place.ts';
 import { GLOSSARY_TABLE, readAsked, STEP } from './words-place.ts';
 
-// A word that is not in the glossary: in how many notes it is, the newest one, and its long form when a note gives it.
+// A word that is not in the glossary: in how many notes it is, and what it means with the note that says so. With no such note: the newest one.
 export type FoundWord = { readonly word: string; readonly notes: number; readonly note: string; readonly meaning: string | null };
 export type WordsSummary = {
   readonly file: string;
@@ -46,30 +46,52 @@ const newNotes = async ({ store, storeFolder, clock }: WordsDeps): Promise<Resul
   return ok(all.toSorted((one, other) => other.modifiedAt.localeCompare(one.modifiedAt)).slice(0, MAX_NOTES));
 };
 
-type Seen = FoundWord & { readonly day: string };
+// `lines`: the different lines with the word, up to a limit. Persons write each time another one, a program the same.
+type Seen = { readonly word: string; readonly notes: number; readonly note: string; readonly day: string; readonly lines: ReadonlySet<string> };
+const MAX_LINES = 20;
+
+const textOf = async ({ files, storeFolder }: WordsDeps, note: string): Promise<string> => {
+  const read = await files.readText(`${storeFolder}/${note}`);
+  return plainNote(read.ok ? read.value : '');
+};
 
 // Each special word of the notes. A note that went away since the list was made is left out.
-const seenWords = async ({ files, storeFolder }: WordsDeps, notes: ReadonlyArray<StoreFile>): Promise<ReadonlyMap<string, Seen>> => {
+const seenWords = async (deps: WordsDeps, notes: ReadonlyArray<StoreFile>): Promise<ReadonlyMap<string, Seen>> => {
   const seen = new Map<string, Seen>();
   for (const { path, modifiedAt } of notes) {
-    const read = await files.readText(`${storeFolder}/${path}`);
-    const text = plainNote(read.ok ? read.value : '');
-    for (const [key, word] of specialWords(text)) {
-      const known = seen.get(key) ?? { word, notes: 0, note: path, meaning: null, day: modifiedAt.slice(0, 10) };
-      seen.set(key, { ...known, notes: known.notes + 1, meaning: known.meaning ?? longFormOf(text, word) ?? null });
+    const words = specialWords(await textOf(deps, path));
+    for (const [key, { word, lines }] of words) {
+      const known = seen.get(key) ?? { word, notes: 0, note: path, day: modifiedAt.slice(0, 10), lines: new Set<string>() };
+      seen.set(key, { ...known, notes: known.notes + 1, lines: new Set([...known.lines, ...lines].slice(0, MAX_LINES)) });
     }
   }
   return seen;
 };
 
-const foundIn = (seen: ReadonlyMap<string, Seen>, { rows, gone }: RowBook, asked: AskedWords, askedSince: string): ReadonlyArray<FoundWord> => {
+const unknownIn = (seen: ReadonlyMap<string, Seen>, { rows, gone }: RowBook, asked: AskedWords, askedSince: string): ReadonlyArray<FoundWord> => {
   const waiting = Object.keys(asked).filter((key) => (asked[key] ?? '') > askedSince);
   const known = new Set([...gone, ...rows.flatMap(({ keys }) => keys), ...waiting]);
   return [...seen]
     .filter(([key, { notes }]) => notes >= MIN_NOTES && !known.has(key))
-    .map(([, { word, notes, note, meaning }]) => ({ word, notes, note, meaning }))
-    .toSorted((one, other) => other.notes - one.notes)
-    .slice(0, MAX_FOUND);
+    .map(([, one]) => one)
+    .toSorted((one, other) => other.lines.size - one.lines.size || other.notes - one.notes)
+    .slice(0, MAX_FOUND)
+    .map(({ word, notes, note }) => ({ word, notes, note, meaning: null }));
+};
+
+// The meaning of each word, and the note that has it: the newest of all the notes that explain it.
+const explained = async (deps: WordsDeps, notes: ReadonlyArray<StoreFile>, words: ReadonlyArray<FoundWord>): Promise<ReadonlyArray<FoundWord>> => {
+  const meanings = new Map<string, FoundWord>();
+  for (const { path } of notes) {
+    const open = words.filter(({ word }) => !meanings.has(word));
+    if (open.length === 0) break;
+    const text = await textOf(deps, path);
+    for (const one of open) {
+      const meaning = longFormOf(text, one.word);
+      if (meaning !== undefined && meaningProblem(text, one.word, meaning) === undefined) meanings.set(one.word, { ...one, note: path, meaning });
+    }
+  }
+  return words.map((one) => meanings.get(one.word) ?? one);
 };
 
 // Finds the special words of the new notes, and brings the glossary up to date. It adds no word: the run does that.
@@ -89,7 +111,7 @@ export const refreshWords = async (deps: WordsDeps): Promise<Result<WordsSummary
   });
   if (!updated.ok) return updated;
   const { book } = updated.value;
-  const found = foundIn(seen, book, asked.value, dayBefore(now, ASK_AGAIN_DAYS));
+  const found = await explained(deps, notes.value, unknownIn(seen, book, asked.value, dayBefore(now, ASK_AGAIN_DAYS)));
   const counts = { words: book.rows.length, left: before.rows - book.rows.length, notes: notes.value.length };
   deps.logger.info('words.counted', { ...counts, found: found.length });
   return ok({ file: `${deps.home}/${GLOSSARY_TABLE.file}`, ...counts, mayAsk: !Object.values(asked.value).includes(today), found });

@@ -1,3 +1,5 @@
+import { isSegment, personLines, withoutBlocks, withoutEnds } from './machine-text.ts';
+
 // The words of a note that look like words of the company: short forms (TFR, R&D), words with a capital inside (DevOps)
 // and names of projects. Most of them are normal words for somebody: the run drops those.
 
@@ -31,7 +33,7 @@ const withoutParts = (text: string, open: string, close: string, isInLine: boole
 
 // The text of a note that a person wrote: no front matter, no mark of the program, no code, no address of a page or a mail.
 export const plainNote = (note: string): string => {
-  const text = withoutParts(note.replace(/^---\n[\s\S]*?\n---\n/, ''), '<!--', '-->', false);
+  const text = withoutParts(withoutBlocks(note.replace(/^---\n[\s\S]*?\n---\n/, '')), '<!--', '-->', false);
   return withoutParts(text.replaceAll(/`[^`\n]*`/g, ' '), '](', ')', true).replaceAll(/\S+/g, (word) => (word.includes('@') || word.includes('://') ? ' ' : word));
 };
 
@@ -44,7 +46,7 @@ const singular = (word: string): string => (/^\p{Lu}{2,}s$/u.test(word) ? word.s
 // Each special word has a capital after its first letter: the quick look first, because a note has many words.
 const CAPITAL_INSIDE = /.\p{Lu}/u;
 const isSpecial = (word: string): boolean => {
-  if (!CAPITAL_INSIDE.test(word) || word.length > LONGEST || countOf(word, /\p{N}/gu) > MOST_DIGITS || KNOWN_TO_ALL.has(word.toLowerCase())) return false;
+  if (!CAPITAL_INSIDE.test(word) || word.length > LONGEST || countOf(word, /\p{N}/gu) > MOST_DIGITS || KNOWN_TO_ALL.has(word.toLowerCase()) || isSegment(word)) return false;
   const isShort = countOf(word, /\p{Lu}/gu) >= LEAST_CAPITALS && countOf(word, /\p{Ll}/gu) === 0;
   return isShort || /\p{Ll}\p{Lu}/u.test(word);
 };
@@ -60,10 +62,20 @@ const wordsIn = (line: string): ReadonlyArray<string> => {
   return [...words, ...projects];
 };
 
-// `text`: from `plainNote`. Each special word of it one time, by its key, as it is written there.
-export const specialWords = (text: string): ReadonlyMap<string, string> => {
-  const lines = text.split('\n').filter((line) => !isShouted(line));
-  return new Map(lines.flatMap((line) => wordsIn(line)).map((word) => [wordKey(word), word]));
+// `text`: from `plainNote`. Each special word of it one time, by its key: as it is written there, and the lines that have it.
+// A number is the same in each line: automatic mails differ only in it.
+export type SeenWord = { readonly word: string; readonly lines: ReadonlySet<string> };
+export const specialWords = (text: string): ReadonlyMap<string, SeenWord> => {
+  const seen = new Map<string, { readonly word: string; readonly lines: Set<string> }>();
+  for (const line of personLines(text)) {
+    const same = line.replaceAll(/\p{N}+/gu, '0');
+    const words = isShouted(line) ? [] : wordsIn(line);
+    for (const word of words) {
+      const lines = seen.get(wordKey(word))?.lines ?? new Set();
+      seen.set(wordKey(word), { word, lines: lines.add(same) });
+    }
+  }
+  return seen;
 };
 
 // The small words that a short form leaves out.
@@ -76,21 +88,65 @@ const initialsOf = (words: ReadonlyArray<string>): string =>
     .map((word) => word.slice(0, 1).toLowerCase())
     .join('');
 
-// The words just before `(TFR)`, or in `TFR (…)`, when their first letters are the short form. A text that explains it in
-// another way is for the run to read.
+// A sign between a short form and its words: "TFR = …", "TFR means …", "…, or TFR".
+const AFTER = /^(?:[(=:–—-]|(?:means|stands for|is short for|steht für|bedeutet|signifie|veut dire|significa)\s)/iu;
+const BEFORE = /(?:[(=:–—-]|, (?:or|oder|ou|o))$/iu;
+const LETTER = /[\p{L}\p{N}]/u;
+// With fewer letters, some words fit by chance.
+const LEAST_NEAR = 3;
+
+// The words from the start (or up to the end) of a text whose first letters are the short form.
+const fitting = (words: ReadonlyArray<string>, letters: string, from: 'start' | 'end'): ReadonlyArray<string> | undefined =>
+  Array.from({ length: letters.length * 2 }, (_, at) => (from === 'start' ? words.slice(0, at + 1) : words.slice(-1 - at))).find(
+    (some) => initialsOf(some) === letters && !isSmall(some[0] ?? '') && !isSmall(some.at(-1) ?? '')
+  );
+
+// Words in the same line with no sign between them: only when each one starts with a capital letter.
+const nearIn = (line: string, word: string, letters: string): ReadonlyArray<string> | undefined => {
+  if (letters.length < LEAST_NEAR) return undefined;
+  const words = partsOf(line);
+  const isName = (one: string): boolean => one !== word && (isSmall(one) || STARTS_LARGE.test(one));
+  return words.map((_word, at) => fitting(words.slice(at, at + letters.length * 2), letters, 'start')).find((some) => some?.every((one) => isName(one)));
+};
+
+type Words = ReadonlyArray<string> | undefined;
+const wordsBefore = (text: string, letters: string): Words => {
+  const sign = BEFORE.exec(text)?.[0];
+  return sign === undefined ? undefined : fitting(partsOf(text.slice(0, -sign.length)), letters, 'end');
+};
+const wordsAfter = (text: string, letters: string): Words => {
+  const sign = AFTER.exec(text)?.[0];
+  return sign === undefined
+    ? undefined
+    : fitting(
+        partsOf(
+          text
+            .slice(sign.length)
+            .split(/[),.;]/, 1)
+            .join('')
+        ),
+        letters,
+        'start'
+      );
+};
+// `before` and `after`: the text on the two sides of the word, up to the next place where it stands.
+const beside = (before: string, after: string, letters: string): Words =>
+  LETTER.test(before.slice(-1)) || LETTER.test(after.slice(0, 1)) ? undefined : (wordsBefore(before.trimEnd(), letters) ?? wordsAfter(after.trimStart(), letters));
+
+// What the word means, when a line has the words for it and their first letters are the short form. A text that explains it
+// in another way is for the run to read.
 export const longFormOf = (text: string, word: string): string | undefined => {
   const letters = wordKey(word).replaceAll('&', '');
-  const before = text
-    .split(`(${word})`)
-    .slice(0, -1)
-    .map((part) => partsOf(part.split('\n').at(-1) ?? ''))
-    .flatMap((words) => Array.from({ length: letters.length * 2 }, (_, at) => words.slice(-1 - at)));
-  const inside = text
-    .split(`${word} (`)
-    .slice(1)
-    .map((rest) => partsOf(rest.split(')', 1)[0] ?? ''));
-  const found = [...before, ...inside].find((words) => initialsOf(words) === letters && !isSmall(words[0] ?? ''));
-  return found?.join(' ');
+  const lines = text
+    .replaceAll('**', '')
+    .split('\n')
+    .filter((line) => line.includes(word));
+  const signed = lines.flatMap((line) => {
+    const parts = line.split(word);
+    return parts.slice(1).map((after, at) => beside(parts[at] ?? '', after, letters));
+  });
+  const found = [...signed, ...lines.map((line) => nearIn(line, word, letters))].find((words) => words !== undefined);
+  return found === undefined ? undefined : withoutEnds(found.join(' '));
 };
 
 const tokensOf = (text: string): ReadonlyArray<string> => wordKey(text).match(/[\p{L}\p{N}]+/gu) ?? [];
