@@ -40,6 +40,17 @@ describe('no start of the background update for a whole working day', () => {
     expect(silent('2027-03-29T15:01:00.000Z', '2027-03-26T15:00:00.000Z')).toBe('2027-03-26T15:00:00.000Z');
   });
 
+  it('looks more than a week back: with one working day in the week, the last whole one can be seven days ago', () => {
+    // A Sunday before the end of the hours.
+    expect(silent('2026-12-13T10:00:00.000Z', undefined, { days: ['sun'] })).toBe(ON.since);
+  });
+
+  it('takes the day of today from the zone of the owner', () => {
+    // Wednesday noon in Auckland, and still Tuesday in UTC.
+    const [now, start] = [new Date('2026-12-01T23:00:00.000Z'), '2026-11-30T23:00:00.000Z'];
+    expect(silentSince({ ...ON, since: start, to: '11:00' }, undefined, { now, zone: 'Pacific/Auckland' })).toBe(start);
+  });
+
   it('looks no further back than the last start: a day of work before it does not count', () => {
     const friday = '2026-12-04T15:30:00.000Z';
     expect(silent('2026-12-06T10:00:00.000Z', friday)).toBeUndefined();
