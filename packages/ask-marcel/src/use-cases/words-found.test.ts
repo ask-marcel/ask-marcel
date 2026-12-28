@@ -114,7 +114,7 @@ describe('the full form in a note', () => {
   it('comes from any of the notes', async () => {
     const world = createWordsWorld({ ...notes(2, 'the TFR'), 'Chats/a.md': { text: 'Technical File Review (TFR)', at: '2026-12-10T08:00:00Z' } });
 
-    expect(await world.refreshed()).toMatchObject({ found: [{ word: 'TFR', notes: 3, note: 'Mailbox/0.md', meaning: 'Technical File Review' }] });
+    expect(await world.refreshed()).toMatchObject({ found: [{ word: 'TFR', notes: 3, note: 'Chats/a.md', meaning: 'Technical File Review' }] });
   });
 });
 
