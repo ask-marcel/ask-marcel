@@ -50,7 +50,8 @@ const readsWith = async (disk: Readonly<Record<string, string>>, isApproved: boo
   const first = depsOn(BEFORE, undefined, undefined);
   if (isApproved) await createApprovePlugins(first)(['boards']);
   const deps = depsOn({ ...BEFORE, ...disk, '/own': 'program 2' }, first.files.written[APPROVALS], own);
-  const paths: string[] = [];
+  // With no program named, a read of `undefined` counts too.
+  const paths: Array<string | undefined> = [];
   const hashOf = async (path: string): ReturnType<typeof deps.hashes.hashOf> => {
     paths.push(path);
     return deps.hashes.hashOf(path);
@@ -63,7 +64,7 @@ describe('a plugin that starts Ask Marcel, after an update of Ask Marcel', () =>
   it('stays on: the changed file is the program that runs now', async () => {
     const list = await listAfterYes({ disk: { [PROGRAM]: 'program 2' } });
 
-    expect(list.plugins.map(({ name }) => String(name))).toEqual(['boards']);
+    expect(list.plugins.map(({ name }): string => name)).toEqual(['boards']);
     expect(list.waiting).toEqual([]);
   });
 
@@ -107,7 +108,7 @@ describe('a plugin that starts Ask Marcel, after an update of Ask Marcel', () =>
     const listAll = createListPlugins({ files, logger: deps.logger, pluginsFolder: FOLDER });
     const list = await createApprovedPlugins({ ...deps, listAll })();
 
-    expect(list.ok && [list.value.plugins.map(({ name }) => String(name)), waitingFiles(list.value)]).toEqual([['boards'], [{ why: 'new', files: ['.marcel/plugins/notes.md'] }]]);
+    expect(list.ok && [list.value.plugins.map(({ name }): string => name), waitingFiles(list.value)]).toEqual([['boards'], [{ why: 'new', files: ['.marcel/plugins/notes.md'] }]]);
   });
 
   it('reads the large program that runs now only when a plugin changed, and only when there is one', async () => {
