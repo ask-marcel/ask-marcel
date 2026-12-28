@@ -27,6 +27,7 @@ import '../src/infra/store-office.ts';
 import '../src/infra/tools-bun.ts';
 
 // --- src/composition/ ---
+import '../src/composition/background-options.ts';
 import '../src/composition/exit-code.ts';
 import '../src/composition/known-flags.ts';
 import '../src/composition/options.ts';
@@ -37,6 +38,7 @@ import '../src/composition/updates.ts';
 
 // --- src/presenter/ ---
 import '../src/presenter/json-document.ts';
+import '../src/presenter/render-background.ts';
 import '../src/presenter/render-changes.ts';
 import '../src/presenter/render-collect.ts';
 import '../src/presenter/render-context-file.ts';
