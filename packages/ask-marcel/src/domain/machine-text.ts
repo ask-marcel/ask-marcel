@@ -9,27 +9,30 @@ const LETTER = /[\p{L}\p{N}]/u;
 // The text with no signs before its first and after its last letter or number.
 export const withoutEnds = (text: string): string => {
   const signs = [...text];
-  const last = signs.findLastIndex((sign) => LETTER.test(sign));
-  return last === -1
-    ? ''
-    : signs
-        .slice(
-          signs.findIndex((sign) => LETTER.test(sign)),
-          last + 1
-        )
-        .join('');
+  const [first, last] = [signs.findIndex((sign) => LETTER.test(sign)), signs.findLastIndex((sign) => LETTER.test(sign))];
+  return last === -1 ? '' : signs.slice(first, last + 1).join('');
 };
 
-// One of these signs inside a piece of text with no space, or two commas or semicolons.
-const SIGN = /[+^~|:*<>{}\\#_]/;
+// A letter of a script with no large and small letters: Chinese, Japanese, Arabic. No message of codes has one.
+const OTHER_SCRIPT = /\p{Lo}/u;
+// The quick look: most lines of a text have none of these signs before another letter or sign.
+const MAY_BE_CODE = /[+^~|:*<>{}\\#_,;]\S/;
+// One of these signs inside a piece of text with no space.
+const SIGN = /[+^~|*<>{}\\_]/;
+// What a mail program puts before a subject, with or without a space.
+const REPLY = /^(?:re|fwd?|aw|wg|tr|rv|sv|vs):/i;
+// "XQZ:ABX": two codes, and not "PO:4500123" or "Topic:TFR".
+const CODE = /^(?=.*\p{Lu})[\p{Lu}\p{N}]+$/u;
+const isPair = (parts: ReadonlyArray<string>): boolean => parts.length === 2 && parts.every((part) => CODE.test(part));
 const isCode = (piece: string): boolean => {
-  const inside = withoutEnds(piece);
-  return SIGN.test(inside) || inside.split(/[,;]/).length > 2;
+  if (!MAY_BE_CODE.test(piece) || OTHER_SCRIPT.test(piece)) return false;
+  const inside = withoutEnds(withoutEnds(piece).replace(REPLY, ''));
+  const isRow = [/[,;]/, /:/, /#/].some((sign) => inside.split(sign).length > 2);
+  return isRow || SIGN.test(inside) || isPair(inside.split(':'));
 };
-const piecesOf = (line: string): ReadonlyArray<string> => line.split(/\s+/).filter((piece) => piece !== '');
 
 // A line with nothing in small letters, such as "NAD 92".
-const isBare = (line: string): boolean => /\p{L}/u.test(line) && !/\p{Ll}/u.test(line);
+const isBare = (line: string): boolean => /\p{Lu}/u.test(line) && !/\p{Ll}|\p{Lo}/u.test(line);
 // So many of them, one under the other, are a list of codes.
 const LEAST_BARE = 4;
 // The places of the lines that are in such a list.
@@ -46,26 +49,31 @@ const placesInLists = (lines: ReadonlyArray<string>): ReadonlySet<number> => {
   return places;
 };
 
-// A block of code between two lines of three signs. A block with no end is text.
-const BLOCK = '```';
-export const withoutBlocks = (text: string): string => {
-  const parts = text.split(BLOCK);
-  return parts.filter((_part, at) => at % 2 === 0 || at === parts.length - 1).join('\n');
+// The two ends of a block of code: `plainNote` leaves one sign of the three. A block with no end is text.
+const FENCE = /^\s*`+[\w+-]*\s*$/;
+const placesInBlocks = (lines: ReadonlyArray<string>): ReadonlySet<number> => {
+  const fences = lines.flatMap((line, at) => (FENCE.test(line) ? at : []));
+  const places = new Set<number>();
+  for (let next = 0; next + 1 < fences.length; next += 2) for (let at = fences[next] ?? 0; at <= (fences[next + 1] ?? 0); at += 1) places.add(at);
+  return places;
 };
 
 // A note is mostly codes when so many of its lines are, and at least half of them.
 const LEAST_CODE_LINES = 5;
 
-// The lines that a person can have written, with no codes in them. A note that is mostly codes has none.
-export const personLines = (text: string): ReadonlyArray<string> => {
+// Each line of a text, and `own`: what a person can have written in it, with no codes. In a note that is mostly codes, nothing.
+export type ReadLine = { readonly line: string; readonly own: string };
+export const readLines = (text: string): ReadonlyArray<ReadLine> => {
   const lines = text.split('\n').filter((line) => line.trim() !== '');
-  const lists = placesInLists(lines);
-  const read = lines.map((line, at) => {
-    const pieces = piecesOf(line);
+  const [blocks, lists] = [placesInBlocks(lines), placesInLists(lines)];
+  let codes = 0;
+  const read = lines.map((line, at): ReadLine => {
+    if (blocks.has(at)) return { line, own: '' };
+    if (!lists.has(at) && !MAY_BE_CODE.test(line)) return { line, own: line };
+    const pieces = line.trim().split(/\s+/);
     const own = lists.has(at) ? [] : pieces.filter((piece) => !isCode(piece));
-    return { own: own.join(' '), isMostlyCode: own.length * 2 <= pieces.length };
+    if (own.length * 2 <= pieces.length) codes += 1;
+    return { line, own: own.join(' ') };
   });
-  const codes = read.filter(({ isMostlyCode }) => isMostlyCode).length;
-  if (codes >= LEAST_CODE_LINES && codes * 2 >= lines.length) return [];
-  return read.map(({ own }) => own).filter((line) => line !== '');
+  return codes >= LEAST_CODE_LINES && codes * 2 >= lines.length ? read.map(({ line }) => ({ line, own: '' })) : read;
 };
