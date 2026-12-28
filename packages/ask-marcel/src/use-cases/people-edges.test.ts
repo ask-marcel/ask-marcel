@@ -56,8 +56,11 @@ describe('a line in doubt', () => {
     const crowd = Array.from({ length: 160 }, (_, at) => mail({ day: '2026-12-16', from: OWNER, to: [[`Person ${at}`, `p${at}@northwind.example`]] }));
     await files.writeText(INDEX, [mail({ from: OWNER, to: [KIM] }), ...crowd].join('\n'));
     const answers = { [MANAGER_LINE]: data(user('k', 'Kim Sample', { mail: KIM[1] })), [lineOf(other)]: NOBODY, [lineOf(KIM[1])]: data(user('k', 'Kim Sample')) };
-    const { processes } = await runWith(files, answers, '2026-12-24T08:00:00Z');
+    // One address of a line on each day: first the one that Microsoft 365 does not know.
+    await runWith(files, answers, '2026-12-24T08:00:00Z');
+    const { asked, processes } = await runWith(files, answers, '2026-12-25T08:00:00Z');
 
+    expect(asked).toEqual([KIM[1]]);
     expect(textIn(files, FILE)).toContain(other);
     expect(processes.started.map(({ command }) => command[1])).not.toContain('list-rooms');
   });
