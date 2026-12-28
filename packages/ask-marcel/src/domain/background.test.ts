@@ -65,4 +65,9 @@ describe('the file with the answer of the owner', () => {
     expect(damaged.map((field) => parseBackground(JSON.stringify({ ...ON, ...field }))).filter((one) => one !== undefined)).toEqual([]);
     expect(parseBackground('{"isOn": tr')).toBeUndefined();
   });
+
+  it('says that the computer has a job for it only with a clear yes', () => {
+    expect(parseBackground(JSON.stringify({ ...ON, hasJob: true }))).toEqual({ ...ON, hasJob: true });
+    expect(parseBackground(JSON.stringify({ ...ON, hasJob: 'yes' }))).toEqual(ON);
+  });
 });

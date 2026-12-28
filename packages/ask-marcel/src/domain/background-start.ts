@@ -14,8 +14,8 @@ export const parseStart = (text: string): string | undefined => {
 };
 
 const MS_IN_DAY = 86_400_000;
-// More days than this need no look at each one: some of them were days of work.
-const MOST_DAYS = 14;
+// Two weeks have each day of the week. A longer time needs no look at each day.
+const LOOK_BACK_DAYS = 14;
 
 const momentIn = (utc: string, zone: string): string => {
   const { day, time } = localOf(utc, zone);
@@ -23,11 +23,8 @@ const momentIn = (utc: string, zone: string): string => {
 };
 const weekdayOf = (day: string): string => localOf(`${day}T12:00:00.000Z`, 'UTC').weekday.slice(0, 3).toLowerCase();
 
-// The days from the one of `from` to the one of `to`, the last ones only when they are many.
-const daysTo = (from: string, to: string): ReadonlyArray<string> => {
-  const count = Math.min(MOST_DAYS, Math.round((Date.parse(to) - Date.parse(from)) / MS_IN_DAY) + 1);
-  return Array.from({ length: Math.max(0, count) }, (_, back) => new Date(Date.parse(to) - back * MS_IN_DAY).toISOString().slice(0, 10));
-};
+const lastDays = (today: string): ReadonlyArray<string> =>
+  Array.from({ length: LOOK_BACK_DAYS }, (_, back) => new Date(Date.parse(today) - back * MS_IN_DAY).toISOString().slice(0, 10));
 
 // Since when no update started, when a whole day of the chosen hours went by without one. The hours before the switch on and in a pause
 // do not count. Undefined: all is well, or the computer has no job for it.
@@ -37,7 +34,7 @@ export const silentSince = (background: Background | undefined, lastStart: strin
   const last = lastStart !== undefined && lastStart > since ? lastStart : since;
   const [start, end] = [momentIn(last, zone), momentIn(now.toISOString(), zone)];
   const isWithout = (day: string): boolean => days.includes(weekdayOf(day)) && (pausedUntil === null || day >= pausedUntil) && `${day} ${from}` >= start && `${day} ${to}` < end;
-  return daysTo(start.slice(0, 10), end.slice(0, 10)).some((day) => isWithout(day)) ? last : undefined;
+  return lastDays(localOf(now.toISOString(), zone).day).some((day) => isWithout(day)) ? last : undefined;
 };
 
 export const silentWords = (since: string, { now, zone }: StoppedAt): string =>
