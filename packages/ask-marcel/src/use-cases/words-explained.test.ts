@@ -58,4 +58,14 @@ describe('the note that explains a word', () => {
 
     expect(await world.refreshed()).toMatchObject({ found: [{ word: 'PX', note, meaning }] });
   });
+
+  it.each([
+    [113, 'Chats/a.md'],
+    [114, 'Mailbox/0.md'],
+  ])('has a meaning that the program takes: at most 120 letters (%i in the first word)', async (count, note) => {
+    const text = `TFR = ${'T'.padEnd(count - 5, 'o')} File Review`;
+    const { found } = await createWordsWorld({ ...LATE, 'Chats/a.md': { text, at: EARLIER } }).refreshed();
+
+    expect(found).toMatchObject([{ word: 'TFR', note }]);
+  });
 });

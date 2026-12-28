@@ -27,6 +27,8 @@ describe('the text of a program', () => {
     ['the **TFR** and the _OKR_ list', ['TFR', 'OKR']],
     ['the "TFR", the (OKR) and the TFR/PMO: they are late', ['TFR', 'OKR', 'PMO']],
     ['XQZ\nABX\nQRX', ['XQZ', 'ABX', 'QRX']],
+    ['see PQR#4500123, Re:TFR and Topic:OKR', ['PQR', 'TFR', 'OKR']],
+    ['PQR:4500123 is late', ['PQR']],
     ['the TFR\n```\nthe OKR with no end', ['TFR', 'OKR']],
   ])('but a person can write so: %j', async (text, words) => {
     expect(await foundIn(text)).toEqual(words);
@@ -45,5 +47,14 @@ describe('the text of a program', () => {
       ['TFR', 3],
       ['XQZ', 4],
     ]);
+  });
+
+  it('a word of the glossary stays while it is used, also as a part of such a message or only in codes', async () => {
+    const world = createWordsWorld({ 'Chats/a.md': { text: 'MEA = Middle East Africa\nQRX = Quick Red Xylophone', at: EARLIER } });
+    const row = { op: 'meaning', note: 'Chats/a.md' };
+    await world.input({ ...row, word: 'MEA', meaning: 'Middle East Africa' }, { ...row, word: 'QRX', meaning: 'Quick Red Xylophone' });
+    const later = createWordsWorld(notes(3, 'the MEA list is late\nNAD+QRX+92', '2027-03-30T08:00:00Z'), { now: '2027-04-01T12:00:00Z', texts: world.files.written });
+
+    expect(await later.refreshed()).toMatchObject({ words: 2, left: 0, found: [] });
   });
 });
