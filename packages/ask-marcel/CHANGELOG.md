@@ -4,6 +4,10 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.1.0 - not public yet
+
+No change yet.
+
 ## 1.0.1 - 2026-12-29
 
 - **No decision gets lost between two helpers.** The helpers that search or write at the same time shared a few files, and one
