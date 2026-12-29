@@ -1,0 +1,103 @@
+# The guide
+
+[Ask Marcel](../README.md) · [Website](https://www.ask-marcel.com)
+
+Marcel can make mistakes. Check each answer and each draft before you use it.
+
+[What you need](#what-you-need) · [Install](#install) · [A warning](#your-computer-shows-a-warning) · [First question](#ask-a-first-question) · [First plan](#make-your-first-plan) · [Each day](#each-day) · [What he may change](#what-he-may-change) · [Problems](#problems)
+
+## What you need
+
+- **A computer:** Windows 10 or 11 (64-bit), a Mac with an Apple chip (M1 or newer, not Intel), or Linux (64-bit Intel or AMD, with a screen). A phone or a web page does not work.
+- **A Microsoft 365 work account.** Marcel reads your own mailbox. He cannot read a shared mailbox.
+- **The Claude desktop app, with a paid plan** that includes Claude Code. A normal chat of the app, or Cowork, does not work: Marcel's sign-in cannot open its window on your screen from there.
+- **Microsoft Edge or Google Chrome.** Safari or Firefox alone is not enough. With neither, Marcel asks if he may download a browser of his own (about 300 MB). Nothing downloads before your yes.
+
+**Ask your IT team first.** Marcel signs in as you, through the sign-in of Microsoft's own Teams and Microsoft 365 websites, so no new app is registered in your company. Some companies block this. If your company says no, do not install it.
+
+**Know where your data goes.** Your AI app sends the parts of your mail and files that it reads to the company that makes the app. Marcel can read all that you can open, also private calendar events. He sends nothing to the people who make Ask Marcel. More: [What stays on your computer](your-data.md).
+
+## Install
+
+1. **Download** the zip for your computer from [www.ask-marcel.com](https://www.ask-marcel.com/#install). Do not unzip it. On a Mac, use Chrome or Edge, because Safari can unzip the file by itself.
+2. **Check it.** Compare its fingerprint with the one on the release page: [how to verify a zip](releases.md#verify-a-release-zip).
+3. **Make a new, empty folder**, for example "Marcel". Do not put it in OneDrive or in a shared folder: it will hold a copy of your mail. Use no folder that you got from someone else.
+4. **Open that folder in Claude:** the **Code** tab, then **Local**.
+5. **Drop the zip** into the message box, and write: "Install this skill. The zip has no signature yet." If the box does not take the zip, write where the file is.
+6. Claude asks where to install it. Choose "For all my projects". On Windows, Claude can say that the signature is not valid. That is correct: the program has none yet.
+7. When it is ready, open a **new session** in the same folder.
+
+## Your computer shows a warning
+
+The program has no signature yet, so your computer does not know who made it. **Go on only if the fingerprint was the same.**
+
+| Computer | What you can see | What you can click |
+|:---|:---|:---|
+| Windows | "Windows protected your PC" | "More info", then "Run anyway" |
+| Mac | A message that Apple cannot check the program | Close the message. Open System Settings, then Privacy & Security, and allow the program there. Or Claude asks if it may allow the program: say yes. |
+
+The words can be different on your computer. If you cannot go on, stop and ask your IT team. Never turn off your virus protection.
+
+**On a Mac, you are one of the first.** We have not tried it on a real Mac with a real sign-in.
+
+## Ask a first question
+
+Put real names in the place of Anna and the budget.
+
+- "What is on my calendar today?"
+- "Who is Anna's manager?"
+- "What is the status of the budget?"
+
+A browser window opens, and you sign in to Microsoft 365. Type your password only in that window, never in the chat. A good answer ends with a list "Sources". Claude asks before it starts a program: read the question, then decide.
+
+## Make your first plan
+
+Say **"first Ask Marcel run"**. Keep the computer on and the app open.
+
+1. Marcel asks a few questions: your languages, and if he may make mail drafts.
+2. He copies the last 3 days of your mail, calendar, tasks and chats to your folder. **This can take from some minutes to some hours**, and stops after 4 hours at the latest. The plan names what is not there yet, and the next runs ask for it again. You can do other work.
+3. During the copy, he asks what each of your mail folders is for.
+4. He writes the plan into your folder, in the file `ask-marcel-plan-<day>.md`.
+5. At the end, he asks if you also want a copy of team spaces, files, notes or plans. For a first try, choose nothing.
+6. He asks if the copy may keep only the last 30 or 90 days. This deletes older notes of the copy on your computer. The originals at Microsoft stay. You can say "No limit".
+7. At the very end, he asks if he may keep your copy up to date by himself: [the background update](background-update.md). You can say no: all the rest works without it.
+
+## Each day
+
+| You want | Say |
+|:---|:---|
+| Your plan | "Ask Marcel, make my plan for today" |
+| To go on with a plan | "continue Ask Marcel" |
+| An answer | Just ask: "Did we decide on the launch date?" |
+| A reply | "Reply to Anna that I agree" |
+| To sign in again | "Ask Marcel, sign in" |
+
+- After about one day, Marcel can ask you to sign in again. Sometimes a window opens for a moment and closes by itself: type nothing in it.
+- On Windows, close the Word and Excel files of the copy before a run. An open file does not get its new version.
+- Correct him during the plan ("Shorter, please"), and he keeps the rule. He also compares his drafts with what you sent.
+- Keep your own remarks in a file of your own, not in the notes of `.marcel/store`. Marcel can write a note there again.
+- Plans and drafts need the app open and the computer awake.
+
+## What he may change
+
+- **He never sends.** He has no command that sends a mail, posts in Teams or invites a person. Replies wait in your Outlook drafts, and texts for Teams wait in a file.
+- **He asks one time if he may make mail drafts.** After your yes, he makes them with no new question.
+- **He asks before he changes tasks, puts drafts in your calendar or moves mails.** You see a list, and you say yes or no.
+- **He asks before he deletes something in Microsoft 365.** This is a rule for the AI, not a lock.
+- If you let him give a Planner task to a colleague, Planner can tell that person.
+- To read some files, he can put a copy in your OneDrive for a short time, then remove it.
+- A calendar block for a private event says only that it is a draft preparation, never the subject.
+- A [plugin](plugins.md) can start another program, which does not have these limits.
+
+## Problems
+
+| What you see | What to do |
+|:---|:---|
+| Claude does not know Marcel | Open a new session in your Marcel folder, in the **Code** tab with **Local** |
+| He says that you must sign in | Say "Ask Marcel, sign in" |
+| The sign-in page refuses you | Your company can block it: ask your IT team |
+| Something else | [Open an issue](https://github.com/ask-marcel/ask-marcel/issues). Everybody can read it: write no names, no mail addresses and no text from your mail, and look at a screenshot before you add it |
+
+A security problem: [report it in private](../SECURITY.md). To stop using it: [Remove Ask Marcel](remove.md). A newer version: [New versions](new-versions.md).
+
+What does it cost? Ask Marcel is free. You pay for your AI app.
