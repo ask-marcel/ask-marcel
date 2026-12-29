@@ -23,7 +23,7 @@ describe('the words on the background update', () => {
   });
 
   it('the question says what the owner will notice, and a no is kept', () => {
-    for (const said of ['every 30 minutes', 'uses no AI', 'changes nothing in Microsoft 365', 'It should close again by itself.']) expect(question).toContain(said);
+    for (const said of ['every 30 minutes', 'uses no AI', 'changes no mail, no event and no task', 'It should close again by itself.']) expect(question).toContain(said);
     expect(question).toContain('`background off`: it keeps the no, so that nobody asks again.');
     expect(question).toContain('Another reason: say it in one line. Never run `background off`');
     expect(readFileSync(path.join(import.meta.dir, '..', 'src', 'use-cases', 'background.ts'), 'utf8')).toContain('Your company can forbid such a job');

@@ -1,6 +1,6 @@
 # The background update and the morning plan
 
-With the background update, the computer of the owner keeps the copy of Microsoft 365 up to date by itself: mail, calendar, chats and tasks each 30 minutes, everything each 2 hours. It uses no AI, starts no plugin, changes nothing in Microsoft 365 and makes no plan. Each work folder has its own answer. The morning plan (section 4) is a second thing: it uses AI.
+With the background update, the computer of the owner keeps the copy of Microsoft 365 up to date by itself: mail, calendar, chats and To Do tasks each 30 minutes, everything, with Planner, each 2 hours. It uses no AI, starts no plugin, changes no mail, no event and no task, and makes no plan. For slides or an `.rtf` file in a new mail or group post, it puts a copy in the folder `.ask-marcel-temp` of the owner's OneDrive to make a PDF, then deletes it. When that delete fails, the copy can stay there. Each work folder has its own answer. The morning plan (section 4) is a second thing: it uses AI.
 
 ## 1. When to ask
 
@@ -12,7 +12,7 @@ Never ask in phase 1, after one question, or two times in a conversation. In a r
 
 The hours: from one hour before the working hours of `memory/profile.md` until their end, on the working days. With none there: Monday to Friday, 7:00 to 17:00. They never go over midnight.
 
-Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? This is new, and few people have tried it. It puts a job in the scheduler of your computer. The job stays when your AI app is closed. It asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00, while the computer is on and you are signed in to it. It uses no AI and changes nothing in Microsoft 365. About once a day a browser window for the Microsoft sign-in can open by itself. It should close again by itself. It can ask for your password, and your phone can get a sign-in request. Do not type in a window and do not approve a request that you did not expect. You can stop at any time: say "Ask Marcel, pause the background update" or "Ask Marcel, switch off the background update"." Options: "Yes (Recommended)", "No".
+Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? This is new, and few people have tried it. It puts a job in the scheduler of your computer. The job stays when your AI app is closed. It asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00, while the computer is on and you are signed in to it. New mail, calendar, chats and To Do tasks come each time, Planner and the rest every 2 hours. It uses no AI, and it changes no mail, no event and no task. For slides in a mail, it puts a copy in your OneDrive for a short time. About once a day a browser window for the Microsoft sign-in can open by itself. It should close again by itself. It can ask for your password, and your phone can get a sign-in request. Do not type in a window and do not approve a request that you did not expect. You can stop at any time: say "Ask Marcel, pause the background update" or "Ask Marcel, switch off the background update"." Options: "Yes (Recommended)", "No".
 
 | Answer | Do |
 |:---|:---|
