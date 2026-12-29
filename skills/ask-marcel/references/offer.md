@@ -53,7 +53,7 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
 
 1. **Ask what is missing.** At most three questions, one at a time: what exactly, when, and where he wants to see it.
 2. **Look for a rule that says the same or the opposite,** in the plugins, in `.marcel/plugins-off/` and in `memory/feedback.md`. The same: propose a change of that plugin. Switched off: ask if he wants that one again. A new one beside it gets another name, only `delegate` keeps its name. The opposite: memory wins over a plugin, so show him the line, and ask if it goes.
-3. **Write the text**, in the language of the owner, into `<workspace>/.marcel/plugins-draft/<name>.md`: a short name with lower-case letters, digits and hyphens, a letter first. Nothing reads this folder, so nothing is on. A table of who owns which topic is always `delegate`: the helpers look for this name. A plugin of this name that is on stays as it is. Write and delete nothing in `plugins-off/`.
+3. **Write the text**, in the language of the owner, into `<workspace>/.marcel/plugins-draft/<name>.md`: a short name with lower-case letters, digits and hyphens, a letter first. Nothing reads this folder, so nothing is on. A table of who owns which topic is always `delegate`: the helpers look for this name. Write and delete nothing in `plugins-off/`.
    - Only the kind `rule`: it starts no program. `steps` names the steps that obey it: `triage`, `research`, `decisions`, `write`, `plan`.
    - Leave `always` out. With `always: true`, each refresh goes on, also with nothing new: use it only when the rule must work without news, and tell the owner.
    - A plugin has no clock: it works when the owner makes a plan. So write "in the first plan of each week", not "on Monday".
@@ -61,7 +61,7 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
    - Never write a rule that sends, posts, invites or deletes, or that takes away a yes of the owner. Say that Marcel does not do this, and what he can do, for example an unsent draft.
    - No password, token or key.
    - One line "Proof": what the plan or the closing answer shows when the rule was used (`plugins.md`, section 3).
-4. **Let the program check it:** `<ask-marcel> plugins --draft <name> --workspace <workspace>`. It changes nothing. Repair a refusal and each line of `warnings`, then run it again.
+4. **Let the program check it:** `<ask-marcel> plugins --draft <name> --workspace <workspace>`. It changes nothing. Repair a refusal and each line of `warnings`, then run it again. A warning on a switched-off plugin, or on a change with no yes, is no repair: ask him.
 5. **A trial.** Do what the rule says one time, on the real data. Only read. No draft, no task, no change of the plan. Say: "With this rule, today's plan would say: ...". With no example today, say so.
 6. **Show it and ask.** In one message:
    - one sentence on what it does, and one on when. The lines at the top "tell the program when to use the rule";
