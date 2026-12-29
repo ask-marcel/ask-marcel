@@ -53,13 +53,13 @@ export const restingOf = (collectText: string): ReadonlyArray<RestingPlugin> => 
 };
 
 // An owner who reads only the plan sees that the data of a plugin is older than the rest, and since when.
-export const restingLines = (resting: ReadonlyArray<RestingPlugin>, now: Date, zone: string): ReadonlyArray<string> => {
+export const restingLines = (resting: ReadonlyArray<RestingPlugin> | undefined, now: Date, zone: string): ReadonlyArray<string> => {
   const today = localOf(now.toISOString(), zone).day;
   const timeOf = (time: string): string => {
     const local = localOf(time, zone);
     return local.day === today ? local.time : `${local.day} ${local.time}`;
   };
-  return resting.map(({ name, dataOf, next, isStopped }) => {
+  return (resting ?? []).map(({ name, dataOf, next, isStopped }) => {
     const stopped = isStopped ? 'its last run was stopped at its time limit, ' : '';
     const data = dataOf === null ? 'no data yet' : `data as of ${timeOf(dataOf)}`;
     return `- Not asked again: **${name}** (${stopped}${data}, next after ${timeOf(next)})`;
