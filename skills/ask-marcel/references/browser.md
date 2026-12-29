@@ -33,4 +33,4 @@ The message and the plan give the whole line, with the path of this program:
 | Windows | `& "<path>\ask-marcel.exe" tool ask-marcel-office-auth install-browser`: for PowerShell. It does not work in `cmd` or Git Bash. |
 | Linux, Mac | `"<path>/ask-marcel" tool ask-marcel-office-auth install-browser` |
 
-Give the owner the line as it is. A `login` command in a message has the same form. For your own calls, use the array of `paths`: it works in each shell.
+With the zip for Bun, the line on Windows is longer, and starts with Bun. Give the owner the line as it is. A `login` command in a message has the same form. For your own calls, use the array of `paths`: it works in each shell.
