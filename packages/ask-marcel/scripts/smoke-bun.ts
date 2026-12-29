@@ -11,15 +11,17 @@
  * On a runner of GitHub, it also lets the real scheduler of the computer start the same words, with a program that only leaves a
  * trace. It never does that on another computer.
  *
- * Usage: bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip
+ * Usage: bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip [<Windows zip with the program, to compare the browser>]
  *
  * Exit codes: 0 every step gave what it must give, 1 a step did not.
  */
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { bunCommand } from '../src/domain/bun-start.ts';
 import { programCallOf } from '../src/domain/tool-call.ts';
+import { tryBrowser } from './package/try-browser.ts';
 import { tryJob } from './package/try-job.ts';
 
 const zip = path.resolve(process.argv[2] ?? path.join('dist', 'ask-marcel-bun.zip'));
@@ -257,24 +259,32 @@ report('a plugin with another program waits, and one that starts Ask Marcel stay
 const installer = run([...start, 'tool', 'ask-marcel-office-auth', 'install-browser'], { more: { PLAYWRIGHT_DOWNLOAD_HOST: 'http://127.0.0.1:9' } });
 report('install-browser', installer.code === 1 && installer.output.includes('127.0.0.1:9') && installer.output.includes('The browser was not installed.'), installer.output);
 
-// Playwright opens a page in the browser of this computer, when there is one. No page of the internet.
-const opener = path.join(bin, 'open.js');
+// Playwright opens a page in the browser of this computer, when there is one.
+const plain = mkdtempSync(path.join(tmpdir(), 'ask-marcel-browser-'));
 const CHANNELS = isWindows ? ['msedge', 'chrome'] : ['chrome', 'msedge'];
-const OPEN = `const { chromium } = await import('./node_modules/playwright/index.mjs');
-for (const channel of ${JSON.stringify(CHANNELS)}) try {
-  const browser = await chromium.launch({ channel, headless: true });
-  const page = await browser.newPage();
-  await page.setContent('<title>opened</title>');
-  console.log(channel, await page.title());
-  await browser.close();
-  process.exit(0);
-} catch (error) { console.log(channel, String(error.message).slice(0, 300)); }`;
-writeFileSync(opener, OPEN);
-// A browser on Windows needs more variables than ours.
-const opened = run([...start.slice(0, -1), opener], { more: isWindows ? { ...(process.env as Record<string, string>), ...env } : {} });
-const hasNone = CHANNELS.every((channel) => opened.output.includes(`Chromium distribution '${channel}' is not found`));
-report(`Playwright opens a browser${hasNone ? ' (there is none on this computer: not tried)' : ''}`, hasNone || opened.output.includes(' opened'), opened.output);
-rmSync(opener);
+const playwrightIn = (folder: string): string => pathToFileURL(path.join(folder, 'node_modules', 'playwright', 'index.mjs')).href;
+const trial = { command: start.slice(0, -1), playwright: playwrightIn(bin), channels: CHANNELS };
+for (const [name, folder] of [
+  ['folders with odd signs', path.join(root, 'browser')],
+  ['plain folders', plain],
+] as const) {
+  const { isOpened, hasNone, output } = await tryBrowser({ ...trial, folder });
+  report(`Playwright opens a browser with ${name}${hasNone ? ' (there is none on this computer: not tried)' : ''}`, hasNone || isOpened, output.slice(0, 6000));
+}
+const withProgram = process.argv[3];
+if (withProgram !== undefined) {
+  run([path.join(windows, 'System32', 'tar.exe'), '-x', '-f', path.resolve(withProgram)], { cwd: plain });
+  const exe = path.join(plain, 'ask-marcel', 'bin');
+  const answer = await tryBrowser({
+    ...trial,
+    command: [path.join(exe, 'ask-marcel.exe')],
+    more: { BUN_BE_BUN: '1' },
+    playwright: playwrightIn(exe),
+    folder: path.join(plain, 'exe'),
+  });
+  console.log(`\n== for comparison, the program of the other zip: ${answer.isOpened ? 'ok' : 'FAILED'}\n${answer.output.slice(0, 6000)}`);
+}
+rmSync(plain, { recursive: true, force: true });
 
 if (process.env['GITHUB_ACTIONS'] === 'true') {
   const job = await tryJob({ bin, folder: path.join(root, 'job $x é'), start: (place) => bunCommand(process.execPath, (file) => path.join(place, file)) });

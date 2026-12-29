@@ -318,7 +318,7 @@ jobs:
       - name: smoke test of the zip for Bun
         if: ${{ !cancelled() }}
         run: |
-          bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip
+          bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip $env:ZIP
           if ($LASTEXITCODE -ne 0) { throw 'the smoke test of the zip for Bun failed' }
 
   test-linux:
