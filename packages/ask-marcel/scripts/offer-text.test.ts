@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { cellOf, planMemory, tableOf } from '../src/domain/memory-tidy.ts';
 import { parsePlugin, proofOf } from '../src/domain/plugin.ts';
 
 // When Marcel may offer a plugin, and what counts as the yes. Only the text holds these rules: no program can check them.
@@ -115,11 +116,45 @@ describe('the way to a plugin', () => {
   });
 });
 
+describe('the same request on another day', () => {
+  const again = offer.split('## 7.', 2)[1] ?? '';
+
+  it('is counted only in a run with the owner, in few words, and never becomes a rule', () => {
+    expect(again).toContain('Only in a run with the owner, at step 11');
+    expect(again).toContain('After one question, keep no list');
+    expect(again).toContain('never the text of a mail');
+    expect(again).toContain('never becomes a rule of `memory/feedback.md` by its count');
+    expect(textOf('references/learn-loop.md')).toContain('A row with the output `Request` is no edit: `offer.md`, section 7.');
+  });
+
+  it('the first day brings no offer, the second one does, and an answer takes the row away', () => {
+    expect(again).toContain('This is no offer yet, except when his own words say that it comes back ("every Monday"): then go to section 1.');
+    expect(again).toContain('He asked again, so offer it now when section 1 permits it.');
+    expect(again).toContain('or a "no": delete the row.');
+    expect(when).toContain('or on another day (section 7)');
+  });
+
+  it('stands in the table of the learn loop, where tidy takes it away 30 days after the last time', () => {
+    const table = again
+      .split('\n')
+      .filter((line) => line.startsWith('|'))
+      .join('\n');
+    const [row = ''] = tableOf(table)?.rows ?? [];
+    const rule = { column: 'Last seen', closed: false, days: 30 };
+    const movesOn = (day: string): number => planMemory(rule, table, new Date(`${day}T12:00:00Z`)).moves.length;
+
+    expect(textOf('references/learn-loop.md')).toContain('First seen | Last seen | Output | Pattern | Example | Count');
+    expect(cellOf(tableOf(table) as NonNullable<ReturnType<typeof tableOf>>, row, 'Output')).toBe('Request');
+    expect([movesOn('2027-01-21'), movesOn('2027-01-22')]).toEqual([0, 1]);
+  });
+});
+
 describe('the ways to this page', () => {
   it('a run offers after the batch of writes, and never in phase 1', () => {
     const close = partOf(run, '### 11. Close', '## Two phases');
 
-    expect(close).toContain('\n   - **The offer.** Did the owner ask for something in this conversation');
+    expect(close).toContain('\n   - **The offer.** Did the owner ask for anything beside the plan in this conversation');
+    expect(close).toContain('Read `references/offer.md` now, section 7 first.');
     expect(close).toContain('Its question comes after the batch of item 7, and then item 7 ends there.');
     expect(partOf(run, '## Two phases', '## Modes')).not.toContain('offer.md');
     expect(run).toContain('| `references/offer.md` |');
