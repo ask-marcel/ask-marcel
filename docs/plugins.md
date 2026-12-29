@@ -2,7 +2,24 @@
 
 [Ask Marcel](../README.md) · [Guide](guide.md)
 
-A plugin is one markdown file that adds a source, a research tool or a rule to the daily run, with no change to the skill. A full run works with no plugin.
+A plugin teaches Marcel something for your daily plan: a short text file with a rule, a new source or a research tool. You do not need one: a plan works with no plugin.
+
+## Marcel can write one for you
+
+You do not have to know this page. Ask for something that will come back, and Marcel can offer to put it in each plan:
+
+> **You:** Which orders of Northwind and Contoso are late? I need this every Monday.
+> **Marcel:** Three orders are late: ... Shall I put this in your plan every Monday from now on? I can build a small plugin for it.
+
+- He answers your question first, and offers one time in a conversation. A "no" is remembered.
+- He shows what your plan would say today, and the full text of the plugin. It is on only after your yes to that text.
+- It works when you make a plan, not at a fixed hour.
+- For a short wish ("never write Dear to Kim") he needs no plugin: he keeps it in his memory.
+- He writes only rules. A rule cannot start a program, send something or take away one of your questions.
+
+Say "make a plugin for this", "which plugins do I have?", "change", "switch off" or "remove" and the name, at any time. In your AI agent, begin with "Ask Marcel", because some agents have plugins of their own.
+
+## Write one yourself
 
 **Take plugins only from people you trust.** A plugin can start another program, and that program does not have the limits of Ask Marcel. A plugin is off until you say yes. After a change in its file, it waits for a new yes.
 
@@ -14,6 +31,6 @@ A source plugin has three parts:
 | Read | Tells the triage how to read that data | The triage | `## Read` and `## Rules` |
 | Research | Gives the researcher read-only commands | The researcher | `## Research` |
 
-A rule plugin (`kind: rule`, planned) gives rules and a map to the helper agents.
+A rule plugin (`kind: rule`) names the steps of the plan that it changes, and gives its rules. It starts no program.
 
 The complete guide has the front matter, the problems and their causes, and one sample of each kind: [`skills/ask-marcel/references/plugins.md`](../skills/ask-marcel/references/plugins.md). A test of the package runs each sample of the guide through the real parser.

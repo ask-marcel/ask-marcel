@@ -71,7 +71,7 @@ Microsoft 365: read the local store (`<workspace>/.marcel/store/`, made by `ask-
 
 ## Plugins
 
-Plugins are optional. A plugin is one `.md` file in `<workspace>/.marcel/plugins/` that the owner writes. It is on after the owner's yes: to turn it off, move it out. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
+Plugins are optional. A plugin is one `.md` file in `<workspace>/.marcel/plugins/`. The owner writes it, or you build it with him (`references/offer.md`). It is on after the owner's yes: to turn it off, move it out. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
 
 Four kinds: `script` and `agent` (sources), `tool` (research) and `rule` (a way to do the steps that its `steps:` line names).
 
@@ -171,7 +171,7 @@ Read the Inbox, Sent Items and the drafts one more time right before the last wr
 4. Give the owner a short answer: what changed, the day in compact form, the drafts with their links, and the link to the plan file. Ask each decision that is still open as a choice question, never as a line only. End with one line for each rule and agent plugin: applied, not due or failed.
 5. At the end of the first run, offer the other sources and the size limit (`references/store-setup.md`, sections 2 and 5). Then, in each run: `references/background.md`, section 1.
 6. Do the separate writes that wait, after their own yes (`references/writes.md`, section 6).
-7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After the batch, run `paths` again. With `update`: `references/update.md`.
+7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After it, when the owner asked for something in this conversation that will come back: `references/offer.md`. After an offer, leave out the rest of this item. After the batch, run `paths` again. With `update`: `references/update.md`.
 
 ## Two phases
 
@@ -223,6 +223,7 @@ A scheduled run starts with no owner, in two phases. Phase 1 asks nothing.
 | `references/checks.md` | You read an item in full, you write a context file or a plan row, or you do a refresh. |
 | `references/access.md` | Step 8, and each time a read gives "access denied". |
 | `references/plugins.md` | The owner adds or changes a plugin, or `check` lists an invalid plugin. |
+| `references/offer.md` | Step 11, when a request of the owner will come back. He wants to make, change or list plugins. |
 | `references/receipt.md` | Step 11, and each time `done` refuses the plugin receipt. |
 | `references/background.md` | Step 11, and when the owner speaks of the background update or a plan each morning. |
 | `references/harnesses.md` | You make or change a scheduled run, or one did not start. A helper agent stopped early. |
