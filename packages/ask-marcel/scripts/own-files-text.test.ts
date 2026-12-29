@@ -70,4 +70,28 @@ describe('the main run', () => {
     expect(stepOf('9. Write agents')).toContain('When they are back, join their Teams texts');
     expect(stepOf('9. Write agents')).toContain('move a block when two took the same time');
   });
+
+  it('reads the decisions of a researcher in a refresh too', () => {
+    const refresh = textOf('references', 'checks.md');
+
+    expect(refresh).toContain('Read its files as step 6 of `INSTRUCTIONS.md` says.');
+    expect(refresh).not.toContain('Read only its summary file');
+  });
+
+  it('saves the signature that each drafter reads, before it starts the drafters', () => {
+    const step = stepOf('9. Write agents');
+    const saved = step.indexOf('First save the signature one time: `get-mail-signature --output-path <run>/sig.html`.');
+
+    expect(saved).toBeGreaterThan(-1);
+    expect(step.indexOf('Start one drafter for each topic group')).toBeGreaterThan(saved);
+  });
+});
+
+describe('a helper that starts later in the same run', () => {
+  it('writes over no file of an earlier one', () => {
+    expect(drafter).toContain('when a file is there already, keep its entries and add yours.');
+    expect(textOf('agents', 'triage.md')).toContain('`<run>/research/batch-<N>.md`, with the next number that is free');
+    expect(textOf('references', 'checks.md')).toContain('with these rows as its batch, with the next number that is free.');
+    expect(textOf('agents', 'document-reader.md')).toContain('with the name of your output file at the start of its name.');
+  });
 });

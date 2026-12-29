@@ -72,4 +72,4 @@ The triage of a refresh stays light: it sorts from the change rows and the previ
 - Write what you read in the context file as a dated entry. A later run does not read it again.
 - Check each item that you read in full (sections 2 to 4).
 - A file with no access: `access.md`.
-- Who reads: the main run, for one or two rows. For more rows, start one researcher (`agents/researcher.md`, fast model) with these rows as its batch. Read only its summary file.
+- Who reads: the main run, for one or two rows. For more rows, start one researcher (`agents/researcher.md`, fast model) with these rows as its batch, with the next number that is free. Read its files as step 6 of `INSTRUCTIONS.md` says.

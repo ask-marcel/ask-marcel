@@ -151,7 +151,7 @@ Also list the files with no access (`noAccessFile` of `changes`), and give their
 
 ### 9. Write agents
 
-Start one drafter for each topic group (`agents/drafter.md`, fast model), all at the same time. One writer for each draft. They write the mail drafts and their context files, and the Teams texts. They also write the `ops.json` files of the tasks and the calendar drafts (`agents/drafter.md`). Documents: `references/drafts.md`, section 7.
+First save the signature one time: `get-mail-signature --output-path <run>/sig.html`. Start one drafter for each topic group (`agents/drafter.md`, fast model), all at the same time. One writer for each draft. They write the mail drafts and their context files, and the Teams texts. They also write the `ops.json` files of the tasks and the calendar drafts (`agents/drafter.md`). Documents: `references/drafts.md`, section 7.
 
 When they are back, join their Teams texts (`references/drafts.md`, section 6), do step 7 for each `decisions.tsv`, and move a block when two took the same time.
 
