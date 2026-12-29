@@ -24,12 +24,12 @@ When the message names `install-browser --with-deps`, the browser needs librarie
 
 ## Linux: no screen
 
-The sign-in opens a window, so it needs a screen, also when it renews itself. A server without one needs a virtual screen. The steps are in the guide of the sign-in tool: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen. They come from one server with Ubuntu. Write `<bin>/ask-marcel tool` before `ask-marcel-office-auth`. The owner installs `xvfb` and `x11vnc` himself: `sudo` can ask for the password.
+A Linux computer has no screen when `DISPLAY` and `WAYLAND_DISPLAY` are both empty. The sign-in opens a window, so it needs a screen, also when it renews itself. A server without one needs a virtual screen. The steps are in the guide of the sign-in tool: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen. They come from one server with Ubuntu. Write `<bin>/ask-marcel tool` before `ask-marcel-office-auth`. The owner installs `xvfb` and `x11vnc` himself: `sudo` can ask for the password.
 
 - **A person must sign in** (the first time, or `needs-owner`): the section "Sign in through VNC" of the guide. The owner sees the window on his own computer and types the password there, never in the chat. In its step 4, use `login --renew`. Never start this sign-in with `xvfb-run`: nobody can see that window.
 - **`collect`**: put `xvfb-run -a` before the whole command. It keeps `--out` as it is. When the sign-in has 2 hours or less left, `collect` renews it in a window that nobody must answer. When Microsoft asks for a person, it gives `needs-owner`.
 - **Other commands:** start them without `xvfb-run`. It mixes the log with the answer.
-- **Without a virtual screen**, `signIn` is `not-checked` when the sign-in must renew itself, and its reason names the screen. Microsoft 365 then stops about 24 hours after the last sign-in.
+- **After a `collect` without a virtual screen**, `signIn` is `not-checked` when the sign-in had to renew itself. The reason names the screen, or says that the last try failed a short time ago. Then no new window opens for 15 minutes, and up to 1 hour after more failures, also under `xvfb-run -a`. Wait, or let the owner sign in as above. With no renewal, Microsoft 365 stops about 24 hours after the last sign-in.
 - **The background update** starts with no `xvfb-run`, so it cannot renew the sign-in on such a computer. Tell the owner before he switches it on.
 
 ## The command of the message
