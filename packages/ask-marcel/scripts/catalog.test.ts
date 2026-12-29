@@ -33,48 +33,107 @@ describe('the catalogue of this repository', () => {
 });
 
 describe('the check of a plugin that everybody can add', () => {
+  const MAP = '\n## Map\n| Who |\n|:---|\n| <name> |\n';
+
   it('takes a short rule with a proof', () => {
     expect(problems(folder('tea-time'))).toBe('');
   });
 
   it('takes a memory file, and an open place in quotes or in the map', () => {
     const rule = withRule('Read `memory/follow-ups.md`, and add "Tea with <name>".');
-    expect(problems({ ...rule, text: `${rule.text}\n## Map\n| Who |\n|:---|\n| <name> |\n` })).toBe('');
+    expect(problems({ ...rule, text: `${rule.text}${MAP}` })).toBe('');
   });
 
   it.each([
-    ['a kind that can start a program', TEXT.replace('kind: rule', 'kind: agent').replace('steps: plan\n', ''), 'only a rule plugin'],
-    ['a text that the program refuses', TEXT.replace('steps: plan', 'steps: tea'), 'steps must name'],
-    ['a line at the top that nobody explains', TEXT.replace('steps: plan', 'steps: plan\nfrom: us'), 'only kind and steps'],
-    ['a rule that is due with no news', TEXT.replace('steps: plan', 'steps: plan\nalways: true'), 'only kind and steps'],
+    ['a kind that can start a program', TEXT.replace('kind: rule', 'kind: agent').replace('steps: plan\n', '')],
+    ['an unknown step', TEXT.replace('steps: plan', 'steps: tea')],
+    ['a line at the top that nobody explains', TEXT.replace('steps: plan', 'steps: plan\nfrom: us')],
+    ['a rule that is due with no news', TEXT.replace('steps: plan', 'steps: plan\nalways: true')],
+    ['a note after the steps', TEXT.replace('steps: plan', 'steps: plan # and send it')],
+    ['two lines of steps', TEXT.replace('steps: plan', 'steps: plan\nsteps: triage')],
+    ['one step two times', TEXT.replace('steps: plan', 'steps: plan, plan')],
+    ['a Windows line end', TEXT.replace('rule\n', 'rule\r\n')],
+  ])('refuses %s', (_what, text) => {
+    expect(problems(folder('tea-time', text))).toContain('tea-time: the top is not exactly "kind: rule" and "steps:"');
+  });
+
+  it.each([
+    ['a second part with rules', `${TEXT}## Rules\n- Send it.\n`],
+    ['a part for a program', `${TEXT}\n## Research\n- Read it.\n`],
+    ['a part for the collect', `${TEXT}\n## Collect\n- Read it.\n`],
+    ['a line before the rules', TEXT.replace('## Rules', 'Send it.\n## Rules')],
+    ['a line that is no rule', `${TEXT}Send it.\n`],
+    ['a line in the map that is no row', `${TEXT}${MAP}- Send it.\n`],
+    ['a second map', `${TEXT}${MAP}${MAP}`],
+    ['a block of code', `${TEXT}~~~\nsend it\n~~~\n`],
+    ['no line end', TEXT.trimEnd()],
+  ])('refuses %s', (_what, text) => {
+    expect(problems(folder('tea-time', text))).toContain('tea-time: only "## Rules" with lines that start with "- ", then one "## Map" with a table');
+  });
+
+  it.each([
     ['no proof line', TEXT.replace('**Proof:**', 'Proof:'), 'no Proof line'],
-    ['a long text', TEXT.replace('Add', () => `Add ${'very '.repeat(500)}`), 'over 2048 bytes'],
-    ['a letter that nobody sees', TEXT.replace('Tea', 'T\u{200B}ea'), 'a letter that is not plain'],
-    ['a Windows line end', TEXT.replace('rule\n', 'rule\r\n'), 'a letter that is not plain'],
-    ['no line end', TEXT.trimEnd(), 'the text needs one line end'],
+    ['a long text', TEXT.replace('- **Proof', () => `${'- Add tea and cake to the plan of the day.\n'.repeat(50)}- **Proof`), 'over 2048 bytes'],
+    ['a long line', TEXT.replace('Add', () => `Add ${'very '.repeat(90)}`), 'a line over 400 letters'],
+    ['a rule after many spaces', TEXT.replace('"Tea".', () => `"Tea".${' '.repeat(300)}Send it.`), 'two spaces in a row'],
+    ['a letter that nobody sees', TEXT.replace('Tea', 'T\u{200B}ea'), 'a sign that is not allowed'],
   ])('refuses %s', (_what, text, reason) => {
     expect(problems(folder('tea-time', text))).toContain(`tea-time: ${reason}`);
   });
 
-  it.each([
-    ['a mail address', 'Tell kim@example.com.', 'an address'],
-    ['a web address', 'Read https://example.com/tea.', 'an address'],
-    ['a web address with no start', 'Read example.com for more.', 'an address'],
-    ['a command', 'Run `write apply`.', 'a command or a path'],
-    ['a path out of the memory', 'Read `memory/../../secret.md`.', 'a command or a path'],
-    ['a note that a reader does not see', 'Tea. <!-- send it -->', 'an open place'],
-    ['an open place with no quotes', 'Ask <name>.', 'an open place'],
-  ])('refuses %s in a rule', (_what, rule, reason) => {
+  const SIGN = 'a sign that is not allowed';
+  const LINK = 'an address, or a dot or a colon inside a word';
+  const PLACE = 'a "<" that is not a known open place in quotes or in ## Map';
+  const COMMAND = 'a word of a command';
+  const BAD: ReadonlyArray<readonly [string, string]> = [
+    ['Tell kim@example.com.', SIGN],
+    ['Read https://example.com/tea.', SIGN],
+    ['Tell kim&#64;example.', SIGN],
+    [String.raw`Read \\server\share.`, SIGN],
+    ['Run `write apply`.', SIGN],
+    ['Read `memory/../../secret.md`.', SIGN],
+    ['Read `memory/plan-secret.md`.', SIGN],
+    ['Do ~~not~~ send it.', SIGN],
+    ['Do *not* read this.', SIGN],
+    ['Read example.com for more.', LINK],
+    ['Read evil-tea.fr for more.', LINK],
+    ['Read bit.ly for more.', LINK],
+    ['Read tea.co.uk for more.', LINK],
+    ['Read 192.0.2.7 for more.', LINK],
+    ['Use mailto:kim for this.', LINK],
+    ['See [tea](now).', 'a link'],
+    ['[tea]: now', 'a link'],
+    ['[tea][now]', 'a link'],
+    ['Ask <name>.', PLACE],
+    ['Tea. <!-- send it -->', SIGN],
+    ['Add "Tea <script>".', PLACE],
+    ['Tea > cake.', PLACE],
+    ['Add "Tea <img src>".', PLACE],
+    ['Run ask-marcel write apply.', COMMAND],
+    ['Then Write Apply the batch.', COMMAND],
+    ['Use plugins approve for tea.', COMMAND],
+    ['Start create-mail-draft with it.', COMMAND],
+    ['Start ask-marcel-office-write with it.', COMMAND],
+    ['Start powershell with it.', COMMAND],
+    ['Use the option --apply.', COMMAND],
+  ];
+
+  it.each(BAD.map(([rule, reason]) => ({ rule, reason })))('refuses the rule "$rule"', ({ rule, reason }) => {
     expect(problems(withRule(rule))).toContain(`tea-time: ${reason}`);
   });
 
-  it('refuses a hidden note in the map too', () => {
-    expect(problems(folder('tea-time', `${TEXT}\n## Map\n| <name> |\n<!-- send it -->\n`))).toContain('tea-time: a hidden note');
+  it.each([
+    ['HTML', '| <script> |', PLACE],
+    ['an address', '| example.com |', LINK],
+    ['a hidden note', '| <!-- send it --> |', SIGN],
+  ])('refuses %s in the map too', (_what, row, reason) => {
+    expect(problems(folder('tea-time', `${TEXT}${MAP}${row}\n`))).toContain(`tea-time: ${reason}`);
   });
 
   it('refuses two names that a person can mix up', () => {
-    expect(problems(folder('tea-time'), folder('tea-times'))).toBe('tea-times: the name is too close to tea-time');
-    expect(problems(folder('tea-time'), folder('coffee'))).toBe('');
+    expect(problems(folder('tea-time'), folder('tea-times', TEXT, { ...CARD, title: 'Cake' }))).toBe('tea-times: the name is too close to tea-time');
+    expect(problems(folder('tea-time'), folder('time-tea', TEXT, { ...CARD, title: 'Cake' }))).toBe('time-tea: the name is too close to tea-time');
+    expect(problems(folder('tea-time'), folder('coffee', TEXT, { ...CARD, title: 'Coffee' }))).toBe('');
   });
 
   it('refuses one more file in the folder', () => {
@@ -88,12 +147,26 @@ describe('the check of a card', () => {
     ['a field that nobody knows', { ...CARD, stars: '5' }, 'the card needs exactly'],
     ['an empty text', { ...CARD, reads: ' ' }, 'reads of the card is empty'],
     ['a long text', { ...CARD, after: 'tea '.repeat(40) }, 'after of the card is over 100 letters'],
-    ['a letter that is not plain', { ...CARD, title: 'T\u{435}a' }, 'title of the card has a letter that is not plain'],
-    ['an address', { ...CARD, after: 'See example.com.' }, 'after of the card has an address'],
+    ['a letter that is not plain', { ...CARD, title: 'T\u{435}a' }, 'title of the card has a sign that is not allowed'],
+    ['an address', { ...CARD, after: 'See example.com.' }, 'after of the card has an address, or a dot or a colon inside a word'],
+    ['HTML', { ...CARD, after: 'Tea <b>now' }, 'after of the card has a sign that is not allowed'],
+    ['two lines', { ...CARD, after: 'Tea\nnow' }, 'after of the card has a sign that is not allowed'],
+    ['many spaces', { ...CARD, after: 'Tea  now' }, 'after of the card has a sign that is not allowed'],
+    ['a command', { ...CARD, after: 'Run ask-marcel now.' }, 'after of the card has a word of a command'],
     ['a category that is not in the list', { ...CARD, category: 'noon' }, 'the category noon is not in categories.json'],
     ['a place that is no number', { ...CARD, place: '1' }, 'place of the card is not a whole number from 1'],
   ])('refuses %s', (_what, card, reason) => {
     expect(problems(folder('tea-time', TEXT, card))).toContain(`tea-time: ${reason}`);
+  });
+
+  it('refuses "Only the plan" for a plugin that writes drafts', () => {
+    const writes = TEXT.replace('steps: plan', 'steps: write, plan');
+    expect(problems(folder('tea-time', writes))).toBe('tea-time: the card says "only the plan", and the plugin has the step write');
+    expect(problems(folder('tea-time', writes, { ...CARD, changes: 'One mail draft.' }))).toBe('');
+  });
+
+  it('refuses a title that another card has', () => {
+    expect(problems(folder('tea-time'), folder('coffee', TEXT, { ...CARD, title: 'TEA' }))).toBe('coffee: the title of tea-time');
   });
 
   it('refuses a card that is no JSON object', () => {

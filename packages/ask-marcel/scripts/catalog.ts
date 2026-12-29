@@ -1,13 +1,13 @@
 /*
  * The catalogue of plugins (`catalog/` of the repository): one folder for each plugin, with its text (`plugin.md`) and the
  * card of the website (`card.json`). `catalog/index.json` is the one list for the program and for the website, made by
- * `scripts/build-catalog.ts`. The check refuses what a reader of the text would not see, and what could start a program or
- * name an address. A check cannot judge the meaning of a rule: a person reads each text before it lands.
+ * `scripts/build-catalog.ts`. The check knows one form and the signs that it allows, and refuses all else: so a text shows
+ * a reader all that it says. It cannot judge what a rule means: a person reads each text and each card before it lands.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { RulePlugin } from '../src/domain/plugin.ts';
-import { parsePlugin, proofOf } from '../src/domain/plugin.ts';
+import { parsePlugin, proofOf, RULE_STEPS } from '../src/domain/plugin.ts';
 import { sectionOf } from '../src/domain/research.ts';
 
 export type CatalogFolder = { readonly name: string; readonly files: ReadonlyArray<string>; readonly text: string; readonly card: string };
@@ -24,9 +24,44 @@ const MAX_LETTERS = 100;
 // Fewer changed letters than this between two names, and a person takes one for the other.
 const NAME_DISTANCE = 3;
 
-const NOT_PLAIN = /[^\n\u{20}-\u{7E}]/u;
-const ADDRESS = /@|:\/\/|\bwww\.|\b[\w-]+\.(?:com|net|org|io|eu|dev|app|info|biz|ru|cn)\b/i;
-const MEMORY_FILE = /^memory\/[a-z-]+\.md$/;
+const MAX_LINE = 400;
+
+const TOP = /^---\nkind: rule\nsteps: ([a-z, ]+)\n---\n/;
+const BODY = /^## Rules\n(?:- [^\n]+\n)+(?:\n## Map\n(?:\|[^\n]*\|\n)+)?$/;
+
+const PROOF_LABEL = '- **Proof:** ';
+const TABLE_LINE = /^\|(?::---\|)+$/gm;
+const MEMORY_FILE = /`memory\/(?:decisions|follow-ups|glossary|key-dates|people|profile)\.md`/g;
+// The places that the user, or the plan, fills in. One word more is one line here, and a person reads it.
+const PLACES = [
+  '<city>',
+  '<condition, or "never">',
+  '<customer>',
+  '<date of Monday as YYYY-MM-DD>',
+  '<mail address>',
+  '<name>',
+  '<number>',
+  '<person>',
+  '<their domain>',
+  '<topic>',
+  '"<"',
+];
+
+const NOT_ALLOWED = /[^\w .,:;?"'()[\]|<>\n-]|_/;
+// A dot ends a sentence and a colon ends a word: inside a word, they make an address. "1:1" and "16:00" are no address.
+const IN_A_WORD = /\.[^\s")]|(?<!\d):[^\s]|:[^\s\d]/;
+const LINK = /\]\s*[([:]/;
+const OFFICE_COMMANDS = readFileSync(path.join(import.meta.dir, 'office-commands.txt'), 'utf8')
+  .split('\n')
+  .flatMap((line) => line.split(' ').slice(1, 2))
+  .filter((name) => name.includes('-'));
+const PROGRAMS = ['ask-marcel', 'bash', 'bun', 'cmd', 'curl', 'git', 'node', 'npm', 'npx', 'powershell', 'python', 'pwsh', 'wget'];
+const OWN_COMMANDS = ['context-file', 'plugins approve', 'store-prune', 'store-setup', 'write apply', 'write plan', 'write undo'];
+const COMMANDS = [...PROGRAMS, ...OWN_COMMANDS, ...OFFICE_COMMANDS];
+const hasCommand = (words: string): boolean => {
+  const plain = ` ${words.toLowerCase().replaceAll(/[^a-z-]+/g, ' ')} `;
+  return words.includes('--') || COMMANDS.some((name) => plain.includes(` ${name} `) || plain.includes(` ${name}-`));
+};
 
 const readText = (file: string): string => {
   try {
@@ -59,37 +94,52 @@ const jsonOf = (text: string): unknown => {
 const fieldsOf = (text: string): Readonly<Record<string, unknown>> => new Object(jsonOf(text)) as Readonly<Record<string, unknown>>;
 const categoriesOf = (catalog: Catalog): ReadonlyArray<Category> => jsonOf(catalog.categories) as ReadonlyArray<Category>;
 
-const topLines = (text: string): ReadonlyArray<string> => text.split('\n---\n', 1)[0]?.split('\n').slice(1) ?? [];
-// The part in which each "<...>" is a place that the user fills in: `## Map`, and words in quotes.
-const withoutOpenPlaces = (text: string): string => text.replace(sectionOf(text, '## Map') ?? '', '').replaceAll(/"[^"\n]*"/g, '');
+const withoutPlaces = (text: string): string => PLACES.reduce((left, place) => left.replaceAll(place, ''), text);
 
-const textProblems = (name: string, text: string): ReadonlyArray<string> => {
-  const plugin = parsePlugin(`${name}.md`, text);
-  if (!plugin.ok) return [plugin.error.message];
-  const code = Array.from(text.matchAll(/`([^`]*)`/g), (match) => match[1] ?? '');
-  const checks: ReadonlyArray<readonly [boolean, string]> = [
-    [plugin.value.kind !== 'rule', 'only a rule plugin can be in the catalogue'],
-    [topLines(text).some((line) => !/^(?:kind|steps): /.test(line)), 'only kind and steps can be at the top'],
-    [proofOf(plugin.value.rules) === null, 'no Proof line'],
+// The rules with no Proof label and no memory file, and the map with no line under its head: what stays holds only plain words.
+const wordsOf = (body: string): string => {
+  const [rules = '', map = ''] = body.split('\n## Map\n', 2);
+  const quoted = rules.replaceAll(/"[^"\n]*"/g, (words) => withoutPlaces(words));
+  const words = quoted.replace('## Rules', '').replace(PROOF_LABEL, '- ').replaceAll(MEMORY_FILE, '');
+  return `${words}\n${withoutPlaces(map).replaceAll(TABLE_LINE, '')}`;
+};
+
+type Check = readonly [isWrong: boolean, problem: string];
+const found = (checks: ReadonlyArray<Check>): ReadonlyArray<string> => checks.flatMap(([isWrong, problem]) => (isWrong ? problem : []));
+
+const signChecks = (words: string): ReadonlyArray<Check> => [
+  [NOT_ALLOWED.test(words), 'a sign that is not allowed'],
+  [IN_A_WORD.test(words), 'an address, or a dot or a colon inside a word'],
+  [LINK.test(words), 'a link'],
+  [hasCommand(words), 'a word of a command'],
+];
+
+const textProblems = (text: string): ReadonlyArray<string> => {
+  const [top = '', steps = ''] = TOP.exec(text) ?? [];
+  // Known steps, each one time, in the order of the run.
+  const known = RULE_STEPS.filter((step) => steps.split(', ').includes(step)).join(', ');
+  if (top === '' || steps !== known) return ['the top is not exactly "kind: rule" and "steps:" with known steps, in the order of the run'];
+  const body = text.slice(top.length);
+  if (!BODY.test(body)) return ['only "## Rules" with lines that start with "- ", then one "## Map" with a table, can be in the text'];
+  const words = wordsOf(body);
+  return found([
+    [proofOf(body) === null, 'no Proof line'],
     [Buffer.byteLength(text) > MAX_BYTES, `over ${MAX_BYTES} bytes`],
-    [NOT_PLAIN.test(text), 'a letter that is not plain (ASCII)'],
-    [!/[^\n]\n$/.test(text), 'the text needs one line end at its end'],
-    [ADDRESS.test(text), 'an address of a mail or of a website'],
-    [code.some((one) => !MEMORY_FILE.test(one)), 'a command or a path that is not a memory file'],
-    [text.includes('<!'), 'a hidden note'],
-    [withoutOpenPlaces(text).includes('<'), 'an open place "<...>" that is not in quotes or in ## Map'],
-  ];
-  return checks.flatMap(([isWrong, problem]) => (isWrong ? problem : []));
+    [body.split('\n').some((line) => line.length > MAX_LINE), `a line over ${MAX_LINE} letters`],
+    [body.includes('  '), 'two spaces in a row'],
+    ...signChecks(words),
+    [/[<>]/.test(words), 'a "<" that is not a known open place in quotes or in ## Map'],
+  ]);
 };
 
 const wordProblems = (card: Readonly<Record<string, unknown>>): ReadonlyArray<string> =>
   WORDS.flatMap((field) => {
     const value = card[field];
     if (typeof value !== 'string' || value.trim() === '') return `${field} of the card is empty`;
+    const checks: ReadonlyArray<Check> = [[/[<>[\]|\n]| {2}/.test(value), 'a sign that is not allowed'], ...signChecks(value)];
     return [
       ...(value.length > MAX_LETTERS ? [`${field} of the card is over ${MAX_LETTERS} letters`] : []),
-      ...(NOT_PLAIN.test(value) ? [`${field} of the card has a letter that is not plain (ASCII)`] : []),
-      ...(ADDRESS.test(value) ? [`${field} of the card has an address`] : []),
+      ...found(checks).map((problem) => `${field} of the card has ${problem}`),
     ];
   });
 
@@ -118,19 +168,35 @@ const distanceOf = (one: string, other: string): number => {
   return last.at(-1) ?? 0;
 };
 
-const nameProblems = (name: string, before: ReadonlyArray<CatalogFolder>): ReadonlyArray<string> =>
-  before.filter((other) => distanceOf(name, other.name) < NAME_DISTANCE).map((other) => `the name is too close to ${other.name}`);
+// "status-mail" and "mail-status" are as near as two names with one other letter.
+const inOrder = (name: string): string =>
+  name
+    .split('-')
+    .toSorted((one, other) => one.localeCompare(other, 'en'))
+    .join('-');
+const areNear = (one: string, other: string): boolean => distanceOf(one, other) < NAME_DISTANCE || distanceOf(inOrder(one), inOrder(other)) < NAME_DISTANCE;
+const titleOf = (card: string): string => String(fieldsOf(card)['title']).toLowerCase();
+
+const problemsBeside = ({ name, card }: CatalogFolder, before: ReadonlyArray<CatalogFolder>): ReadonlyArray<string> => [
+  ...before.filter((other) => areNear(name, other.name)).map((other) => `the name is too close to ${other.name}`),
+  ...before.filter((other) => titleOf(card) === titleOf(other.card)).map((other) => `the title of ${other.name}`),
+];
+
+const promiseProblems = (text: string, card: string): ReadonlyArray<string> =>
+  /^steps: .*\bwrite\b/m.test(text) && /only the plan/i.test(card) ? ['the card says "only the plan", and the plugin has the step write'] : [];
 
 // Each problem in words, with the name of its plugin. None: the catalogue can go out.
 export const catalogProblems = (catalog: Catalog): ReadonlyArray<string> =>
-  catalog.folders.flatMap(({ name, files, text, card }, at) =>
-    [
+  catalog.folders.flatMap((folder, at) => {
+    const { name, files, text, card } = folder;
+    return [
       ...(files.join(' and ') === FILES ? [] : [`the folder has more or less than ${FILES}`]),
-      ...textProblems(name, text),
+      ...textProblems(text),
       ...cardProblems(card, categoriesOf(catalog)),
-      ...nameProblems(name, catalog.folders.slice(0, at)),
-    ].map((problem) => `${name}: ${problem}`)
-  );
+      ...promiseProblems(text, card),
+      ...problemsBeside(folder, catalog.folders.slice(0, at)),
+    ].map((problem) => `${name}: ${problem}`);
+  });
 
 const entryOf = ({ name, text, card }: CatalogFolder): Readonly<Record<string, unknown>> => {
   const fields = fieldsOf(card);
