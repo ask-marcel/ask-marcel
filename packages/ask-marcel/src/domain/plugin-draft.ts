@@ -36,19 +36,23 @@ const INVISIBLE = /[^\P{C}\t\r]|[\p{Default_Ignorable_Code_Point}\u{2028}\u{2029
 const LONE_RETURN = /\r(?!$)/;
 // So much empty space that the words after it stand outside the window.
 const LONG_SPACE = /\s{40}/;
+const EMPTY_LINES = 3;
 
-const linesWhere = (text: string, isFound: (line: string) => boolean): ReadonlyArray<number> => text.split('\n').flatMap((line, at) => (isFound(line) ? at + 1 : []));
+const linesWhere = (text: string, isFound: (line: string, at: number, lines: ReadonlyArray<string>) => boolean): ReadonlyArray<number> =>
+  text.split('\n').flatMap((line, at, lines) => (isFound(line, at, lines) ? at + 1 : []));
 const inLines = (lines: ReadonlyArray<number>, message: string): ReadonlyArray<string> => (lines.length === 0 ? [] : [`${message} (line ${lines.join(', ')})`]);
 
 const isSecret = (line: string): boolean => [...SECRETS, TOLD_SECRET].some((secret) => secret.test(line.replaceAll(QUOTES, ''))) || KEYS.some((key) => key.test(line));
 const isHidden = (line: string): boolean => LONE_RETURN.test(line) || INVISIBLE.test(line.replaceAll(JOINERS, '').replaceAll(PICTURE_COLOURS, '$1'));
-const isFar = (line: string): boolean => LONG_SPACE.test(line.trimEnd());
+const isEmpty = (line: string): boolean => line.trim() === '';
+const isFar = (line: string, at: number, lines: ReadonlyArray<string>): boolean =>
+  LONG_SPACE.test(line.trimEnd()) || (!isEmpty(line) && at >= EMPTY_LINES && lines.slice(at - EMPTY_LINES, at).every((one) => isEmpty(one)));
 
 // What no plugin text may hold, for the draft of the owner and for a catalogue: a password, and what a reader does not see.
 export const faultsOf = (text: string): ReadonlyArray<string> => [
   ...inLines(linesWhere(text, isSecret), 'this looks like a password or a key: a plugin must not hold one'),
   ...inLines(linesWhere(text, isHidden), 'there are signs that nobody can see: take them out, so that the owner reads the whole text'),
-  ...inLines(linesWhere(text, isFar), 'there are words after a long empty space, where the owner does not see them: take the space out'),
+  ...inLines(linesWhere(text, isFar), 'there are words after a long empty space or after empty lines, where the owner does not see them: take the space out'),
 ];
 
 // Is a plugin of this name switched off, and does the one in the plugins folder have a text that the owner did not say yes to?
