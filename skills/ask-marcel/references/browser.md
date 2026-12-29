@@ -22,7 +22,7 @@ Never download, install or sign in. `plan` writes the request with the command i
 
 When the message names `install-browser --with-deps`, the browser needs libraries of the system. `sudo` can ask for the password, so the owner runs this command himself, in his own terminal. Give him the whole line of the message.
 
-A server with no screen also needs a virtual one: `INSTALL.md`, section "Both cases".
+The sign-in needs a screen. A server with none needs a virtual one: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen, with `<bin>/ask-marcel tool` before `ask-marcel-office-auth`.
 
 ## The command of the message
 
