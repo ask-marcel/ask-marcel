@@ -15,6 +15,7 @@ import { LAST_TRY, lastTryReason } from './plain-reason.ts';
 import type { OffPlugin } from './off-plugins.ts';
 import { offPluginLines } from './off-plugins.ts';
 import { LATER_TITLE, withPlainHeadings } from './plan-file.ts';
+import { movesToWords } from './moved-draft.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanRow, PlanText } from './plan-text.ts';
@@ -77,6 +78,8 @@ export type PlanView = {
   readonly notes: string | null;
   // The file with the texts for Teams of today, from the plan file, when it is there: the first page links it.
   readonly textsFile?: string;
+  // The new start of each calendar draft that this run proposes to move (`moved-draft.ts`).
+  readonly newStarts?: ReadonlyMap<string, string>;
 };
 
 export const NOTES_TITLE = 'Your notes';
@@ -174,10 +177,13 @@ const headerOf = (view: PlanView): string => {
 
 const bulletsOf = (lines: ReadonlyArray<string>): string => lines.map((line) => `- ${line}`).join('\n');
 
+const movesOf = (view: PlanView, row: AgendaRow): string => movesToWords(row.start, view.newStarts?.get(row.eventId) ?? '', view.zone.zone);
+
 const meetingText = (row: AgendaRow, view: PlanView): string => {
   const note = view.text.meetingNotes[row.eventId];
+  const moves = movesOf(view, row);
   const subject = row.subject.trim();
-  return note === undefined ? subject : `${subject} (${note})`;
+  return [note === undefined ? subject : `${subject} (${note})`, ...(moves === '' ? [] : [moves])].join(': ');
 };
 
 // Two rows of the agenda with the same start, end and subject (after a trim) are one meeting for the owner: two
@@ -201,14 +207,15 @@ export const meetingsOn = (view: PlanView, keep: (day: string) => boolean): Read
 type Block = { readonly start: string; readonly cells: readonly [span: string, type: string, text: string] };
 
 // The meetings of the agenda and the blocks of the agent on these days, by start time. A block is on the day when it begins.
-// A calendar draft that is a block of the agent stands one time, but never loses a note.
+// A calendar draft that is a block of the agent stands one time, but never loses a note or a move.
 const blocksOn = (view: PlanView, meetings: ReadonlyArray<AgendaRow>, keep: (day: string) => boolean): ReadonlyArray<Block> => {
   const zone = view.zone.zone;
   const { rows, meetingNotes } = view.text;
   const own = rows
     .filter((row) => keep(localOf(row.start, zone).day))
     .map((row): Block => ({ start: row.start, cells: [row.end === null ? localOf(row.start, zone).time : spanOf(row.start, row.end, zone), row.type, row.text] }));
-  const others = meetings.filter((row) => meetingNotes[row.eventId] !== undefined || !isShownByAgent(row, rows));
+  const isAlone = (row: AgendaRow): boolean => meetingNotes[row.eventId] !== undefined || movesOf(view, row) !== '' || !isShownByAgent(row, rows);
+  const others = meetings.filter((row) => isAlone(row));
   const shown = others.map((row): Block => ({ start: row.start, cells: [spanOf(row.start, row.end, zone), meetingType(row), meetingText(row, view)] }));
   return [...own, ...shown].toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
 };
