@@ -38,6 +38,20 @@ describe('the words on a backup', () => {
     expect(make).toContain('never the text of the line');
   });
 
+  it('say that the zip also holds what the owner deleted, on each page that says what is in it', () => {
+    expect(make).toContain('it also holds older texts, and the addresses of people and the words that the owner deleted');
+    expect(textOf('docs', 'your-data.md')).toContain('the addresses of people and the words that you deleted');
+    expect(textOf('packages', 'ask-marcel', 'README.md')).toContain('the addresses of people and the words that the owner deleted');
+    expect(textOf('packages', 'ask-marcel', 'CHANGELOG.md').replaceAll(/\s+/g, ' ')).toContain('the addresses of people and the words that you deleted');
+  });
+
+  it('name a table with no record before the yes, and what it costs', () => {
+    const [before = ''] = back.split('3. Ask:', 1);
+
+    expect(before).toContain('`rowsOfOwner`: the zip has no good record for these tables');
+    expect(before).toContain('a person whom the owner deleted can come back');
+  });
+
   it('show the answer of the program before the yes to a restore, and give no yes for a plugin', () => {
     expect(back.indexOf('It changes nothing.')).toBeLessThan(back.indexOf('Shall I put this backup back?'));
     expect(back).toContain('The request for a restore is not this yes');
@@ -46,6 +60,7 @@ describe('the words on a backup', () => {
     expect(back).toContain('it has no list of the newer ones');
     expect(back).toContain('The backup never says yes for the owner.');
     expect(back).toContain('It can hold a file with a key');
+    expect(back).toContain('The present one works until this yes. Never write over a draft that is there: ask first.');
   });
 
   it('name only commands and flags that the program knows', () => {

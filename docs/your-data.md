@@ -28,7 +28,7 @@ The program keeps your data on your computer. Treat that computer and its backup
 Microsoft 365 keeps your mail. It does not keep your open items, your decisions, your rules and your notes for Marcel: they are only on this computer.
 
 - Say **"Ask Marcel, make a backup"**. You get one zip in the folder `backups` of your work folder. Copy it to a USB disk: a broken computer takes both.
-- **The zip has no password.** It names people, and holds your decisions and your private notes. Give it to nobody.
+- **The zip has no password.** It names people, and holds your decisions and your private notes. It also holds older texts of your lists of people and words, and the addresses of people and the words that you deleted. Give it to nobody.
 - Your sign-in, the copy of your mailbox and the programs that a plugin starts are not in it.
 - Marcel leaves out a file with a line that looks like a key or a password, and names it. He finds common forms only. An item with such a text stays in the zip, and he tells you its number.
 - In a folder that OneDrive, iCloud, Dropbox, Google Drive, Box or Nextcloud copies, he asks first. He cannot know each cloud.
