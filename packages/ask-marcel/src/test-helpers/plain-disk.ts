@@ -73,6 +73,11 @@ export const createPlainDisk = (seed: PlainDiskSeed = {}): PlainDisk => {
       if (data === undefined) return plainError(kindAt(path) === 'none' ? 'not-found' : 'not-plain', path);
       return data.length > most ? plainError('too-large', path) : ok(data);
     },
+    // A folder is there while a file is in it.
+    makeFolder: async (folder) => {
+      const fault = faultAt('create', folder);
+      return fault === undefined ? ok(true) : plainError(fault, folder);
+    },
     create: async (path, data) => {
       const fault = faultAt('create', path);
       if (fault !== undefined) return plainError(fault, path);
