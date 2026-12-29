@@ -110,6 +110,34 @@ describe('what is new in Microsoft 365', () => {
     expect(shown.ok && shown.value).toMatchObject({ ask: [{ name: 'Ideas' }], parts: ['the notebook Minutes'] });
   });
 
+  it('a team or a group is a question when the copy has one of the two', async () => {
+    const files = createFilesFake({
+      entries: { [STORE]: [folder('Group inboxes')] },
+      texts: { [FOUND]: foundText(BUDGET, TRAVEL), [`${STORE}/Group inboxes/.sync-state.json`]: '{"source":{"kind":"group","name":"Sales"}}' },
+    });
+    const shown = await showNewPlaces({ ...worldOf(undefined).deps, files });
+    expect(shown.ok && shown.value.ask).toMatchObject([{ name: 'Budget' }, { name: 'Travel' }]);
+  });
+
+  it('a channel of a new team comes with that team, and is not named alone', async () => {
+    const inside = { ...CHANNEL, parent: { kind: 'team', id: 't1', name: 'Budget' } };
+    const shown = await showNewPlaces(worldOf(foundText(BUDGET, inside)).deps);
+    expect(shown.ok && shown.value).toMatchObject({ ask: [{ name: 'Budget' }], parts: [] });
+  });
+
+  it('a store that holds all at the first look gives no number', async () => {
+    const shown = await showNewPlaces(worldOf(JSON.stringify({ version: 1, firstLook: { at: DAY, notCopied: 0 }, new: [] })).deps);
+    expect(shown).toStrictEqual(ok({ ask: [], sitesToTell: 0, sites: [], parts: [] }));
+  });
+
+  it('an answer that is neither yes nor no counts as none', async () => {
+    const answers = JSON.stringify({ version: 1, firstLookTold: DAY, answers: { t1: 'perhaps', g1: 'no' }, told: 'c1' });
+    const world = worldOf(foundText(BUDGET, TRAVEL), { answers });
+    expect(await askedIn(world)).toEqual(['Budget']);
+    // Nothing new was said, so the file stays as it is.
+    expect(world.files.written).toEqual({});
+  });
+
   it('no look yet, a damaged file and a file of a later version give no question', async () => {
     for (const text of [undefined, 'not JSON', JSON.stringify({ version: 2, new: [BUDGET] })]) {
       const world = worldOf(text);
@@ -170,7 +198,7 @@ describe('the answer of the owner', () => {
     for (const text of [undefined, foundText(BUDGET, CHANNEL)]) {
       const world = worldOf(text);
       const done = await answerNewPlaces(world.deps, { yes: ['t1', 'c1'], no: [] });
-      expect(done).toMatchObject({ ok: false, error: { step: 'newPlaces', cause: 'unknown-place' } });
+      expect(done).toMatchObject({ ok: false, error: { step: 'newPlaces', cause: 'unknown-place', message: expect.stringContaining('run new-places again') as unknown } });
       expect([world.started, world.files.written]).toEqual([[], {}]);
     }
   });
