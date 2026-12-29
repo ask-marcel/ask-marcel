@@ -11,6 +11,7 @@ import {
   exitCodeOfWritePlan,
   exitCodeOfWriteUndo,
 } from './composition/exit-code.ts';
+import { CATALOG } from './composition/catalog.ts';
 import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
 import { jobFor } from './composition/job.ts';
@@ -40,7 +41,7 @@ import { renderDiff } from './presenter/render-diff.ts';
 import { renderDone } from './presenter/render-done.ts';
 import { renderPaths } from './presenter/render-paths.ts';
 import { renderPlan } from './presenter/render-plan.ts';
-import { renderApproval, renderDraft, renderPlugins, renderShown } from './presenter/render-plugins.ts';
+import { renderApproval, renderCatalog, renderDraft, renderPlugins, renderShown } from './presenter/render-plugins.ts';
 import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
@@ -79,6 +80,7 @@ import { renderBackground, renderTick } from './presenter/render-background.ts';
 import { createClosingDone, createOpeningCollect } from './use-cases/open-plan.ts';
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
+import { createLayFromCatalog, createListCatalog } from './use-cases/plugin-catalog.ts';
 import { createApproveShown, createPluginDraft } from './use-cases/plugin-draft.ts';
 import type { MovedWorkspace } from './use-cases/move-workspace.ts';
 import { createMoveWorkspace } from './use-cases/move-workspace.ts';
@@ -154,7 +156,8 @@ type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'sn
 type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'words' | 'plan' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
-type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | 'plugins-approve' | 'plugins-draft' | 'background-job' }>;
+type PluginYes = 'plugins-approve' | 'plugins-draft' | 'plugins-catalog';
+type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | PluginYes | 'background-job' }>;
 type BackgroundOptions = Extract<Options, { readonly command: 'background' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | BackgroundOptions>;
 
@@ -164,7 +167,7 @@ const isStep = (options: Options): options is StepOptions => STEPS.has(options.c
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
 const isWrite = (options: Options): options is WriteOptions => WRITE_COMMANDS.has(options.command);
-const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'update', 'plugins-approve', 'plugins-draft', JOB]);
+const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'update', 'plugins-approve', 'plugins-draft', 'plugins-catalog', JOB]);
 const isOwn = (options: Options): options is OwnOptions => OWN_COMMANDS.has(options.command);
 
 const runJob = async (isHold: boolean): Promise<number> => {
@@ -173,8 +176,16 @@ const runJob = async (isHold: boolean): Promise<number> => {
   return isHold ? answer(await job.hold(), renderJob, ({ result }) => (result === 'busy' ? EXIT_STOPPED : EXIT_DONE)) : answer(await job.run(), renderJob, () => EXIT_DONE);
 };
 
-const runPluginYes = async (options: Extract<OwnOptions, { readonly command: 'plugins-approve' | 'plugins-draft' }>): Promise<number> => {
-  const deps = approvalOf(options.pluginsFolder);
+type PluginYesOptions = Extract<OwnOptions, { readonly command: PluginYes }>;
+const PLUGIN_YES: ReadonlySet<string> = new Set(['plugins-approve', 'plugins-draft', 'plugins-catalog'] satisfies ReadonlyArray<PluginYes>);
+const isPluginYes = (options: Options): options is PluginYesOptions => PLUGIN_YES.has(options.command);
+
+const runPluginYes = async (options: PluginYesOptions): Promise<number> => {
+  const deps = { ...approvalOf(options.pluginsFolder), catalog: CATALOG };
+  if (options.command === 'plugins-catalog') {
+    if (options.name === undefined) return answer({ ok: true, value: await createListCatalog(deps)() }, renderCatalog, () => EXIT_DONE);
+    return answer(await createLayFromCatalog(deps)(options.name), renderDraft, () => EXIT_DONE);
+  }
   if (options.command === 'plugins-draft') return answer(await createPluginDraft(deps)(options.name), renderDraft, () => EXIT_DONE);
   const [name = ''] = options.names;
   if (options.shown !== undefined) return answer(await createApproveShown(deps)(name, options.shown), renderShown, () => EXIT_DONE);
@@ -189,7 +200,7 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
   }
   const updates = updatesFor({ processes, self, isPackage: ownProgram !== undefined, release: packageJson.release });
   if (options.command === 'update') return answer(await updates.run(options.act), renderUpdate, () => EXIT_DONE);
-  if (options.command === 'plugins-draft' || options.command === 'plugins-approve') return runPluginYes(options);
+  if (isPluginYes(options)) return runPluginYes(options);
   return answer(await createPaths({ tools, version: packageJson.version, ...(job !== undefined && { correctJob: job.correct }), updates })(), renderPaths, () => EXIT_DONE);
 };
 

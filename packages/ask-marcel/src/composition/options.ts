@@ -22,6 +22,8 @@ export type Options =
   | { readonly command: 'plugins-approve'; readonly pluginsFolder: string; readonly names: ReadonlyArray<string>; readonly shown?: string }
   // `plugins --draft`: the text of one plugin, to show it to the owner before his yes.
   | { readonly command: 'plugins-draft'; readonly pluginsFolder: string; readonly name: string }
+  // `plugins --catalog`: the list of the catalogue, or one text of it, laid ready for the owner's yes.
+  | { readonly command: 'plugins-catalog'; readonly pluginsFolder: string; readonly name?: string }
   | {
       readonly command: 'check';
       readonly pluginsFolder: string;
@@ -136,7 +138,7 @@ export const USAGE = [
   'Usage: ask-marcel --version',
   '       ask-marcel paths',
   '       ask-marcel update [--skip <version> | --off | --on]',
-  '       ask-marcel plugins [--workspace <folder>] [--draft <name>]',
+  '       ask-marcel plugins [--workspace <folder>] [--draft <name>] [--catalog [<name>]]',
   '       ask-marcel plugins approve <name> [<name>]... [--shown <fingerprint>] [--workspace <folder>]',
   '       ask-marcel check [--workspace <folder>] [--store <folder>]',
   '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete]',
@@ -344,10 +346,20 @@ const namesAfterApprove = (flags: ReadonlyArray<string>): ReadonlyArray<string> 
   return flags.slice(1, end === -1 ? flags.length : end);
 };
 
+// `--catalog` alone gives the list: the next word is its name only when it is no flag.
+const listOptions = ({ flags, pluginsFolder }: Context): Result<Options, OptionsError> => {
+  if (flags.includes('--draft'))
+    return flags.includes('--catalog')
+      ? refuse('plugins takes --draft or --catalog, not both')
+      : ok({ command: 'plugins-draft', pluginsFolder, name: flagOf(flags, '--draft', '') });
+  if (!flags.includes('--catalog')) return ok({ command: 'plugins', pluginsFolder });
+  const name = flagOf(flags, '--catalog', '');
+  return ok({ command: 'plugins-catalog', pluginsFolder, ...(name !== '' && !name.startsWith('--') && { name }) });
+};
+
 const pluginsOptions = (context: Context): Result<Options, OptionsError> => {
   const { flags, pluginsFolder } = context;
-  if (flags[0] !== APPROVE)
-    return ok(flags.includes('--draft') ? { command: 'plugins-draft', pluginsFolder, name: flagOf(flags, '--draft', '') } : { command: 'plugins', pluginsFolder });
+  if (flags[0] !== APPROVE) return listOptions(context);
   const names = namesAfterApprove(flags);
   if (names.length === 0) return refuse('plugins approve needs the name of a plugin');
   if (!flags.includes('--shown')) return ok({ command: 'plugins-approve', pluginsFolder, names });

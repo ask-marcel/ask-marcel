@@ -30,6 +30,7 @@ import '../src/infra/tools-bun.ts';
 
 // --- src/composition/ ---
 import '../src/composition/background-options.ts';
+import '../src/composition/catalog.ts';
 import '../src/composition/exit-code.ts';
 import '../src/composition/job.ts';
 import '../src/composition/known-flags.ts';

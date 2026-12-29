@@ -2,8 +2,9 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { SETUP_FLAGS } from './source-flags.ts';
 
-// What a flag takes: `value` (the next word), `values` (the same, and the flag can come more than one time), or nothing (`switch`).
-export type FlagKind = 'value' | 'values' | 'switch';
+// What a flag takes: `value` (the next word), `values` (the same, and the flag can come more than one time), nothing (`switch`),
+// or the next word when it is no flag (`option`).
+export type FlagKind = 'value' | 'values' | 'switch' | 'option';
 type Flags = Readonly<Record<string, FlagKind>>;
 
 const PLACE = { '--workspace': 'value' } as const satisfies Flags;
@@ -16,7 +17,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   '--version': {},
   paths: PLACE,
   update: { ...PLACE, '--skip': 'value', '--on': 'switch', '--off': 'switch', '--check': 'switch' },
-  plugins: { ...PLACE, '--draft': 'value' },
+  plugins: { ...PLACE, '--draft': 'value', '--catalog': 'option' },
   'plugins approve': { ...PLACE, '--shown': 'value' },
   check: STORED,
   collect: { ...STORED, '--out': 'value', '--complete': 'switch' },
@@ -49,7 +50,10 @@ export const splitValues = (words: ReadonlyArray<string>): ReadonlyArray<string>
     return at !== -1 && word.startsWith('--') ? [word.slice(0, at), word.slice(at + 1)] : word;
   });
 
-const needsValue = (kind: FlagKind, value: string): boolean => kind !== 'switch' && (value === '' || value.startsWith('--'));
+const isValue = (word: string): boolean => word !== '' && !word.startsWith('--');
+const needsValue = (kind: FlagKind, value: string): boolean => (kind === 'value' || kind === 'values') && !isValue(value);
+
+const takesNext = (kind: FlagKind, value: string): boolean => kind !== 'switch' && (kind !== 'option' || isValue(value));
 
 // Why a command line is not clear, or ok: each word is a flag of the command or the value of one, each value is there,
 // and no flag comes two times. `command` is the name of the command, with the word of `write`.
@@ -63,7 +67,7 @@ export const checkFlags = (command: string, words: ReadonlyArray<string>): Resul
     if (needsValue(kind, value)) return err(`${command}: ${word} needs a value`);
     if (kind !== 'values' && seen.has(word)) return err(`${command}: ${word} is there two times`);
     seen.add(word);
-    at += kind === 'switch' ? 1 : 2;
+    at += takesNext(kind, value) ? 2 : 1;
   }
   return ok(true);
 };
