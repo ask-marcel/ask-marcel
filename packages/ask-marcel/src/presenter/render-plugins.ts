@@ -40,6 +40,26 @@ export type ApprovalView = {
   readonly waiting: ReadonlyArray<WaitingPluginView>;
 };
 
+// What `plugins --draft` prints: the text for the owner, and the fingerprint that goes back with his yes.
+export type DraftView = {
+  readonly name: string;
+  readonly kind: string;
+  readonly steps: ReadonlyArray<string>;
+  readonly always: boolean;
+  readonly file: string;
+  readonly replaces: boolean;
+  readonly command: string | null;
+  readonly files: ReadonlyArray<string>;
+  readonly warnings: ReadonlyArray<string>;
+  readonly fingerprint: string;
+  readonly text: string;
+};
+
+export const renderDraft = (draft: DraftView): string => toJsonDocument(draft);
+
+// What `plugins approve --shown` prints: the one plugin that got the yes.
+export const renderShown = (approved: ApprovalView['approved'][number]): string => toJsonDocument({ approved: [approved] });
+
 export const renderApproval = (approval: ApprovalView): string => toJsonDocument(approval);
 
 // One JSON document, so the agent that started the command reads it with no parsing rule of its own.

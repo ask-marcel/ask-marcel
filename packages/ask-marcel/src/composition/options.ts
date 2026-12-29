@@ -18,7 +18,10 @@ export type Options =
   | { readonly command: 'update'; readonly act: UpdateAct }
   | { readonly command: 'plugins'; readonly pluginsFolder: string }
   // `plugins approve`: the owner's yes for these plugins.
-  | { readonly command: 'plugins-approve'; readonly pluginsFolder: string; readonly names: ReadonlyArray<string> }
+  // With `shown`, one plugin, and only when its text is still the one with this fingerprint.
+  | { readonly command: 'plugins-approve'; readonly pluginsFolder: string; readonly names: ReadonlyArray<string>; readonly shown?: string }
+  // `plugins --draft`: the text of one plugin, to show it to the owner before his yes.
+  | { readonly command: 'plugins-draft'; readonly pluginsFolder: string; readonly name: string }
   | {
       readonly command: 'check';
       readonly pluginsFolder: string;
@@ -133,8 +136,8 @@ export const USAGE = [
   'Usage: ask-marcel --version',
   '       ask-marcel paths',
   '       ask-marcel update [--skip <version> | --off | --on]',
-  '       ask-marcel plugins [--workspace <folder>]',
-  '       ask-marcel plugins approve <name> [<name>]... [--workspace <folder>]',
+  '       ask-marcel plugins [--workspace <folder>] [--draft <name>]',
+  '       ask-marcel plugins approve <name> [<name>]... [--shown <fingerprint>] [--workspace <folder>]',
   '       ask-marcel check [--workspace <folder>] [--store <folder>]',
   '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete]',
   '       ask-marcel changes --collect <file> [--workspace <folder>] [--store <folder>]',
@@ -342,9 +345,14 @@ const namesAfterApprove = (flags: ReadonlyArray<string>): ReadonlyArray<string> 
 };
 
 const pluginsOptions = (context: Context): Result<Options, OptionsError> => {
-  if (context.flags[0] !== APPROVE) return ok({ command: 'plugins', pluginsFolder: context.pluginsFolder });
-  const names = namesAfterApprove(context.flags);
-  return names.length === 0 ? refuse('plugins approve needs the name of a plugin') : ok({ command: 'plugins-approve', pluginsFolder: context.pluginsFolder, names });
+  const { flags, pluginsFolder } = context;
+  if (flags[0] !== APPROVE)
+    return ok(flags.includes('--draft') ? { command: 'plugins-draft', pluginsFolder, name: flagOf(flags, '--draft', '') } : { command: 'plugins', pluginsFolder });
+  const names = namesAfterApprove(flags);
+  if (names.length === 0) return refuse('plugins approve needs the name of a plugin');
+  if (!flags.includes('--shown')) return ok({ command: 'plugins-approve', pluginsFolder, names });
+  // One text, one yes.
+  return names.length > 1 ? refuse('plugins approve --shown takes one plugin') : ok({ command: 'plugins-approve', pluginsFolder, names, shown: flagOf(flags, '--shown', '') });
 };
 
 // The name of the command with its second word, and the words that must be its flags.
