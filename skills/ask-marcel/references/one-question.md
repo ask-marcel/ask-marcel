@@ -54,6 +54,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 ## 5. The answer
 
+- Such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
 - Write in the language of the question, short. Start with the newest state or the direct answer.
 - Say who owns the next action, and what the owner can do now.
 - Give the role and company of each person who matters.
@@ -77,7 +78,6 @@ End with the sources that you used:
 - A document link opens in the browser with `web=1`: add `?web=1`, or `&web=1` when the link has a `?`.
 - List each source that you could not open or read, and why.
 - A fact from the local store or `decisions.md`: say so, with its date.
-- Such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
 - `paths` gave `update`: `update.md`, section 3.
 
 ## 6. A draft on request

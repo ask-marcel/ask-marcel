@@ -101,7 +101,9 @@ describe('the ways to this page', () => {
   });
 
   it('a question offers at the end of its answer, and then changes only what the owner said yes to', () => {
-    expect(partOf(question, '## 5. The answer', '## 6.')).toContain('After an offer, never run `update`, unless he asks for it.');
+    expect(partOf(question, '## 5. The answer', '## 6.')).toStartWith(
+      '\n\n- Such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.'
+    );
     expect(partOf(question, '## 1. What this mode never does', '## 2.')).toContain("Only after the owner's answer to `offer.md`: a plugin, or his no.");
   });
 
