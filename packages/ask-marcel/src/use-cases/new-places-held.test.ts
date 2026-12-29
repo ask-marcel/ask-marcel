@@ -85,7 +85,7 @@ describe('a place that came into the copy after the look that named it', () => {
   });
 
   it('is a question with no files, when only its site is there, in each form of its address', async () => {
-    for (const webUrl of [SITE, 'https://contoso.sharepoint.com/sites/budget team/', `${SITE.toUpperCase()}`]) {
+    for (const webUrl of [SITE, 'https://contoso.sharepoint.com/sites/budget team/', SITE.toUpperCase()]) {
       const world = worldOf([BUDGET], { held: [{ kind: 'site', id: 's9', webUrl }] });
       expect(await askOf(world)).toEqual([{ id: 't1', kind: 'team', name: 'Budget', with: [] }]);
       await answerNewPlaces(world.deps, { yes: ['t1'], no: [] });
