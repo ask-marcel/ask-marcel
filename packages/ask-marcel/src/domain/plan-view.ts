@@ -18,6 +18,8 @@ import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanText } from './plan-text.ts';
 import type { Receipt } from './plugin-receipt.ts';
+import type { RestingPlugin } from './plugin-times.ts';
+import { restingLines } from './plugin-times.ts';
 import { receiptBullets, receiptLine } from './receipt-view.ts';
 import type { StuckNote } from './stuck-notes.ts';
 import { stuckNotesLines } from './stuck-notes.ts';
@@ -39,6 +41,8 @@ export type PlanView = {
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: string; readonly reason?: string }>;
   // The time of the plugins, when they were slow (`slow-plugins.ts`).
   readonly slowPlugins?: string;
+  // The slow plugins that this run did not ask again (`plugin-times.ts`).
+  readonly resting?: ReadonlyArray<RestingPlugin>;
   // How old the parts of the copy are, when they are not of one age (`copy-age.ts`).
   readonly copyAge?: CopyAge | null;
   // The sources of the store that the last update could not read (`failed-source.ts`).
@@ -148,6 +152,7 @@ const headerOf = (view: PlanView): string => {
     ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
     ...(view.slowPlugins === undefined ? [] : [`- ${view.slowPlugins}`]),
+    ...restingLines(view.resting, view.now, view.zone.zone),
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...offPluginLines(view.offPlugins ?? []),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),

@@ -11,6 +11,7 @@ import type { PlanParts } from '../domain/plan-file.ts';
 import { isThisWeek, leftOutOf, newNameLine, nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
 import { signInOf } from '../domain/plan-sign-in.ts';
 import type { PlanText } from '../domain/plan-text.ts';
+import { restingOf } from '../domain/plugin-times.ts';
 import { parsePlanText } from '../domain/plan-text.ts';
 import { renderPlan } from '../domain/plan-view.ts';
 import type { Result } from '../domain/result.ts';
@@ -222,6 +223,7 @@ export const createPlan =
       version: deps.version,
       sources: sourcesOf(collected.value.text),
       ...slow,
+      resting: restingOf(collected.value.text),
       copyAge: copyAgeOf(collected.value.text),
       failed,
       changedNotes: changedNotesLines(await changedNotesFor(deps.files, deps.home, now), deps.store, copiesKept),
