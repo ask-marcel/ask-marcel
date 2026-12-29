@@ -41,6 +41,10 @@ const forgedZip = (list: unknown, files: ReadonlyArray<BackupFile>): Uint8Array 
 
 const refusalOf = (list: unknown, files: ReadonlyArray<BackupFile> = FILES): string => errorOf(forgedZip(list, files));
 const LIST = listOf(FILES);
+const refusalOfPaths = (paths: ReadonlyArray<string>): string => {
+  const files = paths.map((path) => ({ path, data: bytes('{}') }));
+  return refusalOf(listOf(files), files);
+};
 
 const programOf = (program: unknown): string => {
   const read = readBackup(forgedZip({ ...LIST, program }, FILES));
@@ -50,6 +54,15 @@ const programOf = (program: unknown): string => {
 describe('a backup file', () => {
   it('gives the version that made it, and only when it is one', () => {
     expect(['12.34.56', 'x1.2.0', '1.2.0x', 7].map((program) => programOf(program))).toEqual(['12.34.56', 'unknown', 'unknown', 'unknown']);
+  });
+
+  it('takes the record of a table only with its table, and the record of two persons alone', () => {
+    const refusals = [['people-state.json'], ['memory/people.md', 'glossary-state.json']].map((paths) => refusalOfPaths(paths));
+    const reason = 'the zip holds what the program remembers of a table, and not the table';
+
+    expect(refusals).toEqual([reason, reason]);
+    expect(refusalOfPaths(['memory/people.md', 'people-state.json', 'people-apart.json'])).toBe('taken');
+    expect(refusalOfPaths(['people-apart.json'])).toBe('taken');
   });
 
   it('is refused when its list has another name or size for the same bytes, an older form, or no list first', () => {

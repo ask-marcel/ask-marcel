@@ -1,6 +1,6 @@
 import type { BackupFile, LeftOut } from '../domain/backup-file.ts';
-import { MOST_BACKUP_BYTES, textIn } from '../domain/backup-file.ts';
-import { isMonthFolder, partOf, sameNameKey } from '../domain/backup-list.ts';
+import { isWholeRecord, MOST_BACKUP_BYTES, textIn } from '../domain/backup-file.ts';
+import { isMonthFolder, partOf, RECORDS, recordsAlone, sameNameKey } from '../domain/backup-list.ts';
 import { keyLineOf } from '../domain/key-line.ts';
 import { previousPlanName } from '../domain/plan-file.ts';
 import type { Result } from '../domain/result.ts';
@@ -62,7 +62,7 @@ const candidatesIn = async ({ plain, workspace, home }: BackupPlaces): Promise<E
   );
   const below = await allOf(inHome.value.filter(({ path }) => FOLDERS.has(path)).map(async (folder) => foundBelow(plain, folder)));
   if (!below.ok) return below;
-  const found = [...inHome.value.filter(({ path }) => path === 'items.json'), ...below.value, ...inWork.value.filter(({ path }) => path === plan)];
+  const found = [...inHome.value.filter(({ path }) => path === 'items.json' || RECORDS.includes(path)), ...below.value, ...inWork.value.filter(({ path }) => path === plan)];
   // In a fixed order, by UTF-16 code unit.
   return ok(found.toSorted((one, other) => Number(one.path > other.path) - Number(one.path < other.path)));
 };
@@ -86,7 +86,8 @@ const textReason = ({ path }: Found, data: Uint8Array): LeftOut | undefined => {
   const text = textIn(data);
   if (text === undefined) return { path, why: 'no-text' };
   const line = path === 'items.json' ? undefined : keyLineOf(text);
-  return line === undefined ? undefined : { path, why: 'key', line };
+  if (line !== undefined) return { path, why: 'key', line };
+  return RECORDS.includes(path) && !isWholeRecord({ path, data }) ? { path, why: 'damaged' } : undefined;
 };
 
 type Taken = BackupFile | LeftOut;
@@ -100,7 +101,7 @@ const takeFile = async (plain: PlainFiles, one: Found, seen: ReadonlySet<string>
   return read.ok ? ok(textReason(one, read.value) ?? { path: one.path, data: read.value }) : stopped(read.error);
 };
 
-export const backupPartsOf = async (places: BackupPlaces): Promise<Result<BackupParts, StepError>> => {
+const partsOnce = async (places: BackupPlaces): Promise<Result<BackupParts, StepError>> => {
   const found = await candidatesIn(places);
   if (!found.ok) return found;
   const named = found.value.filter((one) => nameReason(one) === undefined);
@@ -118,4 +119,35 @@ export const backupPartsOf = async (places: BackupPlaces): Promise<Result<Backup
     }
   }
   return ok(parts);
+};
+
+// The records as they are now: their bytes, or why they cannot be read.
+const recordsNow = async ({ plain, home }: BackupPlaces): Promise<ReadonlyArray<string>> => {
+  const reads = await Promise.all(RECORDS.map(async (record) => plain.read(`${home}/${record}`, MOST_BACKUP_BYTES)));
+  return reads.map((read) => (read.ok ? `is ${Buffer.from(read.value).toString('base64')}` : read.error.kind));
+};
+
+const withoutRecords = ({ files, leftOut }: BackupParts, records: ReadonlyArray<string>, why: 'no-table' | 'changed'): BackupParts => {
+  const out = files.filter(({ path }) => records.includes(path));
+  return { files: files.filter((file) => !out.includes(file)), leftOut: [...leftOut, ...out.map(({ path }) => ({ path, why }))] };
+};
+
+const TRIES = 3;
+
+// The program writes a record, then its table, then the record again. With the same record before and after all reads, the
+// table in between belongs to it. A change of the owner in the table is what the record is there to see.
+export const backupPartsOf = async (places: BackupPlaces): Promise<Result<BackupParts, StepError>> => {
+  let before = await recordsNow(places);
+  for (let tries = 1; ; tries += 1) {
+    const parts = await partsOnce(places);
+    if (!parts.ok) return parts;
+    const after = await recordsNow(places);
+    const changed = RECORDS.filter((_record, at) => before[at] !== after[at]);
+    if (tries === TRIES || changed.length === 0) {
+      const kept = withoutRecords(parts.value, changed, 'changed');
+      const paths = kept.files.map(({ path }) => path);
+      return ok(withoutRecords(kept, recordsAlone(paths), 'no-table'));
+    }
+    before = after;
+  }
 };

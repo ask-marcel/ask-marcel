@@ -12,6 +12,9 @@ describe('the fixed list of a backup', () => {
     [`plugins/${'a'.repeat(197)}.md`, 'plugins'],
     ['plugins-off/tickets.md', 'plugins-off'],
     ['ask-marcel-plan-2026-12-07.md', 'plan'],
+    ['people-state.json', 'record'],
+    ['glossary-state.json', 'record'],
+    ['people-apart.json', 'record'],
   ] as const)('has %s', (path, part) => {
     expect(partOf(path)).toBe(part);
   });
@@ -19,7 +22,8 @@ describe('the fixed list of a backup', () => {
   it.each([
     'state.json',
     'plugins-approved.json',
-    'people-state.json',
+    'people-lookups.json',
+    'memory/people-state.json',
     'store/Mailbox/a.md',
     'context/a.md',
     'plugins/tool.sh',

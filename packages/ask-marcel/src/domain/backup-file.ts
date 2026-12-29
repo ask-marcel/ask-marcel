@@ -1,6 +1,8 @@
-import { partOf, sameNameKey } from './backup-list.ts';
+import { APART, partOf, recordsAlone, sameNameKey } from './backup-list.ts';
+import { parseApart } from './apart-file.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
+import { parseBookFile } from './row-book-file.ts';
 import { isTime } from './run-state.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 import { plainText } from './utilities/plain-text.ts';
@@ -11,8 +13,9 @@ import { zipOf } from './zip-write.ts';
 // `path`: as `backup-list.ts` has it.
 export type BackupFile = { readonly path: string; readonly data: Uint8Array };
 
-// Why a file of these folders is not in the backup. `line`: where the key is; the text of the line is never said.
-export const LEFT_OUT = ['key', 'link', 'no-text', 'not-in-list', 'same-name'] as const;
+// Why a file of these folders is not in the backup. `no-table`: a record of the program whose table is not in it. `damaged`: a
+// record that the program cannot read. `changed`: a record that changed at each look. `line`: where the key is; the text of the line is never said.
+export const LEFT_OUT = ['key', 'link', 'no-text', 'not-in-list', 'same-name', 'no-table', 'damaged', 'changed'] as const;
 export type LeftOut = { readonly path: string; readonly why: (typeof LEFT_OUT)[number]; readonly line?: number };
 
 // `program`: the version of Ask Marcel that made it.
@@ -35,6 +38,12 @@ export const textIn = (data: Uint8Array): string | undefined => {
   } catch {
     return undefined;
   }
+};
+
+// Can the program read this record? A damaged one stops each update of its table.
+export const isWholeRecord = ({ path, data }: BackupFile): boolean => {
+  const text = textIn(data) ?? '';
+  return (path === APART ? parseApart(text) : parseBookFile(text)).ok;
 };
 
 const entryOf = ({ path, data }: BackupFile): { readonly path: string; readonly size: number; readonly sha256: string } => ({
@@ -72,6 +81,7 @@ const isAsListed = (files: ReadonlyArray<BackupFile>, list: ReadonlyArray<unknow
 const checkNames = (files: ReadonlyArray<BackupFile>): string | undefined => {
   const parts = files.map(({ path }) => partOf(path));
   if (parts.includes(undefined)) return 'the zip holds a file that no backup has';
+  if (recordsAlone(files.map(({ path }) => path)).length > 0) return 'the zip holds what the program remembers of a table, and not the table';
   const isTwice = new Set(files.map(({ path }) => sameNameKey(path))).size < files.length || parts.filter((part) => part === 'plan').length > 1;
   return isTwice ? 'the zip holds one file two times' : undefined;
 };
