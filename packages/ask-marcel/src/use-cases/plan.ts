@@ -37,6 +37,7 @@ import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
 import { readCollect } from './read-collect.ts';
+import { joinedPlacesForPlan } from './new-places.ts';
 import { runWrites } from './run-writes.ts';
 import { stuckNotes } from './stuck-notes.ts';
 import { writeFiles } from './write-files.ts';
@@ -264,6 +265,7 @@ export const createPlan =
     const { day: today } = localOf(now.toISOString(), zone.zone);
     const copiesKept = await copiesLimit(deps.files, deps.home, storeConfig, today);
     const slow = slowIn(collected.value.text);
+    const joined = await joinedPlacesForPlan(deps, today);
     const view = {
       now,
       zone,
@@ -282,6 +284,7 @@ export const createPlan =
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
       firstCopy: firstCopy.news,
+      joined: joined.lines,
       signIn: signInOf(collected.value.text),
       stopped: await stoppedForPlan(deps, { now, zone: zone.zone }, signInOf(collected.value.text)),
       noAccess,
@@ -300,6 +303,7 @@ export const createPlan =
     await keepTold(deps.files, deps.home, failed, now);
     await keepPlacesShown(deps.files, deps.home, `${place.run}/no-access.json`, collected.value.record.startedAt);
     await firstCopy.keepShown();
+    await joined.keepShown();
     const counts = { open: book.value.items.filter((item) => item.state === 'open').length, agendaRows: agenda.rows.length, agendaBadLines: agenda.badLines };
     const checked = { cleanUp: cleanUpStatus(cleanUp.value.state), inboxThreads: cleanUp.value.inboxThreads };
     deps.logger.info('plan.written', { zoneSource: zone.source, ...counts, ...checked, pastDays: parts.pastDays.length, newWeek: carried.value.previous !== null });
