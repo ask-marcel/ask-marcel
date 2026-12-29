@@ -1,0 +1,126 @@
+import { pluginsOverLimit } from '../domain/memory-limits.ts';
+import type { ApprovedFile } from '../domain/plugin-approval.ts';
+import { approvalsText, commandOfPlugin, warningOf } from '../domain/plugin-approval.ts';
+import { fingerprintOf, hashOfText, warningsOf } from '../domain/plugin-draft.ts';
+import type { Plugin, RuleStep } from '../domain/plugin.ts';
+import { parsePlugin, proofOf } from '../domain/plugin.ts';
+import type { Result } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
+import type { ApprovalDeps, ApprovedPlugin } from './approve-plugins.ts';
+import { programsOf, readApprovals } from './approve-plugins.ts';
+import type { StepError } from './ports/step-error.ts';
+import { writeFiles } from './write-files.ts';
+
+// `plugins --draft` and `plugins approve --shown`: the owner reads a text, and his yes counts only for exactly this text. A
+// draft waits in `plugins-off/`, where nothing reads it, so a plugin that is on works until the yes to its new version.
+
+export type DraftDeps = Omit<ApprovalDeps, 'listAll' | 'ownProgram'>;
+
+export type DraftSummary = {
+  readonly name: string;
+  readonly kind: Plugin['kind'];
+  readonly steps: ReadonlyArray<RuleStep>;
+  readonly always: boolean;
+  // Where the text is now, from the workspace.
+  readonly file: string;
+  // There is a plugin of this name in the plugins folder: the yes puts this text in its place.
+  readonly replaces: boolean;
+  readonly command: string | null;
+  // The files that the yes covers.
+  readonly files: ReadonlyArray<string>;
+  readonly warnings: ReadonlyArray<string>;
+  // It goes back in `plugins approve <name> --shown <fingerprint>`.
+  readonly fingerprint: string;
+  readonly text: string;
+};
+// `draftStays`: the plugin is on, but its file in `plugins-off/` could not be deleted.
+export type ShownPlugin = ApprovedPlugin & { readonly draftStays?: string };
+export type PluginDraft = (name: string) => Promise<Result<DraftSummary, StepError>>;
+export type ApproveShown = (name: string, fingerprint: string) => Promise<Result<ShownPlugin, StepError>>;
+
+const [ON, OFF] = ['.marcel/plugins', '.marcel/plugins-off'];
+const STEP = 'pluginDraft';
+const refuse = (cause: string, message: string): Result<never, StepError> => err({ step: STEP, cause, message });
+
+type Found = { readonly file: string; readonly text: string };
+type Draft = Found & { readonly plugin: Plugin; readonly files: ReadonlyArray<ApprovedFile> };
+
+// The text that waits in `plugins-off/`, else the one in the plugins folder: a person can put a new file there.
+const findText = async ({ files, workspace }: DraftDeps, name: string): Promise<Result<Found, StepError>> => {
+  for (const folder of [OFF, ON]) {
+    const file = `${folder}/${name}.md`;
+    const text = await files.readText(`${workspace}/${file}`);
+    if (text.ok) return ok({ file, text: text.value });
+    if (text.error.kind !== 'not-found') return refuse(text.error.kind, text.error.message);
+  }
+  return refuse('not-found', `no plugin "${name}" in ${OFF}/ or ${ON}/`);
+};
+
+const readDraft = async (deps: DraftDeps, name: string): Promise<Result<Draft, StepError>> => {
+  const found = await findText(deps, name);
+  if (!found.ok) return found;
+  const plugin = parsePlugin(`${name}.md`, found.value.text);
+  if (!plugin.ok) return refuse('invalid', plugin.error.message);
+  // The path is the one that the plugin gets with the yes.
+  const files = [{ path: `${ON}/${name}.md`, hash: hashOfText(found.value.text) }, ...(await programsOf(deps, plugin.value))];
+  return ok({ ...found.value, plugin: plugin.value, files });
+};
+
+// The other plugins that are in the plugins folder now: they share one limit with this text.
+const othersOf = async ({ files, workspace }: DraftDeps, name: string): Promise<ReadonlyArray<{ readonly name: string; readonly text: string }>> => {
+  const names = await files.listFileNames(`${workspace}/${ON}`);
+  const others = (names.ok ? names.value : []).filter((one) => one !== `${name}.md`);
+  const texts = await Promise.all(others.map(async (one) => ({ name: one, text: await files.readText(`${workspace}/${ON}/${one}`) })));
+  return texts.flatMap(({ name: one, text }) => (text.ok ? { name: one, text: text.value } : []));
+};
+
+export const createPluginDraft =
+  (deps: DraftDeps): PluginDraft =>
+  async (name) => {
+    const draft = await readDraft(deps, name);
+    if (!draft.ok) return draft;
+    const { plugin, text, file, files } = draft.value;
+    const own = `${name}.md`;
+    const overLimit = pluginsOverLimit([...(await othersOf(deps, name)), { name: own, text }]).filter((over) => over.file === 'plugins' || over.file === `plugins/${own}`);
+    const live = await deps.files.exists(`${deps.workspace}/${ON}/${own}`);
+    const paths = files.map(({ path }) => path);
+    const command = commandOfPlugin(plugin);
+    const needsProof = (plugin.kind === 'rule' || plugin.kind === 'agent') && proofOf(plugin.rules) === null;
+    return ok({
+      name,
+      kind: plugin.kind,
+      steps: plugin.kind === 'rule' ? plugin.steps : [],
+      always: plugin.always === true,
+      file,
+      replaces: file.startsWith(OFF) && live.ok && live.value,
+      command,
+      files: paths,
+      warnings: warningsOf({ text, needsProof, overLimit, program: warningOf(command, paths) }),
+      fingerprint: fingerprintOf(files),
+      text,
+    });
+  };
+
+// The plugin file first, then the yes: when the second write fails, the plugin waits, and the same command works again.
+export const createApproveShown =
+  (deps: DraftDeps): ApproveShown =>
+  async (name, fingerprint) => {
+    const draft = await readDraft(deps, name);
+    if (!draft.ok) return draft;
+    const { plugin, text, file, files } = draft.value;
+    if (fingerprintOf(files) !== fingerprint)
+      return refuse('changed', `the text of "${name}" is not the one that was shown: run "plugins --draft ${name}" again, show its text, and ask again. Nothing was changed`);
+    const before = await readApprovals(deps);
+    const approvals = [...before.filter((approval) => approval.name !== name), { name, at: deps.clock.now().toISOString(), files }];
+    const written = await writeFiles(deps.files, STEP, [
+      [`${deps.workspace}/${ON}/${name}.md`, text],
+      [deps.approvalsFile, approvalsText(approvals)],
+    ]);
+    if (!written.ok) return written;
+    const removed = file.startsWith(OFF) ? await deps.files.remove(`${deps.workspace}/${file}`) : ok(true);
+    deps.logger.info('plugins.approve', { approved: 1 });
+    const command = commandOfPlugin(plugin);
+    const paths = files.map(({ path }) => path);
+    const warning = warningOf(command, paths);
+    return ok({ name, kind: plugin.kind, command, files: paths, ...(warning !== undefined && { warning }), ...(!removed.ok && { draftStays: file }) });
+  };
