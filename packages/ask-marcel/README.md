@@ -695,6 +695,7 @@ ask-marcel.exe paths
 | `src/` | The command line of the skill (Clean Architecture: `domain`, `use-cases`, `infra`, `presenter`, `composition`) |
 | `scripts/` | The gate scripts of the atelier standard, the build and smoke scripts of the package (`smoke-linux.py` for the Linux zip), and the tests of `get-tools.ps1` and `get-tools.sh` |
 | `../../skills/ask-marcel/` | The skill text: `SKILL.md` (the entry), `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `get-tools.sh`, `references/` and `agents/`. No code. |
+| `../../catalog/` | The plugins that we offer to everybody, and `index.json`, the list of them. `scripts/build-catalog.ts` checks them and writes the list. No command reads it yet |
 | `CHANGELOG.md` | The changes of each version of the package |
 
 A run keeps its personal data in the workspace folder `.marcel/` (plugin files, memory files, state, runs). This folder is never in the repository.
