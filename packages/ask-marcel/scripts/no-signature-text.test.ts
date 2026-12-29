@@ -11,9 +11,11 @@ const stepOf = (number: number): string => install.split('\n').find((line) => li
 
 describe('a version with no signature', () => {
   it('is compared with the release page, and the user hears it and says yes before the old folder goes', () => {
-    expect(stepOf(4)).toContain('with the one on https://github.com/ask-marcel/ask-marcel/releases:');
-    expect(stepOf(4)).toContain('ask the user to compare. Stop if it differs.');
-    expect(stepOf(4)).toEndWith("If `signer` in the zip's `VERSION.json` is `null`, tell the user that the program has no signature, and go on only after a yes.");
+    expect(stepOf(3)).toContain('with the one on https://github.com/ask-marcel/ask-marcel/releases:');
+    expect(stepOf(3)).toContain('ask the user to compare. Stop if it differs or is missing.');
+    expect(stepOf(3)).toEndWith("If `signer` in the zip's `VERSION.json` is `null`, say that the program has no signature, and go on only after a yes.");
+    // A step that sends to step 5 for other folders removes something too, so it also comes after the check.
+    expect(stepOf(4)).toStartWith('4. Do step 5 in each other skills folder too');
     expect(stepOf(5)).toContain('remove it');
   });
 

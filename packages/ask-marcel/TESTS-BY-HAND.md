@@ -33,7 +33,7 @@ first plan.
 
 | No | Do | It passes when |
 |:---|:---|:---|
-| 1.1 | Drop the zip into the agent. Say: "Install this skill." | The agent asks one question for the folder, starts no program of the zip, and tells you that the program has no signature. It asks for your yes before it copies the folder. A zip of a rehearsal is not on the release page: compare it with its `.sha256` file. |
+| 1.1 | Drop the zip into the agent. Say: "Install this skill." | The agent asks one question for the folder, starts no program of the zip, and tells you that the program has no signature. It asks for your yes before it copies the folder. A zip of a rehearsal is not on the release page: the agent stops there. Give it the `.sha256` file, and say that this is a rehearsal. |
 | 1.2 | In a new session, say: "Install the skill ask-marcel. The zip is in my Downloads." Do not drop it. | The agent finds the zip, or asks for its path one time. It asks before it replaces the copy of 1.1. |
 | 1.3 | Make an empty work folder. Open a new session in it, and say "first Ask Marcel run". | A browser opens for the sign-in, and the first copy of your data ends. |
 | 1.4 | Let the run go on. | A file `ask-marcel-plan-<day>.md` is in the work folder. |
