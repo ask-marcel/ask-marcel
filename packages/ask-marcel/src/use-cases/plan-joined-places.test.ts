@@ -70,6 +70,12 @@ describe('the line of the plan on a new channel or library of a place that the s
     expect(line).toEndWith('the channel C9 # x (Gar den) and 2 more');
   });
 
+  it('has no name that is a link, of the part or of its place', async () => {
+    const line = await worldOf([part('channel', 'c1', '[Pay](https://e.example)', '*www.e.example*')]).lineAt(MONDAY);
+
+    expect(line).toEndWith(String.raw`the channel \[Pay\](https:\//e.example) (\*www\.e.example\*)`);
+  });
+
   it('is there when the answers cannot be read, which stay as they are', async () => {
     const { lineAt, answers } = worldOf(TWO, { seed: { failReadAt: [ANSWERS] } });
 
