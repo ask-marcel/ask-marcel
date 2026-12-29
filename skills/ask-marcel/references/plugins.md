@@ -24,7 +24,7 @@ The yes covers the files that the command names. It does not cover the files tha
 
 ### Collect
 
-- Kind `script`: `collect` starts the `run` command at step 2, after the `ask-marcel-office-sync` update, one plugin after the other. It also starts them while a store sync runs.
+- Kind `script`: `collect` starts the `run` command at step 2, after the `ask-marcel-office-sync` update, one after the other. It also starts them while a store sync runs.
 - The command starts in the workspace folder. `collect` splits `run` at the spaces, and starts it with no shell: no pipes, no `>`. Double quotes keep one argument with its spaces: `"C:/My Tools/sync.exe"`. A quote that is not closed makes the plugin invalid. Start a script through its runtime, for example `powershell -NoProfile -File <script>.ps1` on Windows, or `bash <script>.sh`.
 - The time limit is 15 minutes, or `timeout_minutes`. At the limit, `collect` stops the program and the programs that it started, and the reason is "stopped after <n> seconds". `collect` does not wait for a program that stays in the background.
 - Only exit code 0 is a success. A failed plugin does not stop the run: `collect` ends with exit code 3, and the plan header names the source. The data of a failed run stays in the output folder.
@@ -72,7 +72,7 @@ The file starts with a line `---` and the front matter ends at the next line `--
 | `run` | `script` | The command of `collect`. | none: needed |
 | `output` | `script` | The folder of the data, from the workspace or a full path | no news from the plugin |
 | `timeout_minutes` | `script` | A whole number from 1 to 120 | 15 |
-| `every_hours` | `script` | 1 to 168: a slow source rests between its runs (`slow-plugins.md`) | in each run |
+| `every_hours`, `side_by_side` | `script` | For a slow source: it rests, or runs beside the others (`slow-plugins.md`) | each run, one by one |
 | `keep_days` | all | A whole number of 1 or more. `tidy` deletes the files and folders in `.marcel/data/<name>/` that are older. Another value is ignored. | the data stays |
 | `command` | `tool` | The program of `## Research` | a connector |
 | `steps` | `rule` | The steps that obey the rule, with commas | none: needed |

@@ -44,4 +44,11 @@ describe('the page on slow plugins', () => {
     const [, example = ''] = /`(every_hours: \d+)`/.exec(guide) ?? [];
     expect(reasonFor('kind: script', 'run: x.exe', example)).toBe('');
   });
+
+  it('quotes the reason of a wrong word, and its example of a word is right', () => {
+    const word = reasonFor('kind: script', 'run: x.exe', 'side_by_side: My CRM');
+    expect(guide).toContain(`| "${word.split(', not', 1)[0]}" |`);
+    const [, example = ''] = /`(side_by_side: [^`]+)`/.exec(guide) ?? [];
+    expect(reasonFor('kind: script', 'run: x.exe', example)).toBe('');
+  });
 });

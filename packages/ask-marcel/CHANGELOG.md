@@ -8,6 +8,9 @@ read is a major change.
 
 - **A slow plugin can rest.** With `every_hours: 6` in its file, `collect` starts it only when its last run began 6 hours ago or more. The
   plan then uses its last files, and says from when they are. A failed run is tried again at once. Without the line, nothing changes.
+- **Plugins can run side by side.** A plugin with `side_by_side: <word>` runs beside the others, three at most. Plugins with the same word
+  never run together: the word names what they share, such as a site or a sign-in. Two plugins with one output folder never do either.
+  Each new line needs one yes for its file, as each change does.
 
 ## 1.2.1 - 2026-12-31
 
