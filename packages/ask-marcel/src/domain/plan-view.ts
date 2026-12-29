@@ -20,6 +20,7 @@ import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanRow, PlanText } from './plan-text.ts';
 import type { Receipt } from './plugin-receipt.ts';
 import { receiptBullets, receiptLine } from './receipt-view.ts';
+import { isShownByAgent } from './same-block.ts';
 import type { StuckNote } from './stuck-notes.ts';
 import { stuckNotesLines } from './stuck-notes.ts';
 import type { ZoneChoice } from './zone-time.ts';
@@ -200,12 +201,15 @@ export const meetingsOn = (view: PlanView, keep: (day: string) => boolean): Read
 type Block = { readonly start: string; readonly cells: readonly [span: string, type: string, text: string] };
 
 // The meetings of the agenda and the blocks of the agent on these days, by start time. A block is on the day when it begins.
+// A calendar draft that is a block of the agent stands one time, but never loses a note.
 const blocksOn = (view: PlanView, meetings: ReadonlyArray<AgendaRow>, keep: (day: string) => boolean): ReadonlyArray<Block> => {
   const zone = view.zone.zone;
-  const own = view.text.rows
+  const { rows, meetingNotes } = view.text;
+  const own = rows
     .filter((row) => keep(localOf(row.start, zone).day))
     .map((row): Block => ({ start: row.start, cells: [row.end === null ? localOf(row.start, zone).time : spanOf(row.start, row.end, zone), row.type, row.text] }));
-  const shown = meetings.map((row): Block => ({ start: row.start, cells: [spanOf(row.start, row.end, zone), meetingType(row), meetingText(row, view)] }));
+  const others = meetings.filter((row) => meetingNotes[row.eventId] !== undefined || !isShownByAgent(row, rows));
+  const shown = others.map((row): Block => ({ start: row.start, cells: [spanOf(row.start, row.end, zone), meetingType(row), meetingText(row, view)] }));
   return [...own, ...shown].toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
 };
 
