@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readBackup } from '../domain/backup-file.ts';
 import type { BackupWorld } from '../test-helpers/backup-world.ts';
 import { backupWorld, bookOf, HOME, PLAN, PLUGIN, WORK, WORKSPACE } from '../test-helpers/backup-world.ts';
+import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import type { PlainDisk } from '../test-helpers/plain-disk.ts';
 import type { BackupOptions } from './backup.ts';
 import { createBackup } from './backup.ts';
@@ -50,6 +51,13 @@ describe('a backup of a work folder', () => {
     });
     expect(isSame(world)).toBe(true);
     expect(backupsOn(world.disk)).toEqual([FILE]);
+  });
+
+  it('writes only counts in the log', async () => {
+    const logger = createLoggerFake();
+    await make(backupWorld({}, { logger }));
+
+    expect(logger.calls).toEqual([{ level: 'info', event: 'backup.made', meta: { bytes: expect.any(Number), files: 6, leftOut: 0 } }]);
   });
 
   it('names each other thing in the folders of the list, and leaves it out', async () => {
@@ -160,7 +168,11 @@ describe('the file of a backup', () => {
 
     expect(await make(world)).toMatchObject({ file: FILE.replace('.zip', '-2.zip') });
     expect(world.disk.text(`${FILE}.part`)).toBe('half');
-    expect(await make(backupWorld({ fault: ({ act }) => (act === 'create' ? 'taken' : undefined) }))).toMatchObject({ step: 'backup', cause: 'taken' });
+    expect(await make(backupWorld({ fault: ({ act }) => (act === 'create' ? 'taken' : undefined) }))).toMatchObject({
+      step: 'backup',
+      cause: 'taken',
+      message: `each name for this minute is taken in ${FOLDER}. No backup was made`,
+    });
   });
 
   it('is not there after a full disk, and the answer says why', async () => {
@@ -201,7 +213,7 @@ describe('the file of a backup', () => {
   ] as const)('that %s goes away', async (_name, act, kind, cause) => {
     const world = backupWorld({ fault: (call) => (call.act === act && call.path.endsWith('.part') ? kind : undefined) });
 
-    expect(await make(world)).toMatchObject({ step: 'backup', cause });
+    expect(await make(world)).toMatchObject({ step: 'backup', cause, message: expect.stringMatching(/^(?:the zip was read again and is not right|cannot write .*): .*[^!]$/) });
     expect(backupsOn(world.disk)).toEqual([]);
   });
 
@@ -265,7 +277,10 @@ describe('a backup stops', () => {
   });
 
   it('in a folder with nothing of Ask Marcel', async () => {
-    expect(await make(backupWorld({ texts: { '/home/lee/a.txt': 'x' } }, { workspace: '/home/lee', home: '/home/lee/.marcel' }))).toMatchObject({ cause: 'nothing' });
+    expect(await make(backupWorld({ texts: { '/home/lee/a.txt': 'x' } }, { workspace: '/home/lee', home: '/home/lee/.marcel' }))).toMatchObject({
+      cause: 'nothing',
+      message: 'there is nothing to back up in /home/lee. No backup was made',
+    });
   });
 });
 
