@@ -483,6 +483,20 @@ The header of the plan has a `Sign-in` line from the field `signIn` of the colle
 
 The header of the plan also has a `Plugins` line from the receipt of the last close (`.marcel/plugins-applied.json`; `plan` runs before `done`): `Plugins (last close <day> <time>): 3 applied · 2 not due · 1 failed`, `closed with no receipt (<reason>)`, or `Plugins: no receipt yet`. Each plugin that failed at the last close, and a close with no receipt, gets one bullet at the top of "Need to know".
 
+### A backup of the workspace: `backup` and `backup restore`
+
+```bash
+bun run src/main.ts backup [--to <folder>] [--cloud-ok] --workspace <folder>
+bun run src/main.ts backup restore <zip> [--apply] [--cloud-ok] --workspace <folder>
+```
+
+- **What goes in** is a fixed list (`src/domain/backup-list.ts`): `items.json`, `memory/*.md` with its archive months, `plugins/*.md`, `plugins-off/*.md`, and the newest week plan. `backup.json` comes first in the zip, with the version, the time, and the size and SHA-256 of each file. A link is never followed. `leftOut` names each other file of these folders: a line that looks like a key (`key`, with `line`), a link, no text, another kind of file, or a name that is the same on Windows.
+- **The file.** `<workspace>/backups/ask-marcel-backup-<day>-<time>.zip`, or `--to` a folder that is there. The zip is written as `.part`, read again and compared by its bytes, then renamed. It never takes the place of another file. Over 50 MB it stops and names the largest files.
+- **A cloud folder** (`src/domain/cloud-folder.ts` knows the usual names) gets nothing without `--cloud-ok`: exit code 3 and `ask: "cloud"`. A folder that it does not know can be a cloud too.
+- **`backup restore`** with no `--apply` changes nothing and shows `backup`, `now`, `memoryOnlyHere` and `pluginsToApprove`. A zip that this program did not write byte by byte in this form is refused as a whole: other names, a changed byte, links, or more bytes than it says.
+- **`--apply`** makes a backup of the present data, writes all new files beside the old ones, then changes them by renames. The old files stay in `.marcel/archive/restore-<time>/old/`. `state.json`, `runs/`, `collect-last.json`, `open-plan.json`, `pending-run.json` and, with a memory in the zip, `people-state.json` and `glossary-state.json` move there too: the next run is a first run. A plugin that comes back loses its yes in `plugins-approved.json`.
+- **A stop in the middle.** `.marcel/restore-pending.json` is there from before the first rename until after the last one. The next command of the workspace that finds it puts the old files back. A restore does not start while a plan is open or a write works.
+
 ### The write batch of a run: `write plan`
 
 ```bash
