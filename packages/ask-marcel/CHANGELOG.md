@@ -6,7 +6,14 @@ read is a major change.
 
 ## 1.2.0 - not public yet
 
-No change yet.
+- **A backup of what Microsoft 365 does not hold.** "Ask Marcel, make a backup" writes one zip with your items, the memory, your
+  plugins and your notes of this week. No sign-in key, no copy of your mailbox and no yes for a plugin goes in. A file with a line that
+  looks like a key or a password stays out, and Marcel names it: this finds common forms only. The zip has no password. In a
+  folder that OneDrive or another known cloud copies, he asks first, each time.
+- **"Ask Marcel, put my backup back"** shows what is in the zip and what is here now, and changes nothing before your yes. Then it
+  makes a backup of the present data and moves the present files to an archive folder. Each plugin that comes back waits for
+  a new yes. When the computer stops in the middle, the next command puts the old files back. The next run looks at the last
+  14 days.
 
 ## 1.1.0 - 2026-12-30
 
