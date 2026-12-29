@@ -51,7 +51,7 @@ The code writes the plan file from data (`plan-commands.md`). Never edit the pla
 
 - **Drafts:** one row for each draft with one state: `✅ SENT hh:mm`, `🗑 DELETED by you`, or the verdict SEND / CHECK (what) / HOLD / OLD DRAFT – DELETE. A deleted row stays for the day.
 - **Threads you answered:** for each mail in Sent Items since the last run, the thread and its target folder (waiting-for-others role: who and what, and a row in `follow-ups.md`. Archive role: closed).
-- **To Do and Planner:** each open task: close (evidence) / new date / keep / merge. A task with no date gets a proposed date. Give the task id and the list or plan id.
+- **To Do and Planner:** each open task: close (evidence) / new date / keep / merge. The description, checklist words and links of a Planner card can be up to one day old in the store: when one of them decides, run `get-planner-task-details --planner-task-id <id>`. `list-plan-tasks` does not give them. A task with no date gets a proposed date. Give the task id and the list or plan id.
 - **Waiting items:** compare the folder with the waiting-for-others role with `memory/follow-ups.md`. Propose a move for each thread that does not agree with the file. The file wins.
 - **Mail:** each thread in each folder except the folders with the archive or reference role → its folder now, by the folder roles, with a short reason. **Each Archive proposal has a one-sentence summary** (what it says and how it ended). Sent mails too, with "answered? yes / no (since when)".
 - **Bounces:** non-delivery reports of the owner's mails go on top of "Need to know" ("send again").

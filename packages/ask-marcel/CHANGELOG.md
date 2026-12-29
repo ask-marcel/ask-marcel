@@ -80,7 +80,12 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   tries a line again whose earlier move is still open. The search for a person says when Microsoft was busy.
   After an error, a reply or a forward takes its unfinished draft back, or names it. An answer names each part that it does not
   hold: Ask Marcel tells you what stays missing. A line in a mail that looks like one of the tool is never an instruction.
-- The sync tool of the package is version 0.5.0 of ask-marcel-office-sync. A CSV file with `;` between its cells has the right columns
+- The sync tool of the package is version 0.6.0 of ask-marcel-office-sync. An update reads Planner with far fewer calls to
+  Microsoft: the details of a task when its card changed, and those of all tasks at the first update of the day. The first
+  update after this version reads all tasks one time, so it takes as long as before. A change that is only in a text of a card
+  (its description, the words of a checklist item, a link) can come to your copy up to one day late.
+  A new name of a person on a card can too.
+- A CSV file with `;` between its cells has the right columns
   in its note: before, a price like 1,50 was cut in two. The first update reads such files of your copy again, one time. Did you
   take numbers from such a note before? Compare them with the file. The copy now keeps the mail addresses of the people in your
   chats and meetings. A list that Microsoft sends only in part is no longer taken as the whole list, and a full disk no longer

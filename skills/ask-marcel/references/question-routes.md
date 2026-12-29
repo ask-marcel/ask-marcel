@@ -15,7 +15,7 @@ Which command answers which question, and how to read what it finds. Each comman
 | Is X free, a time for all | `get-schedule` |
 | What is on my calendar | `list-calendars`, then `list-specific-calendar-view --calendar-id <id> --start-date-time today --end-date-time tomorrow --tz <zone>` (section 6). Dates can be `start-of-week` or `+7d` |
 | What is on my plate | `list-todo-task-lists`, then for each list `list-incomplete-todo-tasks --todo-task-list-id <id>`. `--due-before tomorrow --tz <zone>` leaves out the tasks with no date: say so when you use it. Also `list-incomplete-planner-tasks`, and the calendar of today |
-| A card of a Planner plan | `list-planner-plans`, then `list-plan-tasks --planner-plan-id <id>`: all cards, also with no assignee. `get-planner-plan-details` gives the names of the labels |
+| A card of a Planner plan | `list-planner-plans`, then `list-plan-tasks --planner-plan-id <id>`: all cards, also with no assignee, but not their description, checklist words and links: `get-planner-task-details --planner-task-id <id>`. `get-planner-plan-details` gives the names of the labels |
 | What did X say in a chat | `find-chats-with-user --name '<person>'`, then `list-teams-chat-messages --chat-id <id> --skip-system true`. Add `--mentions-me true` for the asks to the owner. For a period: `list-teams-chat-history --since <date>` |
 | What is new in my chats | `list-teams-chats-with-messages` |
 | What was said in a channel | `list-joined-teams`, `list-team-channels --team-id <id>`, then `convert-team-channel-messages-to-markdown --team-id <id> --channel-id <id> --since 7d`. One thread: `convert-team-channel-message-to-markdown --message-id <id>`. Only what changed: `list-team-channel-messages-delta --since <date>` |
