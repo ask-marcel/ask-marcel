@@ -37,6 +37,8 @@ export type PlanView = {
   readonly made: string | null;
   readonly version: string;
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: string; readonly reason?: string }>;
+  // The time of the plugins, when they were slow (`slow-plugins.ts`).
+  readonly slowPlugins?: string;
   // How old the parts of the copy are, when they are not of one age (`copy-age.ts`).
   readonly copyAge?: CopyAge | null;
   // The sources of the store that the last update could not read (`failed-source.ts`).
@@ -145,6 +147,7 @@ const headerOf = (view: PlanView): string => {
     `- Time zone: ${zoneLine(view.zone)}`,
     ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
+    ...(view.slowPlugins === undefined ? [] : [`- ${view.slowPlugins}`]),
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...offPluginLines(view.offPlugins ?? []),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
