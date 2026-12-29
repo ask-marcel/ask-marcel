@@ -29,7 +29,7 @@ import type { OffPlugin } from '../domain/off-plugins.ts';
 import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
-import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, timedSourcesOf, zoneOf } from './plan-inputs.ts';
+import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, pluginSecondsOf, receiptAt, sourcesOf, timedSourcesOf, zoneOf } from './plan-inputs.ts';
 import { changedNotesFor, copiesLimit, keptNotesFor } from './changed-notes.ts';
 import type { Clock } from './ports/clock.ts';
 import type { CommandStart } from '../domain/shell-line.ts';
@@ -226,7 +226,7 @@ const pluginsNow = async (deps: PlanDeps): Promise<{ readonly offPlugins: Readon
 });
 
 const slowIn = (collectText: string): Pick<PlanSummary, 'slowPlugins'> => {
-  const slowPlugins = slowPluginsLine(timedSourcesOf(collectText));
+  const slowPlugins = slowPluginsLine(timedSourcesOf(collectText), pluginSecondsOf(collectText));
   return slowPlugins === undefined ? {} : { slowPlugins };
 };
 
