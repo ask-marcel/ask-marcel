@@ -4,6 +4,7 @@ import { toJsonDocument } from './json-document.ts';
 export type PathsView = {
   readonly version: string;
   readonly ownerNow?: { readonly day: string; readonly weekday: string; readonly time: string; readonly zone: string; readonly zoneSource: string };
+  readonly weekdays?: Readonly<Record<string, string>>;
   readonly tools: ReadonlyArray<{ readonly tool: string; readonly path: string; readonly place: string; readonly version: string; readonly command: ReadonlyArray<string> }>;
   readonly missing: ReadonlyArray<string>;
   // A newer version of Ask Marcel that the owner did not hear about yet.

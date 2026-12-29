@@ -1,5 +1,6 @@
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
+import { weekdaysAround } from '../domain/zone-time.ts';
 import type { ToolsFound } from './find-tools.ts';
 import { findTools, PACKAGE_TOOLS } from './find-tools.ts';
 import type { OwnerNow } from './owner-now.ts';
@@ -21,6 +22,8 @@ export type PathsDeps = {
 export type ToolPaths = {
   readonly version: string;
   readonly ownerNow?: OwnerNow;
+  // The weekday of each day from a week before the day of the owner to two weeks after it.
+  readonly weekdays?: Readonly<Record<string, string>>;
   readonly tools: ToolsFound['found'];
   readonly missing: ToolsFound['missing'];
   readonly update?: string;
@@ -39,7 +42,7 @@ export const createPaths =
     const now = await deps.ownerNow?.();
     return ok({
       version: deps.version,
-      ...(now !== undefined && { ownerNow: now }),
+      ...(now !== undefined && { ownerNow: now, weekdays: weekdaysAround(now.day) }),
       tools: found,
       missing,
       ...(news !== undefined && news.notice !== null && { update: news.notice }),

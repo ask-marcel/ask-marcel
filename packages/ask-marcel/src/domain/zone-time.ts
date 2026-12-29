@@ -124,3 +124,14 @@ export const weekStartOf = (now: Date, zone: string): string => {
   const back = WEEKDAYS.indexOf(today.weekday);
   return new Date(Date.parse(today.day) - back * MS_IN_DAY).toISOString().slice(0, 10);
 };
+
+// The weekday of each day from a week before `day` to two weeks after it. An agent looks a weekday up here: a model that
+// calculates it is wrong at times.
+const [DAYS_BEFORE, DAYS_AFTER] = [7, 14];
+export const weekdaysAround = (day: string): Readonly<Record<string, string>> =>
+  Object.fromEntries(
+    Array.from({ length: DAYS_BEFORE + 1 + DAYS_AFTER }, (_, at) => {
+      const local = localOf(new Date(Date.parse(day) + (at - DAYS_BEFORE) * MS_IN_DAY).toISOString(), 'UTC');
+      return [local.day, local.weekday];
+    })
+  );
