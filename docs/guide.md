@@ -47,7 +47,7 @@ The steps should be the same in each AI agent. The names of the buttons are thos
 4. **Open that folder in your AI agent.** In the Claude desktop app: the **Code** tab, then **Local**.
 5. **Drop the zip** into the message box, and write: "Install this skill." If the box does not take the zip, write where the file is.
 6. Your agent looks for its own skills folder, and asks where to install. Choose "For all my projects". Your agent compares the fingerprint with the one on the release page. When it cannot, it asks you to compare, and it installs no zip that nobody compared. Then it tells you that the program has no signature yet, and goes on only after your yes. After a stop, it says where the unpacked folder is, and offers to delete it.
-7. When it is ready, open a **new session** in the same folder.
+7. After a first install, your agent asks how you want to use Ask Marcel: only questions, or questions and the daily plan. Both work at any time, whatever you choose. Then open a **new session** in the same folder, and [ask a first question](#ask-a-first-question) or [make your first plan](#make-your-first-plan).
 
 ## Your computer shows a warning
 

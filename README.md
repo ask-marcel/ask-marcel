@@ -29,7 +29,13 @@ Ask Marcel is an add-on (a "skill") for AI agents that can start programs on you
    Install this skill.
    ```
 
-3. **Say hello to your work.** Start a new session (a new conversation) in the same folder and write the line below. A browser window opens, and you sign in to Microsoft there, never in the chat. The first copy of your mail can take from some minutes to some hours: you can do other work.
+3. **Say hello to your work.** Start a new session (a new conversation) in the same folder and ask a first question. A browser window opens, and you sign in to Microsoft there, never in the chat.
+
+   ```text
+   What is on my calendar today?
+   ```
+
+   Do you want the daily plan too? Then write the line below, now or on another day. The first copy of your mail can take from some minutes to some hours: you can do other work.
 
    ```text
    first Ask Marcel run
