@@ -92,6 +92,11 @@ const stopTree = async (pid: number): Promise<void> => {
   for (const one of tree) signal(one, 'SIGKILL');
 };
 
+// The programs that `run` started and that did not end so far. After `stopAll` no `run` gives an answer and none starts a program: this
+// program ends, and it must not take the stop for a failure of a source, or go on with the next one.
+type Running = { readonly pids: Set<number>; readonly isStopped: () => boolean };
+const never = async (): Promise<never> => Promise.withResolvers<never>().promise;
+
 // The time limit is hard: at the limit, the call stops the program with the programs that it started, closes the pipes
 // and returns, also when one of them lives on. A program that ended by itself can leave one that keeps the pipes (a
 // helper of git or ssh): the call then returns after a short wait, and does not stop it.
@@ -100,14 +105,18 @@ const stopTree = async (pid: number): Promise<void> => {
 // `env: process.env` in this call and in startProcess: with no `env`, Bun hands over the environment that this program got
 // at its start. The two are the same for a person, since nothing here changes process.env. In a test they are not: the
 // guard of src/test-helpers/no-token-preload.ts takes the sign-in away there, also from a tool that a test starts.
-const runProcess = async (resolve: Resolve, command: ReadonlyArray<string>, options: ProcessOptions): Promise<Result<ProcessRun, ProcessError>> => {
+const runProcess = async (resolve: Resolve, running: Running, command: ReadonlyArray<string>, options: ProcessOptions): Promise<Result<ProcessRun, ProcessError>> => {
+  if (running.isStopped()) return never();
   try {
     const [program = '', ...rest] = command;
     const child = Bun.spawn([...resolve(program), ...rest], { cwd: options.cwd, env: process.env, stdout: 'pipe', stderr: 'pipe', windowsHide: true });
     const pipes = [readingOf(child.stdout), readingOf(child.stderr)];
+    running.pids.add(child.pid);
     const exitCode = await within(child.exited, options.timeoutMs);
+    if (running.isStopped()) return await never();
     await (exitCode === LATE ? stopTree(child.pid) : within(Promise.all(pipes.map(async (pipe) => pipe.ended)), GRACE_MS));
     await within(Promise.all(pipes.map(async (pipe) => pipe.close())), GRACE_MS);
+    running.pids.delete(child.pid);
     // With the pipes closed, a program that did not stop does not keep this one alive.
     child.unref();
     if (exitCode === LATE) return err({ kind: 'timed-out', message: `stopped after ${options.timeoutMs / MS_IN_SECOND} seconds` });
@@ -134,10 +143,22 @@ const startProcess = (command: ReadonlyArray<string>, cwd: string): Result<numbe
   }
 };
 
-export const createBunProcesses = (resolve: Resolve = (program) => [program]): Processes => ({
-  run: async (command, options) => runProcess(resolve, command, options),
-  start: (command, options) => startProcess(command, options.cwd),
-  isRunning,
-  startOf: startOfProcess,
-  placeHere: async () => placeHere(),
-});
+// `stopAll`: stops what `run` started, as at the time limit, for a program that is asked to end. What `start` started goes on.
+export type BunProcesses = Processes & { readonly stopAll: () => Promise<void> };
+
+export const createBunProcesses = (resolve: Resolve = (program) => [program]): BunProcesses => {
+  const pids = new Set<number>();
+  let isStopped = false;
+  const running: Running = { pids, isStopped: () => isStopped };
+  return {
+    run: async (command, options) => runProcess(resolve, running, command, options),
+    start: (command, options) => startProcess(command, options.cwd),
+    isRunning,
+    startOf: startOfProcess,
+    placeHere: async () => placeHere(),
+    stopAll: async () => {
+      isStopped = true;
+      await Promise.all([...pids].map(async (pid) => stopTree(pid)));
+    },
+  };
+};

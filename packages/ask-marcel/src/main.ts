@@ -29,6 +29,7 @@ import { createBunFiles } from './infra/files-bun.ts';
 import { createBunFolderMove } from './infra/folder-move-bun.ts';
 import { createWinstonLogger } from './infra/logger.ts';
 import { createBunProcesses } from './infra/processes-bun.ts';
+import { stopFirst } from './infra/stop-signals.ts';
 import { createOfficeStore } from './infra/store-office.ts';
 import { commandOf, createBunTools, ownProgramOf, toolVersionsOf } from './infra/tools-bun.ts';
 import { renderChanges } from './presenter/render-changes.ts';
@@ -318,6 +319,8 @@ const signedInCollect = (
   how: Pick<CollectDeps, 'isComplete' | 'isBackground' | 'waiting'>,
   mayOpenWindow = true
 ): SignedInCollect => {
+  // Without this, the plugins of a collect that is stopped go on, and the next collect starts them a second time beside it.
+  stopFirst(processes.stopAll);
   const access = { files, processes, logger, marker, store };
   const collect = createCollect({ ...access, clock: createSystemClock(), workspace, home, ...how });
   const isStoreBusy = async (): Promise<boolean> => (await busyNow(access, createSystemClock().now())) !== undefined;

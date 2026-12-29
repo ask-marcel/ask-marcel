@@ -4,6 +4,11 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.3.0 - not public yet
+
+- **A `collect` that is stopped stops its plugins too.** Before, a plugin went on after Ctrl+C or a stop by the AI app, and the next run
+  started it a second time beside the first one. `kill -9`, and a hard end on Windows, can still leave a program.
+
 ## 1.1.0 - not public yet
 
 - **The right weekday in an answer.** `paths` gives `ownerNow`: the day, the weekday and the hour of the owner, with the time zone and
