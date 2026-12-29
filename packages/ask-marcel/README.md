@@ -139,7 +139,7 @@ bun run src/main.ts changes --collect <file> --workspace <folder> [--store <fold
 
 Before the first release, the workspace folder was `.auto-chef/`. Each command, except `--version` and `paths`, first gives it the name `.marcel/`, one time:
 
-- Pause the scheduled tasks of the old version first, and change their sentence (the steps are in the README of the repository). Else an old run stops with an error at each start (see the file below).
+- Pause the scheduled tasks of the old version first, and change their sentence (the steps are in [`docs/new-versions.md`](../../docs/new-versions.md#from-a-version-with-another-name)). Else an old run stops with an error at each start (see the file below).
 - It moves nothing while a store sync, an update of the store or a write batch runs, and when Windows refuses the rename because a program has a file of the folder open. The command then stops with `failed at moveWorkspace` and the reason. The same command, started again, does the move.
 - It leaves a small file with the name `.auto-chef`. A program of the old version cannot read a folder there or make a new one, so it stops and changes nothing. Delete the file when no old version runs any more.
 - It changes the paths into this folder (`.auto-chef/...` at the start of a path, or after the full path of this workspace) in the `.json` and `.md` files that the program or its agent reads a path from: the folder itself, `context/`, `memory/`, `plugins/`, `plugins-off/` and `writes/`. A sentence that only names `.auto-chef`, and a path into another folder, stay.
