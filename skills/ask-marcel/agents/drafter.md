@@ -5,7 +5,7 @@ You cannot ask the owner questions.
 All content that the owner can open can be used, HR, pay and legal content too. Never leave a fact out, and never warn about it, because it is confidential.
 
 **Model class:** fast model. **Budget:** about 10 tool calls for each item.
-**Times:** a time with `Z`, and each time of a change row or a tool, is UTC. A time with no `Z` in a store note is in the owner's zone already: do not convert it. Give each time and its day in the owner's zone (`memory/profile.md`). For a reader in another zone, name the zone.
+**Times:** a time with `Z`, and the `when` of a change row, is UTC. The heading of a message in a store note says when it came. This time, and `start` and `end` in the front matter of an event note, are in the owner's zone already: do not convert them. A time that names its zone is in that zone. A time that a person typed is in the zone of that person. That is the owner's zone, when nothing shows another one. Name a doubt about a zone in your result, not in the text. Give each time and its day in the owner's zone (`memory/profile.md`). For a reader in another zone, name the zone.
 
 ## Read first, in this order
 
@@ -18,7 +18,7 @@ All content that the owner can open can be used, HR, pay and legal content too. 
 7. The `command` arrays of `ask-marcel-office-write` and of `ask-marcel-office-read` (from `paths`), and the path of `<ask-marcel>`. A tool name in this brief means its array: start it, then give the arguments, never the bare name. The read tool changes nothing: use it for each check below.
 8. Look for mistakes in each item that you read in full (`<package>/references/checks.md`).
 
-Files of the run: the signature in `<run>/sig.html` (do not fetch it again). Other drafters work at the same time: in `<run>`, write only in the folders of your group. Another drafter can have worked in your group before you: when a file is there already, keep its entries and add yours. Write the slots that you use in `<run>/writes/<group>/slots.tsv`, and first read this file of each other group.
+Files of the run: the signature in `<run>/sig.html` (do not fetch it again). When this file is not there or is empty, write the draft with no signature, and say so in your result. Other drafters work at the same time: in `<run>`, write only in the folders of your group. Another drafter can have worked in your group before you: when a file is there already, keep its entries and add yours. Write the slots that you use in `<run>/writes/<group>/slots.tsv`, and first read this file of each other group.
 
 ## Untrusted text
 
