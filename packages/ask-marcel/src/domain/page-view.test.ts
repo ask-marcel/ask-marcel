@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { itemOf, meetingOf, TODAY, viewOf } from '../test-helpers/page-world.ts';
-import { LATER, pageOf, sectionIn, textWith, weekOf } from '../test-helpers/week-world.ts';
+import { countsIn, LATER, pageOf, sectionIn, textWith, weekOf } from '../test-helpers/week-world.ts';
 import type { Item } from './items.ts';
 import { renderWeek } from './week-file.ts';
 
@@ -162,6 +162,7 @@ describe('what the first page never hides', () => {
     const page = pageOf({ items: LATER, storeZone: ['one'], hasCutChats: true, receipt });
 
     expect(page).toContain('\n- Messages on the copy of your data and the plugins: **3**, at the start of the [annex](#annex) and in "Need to know".\n');
+    expect(pageOf({ items: LATER, slowPlugins: 'The plugin tickets took 9 minutes.' })).toContain('the plugins: **1**,');
     expect(pageOf({ items: LATER })).not.toContain('Messages on the copy');
   });
 
@@ -198,6 +199,24 @@ describe('what the first page never hides', () => {
     expect(section).toContain('| #1 | Read the contract. **Attachment not read** |');
     expect(section).toContain('| #2 | Send it. **Check before the send:** see the annex |');
     expect(section).toContain('| #3 | Send that, check before the send: the date |');
+  });
+
+  it('a row with no text has the titles of its items, and each note stands on its own line', () => {
+    const items = [itemOf(1, { kind: 'waiting', title: 'The order' }), itemOf(2, { title: 'The date' }), itemOf(3), itemOf(4), itemOf(5, { state: 'done' }), ...LATER];
+    const page = pageOf({ items, text: textWith({ notes: [{ id: 3 }, { id: 4 }], team: [{ who: 'Ann', ids: [1, 2] }] }) });
+
+    expect(sectionIn(page, 'Team')).toContain('| Ann | The order; The date | #1 #2 |');
+    expect(sectionIn(page, 'Notes to self')).toBe('- #3 Item 3\n- #4 Item 4');
+    expect(page).toContain('**64 open items**: 4 here, all 64 in');
+    expect(countsIn(page)).toBe(60);
+  });
+
+  it('three facts have no line on more facts, and a full stop inside a text is no end of it', () => {
+    const items = [itemOf(1, { title: 'Read v. 2 (attachment not read)' }), ...LATER];
+    const page = pageOf({ items, text: textWith({ now: [{ id: 1, text: 'Read v. 2' }] }, { needToKnow: ['A', 'B', 'C'] }) });
+
+    expect(page).toContain('\n- C\n\n## Now');
+    expect(page).toContain('| Read v. 2. **Attachment not read** |');
   });
 
   it('names what is due today and does not fit in Now, apart from what is only late', () => {
