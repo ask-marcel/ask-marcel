@@ -58,6 +58,7 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `items [--input <file>]` | The open work of the owner in `.marcel/items.json`. |
 | `people [--input <json>]` | The owner's contacts, in `memory/people.md`. Exit 1: write its message in "Need to know", and go on. |
 | `words [--input <json>]` | The same for company words, in `memory/glossary.md`. |
+| `new-places [--yes <id>] [--no <id>]` | New teams, groups, plans and sites not in the copy, and the owner's answers (`references/new-places.md`). |
 | `plan --collect <collect-file> --text <file>` | Writes the week file again. |
 | `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect. Exit 1 = refused: the cursor stays. `moved: false` = the cursor stays too. |
 | `write plan --collect <collect-file>` | After `plan`: a dry run of the tasks, calendar drafts and mail moves of the run, in one batch. Changes nothing in Microsoft 365. |
@@ -167,7 +168,7 @@ Read the Inbox, Sent Items and the drafts again right before the last write. The
 2. Write the plugin receipt (`references/receipt.md`), and run `done --collect <collect-file> --plugins <run>/plugins-input.json`. If it refuses the collect (exit 1), the cursor stays: write the reason in "Need to know", and the next run reads the same changes again.
 3. Run `tidy`. Tell the owner each row in `unreadRows`. When `expiredArchives` is not empty, ask the owner before `tidy --delete-archives`.
 4. Give the owner a short answer: what changed, the day in compact form, the drafts with their links, and the link to the plan file. Ask each open decision as a choice question, never as a line only, except one put off in this run. End with one line for each rule and agent plugin: applied, not due or failed.
-5. At the end of the first run, offer the other sources and the size limit (`references/store-setup.md`, sections 2 and 5). Then, in each run: `references/background.md`, section 1.
+5. At the end of the first run, offer the other sources and the size limit (`references/store-setup.md`, sections 2 and 5). In each run: `references/new-places.md`, section 1. Then, in each run: `references/background.md`, section 1.
    - **The offer.** Did the owner ask for anything beside the plan in this conversation, like a question on his mail? Read `references/offer.md` now, section 7 first. Its question comes after the batch of item 7, and then item 7 ends there. Say in it what was written.
 6. Do the separate writes that wait, after their own yes (`references/writes.md`, section 6).
 7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After the batch, run `paths` again. With `update`: `references/update.md`.
@@ -196,7 +197,6 @@ A scheduled run starts with no owner. Phase 1 asks nothing.
 ## Modes
 
 - **Full run** (first run of the day or "make the plan"): all steps in one session. Ask each question as soon as it is ready.
-- **Morning run** (a scheduled run, then the owner): the two phases.
 - **Refresh** ("update the plan", same day): the new things only: `references/checks.md`, section 6.
 - **One mail** ("answer this mail"): no collect and no plan. Research, decision, one drafter, snapshot. No plugin receipt. No write batch: `write plan` needs a `plan`. Give its tasks and moves to the owner as text.
 - **A question in a run**: answer it by `references/one-question.md`, sections 4 and 5, then continue the run.
@@ -213,7 +213,6 @@ A scheduled run starts with no owner. Phase 1 asks nothing.
 | `references/learn-loop.md` | Step 4, and each time the owner corrects an output. |
 | `references/memory.md` | Step 1, and each time you write a memory file. |
 | `references/folder-roles.md` | You sort the mail, you write the plan, or `folder-rules.md` is missing. |
-| `references/commands.md` | Before the first command of a run. |
 | `references/plan-commands.md` | You run `items` or `plan`. |
 | `references/writes.md` | Any write other than a mail draft. |
 | `references/write-help.md` | A write command is off, or a `write` command does not exit with 0. |
@@ -225,7 +224,8 @@ A scheduled run starts with no owner. Phase 1 asks nothing.
 | `references/offer.md` | Step 11, when a request of the owner will come back. He wants to make, change or list plugins. |
 | `references/backup.md` | The owner wants a backup, or one back. |
 | `references/receipt.md` | Step 11, and each time `done` refuses the plugin receipt. |
+| `references/new-places.md` | Step 11, and when the owner speaks of new teams or sites. |
 | `references/background.md` | Step 11, and when the owner speaks of the background update or a plan each morning. |
-| `references/harnesses.md` | You make or change a scheduled run, or one did not start. A helper agent stopped early. |
+| `references/harnesses.md` | You make or change a scheduled run, or one did not start. |
 | `references/one-question.md` | One question, with no run (`SKILL.md`). |
 | `agents/*.md` | You start a helper agent: give it the path of its brief. |
