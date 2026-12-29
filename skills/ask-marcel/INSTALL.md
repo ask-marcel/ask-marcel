@@ -21,7 +21,7 @@ Do not start a program of the zip, download a file or change a setting. After a 
 
 2. Ask: "Where do you want this skill?". With full paths: "For all my projects (Recommended)", "Only for this project" (git: after a yes, `bin/` into `.gitignore`), another folder.
 3. Compare the SHA-256 of the zip with the one on https://github.com/ask-marcel/ask-marcel/releases: `certutil -hashfile "<zip>" SHA256`, `sha256sum` or `shasum -a 256`. If you cannot read it, the user compares, or gives the `.sha256` file. No comparison, or it differs: stop, also when the user says go on.
-4. Extract into `<new>`, a new empty folder beside `<skills folder>`, never in a skills folder: `cd '<new>'; tar -xf '<zip>'` (PowerShell), `unzip "<zip>" -d "<new>"`.
+4. Extract into `<new>`, a new empty folder beside `<skills folder>`, never in a skills folder: `Expand-Archive -LiteralPath '<zip>' '<new>'` (PowerShell), `unzip "<zip>" -d "<new>"`.
 5. In `<new>/ask-marcel/`, stop if `SKILL.md`, `VERSION.json`, the program or `bin/node_modules/` is missing. Do the checks of "Both cases".
 6. For an old `ask-marcel/` in `<skills folder>` and each other skills folder, also `~/.copilot/skills/`, `~/.gemini/skills/` and `~/.kimi-code/skills/`: look for `INSTRUCTIONS.md` in it. With it: name both versions (`VERSION.json`). Without it, it is another skill. Ask to replace it. On a no in `<skills folder>`, stop.
 7. Do section 5 of `<new>/ask-marcel/references/update.md`. Never delete the old folder before.
