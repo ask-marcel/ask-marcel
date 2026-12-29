@@ -23,6 +23,7 @@ import '../src/infra/logger.ts';
 import '../src/infra/process-start.ts';
 import '../src/infra/processes-bun.ts';
 import '../src/infra/release-feed-fetch.ts';
+import '../src/infra/same-file.ts';
 import '../src/infra/scheduler-unix.ts';
 import '../src/infra/scheduler-windows.ts';
 import '../src/infra/store-office.ts';
@@ -30,6 +31,7 @@ import '../src/infra/tools-bun.ts';
 
 // --- src/composition/ ---
 import '../src/composition/background-options.ts';
+import '../src/composition/bun-start.ts';
 import '../src/composition/exit-code.ts';
 import '../src/composition/job.ts';
 import '../src/composition/known-flags.ts';
