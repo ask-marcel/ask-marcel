@@ -24,7 +24,18 @@ describe('the end of an install', () => {
 
     expect(last).toContain('After a new install: `references/first-steps.md`');
     expect(last).toContain('After an update: "run Ask Marcel" in a new session.');
-    expect(page).toContain('Then it was an update: ask nothing here.');
+    expect(page).toContain('Then do not ask the question of section 1:');
+    expect(lineOf(page, '- **It was an update.**')).toContain(
+      'in any folder, also under its old name `ask-marcel-auto-chef`. It counts also when you removed or replaced it a moment ago.'
+    );
+    expect(lineOf(textOf('references', 'update.md'), '- **An agent puts a new version in its place**')).toContain('also no `ask-marcel-auto-chef/`, the install is new');
+  });
+
+  it('asks nobody who has chosen already: he came with a question or an order for a run', () => {
+    const chosen = lineOf(page, '- **The owner has chosen already.**');
+
+    expect(chosen).toContain('a question, a mail to answer or an order for a run, for example "first Ask Marcel run". The install was only a step on the way.');
+    expect(chosen).toContain('Go on with his request here, or give him the same words for the new session.');
   });
 
   it('says what to write next for each answer, and closes no way', () => {
