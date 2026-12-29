@@ -3,7 +3,7 @@ kind: rule
 steps: triage, research, decisions, write, plan
 ---
 ## Rules
-- The map says who looks after each topic. A row that still has "<" is not filled in: leave it out. When no row is filled in, say so in the plan.
+- The map says who looks after each topic. A row that still has "<" is not filled in: leave it out. When a part of such a row is filled in, name the row in the plan. When no row is filled in, say so in the plan.
 - A request is what another person asks the owner to do. A task from the owner's own list is none.
 - Triage: a request on a topic of the map goes to the person of the map. It stays with the owner when the last column says so, when it is an approval, or when it is an escalation to the owner.
 - Plan: until the hand-over is sent, keep the request as an open action "Hand over to <person>". When this person is in the thread already, write no mail, but name the person and the request in the plan.
