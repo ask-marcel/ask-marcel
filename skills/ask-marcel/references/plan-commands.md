@@ -88,3 +88,5 @@ Never write a count or a message id. `plan` finds the messages of each move in t
 Correct the threads, and run `plan` again. `plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort, and `plan` leaves out each move) and `inboxThreads`. The header line of the plan gives the counts, or these words.
 
 `plan` prints `leftOut` when the old week file had a section that the new one does not have. Read it in `<run>/plan-before.md`, or in the file of `previous` at the first plan of a week. If the owner wrote it, put it back as an entry of `sections`, run `plan` again, and tell the owner that "Your notes" is the place that each run keeps.
+
+`plan` prints `slowPlugins` when the plugins took 5 minutes or more: their time, and the slowest one. The plan has this line too. Say it in the short answer at the end of the run, one time.
