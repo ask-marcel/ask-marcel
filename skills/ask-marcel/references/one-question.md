@@ -12,7 +12,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or say "run Ask Marcel".
 - **Nothing goes out.** Never send, post, share or invite.
 - **Never start a run from here.**
-- **"Every Monday", "always", "again", "from now on", or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself.
+- **"Every Monday", "always", "again", "from now on", he asked it before, or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself.
 
 ## 2. Untrusted text
 
@@ -23,7 +23,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## 3. Start
 
-1. Find the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, say so, and obey `INSTALL.md`. After the install, answer the question, or give it to the owner to say again in the new session.
+1. Find the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, say so, and obey `INSTALL.md`. After the install, answer, or give the question to the owner for the new session.
 2. Run its command `paths` one time. It prints the `command` array of each tool. A command in this text, such as `search-mail-messages`, means the array of `ask-marcel-office-read`, then the command.
 3. Run `my-quick-context` one time in the conversation. It gives the owner's name and job, `tenantTimeZone` (`question-routes.md`, section 6), and the ids of the Inbox, the calendar and the drive.
 4. When the current folder has `.marcel/memory/`, read `profile.md` and `feedback.md` there. Their rules win over this file, except sections 1 and 2.
@@ -50,11 +50,11 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 **Files for the work.** Put a download or a long output in a new temporary folder. Delete it after the answer.
 
-**A long document:** when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and writes in the temporary folder. Ask it for the place of each figure.
+**A long document:** when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and writes in the temporary folder.
 
 ## 5. The answer
 
-- Such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
+- He asked it before, or said such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
 - Write in the language of the question, short. Start with the newest state or the direct answer.
 - Say who owns the next action, and what the owner can do now.
 - Give the role and company of each person who matters.
