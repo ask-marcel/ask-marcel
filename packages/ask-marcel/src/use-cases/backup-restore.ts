@@ -1,0 +1,220 @@
+import type { Backup, BackupFile, LeftOut } from '../domain/backup-file.ts';
+import { MOST_BACKUP_BYTES, readBackup, textIn } from '../domain/backup-file.ts';
+import { partOf } from '../domain/backup-list.ts';
+import { parseItemBook } from '../domain/items.ts';
+import { approvalsText, parseApprovals } from '../domain/plugin-approval.ts';
+import type { Result } from '../domain/result.ts';
+import { ok } from '../domain/result.ts';
+import type { Alone } from './alone.ts';
+import { isAtWork } from './alone.ts';
+import type { BackupAsks, BackupContent, BackupDeps, BackupMade, MakeBackup } from './backup.ts';
+import { backupPlace, contentOf } from './backup.ts';
+import type { BackupParts } from './backup-parts.ts';
+import { backupPartsOf } from './backup-parts.ts';
+import { isPlanMade } from './open-plan.ts';
+import type { Processes } from './ports/processes.ts';
+import type { StepError } from './ports/step-error.ts';
+import { freeBase, layAll, layPlan, NOTHING_CHANGED } from './restore-files.ts';
+import type { Swap } from './restore-swap.ts';
+import { stopRestore, swapFiles } from './restore-swap.ts';
+
+export type RestoreDeps = BackupDeps & {
+  readonly processes: Processes;
+  readonly pid: number;
+  // Nothing else changes the items or the memory while a restore works.
+  readonly alone: Alone;
+  // The backup of the present data.
+  readonly makeBackup: MakeBackup;
+};
+
+// `apply`: the owner saw what comes and goes, and said yes. `cloudOk`: the backup of the present data may go into a cloud folder.
+export type RestoreOptions = { readonly zip: string; readonly apply: boolean; readonly cloudOk: boolean };
+
+export type BackupSeen = BackupContent & {
+  readonly at: string;
+  // The version of Ask Marcel that made it.
+  readonly program: string;
+  readonly days: number;
+  // Older than the 14 days that a first run looks at: mail from between them does not come into the plan.
+  readonly tooOldForFirstRun: boolean;
+  // What was not in this backup when it was made.
+  readonly leftOut: ReadonlyArray<LeftOut>;
+};
+type Changes = {
+  // Memory files that are here and not in the zip: they go to the archive.
+  readonly memoryOnlyHere: ReadonlyArray<string>;
+  // Plugins that are off until the owner says yes to each.
+  readonly pluginsToApprove: ReadonlyArray<string>;
+};
+export type RestoreShown = { readonly applied: false; readonly backup: BackupSeen; readonly now: BackupContent; readonly runOpen: boolean; readonly cloud?: string } & Changes;
+export type RestoreDone = {
+  readonly applied: true;
+  readonly backup: BackupSeen;
+  // The backup of the data from before, or null when there was none.
+  readonly before: Pick<BackupMade, 'file' | 'leftOut'> | null;
+  // The files from before, each one, also one with a key. Null: nothing was there.
+  readonly archive: string | null;
+  // The week plan of the zip, for "Your notes".
+  readonly plan: string | null;
+  // The rows of these tables count as written by the owner from now on: the program adds rows, and does not change these.
+  readonly rowsOfOwner: ReadonlyArray<string>;
+} & Changes;
+export type Restore = (options: RestoreOptions) => Promise<Result<RestoreShown | RestoreDone | BackupAsks, StepError>>;
+
+const MS_IN_DAY = 86_400_000;
+const FIRST_RUN_DAYS = 14;
+// The packed form of files that do not get smaller, with their names.
+const MOST_ZIP_BYTES = MOST_BACKUP_BYTES * 1.2;
+const APPROVALS = 'plugins-approved.json';
+// What belongs to the items and the memory from before: the cursor, the open runs, and what the program remembers of two tables.
+const OLD_STATE = ['state.json', 'runs', 'collect-last.json', 'open-plan.json', 'pending-run.json'];
+const OLD_TABLE_STATE = ['people-state.json', 'glossary-state.json'];
+const TABLES = ['memory/people.md', 'memory/glossary.md'];
+
+const readZipAt = async ({ plain }: RestoreDeps, zip: string): Promise<Result<Backup, StepError>> => {
+  const bytes = await plain.read(zip, MOST_ZIP_BYTES);
+  if (!bytes.ok) return stopRestore(bytes.error.kind, `cannot read ${zip}: ${bytes.error.message}. ${NOTHING_CHANGED}`);
+  const backup = readBackup(bytes.value);
+  if (!backup.ok) return stopRestore('invalid-backup', `${zip}: ${backup.error}. ${NOTHING_CHANGED}`);
+  const items = backup.value.files.find(({ path }) => path === 'items.json');
+  const book = items === undefined ? undefined : parseItemBook(textIn(items.data) ?? '');
+  return book?.ok === false ? stopRestore('invalid-backup', `${zip}: the items in it cannot be read: ${book.error.message}. ${NOTHING_CHANGED}`) : backup;
+};
+
+const seenOf = ({ at, program, files, leftOut }: Backup, now: Date): BackupSeen => {
+  const age = Math.max(0, now.getTime() - Date.parse(at));
+  return { at, program, days: Math.floor(age / MS_IN_DAY), tooOldForFirstRun: age > FIRST_RUN_DAYS * MS_IN_DAY, ...contentOf(files), leftOut };
+};
+
+const isRunOpen = async (deps: RestoreDeps): Promise<boolean> => (await isPlanMade(deps)) || isAtWork({ ...deps, name: 'writes' });
+
+// The plugin files that are not here with the same bytes.
+const newPlugins = async ({ plain, home }: RestoreDeps, files: ReadonlyArray<BackupFile>): Promise<ReadonlyArray<BackupFile>> => {
+  const plugins = files.filter(({ path }) => path.startsWith('plugins'));
+  const here = await Promise.all(plugins.map(async ({ path }) => plain.read(`${home}/${path}`, MOST_BACKUP_BYTES)));
+  return plugins.filter(({ data }, at) => {
+    const own = here[at];
+    return own?.ok !== true || !Bun.deepEquals(new Uint8Array(own.value), new Uint8Array(data));
+  });
+};
+
+const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
+const pluginsToApprove = (plugins: ReadonlyArray<BackupFile>): ReadonlyArray<string> => plugins.filter(({ path }) => partOf(path) === 'plugins').map(({ path }) => nameOf(path));
+
+const isMemory = (path: string): boolean => path.startsWith('memory/');
+const memoryOnlyHere = ({ files, leftOut }: BackupParts, backup: Backup): ReadonlyArray<string> => {
+  const inZip = new Set(backup.files.map(({ path }) => path));
+  // With no memory in the zip, the one that is here stays.
+  if (backup.files.every(({ path }) => !isMemory(path))) return [];
+  return [...files, ...leftOut].map(({ path }) => path).filter((path) => isMemory(path) && !inZip.has(path));
+};
+
+// A yes covers a text that the owner has here now. A plugin that comes from the zip loses it, also when the owner said yes to
+// the same text long ago: he can have switched it off since then.
+const approvalsAfter = async ({ files, home }: RestoreDeps, names: ReadonlyArray<string>): Promise<Result<ReadonlyArray<BackupFile>, StepError>> => {
+  const text = await files.readText(`${home}/${APPROVALS}`);
+  if (!text.ok) return text.error.kind === 'not-found' ? ok([]) : stopRestore(text.error.kind, `${text.error.message}. ${NOTHING_CHANGED}`);
+  const approvals = parseApprovals(text.value);
+  const kept = approvals.filter(({ name }) => !names.includes(name));
+  return ok(kept.length === approvals.length ? [] : [{ path: APPROVALS, data: new TextEncoder().encode(approvalsText(kept)) }]);
+};
+
+// Each path that changes: the items, the memory as one folder, the plugins one by one, and the old state, which only goes away.
+const swapsOf = async ({ folders, home }: RestoreDeps, coming: ReadonlyArray<BackupFile>): Promise<Result<ReadonlyArray<Swap>, StepError>> => {
+  const incoming = new Set(coming.map(({ path }) => (isMemory(path) ? 'memory' : path)));
+  const swaps: Swap[] = [];
+  const paths = new Set([...incoming, ...OLD_STATE, ...(incoming.has('memory') ? OLD_TABLE_STATE : [])]);
+  for (const path of paths) {
+    const kind = await folders.kindOf(`${home}/${path}`);
+    if (!kind.ok) return stopRestore(kind.error.kind, `cannot look at ${home}/${path}: ${kind.error.message}. ${NOTHING_CHANGED}`);
+    swaps.push({ path, was: kind.value !== 'none', comes: incoming.has(path) });
+  }
+  return ok(swaps.filter(({ was, comes }) => was || comes));
+};
+
+// The backup of the present data comes first. Only a folder with nothing in it has none.
+const backupBefore = async (deps: RestoreDeps): Promise<Result<RestoreDone['before'], StepError>> => {
+  const made = await deps.makeBackup({ cloudOk: true });
+  if (!made.ok)
+    return made.error.cause === 'nothing'
+      ? ok(null)
+      : stopRestore(made.error.cause, `the present data gets a backup first, and that stopped: ${made.error.message}. ${NOTHING_CHANGED}`);
+  return ok(made.value.made ? { file: made.value.file, leftOut: made.value.leftOut } : null);
+};
+
+type Change = { readonly coming: ReadonlyArray<BackupFile>; readonly swaps: ReadonlyArray<Swap>; readonly toApprove: ReadonlyArray<string> };
+
+const changeOf = async (deps: RestoreDeps, { files }: Backup): Promise<Result<Change, StepError>> => {
+  const plugins = await newPlugins(deps, files);
+  const toApprove = pluginsToApprove(plugins);
+  const approvals = await approvalsAfter(deps, toApprove);
+  if (!approvals.ok) return approvals;
+  const coming = [...files.filter(({ path }) => path === 'items.json' || isMemory(path)), ...plugins, ...approvals.value];
+  const swaps = await swapsOf(deps, coming);
+  return swaps.ok ? ok({ coming, swaps: swaps.value, toApprove }) : swaps;
+};
+
+// The new files go to the disk first, beside the old ones. Then all of them change places. Gives the folder of the old ones.
+const putBack = async (deps: RestoreDeps, { coming, swaps }: Change): Promise<Result<string | null, StepError>> => {
+  const base = await freeBase(deps);
+  if (!base.ok) return base;
+  const laid = await layAll(deps, base.value, coming);
+  if (!laid.ok) return laid;
+  const swapped = await swapFiles(deps, { base: base.value, swaps });
+  if (!swapped.ok) return swapped;
+  return ok(swaps.some(({ was }) => was) ? `${deps.home}/${base.value}` : null);
+};
+
+const applyBackup = async (deps: RestoreDeps, backup: Backup): Promise<Result<RestoreDone, StepError>> => {
+  if (await isRunOpen(deps))
+    return stopRestore('run-open', `a run of Ask Marcel is open in this folder. End it, or wait two hours after its start, then try again. ${NOTHING_CHANGED}`);
+  const present = await backupPartsOf(deps);
+  if (!present.ok) return present;
+  const before = await backupBefore(deps);
+  if (!before.ok) return before;
+  const change = await changeOf(deps, backup);
+  if (!change.ok) return change;
+  const { files } = backup;
+  const plan = await layPlan(
+    deps,
+    files.find(({ path }) => partOf(path) === 'plan')
+  );
+  if (!plan.ok) return plan;
+  const archive = await putBack(deps, change.value);
+  if (!archive.ok) return archive;
+  deps.logger.info('backup.restored', { files: files.length, moved: change.value.swaps.length });
+  return ok({
+    applied: true,
+    backup: seenOf(backup, deps.clock.now()),
+    before: before.value,
+    archive: archive.value,
+    plan: plan.value,
+    rowsOfOwner: TABLES.filter((table) => files.some(({ path }) => path === table)),
+    memoryOnlyHere: memoryOnlyHere(present.value, backup),
+    pluginsToApprove: change.value.toApprove,
+  });
+};
+
+// `backup restore <zip>`: with no `apply`, it shows what is in the zip and what is there now, and changes nothing.
+export const createRestore =
+  (deps: RestoreDeps): Restore =>
+  async ({ zip, apply, cloudOk }) => {
+    const backup = await readZipAt(deps, zip);
+    if (!backup.ok) return backup;
+    const place = await backupPlace(deps, undefined);
+    if (!place.ok) return place;
+    const { cloud, folder } = place.value;
+    if (apply && cloud !== undefined && !cloudOk) return ok({ made: false, ask: 'cloud', cloud, folder });
+    if (apply) return deps.alone(async () => applyBackup(deps, backup.value));
+    const present = await backupPartsOf(deps);
+    if (!present.ok) return present;
+    return ok({
+      applied: false,
+      backup: seenOf(backup.value, deps.clock.now()),
+      now: contentOf(present.value.files),
+      runOpen: await isRunOpen(deps),
+      ...(cloud !== undefined && { cloud }),
+      memoryOnlyHere: memoryOnlyHere(present.value, backup.value),
+      pluginsToApprove: pluginsToApprove(await newPlugins(deps, backup.value.files)),
+    });
+  };
