@@ -94,7 +94,8 @@ describe('the ways to this page', () => {
   it('a run offers after the batch of writes, and never in phase 1', () => {
     const close = partOf(run, '### 11. Close', '## Two phases');
 
-    expect(close.indexOf('`references/offer.md`')).toBeGreaterThan(close.indexOf('`write apply`'));
+    expect(close).toContain('\n   - **The offer.** Did the owner ask for something in this conversation');
+    expect(close).toContain('Its question comes after the batch of item 7, and then item 7 ends there.');
     expect(partOf(run, '## Two phases', '## Modes')).not.toContain('offer.md');
     expect(run).toContain('| `references/offer.md` |');
   });
@@ -110,7 +111,7 @@ describe('the ways to this page', () => {
     const line = never.split('\n').find((one) => one.includes('`offer.md`') && one.includes('Every Monday')) ?? '';
 
     for (const said of ['every Monday', 'always', 'again', 'from now on']) expect(line.toLowerCase()).toContain(`"${said.toLowerCase()}"`);
-    expect(line).toContain('answer first, then read `offer.md`');
+    expect(line).toContain('or who takes which topic:** read `offer.md` before you send the answer.');
     expect(line).toContain('Promise no schedule and no report that comes by itself.');
     expect(never).toContain('say "run Ask Marcel"');
   });
