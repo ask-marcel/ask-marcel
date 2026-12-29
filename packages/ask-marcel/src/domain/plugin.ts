@@ -26,7 +26,14 @@ type PluginBase = {
 // that its Research section calls (a CLI); a tool with no command is an MCP connector.
 // `timeoutMinutes` replaces the 15-minute limit of `collect` for a slow source (1 to 120 minutes).
 // `everyHours` lets a slow source rest: `collect` starts it only when its last run is that old (`plugin-times.ts`).
-export type ScriptPlugin = PluginBase & { readonly kind: 'script'; readonly run: string; readonly timeoutMinutes?: number; readonly everyHours?: number };
+// `sideBySide`: a word for what it shares with other plugins, such as a site or a sign-in (`plugin-lines.ts`).
+export type ScriptPlugin = PluginBase & {
+  readonly kind: 'script';
+  readonly run: string;
+  readonly timeoutMinutes?: number;
+  readonly everyHours?: number;
+  readonly sideBySide?: string;
+};
 export type AgentPlugin = PluginBase & { readonly kind: 'agent' };
 export type ToolPlugin = PluginBase & { readonly kind: 'tool'; readonly command?: string };
 // A rule plugin tells how to do the steps that `steps` names. It collects nothing and starts no program.
@@ -85,7 +92,10 @@ const buildScript: Build = (fields, base) => {
   const timeout = numberOf(fields, 'timeout_minutes', MAX_TIMEOUT_MINUTES);
   if (!timeout.ok) return timeout;
   const hours = numberOf(fields, 'every_hours', MAX_HOURS);
-  return hours.ok ? ok({ ...base, kind: 'script', run, timeoutMinutes: timeout.value, everyHours: hours.value, output: fields.get('output') }) : hours;
+  if (!hours.ok) return hours;
+  const word = fields.get('side_by_side');
+  if (word !== undefined && !NAME.test(word)) return err({ message: `side_by_side must be a word of lower-case letters, digits and hyphens, with a letter first, not "${word}"` });
+  return ok({ ...base, kind: 'script', run, timeoutMinutes: timeout.value, everyHours: hours.value, sideBySide: word, output: fields.get('output') });
 };
 
 const buildTool: Build = (fields, base) =>
@@ -94,7 +104,7 @@ const buildTool: Build = (fields, base) =>
     : ok({ ...base, kind: 'tool', command: fields.get('command') });
 
 // The fields of a program: a rule plugin with one of them is refused, so that a rule can never start a program.
-const PROGRAM_FIELDS: ReadonlyArray<string> = ['run', 'output', 'timeout_minutes', 'every_hours', 'command'];
+const PROGRAM_FIELDS: ReadonlyArray<string> = ['run', 'output', 'timeout_minutes', 'every_hours', 'side_by_side', 'command'];
 const isRuleStep = (step: string): step is RuleStep => (RULE_STEPS as ReadonlyArray<string>).includes(step);
 
 const stepsOf = (raw: string): Result<ReadonlyArray<RuleStep>, PluginError> => {
