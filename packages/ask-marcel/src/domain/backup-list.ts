@@ -1,3 +1,4 @@
+import { ANSWERS_FILE } from './new-places.ts';
 import { isPlanName } from './plan-file.ts';
 
 // What a backup holds: a fixed list, and nothing else. A path is from the `.marcel` folder with `/`; the week plan, which is in
@@ -11,7 +12,8 @@ export const TABLE_RECORDS = [
 ] as const;
 // The word of the owner that two addresses are two persons.
 export const APART = 'people-apart.json';
-export const RECORDS: ReadonlyArray<string> = [...TABLE_RECORDS.map(({ record }) => record), APART];
+// With the answers of the owner on new places: nobody asks again about a "no".
+export const RECORDS: ReadonlyArray<string> = [...TABLE_RECORDS.map(({ record }) => record), APART, ANSWERS_FILE];
 
 // The records in these paths whose table is not in them.
 export const recordsAlone = (paths: ReadonlyArray<string>): ReadonlyArray<string> =>

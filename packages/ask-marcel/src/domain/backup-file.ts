@@ -4,6 +4,7 @@ import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 import { parseBookFile } from './row-book-file.ts';
 import { isTime } from './run-state.ts';
+import { ANSWERS_FILE, isWholeAnswers } from './new-places.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 import { plainText } from './utilities/plain-text.ts';
 import { FOREIGN_ZIP, readZip } from './zip-read.ts';
@@ -40,9 +41,10 @@ export const textIn = (data: Uint8Array): string | undefined => {
   }
 };
 
-// Can the program read this record? A damaged one stops each update of its table.
+// Can the program read this record? A damaged one of a table stops each update of that table.
 export const isWholeRecord = ({ path, data }: BackupFile): boolean => {
   const text = textIn(data) ?? '';
+  if (path === ANSWERS_FILE) return isWholeAnswers(text);
   return (path === APART ? parseApart(text) : parseBookFile(text)).ok;
 };
 
