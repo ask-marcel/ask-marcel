@@ -13,7 +13,7 @@ Mail moves are learned as move rules (section 5, and `writes.md`, section 8). No
 
 ## 2. Path 1: a correction in the session
 
-When the owner corrects an output during the session, it is a confirmed rule at once. Write it to the right file (section 7) in the same session, with its date, its cause and "last used: <today>". Apply it to the current output.
+When the owner corrects an output during the session, it is a confirmed rule at once. Write it to the right file (section 7) in the same session, with its date, its cause and "last used: <today>". Apply it to the current output. When one line is not enough for it: `offer.md`.
 
 ## 3. Snapshot (path 2)
 
