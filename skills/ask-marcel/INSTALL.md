@@ -9,9 +9,9 @@ The zip is `ask-marcel-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`)
 
 ## Case A: copy the zip
 
-Do not start a program of the zip, download a file or change a setting.
+Do not start a program of the zip, download a file or change a setting. After a stop, say where `<new>` (step 4) is, and offer to delete it.
 
-1. Ask: "Where do you want to install this skill?". Options, with full paths: "For all my projects (Recommended)" (the table), "Only for this project", another folder.
+1. Ask: "Where do you want this skill?". Options, with full paths: "For all my projects (Recommended)" (the table), "Only for this project", another folder.
 
    | Agent | User skills folder |
    |:---|:---|
@@ -32,16 +32,18 @@ After a yes, first as a dry run:
 - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\get-tools.ps1" -DryRun`.
 - Linux, Mac: `bash "<skill folder>/get-tools.sh" --source <folder> --dry-run`. Ask for the folder of the zip.
 
-The program goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.local/share/ask-marcel/<version>/` (Linux, Mac). If it stops or policy blocks it: show its last line, then case A.
+If it stops or policy blocks it: show its last line, then case A.
 
 ## Both cases
+
+Nothing starts the program before the yes.
 
 | Platform | Check |
 |:---|:---|
 | All | `signer` in `VERSION.json` is `null`: say that the program has no signature, and go on only after a yes. |
 | Windows | `Get-AuthenticodeSignature "<exe>"` must give `Valid`, with the `thumbprint` of `signer`. With `signer` `null`: `NotSigned`. Else stop. |
-| Linux, Mac | If it does not start: `chmod +x <bin>/ask-marcel`. |
+| Linux, Mac | `chmod +x <bin>/ask-marcel`. |
 | Mac | Not tested. macOS can block it: after a yes, run `xattr -dr com.apple.quarantine "<bin>"`. |
-| Linux | The sign-in needs a screen. Else: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen, with `<bin>/ask-marcel tool` before `ask-marcel-office-auth`. No Edge and no Chrome: `references/browser.md`. |
+| Linux | The sign-in needs a screen. No screen: `references/browser.md`. No Edge and no Chrome: `references/browser.md`. |
 
 Say the version, the folder, and what to write in a new session of the work folder: "first Ask Marcel run" (after an update: "run Ask Marcel").
