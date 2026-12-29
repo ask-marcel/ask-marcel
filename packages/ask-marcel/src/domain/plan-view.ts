@@ -14,7 +14,7 @@ import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waiti
 import { LAST_TRY, lastTryReason } from './plain-reason.ts';
 import type { OffPlugin } from './off-plugins.ts';
 import { offPluginLines } from './off-plugins.ts';
-import { LATER_TITLE, withNoNotesHeading } from './plan-file.ts';
+import { LATER_TITLE, withPlainHeadings } from './plan-file.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanRow, PlanText } from './plan-text.ts';
@@ -276,7 +276,6 @@ export const renderPlan = (view: PlanView): string => {
     sectionOf('Learned since last run', learned),
     ...cleanUpSection(view),
     ...view.text.sections.map((section) => sectionOf(section.title.trim(), section.body.trimEnd())),
-    laterOf(view, today),
   ].join('\n\n');
-  return `${withNoNotesHeading(above)}\n\n${sectionOf(NOTES_TITLE, (view.notes ?? NOTES_DEFAULT).trimEnd())}\n`;
+  return `${[withPlainHeadings(above), laterOf(view, today), sectionOf(NOTES_TITLE, (view.notes ?? NOTES_DEFAULT).trimEnd())].join('\n\n')}\n`;
 };

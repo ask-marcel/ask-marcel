@@ -24,14 +24,6 @@ const nameOf = (line: string): string => {
   return name.replaceAll(/\s+/g, ' ').toLowerCase();
 };
 
-// The text above the notes comes from the agent, and it can hold the words of a mail. A line in it that is the heading of
-// the notes would start them there: at the next run, the plan below it goes into the notes. So it gets a sign that makes it plain text.
-export const withNoNotesHeading = (text: string): string =>
-  text
-    .split('\n')
-    .map((line) => (nameOf(line.trimEnd()) === NOTES_NAME ? `\\${line}` : line))
-    .join('\n');
-
 // The same lines, with no text for each line of a code block.
 const outsideCode = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
   let isInside = false;
@@ -42,18 +34,7 @@ const outsideCode = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
   });
 };
 
-// The last section that the program writes above the notes. In its file, the first name below it is the heading of the owner,
-// whatever its form, and whatever stands above it or in his notes. The rules of `notesAtOf` are for all other files.
-export const LATER_TITLE = 'Later this week';
-const isTopName = (line: string): boolean => TOP_HEADING.test(line) && (nameOf(line) === NOTES_NAME || SHORT_NAMES.has(nameOf(line)));
-const belowLaterOf = (lines: ReadonlyArray<string>): number => {
-  const later = lines.indexOf(`## ${LATER_TITLE}`);
-  return later === -1 ? -1 : lines.findIndex((line, at) => at > later && isTopName(line));
-};
-
-const notesAtOf = (lines: ReadonlyArray<string>): number => {
-  const below = belowLaterOf(lines);
-  if (below !== -1) return below;
+const notesIn = (lines: ReadonlyArray<string>): number => {
   const exact = lines.indexOf(NOTES_HEADING);
   if (exact !== -1) return exact;
   const top = outsideCode(lines).map((line) => (TOP_HEADING.test(line) ? nameOf(line) : ''));
@@ -62,6 +43,34 @@ const notesAtOf = (lines: ReadonlyArray<string>): number => {
   const last = lines.findLastIndex((line) => nameOf(line) === NOTES_NAME);
   return last === -1 ? top.findLastIndex((name) => SHORT_NAMES.has(name)) : last;
 };
+
+// The last section that the program writes above the notes. The first heading below it is the one of the owner when it has a
+// name of the notes, at any level, whatever stands above it or in his notes. With another heading there, the rules above count
+// for the lines below. They count for the whole file when it has no such section, or when a full name stands above it: the
+// program writes none there, so the owner moved his notes.
+export const LATER_TITLE = 'Later this week';
+const LATER_HEADING = `## ${LATER_TITLE}`;
+
+const belowLater = (lines: ReadonlyArray<string>): number => {
+  const heading = lines.findIndex((line) => HEADING.test(line));
+  const name = nameOf(lines[heading] ?? '');
+  return name === NOTES_NAME || SHORT_NAMES.has(name) ? heading : notesIn(lines);
+};
+
+const notesAtOf = (lines: ReadonlyArray<string>): number => {
+  const start = lines.indexOf(LATER_HEADING) + 1;
+  const isMoved = lines.slice(0, start).some((line) => nameOf(line) === NOTES_NAME);
+  const below = start === 0 || isMoved ? -1 : belowLater(lines.slice(start));
+  return below === -1 ? notesIn(lines) : start + below;
+};
+
+// The text above comes from the agent, and it can hold the words of a mail. A line in it that is the heading of the notes, or of
+// the last section above them, would start the notes there at the next run. So it gets a sign that makes it plain text.
+export const withPlainHeadings = (text: string): string =>
+  text
+    .split('\n')
+    .map((line) => (nameOf(line.trimEnd()) === NOTES_NAME || line.trimEnd() === LATER_HEADING ? `\\${line}` : line))
+    .join('\n');
 
 const DAY_HEADING = /^## (?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\d{4}-\d{2}-\d{2})\b/;
 const MADE_LINE = /^- Made: (.+?) · Updated:/;
