@@ -24,10 +24,14 @@ git config core.hooksPath .githooks
 
 ```bash
 bun run src/main.ts plugins --workspace <folder>
-bun run src/main.ts plugins approve <name> [<name>]... --workspace <folder>
+bun run src/main.ts plugins --draft <name> --workspace <folder>
+bun run src/main.ts plugins --catalog [<name>] --workspace <folder>
+bun run src/main.ts plugins approve <name> [<name>]... [--shown <fingerprint>] --workspace <folder>
 ```
 
 `plugins` lists the plugin files of `<folder>/.marcel/plugins` as one JSON document on stdout: `plugins` (each valid plugin), `invalid` (each invalid file with the reason), `research` (each plugin with a `## Research` section, except a rule plugin: `name`, `kind` and the text of the section) and `rules` (each rule plugin, by name: `name`, `steps`, `rules`, the text of its `## Rules` section, and `map`, the text of its `## Map` section or `null`). Each plugin also has `hash` (the first 12 characters of the SHA-256 of its file: the run gives it back in its receipt), `proof` (the text after `- **Proof:**` in the file, or `null`) and `always` (`true` with the front matter line `always: true`). `noProof` names each rule or agent plugin with no Proof line. The folder decides: each `.md` file in `plugins/` is a plugin, and it is on. To turn a plugin off, move its file out of `plugins/`. The program reads no plugin file out of `plugins/`. The file name is the plugin name (`tickets.md` is `tickets`). A file name that is not lower-case letters, digits and hyphens with a letter first makes the file invalid, `README.md` and `_draft.md` too: the reason tells the owner to rename the file, or to move a file that is not a plugin out of `plugins/`. An old `name` or `enabled` line is ignored. A rule plugin (`kind: rule`) needs `steps` (one or more of `triage`, `research`, `decisions`, `write` and `plan`, with commas) and a `## Rules` section. `run`, `output`, `timeout_minutes` or `command` makes it invalid: a rule starts no program. The researcher agent gets the `research` list in its brief. A workspace with no plugins folder has no plugins. With no `--workspace`, the workspace is the current folder. Logs go to stderr.
+
+`plugins --catalog` lists the plugins of [`catalog/`](../../catalog), which are inside the program: the card of each one, `here` (`on`, `waits`, `draft`, `switched-off` or `no`) and `match`. `plugins --catalog <name>` writes the text of one into `.marcel/plugins-draft/` and prints what `plugins --draft <name>` prints, with two more fields: `isOn` (exactly this text is on already) and `toFill` (its table has an open row). It switches nothing on. The field `catalog` (in the list: `match`) compares the text on the disk with the one in the program: `unchanged`, `own-table` (only the rows of `## Map` differ) or `other-text`. It refuses a name that is not exactly in the list, a workspace with no `.marcel/memory/`, a name with a plugin in `.marcel/plugins-off/`, and it never writes over another text in `plugins-draft/`. When a plugin of this name in `plugins/` has rows of the owner, they go into the new text; when they do not fit its columns, it refuses.
 
 ```bash
 ask-marcel update [--skip <version> | --off | --on]
