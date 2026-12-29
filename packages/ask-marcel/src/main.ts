@@ -300,11 +300,15 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
 
 type CollectPlaces = Pick<Extract<Options, { readonly command: 'collect' }>, 'home' | 'workspace' | 'store' | 'marker'>;
 // The collect with the check of the sign-in before it.
-const signedInCollect = ({ home, workspace, store, marker }: CollectPlaces, how: Pick<CollectDeps, 'isComplete' | 'isBackground' | 'waiting'>): SignedInCollect => {
+const signedInCollect = (
+  { home, workspace, store, marker }: CollectPlaces,
+  how: Pick<CollectDeps, 'isComplete' | 'isBackground' | 'waiting'>,
+  mayOpenWindow = true
+): SignedInCollect => {
   const access = { files, processes, logger, marker, store };
   const collect = createCollect({ ...access, clock: createSystemClock(), workspace, home, ...how });
   const isStoreBusy = async (): Promise<boolean> => (await busyNow(access, createSystemClock().now())) !== undefined;
-  return createSignedInCollect({ processes, logger, workspace, collect, isStoreBusy });
+  return createSignedInCollect({ processes, logger, workspace, collect, isStoreBusy, mayOpenWindow });
 };
 
 const runBackground = async (options: BackgroundOptions): Promise<number> => {
@@ -312,7 +316,8 @@ const runBackground = async (options: BackgroundOptions): Promise<number> => {
   const deps = { files, processes, clock: createSystemClock(), pid: process.pid, home, store, computerZone: computerZoneNow() };
   if (order.kind !== 'tick') return answer(await createBackground({ ...deps, job, workspace: absolute(options.workspace) })(order), renderBackground, () => EXIT_DONE);
   // No plugin: only the owner's own run starts the programs of a plugin.
-  const collect = async (isComplete: boolean): ReturnType<SignedInCollect> => signedInCollect(options, { isBackground: true, isComplete })([]);
+  const collect = async (isComplete: boolean, mayOpenWindow: boolean): ReturnType<SignedInCollect> =>
+    signedInCollect(options, { isBackground: true, isComplete }, mayOpenWindow)([]);
   const tick = createBackgroundTick({ ...deps, logger, alone: aloneOn(home, BACKGROUND, BACKGROUND), collect });
   return answer(await tick(), renderTick, ({ result }) => (result === 'failed' ? EXIT_STOPPED : EXIT_DONE));
 };
