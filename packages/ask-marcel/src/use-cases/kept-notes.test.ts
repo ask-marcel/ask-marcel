@@ -89,6 +89,13 @@ describe('an old note that the clean-up of the copy did not delete', () => {
     expect(files.written[KEPT]).toBeUndefined();
   });
 
+  it('is kept in a file of its own in the work folder, so a later start of the program finds it', async () => {
+    const files = newDisk({ [LAST]: recordOf(DAY_8, ONE) });
+    await collectAt(files, DAY_8);
+
+    expect(JSON.parse(files.written[KEPT] ?? '{}')).toEqual({ runs: [{ at: DAY_8, ...ONE }] });
+  });
+
   it('stands beside the line on the copies, and neither counts the other', async () => {
     const files = newDisk({ [LAST]: JSON.stringify({ last_run: DAY_8, changed_notes: { count: 4, folders: ['_archive/2026-12-08'] }, kept_notes: ONE }) });
     await collectAt(files, DAY_8);
