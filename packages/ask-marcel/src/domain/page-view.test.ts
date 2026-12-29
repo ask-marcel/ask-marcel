@@ -20,7 +20,10 @@ describe('the first page with the rows that the agent chose', () => {
   ];
   const firstPage = {
     now: [{ id: 12, text: 'Send the offer before 17:00' }, { id: 13 }],
-    decide: [{ id: 31, text: 'Accept 5 % less for two years?', advice: 'Yes: the margin holds' }, { id: 32 }],
+    decide: [
+      { id: 31, text: 'Accept 5 % less for two years?', advice: 'Yes: the margin holds' },
+      { id: 32, advice: 'Ask Ann first' },
+    ],
     notes: [{ id: 46 }],
     team: [{ who: 'Nina Berg', chat: 'c1', ids: [51, 52], text: 'Test report | date of the training' }],
   };
@@ -59,7 +62,7 @@ describe('the first page with the rows that the agent chose', () => {
       '| Id | Do | Ready |',
       '|---|---|---|',
       '| #12 | Send the offer before 17:00. **Check before the send:** see the annex | [draft](https://example.test/d/12), [context](.marcel/context/a.md) |',
-      '| #13 | Sign the travel request (due 2026-12-04) |  |',
+      '| #13 | Sign the travel request (due 2026-12-04, late) |  |',
       '',
       'Also due today or late: **1**, in the [annex](#annex), "Actions today".',
       '',
@@ -70,7 +73,7 @@ describe('the first page with the rows that the agent chose', () => {
       '| Id | Question | My advice | By |',
       '|---|---|---|---|',
       '| #31 | Accept 5 % less for two years? ([context](.marcel/context/b.md)) | Yes: the margin holds | 2026-12-08 |',
-      '| #32 | Item 32 |  | 2026-12-04 |',
+      '| #32 | Item 32 | Ask Ann first | 2026-12-04 |',
       '',
       'Other decisions: **1**, in the [annex](#annex), "Decisions for you".',
       '',
@@ -95,7 +98,9 @@ describe('the first page with the rows that the agent chose', () => {
       '',
       'Also to chase today or late: **1**, in the [annex](#annex), "Waiting on others".',
       '',
-      'Later, nothing to do today: **60**, in the [annex](#annex). Write your own remarks in [Your notes](#your-notes), the last section.',
+      'Later: **60**, in the [annex](#annex).',
+      '',
+      'Write your own remarks in [Your notes](#your-notes), the last section.',
       '',
     ]);
   });
@@ -125,7 +130,7 @@ describe('the first page with the rows that the agent chose', () => {
     const view = viewOf({ items: [...decisions, ...actions, ...people, ...LATER], text: textWith(chosen) });
     const week = renderWeek(view, '');
 
-    expect(week.ok || week.error.message).toMatch(/^firstPage: the page has 780 words, and 700 is the most: take out 80 words$/);
+    expect(week.ok || week.error.message).toMatch(/^firstPage: the page has 776 words, and 700 is the most: take out 76 words$/);
   });
 });
 
@@ -209,6 +214,58 @@ describe('what the first page never hides', () => {
     expect(sectionIn(page, 'Notes to self')).toBe('- #3 Item 3\n- #4 Item 4');
     expect(page).toContain('**64 open items**: 4 here, all 64 in');
     expect(countsIn(page)).toBe(60);
+  });
+
+  it('an item with no date is never called "later": the page asks to look at it', () => {
+    const items = [itemOf(1, { title: 'Customer waits for an answer, urgent' }), itemOf(2, { kind: 'waiting' }), itemOf(3, { kind: 'decision' }), ...LATER];
+    const page = pageOf({ items, text: textWith({ decide: [{ id: 3, advice: 'Yes' }] }) });
+
+    expect(page).toContain('\n\nLater: **60**, in the [annex](#annex).\n\nWith no date: **2**, look at them in the [annex](#annex).\n\nWrite your own remarks');
+    expect(countsIn(page)).toBe(62);
+    expect(pageOf({ items: LATER })).not.toContain('With no date');
+    expect(pageOf({ items: items.map((item): Item => ({ ...item, due: null })) })).not.toContain('\nLater: ');
+  });
+
+  it('gives the date of each row that is not for today, in Now, in the notes and in Team', () => {
+    const items = [
+      itemOf(1, { title: 'A', due: '2026-12-10' }),
+      itemOf(2, { title: 'B', due: '2026-12-01' }),
+      itemOf(3, { title: 'C', due: TODAY }),
+      itemOf(4, { title: 'D', due: '2026-12-11' }),
+      ...[
+        [5, '2026-12-02'],
+        [6, TODAY],
+        [7, '2026-12-12'],
+        [8, '2026-12-03'],
+      ].map(([id, due]) => itemOf(Number(id), { kind: 'waiting', due: String(due) })),
+      ...LATER,
+    ];
+    const team = [
+      { who: 'Ann', ids: [5, 6, 7], text: 'Three points' },
+      { who: 'Bob', ids: [8], text: 'The order' },
+    ];
+    const page = pageOf({ items, text: textWith({ now: [{ id: 1, text: 'Call the bank' }, { id: 2 }, { id: 3 }], notes: [{ id: 4 }], team }) });
+
+    expect(sectionIn(page, 'Now')).toContain('| #1 | Call the bank (due 2026-12-10) |  |\n| #2 | B (due 2026-12-01, late) |  |\n| #3 | C |  |');
+    expect(sectionIn(page, 'Notes to self')).toBe('- #4 D (due 2026-12-11)');
+    expect(sectionIn(page, 'Team')).toContain('| Ann | Three points (#5 due 2026-12-02, late; #7 due 2026-12-12) | #5 #6 #7 |\n| Bob | The order (due 2026-12-03, late) | #8 |');
+  });
+
+  it('a row of Team keeps the warnings of its items', () => {
+    const items = [
+      itemOf(1, { kind: 'waiting', title: 'The contract (attachment not read)' }),
+      itemOf(2, { title: 'Send it. Check before the send: the date' }),
+      itemOf(3, { kind: 'waiting', title: 'The plan (attachment not read)' }),
+      ...LATER,
+    ];
+    const team = [
+      { who: 'Ann', ids: [1, 2, 3], text: 'Contract and date' },
+      { who: 'Bob', ids: [1003] },
+    ];
+    const section = sectionIn(pageOf({ items, text: textWith({ team }) }), 'Team');
+
+    expect(section).toContain('| Ann | Contract and date. **Check before the send:** see the annex **Attachment not read** | #1 #2 #3 |');
+    expect(section).not.toContain('Bob | Item 3. **');
   });
 
   it('three facts have no line on more facts, and a full stop inside a text is no end of it', () => {
