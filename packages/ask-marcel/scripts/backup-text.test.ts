@@ -60,6 +60,7 @@ describe('the words on a backup', () => {
     expect(back).toContain('it has no list of the newer ones');
     expect(back).toContain('The backup never says yes for the owner.');
     expect(back).toContain('It can hold a file with a key');
+    expect(back).toContain('The present one works until this yes. Never write over a draft that is there: ask first.');
   });
 
   it('name only commands and flags that the program knows', () => {
