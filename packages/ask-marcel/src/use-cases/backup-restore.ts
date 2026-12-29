@@ -45,6 +45,8 @@ type Changes = {
   readonly memoryOnlyHere: ReadonlyArray<string>;
   // Plugins that are off until the owner says yes to each.
   readonly pluginsToApprove: ReadonlyArray<string>;
+  // Plugin files that are here with another text, on or off: this text goes to the archive.
+  readonly pluginsReplaced: ReadonlyArray<string>;
 };
 export type RestoreShown = { readonly applied: false; readonly backup: BackupSeen; readonly now: BackupContent; readonly runOpen: boolean; readonly cloud?: string } & Changes;
 export type RestoreDone = {
@@ -88,19 +90,25 @@ const seenOf = ({ at, program, files, leftOut }: Backup, now: Date): BackupSeen 
 
 const isRunOpen = async (deps: RestoreDeps): Promise<boolean> => (await isPlanMade(deps)) || isAtWork({ ...deps, name: 'writes' });
 
-// The plugin files that are not here with the same bytes.
-const newPlugins = async ({ plain, home }: RestoreDeps, files: ReadonlyArray<BackupFile>): Promise<ReadonlyArray<BackupFile>> => {
-  const plugins = files.filter(({ path }) => path.startsWith('plugins'));
-  const isNew = async ({ path, data }: BackupFile): Promise<boolean> => {
-    const own = await plain.read(`${home}/${path}`, MOST_BACKUP_BYTES);
-    return !own.ok || !Bun.deepEquals(new Uint8Array(own.value), new Uint8Array(data));
-  };
-  const areNew = await Promise.all(plugins.map(async (file) => isNew(file)));
-  return plugins.filter((_, at) => areNew[at]);
-};
-
 const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
-const pluginsToApprove = (plugins: ReadonlyArray<BackupFile>): ReadonlyArray<string> => plugins.filter(({ path }) => partOf(path) === 'plugins').map(({ path }) => nameOf(path));
+
+type PluginNews = Pick<Changes, 'pluginsToApprove' | 'pluginsReplaced'> & { readonly plugins: ReadonlyArray<BackupFile> };
+
+// The plugin files that are not here with the same bytes. What cannot be read here is replaced too, and never passed over.
+const pluginNews = async ({ plain, home }: RestoreDeps, files: ReadonlyArray<BackupFile>): Promise<PluginNews> => {
+  const look = async (file: BackupFile): Promise<{ readonly file: BackupFile; readonly here: 'none' | 'same' | 'other' }> => {
+    const own = await plain.read(`${home}/${file.path}`, MOST_BACKUP_BYTES);
+    if (!own.ok) return { file, here: own.error.kind === 'not-found' ? 'none' : 'other' };
+    return { file, here: Buffer.from(own.value).equals(file.data) ? 'same' : 'other' };
+  };
+  const looked = await Promise.all(files.filter(({ path }) => path.startsWith('plugins')).map(async (file) => look(file)));
+  const plugins = looked.filter(({ here }) => here !== 'same').map(({ file }) => file);
+  return {
+    plugins,
+    pluginsToApprove: plugins.filter(({ path }) => partOf(path) === 'plugins').map(({ path }) => nameOf(path)),
+    pluginsReplaced: looked.filter(({ here }) => here === 'other').map(({ file }) => file.path),
+  };
+};
 
 const isMemory = (path: string): boolean => path.startsWith('memory/');
 const memoryOnlyHere = ({ files, leftOut }: BackupParts, backup: Backup): ReadonlyArray<string> => {
@@ -143,16 +151,15 @@ const backupBefore = async (deps: RestoreDeps): Promise<Result<RestoreDone['befo
   return ok(made.value.made ? { file: made.value.file, leftOut: made.value.leftOut } : null);
 };
 
-type Change = { readonly coming: ReadonlyArray<BackupFile>; readonly swaps: ReadonlyArray<Swap>; readonly toApprove: ReadonlyArray<string> };
+type Change = { readonly coming: ReadonlyArray<BackupFile>; readonly swaps: ReadonlyArray<Swap>; readonly news: Omit<PluginNews, 'plugins'> };
 
 const changeOf = async (deps: RestoreDeps, { files }: Backup): Promise<Result<Change, StepError>> => {
-  const plugins = await newPlugins(deps, files);
-  const toApprove = pluginsToApprove(plugins);
-  const approvals = await approvalsAfter(deps, toApprove);
+  const { plugins, ...news } = await pluginNews(deps, files);
+  const approvals = await approvalsAfter(deps, news.pluginsToApprove);
   if (!approvals.ok) return approvals;
   const coming = [...files.filter(({ path }) => path === 'items.json' || isMemory(path)), ...plugins, ...approvals.value];
   const swaps = await swapsOf(deps, coming);
-  return swaps.ok ? ok({ coming, swaps: swaps.value, toApprove }) : swaps;
+  return swaps.ok ? ok({ coming, swaps: swaps.value, news }) : swaps;
 };
 
 // The new files go to the disk first, beside the old ones. Then all of them change places. Gives the folder of the old ones.
@@ -192,7 +199,7 @@ const applyBackup = async (deps: RestoreDeps, backup: Backup): Promise<Result<Re
     plan: plan.value,
     rowsOfOwner: TABLES.filter((table) => files.some(({ path }) => path === table)),
     memoryOnlyHere: memoryOnlyHere(present.value, backup),
-    pluginsToApprove: change.value.toApprove,
+    ...change.value.news,
   });
 };
 
@@ -209,6 +216,7 @@ export const createRestore =
     if (apply) return deps.alone(async () => applyBackup(deps, backup.value));
     const present = await backupPartsOf(deps);
     if (!present.ok) return present;
+    const { pluginsToApprove, pluginsReplaced } = await pluginNews(deps, backup.value.files);
     return ok({
       applied: false,
       backup: seenOf(backup.value, deps.clock.now()),
@@ -216,6 +224,7 @@ export const createRestore =
       runOpen: await isRunOpen(deps),
       ...(cloud !== undefined && { cloud }),
       memoryOnlyHere: memoryOnlyHere(present.value, backup.value),
-      pluginsToApprove: pluginsToApprove(await newPlugins(deps, backup.value.files)),
+      pluginsToApprove,
+      pluginsReplaced,
     });
   };
