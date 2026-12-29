@@ -58,6 +58,8 @@ export type CollectSummary = {
   // True when a store sync runs: the store was not updated, and the plan uses the store as it is.
   readonly storeBusy: boolean;
   readonly sources: ReadonlyArray<SourceRun>;
+  // Only when plugins ran side by side: the time from the first start to the last end. The sum of their rows is more.
+  readonly pluginSeconds?: number;
   // The plugins that no script collects: the agent of the skill obeys their rules.
   readonly agentPlugins: ReadonlyArray<string>;
   // Only when a plugin waits for the owner's yes: this collect did not start it. It does not change `ok`.
@@ -157,15 +159,17 @@ const SIDE_BY_SIDE = 3;
 
 // The lines of plugins beside each other, and in each line one plugin after the other: some sources refuse parallel connections. The
 // rows keep the order of the plugins, whichever ends first.
-const runScripts = async (deps: CollectDeps, { due, keep }: PluginRest): Promise<ReadonlyArray<SourceRun>> => {
+const runScripts = async (deps: CollectDeps, { due, keep }: PluginRest): Promise<{ readonly rows: ReadonlyArray<SourceRun>; readonly pluginSeconds?: number }> => {
   const scripts = due.filter((plugin) => plugin.kind === 'script');
   const rows = new Map<string, SourceRun>();
   const waiting = [...linesOf(scripts, deps.workspace)];
+  const started = waiting.length > 1 ? deps.clock.now().getTime() : undefined;
   const work = async (): Promise<void> => {
     for (let line = waiting.shift(); line !== undefined; line = waiting.shift()) for (const plugin of line) rows.set(plugin.name, await runScript(deps, plugin, keep));
   };
   await Promise.all(Array.from({ length: SIDE_BY_SIDE }, async () => work()));
-  return scripts.flatMap(({ name }) => rows.get(name) ?? []);
+  const all = scripts.flatMap(({ name }) => rows.get(name) ?? []);
+  return started === undefined ? { rows: all } : { rows: all, pluginSeconds: Math.round((deps.clock.now().getTime() - started) / MS_IN_SECOND) };
 };
 
 const busy = (since: string): SourceRun => ({
@@ -277,7 +281,9 @@ export const createCollect =
     const storeBusy = store.status === 'busy';
     const row = store.status === 'done' ? { ...store, ...(await notCompleteOf(deps, startedAt, restAsOf)) } : store;
     const rest = await restPlugins(deps, plugins, now);
-    const sources = [row, ...lost, ...(await pruneRun(deps, store)), ...(await runScripts(deps, rest))];
+    const pruned = await pruneRun(deps, store);
+    const { rows: scripts, ...time } = await runScripts(deps, rest);
+    const sources = [row, ...lost, ...pruned, ...scripts];
     const endedAt = await endOfCollect(deps, startedAt);
     const failed = sources.filter((source) => source.status === 'failed').length;
     const stored = store.status === 'done';
@@ -286,5 +292,5 @@ export const createCollect =
     const agentPlugins = plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name);
     const off = deps.waiting === undefined || deps.waiting.length === 0 ? {} : { waitingPlugins: deps.waiting };
     const resting = rest.resting.length === 0 ? {} : { restingPlugins: rest.resting };
-    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins, ...off, ...resting, ...zone.said, ...age });
+    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, ...time, agentPlugins, ...off, ...resting, ...zone.said, ...age });
   };

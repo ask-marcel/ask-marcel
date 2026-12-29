@@ -15,10 +15,11 @@ const timeOf = (seconds: number): string => {
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 };
 
-export const slowPluginsLine = (sources: ReadonlyArray<TimedSource>): string | undefined => {
+// `together`: the time from the first start to the last end, when some plugins ran side by side. Their sum is then more than the owner waited.
+export const slowPluginsLine = (sources: ReadonlyArray<TimedSource>, together?: number): string | undefined => {
   const plugins = sources.filter((one) => isPlugin(one)).toSorted((one, other) => other.seconds - one.seconds);
   const slowest = plugins.at(0);
-  const total = plugins.reduce((sum, { seconds }) => sum + seconds, 0);
+  const total = together ?? plugins.reduce((sum, { seconds }) => sum + seconds, 0);
   if (slowest === undefined || total < FROM_SECONDS) return undefined;
   if (plugins.length === 1) return `The plugin ${slowest.source} took ${timeOf(total)}.`;
   return `The plugins took ${timeOf(total)}. The slowest: ${slowest.source}, ${timeOf(slowest.seconds)}.`;

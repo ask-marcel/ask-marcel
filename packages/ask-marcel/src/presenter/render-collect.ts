@@ -8,6 +8,7 @@ export type CollectView = {
   readonly endedAt: string;
   readonly storeBusy: boolean;
   readonly sources: ReadonlyArray<{ readonly source: string; readonly status: 'done' | 'failed' | 'busy'; readonly seconds: number; readonly reason?: string }>;
+  readonly pluginSeconds?: number;
   readonly agentPlugins: ReadonlyArray<string>;
   readonly waitingPlugins?: ReadonlyArray<{ readonly name: string; readonly why: string; readonly files: ReadonlyArray<string> }>;
   readonly restingPlugins?: ReadonlyArray<{ readonly name: string; readonly dataOf: string | null; readonly next: string; readonly isStopped: boolean }>;
