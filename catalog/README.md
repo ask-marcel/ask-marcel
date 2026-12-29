@@ -1,6 +1,6 @@
 # The catalogue of plugins
 
-A plugin is a short text with a rule that Marcel follows when he makes the daily plan. This folder has the plugins that we offer to everybody. **None is on by itself, and no version of Ask Marcel reads this folder yet.**
+A plugin is a short text with a rule that Marcel follows when he makes the daily plan. This folder has the plugins that we offer to everybody. **None is on by itself.** The list is inside the program of each version from 1.1.0 on: "Ask Marcel, add the plugin week-ahead" shows the whole text, and asks for your yes.
 
 | File | What it is |
 |:---|:---|
@@ -8,6 +8,8 @@ A plugin is a short text with a rule that Marcel follows when he makes the daily
 | `<name>/card.json` | The card for the website |
 | `categories.json` | The categories, in the order of the page |
 | `index.json` | The list of all, for the program and for the website. A script makes it: never edit it by hand |
+
+You miss one? [Tell us your idea](https://github.com/ask-marcel/ask-marcel/issues/new?template=plugin-idea.yml): we write the text.
 
 ## Change or add one
 
