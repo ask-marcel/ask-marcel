@@ -34,7 +34,7 @@ Microsoft 365 keeps your mail. It does not keep your open items, your decisions,
 - In a folder that OneDrive, iCloud, Dropbox, Google Drive, Box or Nextcloud copies, he asks first. He cannot know each cloud.
 - He makes a backup only when you say so, or before he puts one back. He deletes none.
 
-To get it back, say **"Ask Marcel, put my backup back"**. He shows what is in the zip and what is there now, and asks. Your items and the memory are then those of the backup. The files from before go to `.marcel/archive/`, which can hold a key too: delete that folder when all is well. Each plugin that comes back needs your yes again, and the next run looks at the last 14 days of mail.
+To get it back, say **"Ask Marcel, put my backup back"**. He shows what is in the zip and what is there now, and asks. Your items and the memory are then those of the backup. When a plugin has a newer text here, he names it before your yes: the older text comes back. The files from before go to `.marcel/archive/`, which can hold a key too: delete that folder when all is well. Each plugin that comes back needs your yes again, and the next run looks at the last 14 days of mail.
 
 This is new. We tried it with invented data on Linux only.
 
