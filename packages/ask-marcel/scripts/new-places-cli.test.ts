@@ -38,7 +38,7 @@ describe('the command new-places', () => {
       const later = await newPlaces();
       expect(JSON.parse(later.out)).toMatchObject({ ask: [] });
       const kept = readFileSync(path.join(root, '.marcel', 'new-places.json'), 'utf8');
-      expect(JSON.parse(kept)).toMatchObject({ version: 1, answers: { t1: 'no' } });
+      expect(JSON.parse(kept)).toMatchObject({ version: 1, answers: { 'team:t1': 'no' } });
     },
     TEST_LIMIT
   );

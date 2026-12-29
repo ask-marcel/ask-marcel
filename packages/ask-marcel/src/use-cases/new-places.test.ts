@@ -162,7 +162,7 @@ describe('the answer of the owner', () => {
 
     expect(done).toEqual(ok({ copying: ['Budget'], never: ['Travel'], startedAt: DAY }));
     expect(world.started).toEqual([{ window: { since: '2026-11-01' }, sources: ['--team', 't1', '--site-url', 'https://contoso.sharepoint.com/sites/budget', '--plan', 'p1'] }]);
-    expect(answersIn(world)).toEqual({ g1: 'no', t1: 'yes', p1: 'yes' });
+    expect(answersIn(world)).toEqual({ 'group:g1': 'no', 'team:t1': 'yes', 'team:t1/files': 'yes', 'plan:p1': 'yes' });
     expect(await askedIn(world)).toEqual([]);
   });
 
@@ -186,7 +186,7 @@ describe('the answer of the owner', () => {
 
     await answerNewPlaces(late.deps, { yes: ['t1/files'], no: [] });
     expect(late.started).toEqual([{ window: { since: '2026-11-01' }, sources: site }]);
-    expect(answersIn(late)).toEqual({ t1: 'yes', 't1/files': 'yes' });
+    expect(answersIn(late)).toEqual({ 'team:t1': 'yes', 'team:t1/files': 'yes' });
     expect(await askedIn(late)).toEqual([]);
   });
 
@@ -217,7 +217,7 @@ describe('the answer of the owner', () => {
   it('a yes whose copy did not start is asked again, and the no of the same answer stays', async () => {
     const world = worldOf(foundText(BUDGET, TRAVEL), { isBusy: true });
     expect(await answerNewPlaces(world.deps, { yes: ['t1'], no: ['g1'] })).toMatchObject({ ok: false, error: { cause: 'sync-running' } });
-    expect(answersIn(world)).toEqual({ g1: 'no' });
+    expect(answersIn(world)).toEqual({ 'group:g1': 'no' });
     expect(await askedIn(world)).toEqual(['Budget']);
   });
 
