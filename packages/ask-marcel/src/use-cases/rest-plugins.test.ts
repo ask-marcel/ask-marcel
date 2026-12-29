@@ -9,7 +9,7 @@ import type { FilesFake, FilesFakeSeed } from '../test-helpers/files-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import { createProcessesFake } from '../test-helpers/processes-fake.ts';
-import type { CollectSummary } from './collect.ts';
+import type { CollectDeps, CollectSummary } from './collect.ts';
 import { createCollect } from './collect.ts';
 import type { ProcessError, ProcessRun } from './ports/processes.ts';
 
@@ -35,16 +35,17 @@ type Run = {
   readonly plugins?: ReadonlyArray<Plugin>;
   readonly end?: Result<ProcessRun, ProcessError>;
   readonly isComplete?: boolean;
+  readonly waiting?: CollectDeps['waiting'];
 };
 type Ran = { readonly started: ReadonlyArray<string>; readonly summary: Partial<CollectSummary>; readonly warned: number };
 
 // One collect at this time of the day. `end`: how the sales plugin ends.
-const collectAt = async ({ files, time, plugins = [sales, boards], end, isComplete }: Run): Promise<Ran> => {
+const collectAt = async ({ files, time, plugins = [sales, boards], end, isComplete, waiting }: Run): Promise<Ran> => {
   const processes = createProcessesFake(end === undefined ? {} : { 'bun sales.ts': end });
   const logger = createLoggerFake();
   const places = { store: STORE, workspace: WORK, marker: `${HOME}/store-sync.json`, home: HOME };
   const clock = createClockFake(`2026-12-29T${time}:00.000Z`, 0);
-  const summary = await createCollect({ files, processes, clock, logger, ...places, ...(isComplete === true && { isComplete }) })(plugins);
+  const summary = await createCollect({ files, processes, clock, logger, ...places, ...(isComplete === true && { isComplete }), ...(waiting && { waiting }) })(plugins);
   const started = processes.started.map(({ command }) => command.join(' ')).filter((line) => line.startsWith('bun '));
   return { started, summary: summary.ok ? summary.value : {}, warned: logger.calls.filter(({ event }) => event === 'plugin-times.unsaved').length };
 };
@@ -133,6 +134,16 @@ describe('a collect with a plugin that rests', () => {
     await collectAt({ files, time: '08:00', plugins: [sales, script('old', 6)] });
     await collectAt({ files, time: '14:00' });
     expect(parsePluginTimes(files.written[TIMES] ?? '').map(({ name }) => name)).toEqual(['sales']);
+  });
+
+  it('keeps the last good run of a plugin that waits for the yes of the owner, while another one runs', async () => {
+    const files = storeWith();
+    await collectAt({ files, time: '02:00' });
+    await collectAt({ files, time: '04:00', plugins: [script('other', 6)], waiting: [{ name: 'sales', why: 'changed', files: ['.marcel/plugins/sales.md'] }] });
+    await files.writeText(`${HOME}/plugins-approved.json`, JSON.stringify({ version: 1, plugins: [yesTo('sales', '05:00')] }));
+    await collectAt({ files, time: '06:00', end: STOPPED });
+    const { summary } = await collectAt({ files, time: '08:00' });
+    expect(summary.restingPlugins).toMatchObject([{ name: 'sales', dataOf: '2026-12-29T02:00:00.000Z', isStopped: true }]);
   });
 
   it('starts the plugin when its times cannot be read, and ends well when they cannot be saved', async () => {

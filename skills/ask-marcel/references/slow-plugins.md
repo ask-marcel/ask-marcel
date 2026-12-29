@@ -7,7 +7,7 @@ For the author of a `script` plugin (`plugins.md`) that takes minutes. First fin
 `every_hours: 6` in the front matter lets the plugin rest. `collect` starts it only when its last run began 6 hours ago or more. The value is a whole number from 1 to 168 (one week). Without this line, a plugin runs each time.
 
 - While it rests, the plan uses the files that it wrote before, and says so: "Not asked again: **sales-report** (data as of 08:10, next after 14:10)". It is in `restingPlugins` of `collect`, not in `sources`. It is no failure, and the exit code does not change.
-- 10 minutes too early counts as on time, so a run at a fixed hour does not miss it.
+- For once a day write 20, not 24. Only 10 minutes too early count as on time. With 24, the plugin rests one day too long when a run starts 11 minutes earlier than the day before, and on the day when summer time begins.
 - After a failure, the next run tries it again. After a stop at its time limit it rests, because each run would wait for that limit again: set `timeout_minutes`, or export less.
 - A new yes for the plugin, or `collect --complete`, starts it at once. When the owner asks for new data of this source now, use `--complete`.
 - Do not use it for a source where some hours matter, such as alerts.

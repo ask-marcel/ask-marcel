@@ -1,3 +1,4 @@
+import type { OffPlugin } from '../domain/off-plugins.ts';
 import { parseApprovals } from '../domain/plugin-approval.ts';
 import type { PluginTime, RestingPlugin } from '../domain/plugin-times.ts';
 import { parsePluginTimes, pluginTimesText, restOf } from '../domain/plugin-times.ts';
@@ -5,7 +6,14 @@ import type { Plugin } from '../domain/plugin.ts';
 import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 
-export type RestDeps = { readonly files: Files; readonly logger: Logger; readonly home: string; readonly isComplete?: boolean };
+export type RestDeps = {
+  readonly files: Files;
+  readonly logger: Logger;
+  readonly home: string;
+  readonly isComplete?: boolean;
+  // The plugins that wait for the owner's yes. Their files are still there, so their last runs are kept too.
+  readonly waiting?: ReadonlyArray<OffPlugin>;
+};
 
 // `keep`: how a plugin ended. It is written at once, so that a collect that is stopped later loses no result of a long run.
 export type PluginRest = {
@@ -22,11 +30,12 @@ const textAt = async (files: Files, path: string): Promise<string> => {
 const hoursOf = (plugin: Plugin): number | undefined => (plugin.kind === 'script' ? plugin.everyHours : undefined);
 
 // Which plugins this collect starts. `now`: its start. All of them when the owner wants everything updated.
-export const restPlugins = async ({ files, logger, home, isComplete }: RestDeps, plugins: ReadonlyArray<Plugin>, now: Date): Promise<PluginRest> => {
+export const restPlugins = async ({ files, logger, home, isComplete, waiting = [] }: RestDeps, plugins: ReadonlyArray<Plugin>, now: Date): Promise<PluginRest> => {
   const slow = new Set<string>(plugins.filter((plugin) => hoursOf(plugin) !== undefined).map(({ name }) => name));
   if (slow.size === 0) return { due: plugins, resting: [], keep: async () => {} };
   const path = `${home}/plugin-times.json`;
-  const times = new Map(parsePluginTimes(await textAt(files, path)).flatMap((one) => (slow.has(one.name) ? [[one.name, one]] : [])));
+  const kept = new Set([...slow, ...waiting.map(({ name }) => name)]);
+  const times = new Map(parsePluginTimes(await textAt(files, path)).flatMap((one) => (kept.has(one.name) ? [[one.name, one]] : [])));
   const approvals = parseApprovals(await textAt(files, `${home}/plugins-approved.json`));
   const yesOf = (name: string): string | undefined => approvals.find((one) => one.name === name)?.at;
   const resting = isComplete === true ? [] : plugins.flatMap((plugin) => restOf(hoursOf(plugin), times.get(plugin.name), yesOf(plugin.name), now) ?? []);

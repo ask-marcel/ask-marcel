@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parsePlugin } from '../src/domain/plugin.ts';
-import { restingLines } from '../src/domain/plugin-times.ts';
+import { restingLines, restOf } from '../src/domain/plugin-times.ts';
 
 const textOf = (file: string): string => readFileSync(path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'references', file), 'utf8');
 const guide = textOf('slow-plugins.md');
@@ -29,6 +29,15 @@ describe('the page on slow plugins', () => {
     const rest = { name: 'sales-report', dataOf: '2026-12-29T08:10:00.000Z', next: '2026-12-29T14:10:00.000Z', isStopped: false };
     const [line = ''] = restingLines([rest], new Date('2026-12-29T10:00:00.000Z'), 'UTC');
     expect(guide).toContain(`"${line.slice('- '.length)}"`);
+  });
+
+  it('says 20 for once a day, because 24 misses a run that starts earlier', () => {
+    expect(guide).toContain('For once a day write 20, not 24.');
+    const last = { name: 'sales', at: '2026-03-28T07:00:00.000Z', good: null, result: 'done' } as const;
+    // 08:00 in Paris on the day when summer time begins: 23 hours after 08:00 of the day before.
+    const next = new Date('2026-03-29T06:00:00.000Z');
+    expect(restOf(24, last, undefined, next)).toBeDefined();
+    expect(restOf(20, last, undefined, next)).toBeUndefined();
   });
 
   it('gives an example that the parser takes', () => {
