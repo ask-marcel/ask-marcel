@@ -7,9 +7,15 @@ it('stops the other programs one time, also after a second signal, and then ends
   const said: unknown[] = [];
   const program = {
     pid: 7,
-    on: (signal: unknown, hear: () => void): void => void heard.set(signal, hear),
-    removeAllListeners: (signal: unknown): void => void heard.delete(signal),
-    kill: (pid: number, signal: unknown): void => void said.push([pid, signal, heard.has(signal)]),
+    on: (signal: unknown, hear: () => void): void => {
+      heard.set(signal, hear);
+    },
+    removeAllListeners: (signal: unknown): void => {
+      heard.delete(signal);
+    },
+    kill: (pid: number, signal: unknown): void => {
+      said.push([pid, signal, heard.has(signal)]);
+    },
   };
   const stop = async (): Promise<void> => {
     said.push('stop');
