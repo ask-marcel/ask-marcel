@@ -88,6 +88,7 @@ describe('the yes of the owner to the size of a file', () => {
     expect(await after(lines(100), bytes(48 * KB))).toEqual([]);
     expect(await after(lines(900), bytes(48 * KB + 1))).toEqual(['folder-rules.md lines', 'plugins/tickets.md bytes']);
     expect(await accept({ [rules]: lines(900) }, ['folder-rules.md'])).toStartWith('larger than 48 KB: folder-rules.md.');
+    expect(await accept({ [rules]: lines(900), [FEEDBACK]: bytes(49 * KB) }, ['folder-rules.md', 'feedback.md'])).toStartWith('larger than 48 KB: folder-rules.md, feedback.md.');
   });
 
   it('for the bytes says nothing on the rows', async () => {
@@ -109,6 +110,8 @@ describe('the yes of the owner to the size of a file', () => {
 
   it('refuses a name that is not over a limit, and names the ones that are', async () => {
     expect(await accept({ [FEEDBACK]: bytes(13 * KB) }, ['profile.md', 'feedback.md'])).toBe('not over a limit: profile.md. Over a limit: feedback.md');
+    expect(await accept({ [FEEDBACK]: bytes(13 * KB), [PEOPLE]: bytes(25 * KB) }, ['a.md', 'b.md'])).toBe('not over a limit: a.md, b.md. Over a limit: feedback.md, people.md');
+    expect(await createAcceptSizes({ files: worldOf({}), clock, ...PLACES })(['a.md'])).toMatchObject({ ok: false, error: { step: 'acceptSizes', cause: 'not-possible' } });
     expect(await accept({}, ['profile.md'])).toBe('not over a limit: profile.md. Over a limit: no file');
   });
 
@@ -117,9 +120,17 @@ describe('the yes of the owner to the size of a file', () => {
     const withFiles = async (files: unknown): Promise<unknown> => listed({ [FEEDBACK]: bytes(13 * KB), [SAVED]: JSON.stringify({ files }) });
 
     expect(await listed({ [FEEDBACK]: bytes(13 * KB), [SAVED]: '{"files":[' })).toEqual(['feedback.md bytes']);
-    for (const bad of [null, { ...good, file: 1 }, { ...good, unit: 1 }, { ...good, size: '13' }, { ...good, at: undefined }])
+    for (const bad of [null, { ...good, file: 1 }, { ...good, unit: 1 }, { ...good, size: String(13 * KB) }, { ...good, at: undefined }])
       expect(await withFiles([bad])).toEqual(['feedback.md bytes']);
     expect(await withFiles([null, good])).toEqual([]);
+  });
+
+  it('leaves each damaged line out of the list that it writes', async () => {
+    const good = { file: 'people.md', unit: 'bytes', size: 25 * KB, at: 'x' };
+    const files = [{ ...good, file: 1 }, { ...good, unit: 1 }, { ...good, size: '1' }, { ...good, at: 1 }, good];
+    const saved = await accept({ [FEEDBACK]: bytes(13 * KB), [SAVED]: JSON.stringify({ files }) }, ['feedback.md']);
+
+    expect(JSON.parse(saved)).toMatchObject({ files: [{ file: 'feedback.md' }, good] });
   });
 
   it('says so when it cannot be written', async () => {

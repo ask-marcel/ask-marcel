@@ -1,5 +1,5 @@
 import type { AcceptedSize } from '../domain/accepted-sizes.ts';
-import { acceptedText, acceptSizes, isOneFile, isTooLarge, notAccepted, parseAccepted } from '../domain/accepted-sizes.ts';
+import { acceptedText, acceptSizes, isTooLarge, notAccepted, parseAccepted } from '../domain/accepted-sizes.ts';
 import type { OverLimit } from '../domain/memory-limits.ts';
 import type { Result } from '../domain/result.ts';
 import { err } from '../domain/result.ts';
@@ -15,13 +15,14 @@ const fileIn = (home: string): string => `${home}/accepted-sizes.json`;
 
 const acceptedIn = async (files: Files, home: string): Promise<ReadonlyArray<AcceptedSize>> => {
   const text = await files.readText(fileIn(home));
-  return parseAccepted(text.ok ? text.value : '');
+  return text.ok ? parseAccepted(text.value) : [];
 };
 
-// The names of the list that no yes covers: the bytes of the whole file count, also when its limit is in lines.
+// The names of the list that no yes covers: the bytes of the whole file count, also when its limit is in lines. The total
+// `plugins` is no file, so nothing is read for it.
 const PLUGIN = 'plugins/';
 const largeAmong = async (files: Files, { memoryFolder, pluginsFolder }: Places, over: ReadonlyArray<OverLimit>): Promise<ReadonlySet<string>> => {
-  const names = [...new Set(over.map(({ file }) => file))].filter((name) => isOneFile(name));
+  const names = [...new Set(over.map(({ file }) => file))];
   const read = await Promise.all(
     names.map(async (name) => ({ name, text: await files.readText(name.startsWith(PLUGIN) ? `${pluginsFolder}/${name.slice(PLUGIN.length)}` : `${memoryFolder}/${name}`) }))
   );

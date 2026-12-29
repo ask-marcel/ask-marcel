@@ -13,9 +13,7 @@ const GROWTH = 1.25;
 // no yes counts for such a file. The total of the plugins is many files: it has no such end.
 const MOST_KB = 48;
 const BYTES_IN_KB = 1024;
-const TOTAL = 'plugins';
 
-export const isOneFile = (name: string): boolean => name !== TOTAL;
 export const isTooLarge = (text: string): boolean => bytesOf(text) > MOST_KB * BYTES_IN_KB;
 
 // The files of the list that no yes covers. `large`: the names of the files that are too large for a yes, whatever unit their limit has.
