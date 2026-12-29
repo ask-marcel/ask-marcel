@@ -1,4 +1,5 @@
 import type { OverLimit, SizeUnit } from './memory-limits.ts';
+import { bytesOf } from './memory-limits.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
@@ -14,23 +15,25 @@ const MOST_KB = 48;
 const BYTES_IN_KB = 1024;
 const TOTAL = 'plugins';
 
-const isTooLarge = ({ file, unit, size }: OverLimit): boolean => unit === 'bytes' && file !== TOTAL && size > MOST_KB * BYTES_IN_KB;
+export const isOneFile = (name: string): boolean => name !== TOTAL;
+export const isTooLarge = (text: string): boolean => bytesOf(text) > MOST_KB * BYTES_IN_KB;
 
-export const notAccepted = (over: ReadonlyArray<OverLimit>, accepted: ReadonlyArray<AcceptedSize>): ReadonlyArray<OverLimit> =>
-  over.filter((one) => isTooLarge(one) || accepted.every(({ file, unit, size }) => file !== one.file || unit !== one.unit || one.size > size * GROWTH));
+// The files of the list that no yes covers. `large`: the names of the files that are too large for a yes, whatever unit their limit has.
+export const notAccepted = (over: ReadonlyArray<OverLimit>, accepted: ReadonlyArray<AcceptedSize>, large: ReadonlySet<string>): ReadonlyArray<OverLimit> =>
+  over.filter((one) => large.has(one.file) || accepted.every(({ file, unit, size }) => file !== one.file || unit !== one.unit || one.size > size * GROWTH));
 
 // The list after the yes to these files. One name with no reason for a yes refuses all of them.
 export const acceptSizes = (
   names: ReadonlyArray<string>,
   over: ReadonlyArray<OverLimit>,
   before: ReadonlyArray<AcceptedSize>,
-  at: string
+  { large, at }: { readonly large: ReadonlySet<string>; readonly at: string }
 ): Result<ReadonlyArray<AcceptedSize>, string> => {
   const unknown = names.filter((name) => over.every(({ file }) => file !== name));
   if (unknown.length > 0) return err(`not over a limit: ${unknown.join(', ')}. Over a limit: ${[...new Set(over.map(({ file }) => file))].join(', ') || 'no file'}`);
   const chosen = over.filter(({ file }) => names.includes(file));
-  const large = chosen.filter((one) => isTooLarge(one)).map(({ file }) => file);
-  if (large.length > 0) return err(`larger than ${MOST_KB} KB: ${large.join(', ')}. An agent can miss the end of such a file, so make it smaller`);
+  const tooLarge = names.filter((name) => large.has(name));
+  if (tooLarge.length > 0) return err(`larger than ${MOST_KB} KB: ${tooLarge.join(', ')}. An agent can miss the end of such a file, so make it smaller`);
   return ok([...before.filter(({ file }) => !names.includes(file)), ...chosen.map(({ file, unit, size }) => ({ file, unit, size, at }))]);
 };
 

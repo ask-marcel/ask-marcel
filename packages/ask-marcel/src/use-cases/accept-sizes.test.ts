@@ -39,6 +39,8 @@ const accept = async (texts: Texts, names: ReadonlyArray<string>, plugins: Reado
 };
 const bytes = (size: number): string => 'x'.repeat(size);
 
+const rowsOf = (count: number, cell: string): string => ['| A |', '|---|', ...Array.from({ length: count }, () => `| ${cell} |`)].join('\n');
+
 describe('the yes of the owner to the size of a file', () => {
   it('holds until the file is a quarter larger than at the yes', async () => {
     const saved = await accept({ [FEEDBACK]: bytes(16 * KB) }, ['feedback.md']);
@@ -75,6 +77,26 @@ describe('the yes of the owner to the size of a file', () => {
     expect(await listed({ [FEEDBACK]: bytes(48 * KB), [SAVED]: saved })).toEqual([]);
     expect(await listed({ [FEEDBACK]: bytes(48 * KB + 1), [SAVED]: saved })).toEqual(['feedback.md bytes']);
     expect(await accept({ [FEEDBACK]: bytes(48 * KB + 1) }, ['feedback.md'])).toBe('larger than 48 KB: feedback.md. An agent can miss the end of such a file, so make it smaller');
+  });
+
+  it('never counts over 48 KB for a file whose limit is in lines, or for a plugin', async () => {
+    const [rules, plugin] = [`${HOME}/memory/folder-rules.md`, `${PLACES.pluginsFolder}/tickets.md`];
+    const lines = (length: number): string => Array.from({ length: 60 }, () => bytes(length)).join('\n');
+    const saved = await accept({ [rules]: lines(100), [plugin]: bytes(48 * KB) }, ['folder-rules.md', 'plugins/tickets.md'], ['tickets.md']);
+    const after = async (rulesText: string, pluginText: string): Promise<unknown> => listed({ [rules]: rulesText, [plugin]: pluginText, [SAVED]: saved }, ['tickets.md']);
+
+    expect(await after(lines(100), bytes(48 * KB))).toEqual([]);
+    expect(await after(lines(900), bytes(48 * KB + 1))).toEqual(['folder-rules.md lines', 'plugins/tickets.md bytes']);
+    expect(await accept({ [rules]: lines(900) }, ['folder-rules.md'])).toStartWith('larger than 48 KB: folder-rules.md.');
+  });
+
+  it('for the bytes says nothing on the rows', async () => {
+    const long = rowsOf(100, bytes(300));
+    const short = rowsOf(151, 'x');
+    const saved = await accept({ [PEOPLE]: long }, ['people.md']);
+
+    expect(await listed({ [PEOPLE]: long, [SAVED]: saved })).toEqual([]);
+    expect(await listed({ [PEOPLE]: short, [SAVED]: saved })).toEqual(['people.md rows']);
   });
 
   it('counts for the total of the plugins, which is many files', async () => {

@@ -24,7 +24,7 @@ const PLUGINS_TOTAL_LIMIT = 50 * KB;
 
 export type OverLimit = { readonly file: string; readonly size: number; readonly limit: number; readonly unit: SizeUnit };
 
-const bytesOf = (text: string): number => new TextEncoder().encode(text).length;
+export const bytesOf = (text: string): number => new TextEncoder().encode(text).length;
 
 // A line counts when it holds a character that is not a space. The rows of a table are its lines without the header and its rule.
 const SIZES: Readonly<Record<SizeUnit, (text: string) => number>> = {
