@@ -15,7 +15,7 @@ const anchorOf = (heading: string): string =>
     .replaceAll(' ', '-');
 const anchorsOf = (file: string): ReadonlyArray<string> => Array.from(textOf(file).matchAll(/^#+ (.+)$/gm), ([, heading = '']) => anchorOf(heading));
 const linksOf = (file: string): ReadonlyArray<string> =>
-  Array.from(textOf(file).matchAll(/(?:\]\(|src="|srcset=")([^)"]+)/g), ([, link = '']) => link).filter((link) => !link.startsWith('https://'));
+  Array.from(textOf(file).matchAll(/(?:\]\(|href="|src="|srcset=")([^)"]+)/g), ([, link = '']) => link).filter((link) => !link.startsWith('https://'));
 
 const isGood = (page: string, link: string): boolean => {
   const [file = '', anchor] = link.split('#', 2);

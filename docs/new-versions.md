@@ -20,7 +20,7 @@ For a computer where nothing may ask, set `ASKMARCEL_UPDATE_CHECK=off`.
 
 1. Did you make a scheduled task for Ask Marcel? Pause it. Wait until no run is in progress, and close the files of the copy.
 2. Download the new zip from [www.ask-marcel.com](https://www.ask-marcel.com/#install). Do not unzip it.
-3. Open the same folder as before in Claude (**Code** tab, **Local**), drop the zip into the message box, and write: "Install this skill. The zip has no signature yet."
+3. Open the same folder as before in Claude (**Code** tab, **Local**), drop the zip into the message box, and write: "Install this skill."
 4. Claude finds the old version and asks if the new one may take its place. Say yes: it replaces the folder `ask-marcel` with the one of the new version. Your copy, your plan and your sign-in are in other places: they stay.
 5. Open a new session in the same folder, and say "run Ask Marcel". Then start your scheduled task again.
 

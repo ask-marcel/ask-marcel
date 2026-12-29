@@ -23,7 +23,7 @@ Marcel can make mistakes. Check each answer and each draft before you use it.
 2. **Check it.** Compare its fingerprint with the one on the release page: [how to verify a zip](releases.md#verify-a-release-zip).
 3. **Make a new, empty folder**, for example "Marcel". Do not put it in OneDrive or in a shared folder: it will hold a copy of your mail. Use no folder that you got from someone else.
 4. **Open that folder in Claude:** the **Code** tab, then **Local**.
-5. **Drop the zip** into the message box, and write: "Install this skill. The zip has no signature yet." If the box does not take the zip, write where the file is.
+5. **Drop the zip** into the message box, and write: "Install this skill." If the box does not take the zip, write where the file is.
 6. Claude asks where to install it. Choose "For all my projects". On Windows, Claude can say that the signature is not valid. That is correct: the program has none yet.
 7. When it is ready, open a **new session** in the same folder.
 
