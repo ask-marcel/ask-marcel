@@ -1,6 +1,6 @@
 import type { CollectRecord } from '../domain/collect-record.ts';
 import type { AccountedPlugin, Receipt, ReceiptEntry, ReceiptFile } from '../domain/plugin-receipt.ts';
-import { checkReceipt, parseReceiptInput, receiptFilesOf, receiptOf, receiptText } from '../domain/plugin-receipt.ts';
+import { checkReceipt, parseReceipt, parseReceiptInput, receiptFilesOf, receiptOf, receiptText } from '../domain/plugin-receipt.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { RunState } from '../domain/run-state.ts';
@@ -55,7 +55,8 @@ export type DoneDeps = {
 };
 
 // `pluginsFile`: the receipt input of the run (`--plugins`). `noReceipt`: the reason of a close by hand (`--no-receipt`).
-export type CloseOptions = { readonly pluginsFile: string | null; readonly noReceipt: string | null };
+// `noPlan`: why the owner wants no plan of this run (`--no-plan`).
+export type CloseOptions = { readonly pluginsFile: string | null; readonly noReceipt: string | null; readonly noPlan?: string };
 
 // Takes the path of the JSON that `collect` printed.
 export type Done = (collectFile: string, close?: CloseOptions) => Promise<Result<DoneSummary, StepError>>;
@@ -104,6 +105,15 @@ const checkFiles = async (deps: DoneDeps, entries: ReadonlyArray<ReceiptEntry>, 
   const problems = await Promise.all(named.value.map(async (file) => fileProblem(deps.files, file, startedAt)));
   const problem = problems.find((one) => one !== undefined);
   return problem === undefined ? ok(undefined) : refuse('invalid-receipt', problem);
+};
+
+// A reason for no plan stays in the receipt until a plan could show it: a run with nothing new closes with no plan too.
+const withNoPlan = async ({ files, home }: DoneDeps, receipt: Receipt, run: string, noPlan: string | undefined): Promise<Receipt> => {
+  if (noPlan !== undefined) return { ...receipt, noPlan };
+  const plan = await files.readText(`${run}/moves.json`);
+  const last = await files.readText(`${home}/plugins-applied.json`);
+  const earlier = plan.ok || !last.ok ? undefined : parseReceipt(last.value)?.noPlan;
+  return earlier === undefined ? receipt : { ...receipt, noPlan: earlier };
 };
 
 // Each rule and agent plugin needs an entry with the hash of its file now, unless the owner closes by hand.
@@ -212,5 +222,6 @@ export const createDone =
     const receipt = await receiptFor(deps, collected.value, options);
     if (!receipt.ok) return receipt;
     const { record } = collected.value;
-    return isClosed(record, state.value) ? receiptOnly(deps, collected.value, record.endedAt, receipt.value) : close(deps, collected.value, state.value, receipt.value);
+    const kept = await withNoPlan(deps, receipt.value, `${deps.home}/runs/${runStamp(new Date(record.startedAt))}`, options.noPlan);
+    return isClosed(record, state.value) ? receiptOnly(deps, collected.value, record.endedAt, kept) : close(deps, collected.value, state.value, kept);
   };
