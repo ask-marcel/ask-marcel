@@ -41,14 +41,21 @@ export const restPlugins = async ({ files, logger, home, isComplete, waiting = [
   const resting = isComplete === true ? [] : plugins.flatMap((plugin) => restOf(hoursOf(plugin), times.get(plugin.name), yesOf(plugin.name), now) ?? []);
   const names = new Set<string>(resting.map(({ name }) => name));
   const at = now.toISOString();
+  // One save after the other: an older text that is saved last would lose a plugin that ended at the same moment.
+  const saveAfter = async (before: Promise<void>): Promise<void> => {
+    await before;
+    const written = await files.writeText(path, pluginTimesText(times.values().toArray()));
+    if (!written.ok) logger.warn('plugin-times.unsaved', { cause: written.error.kind });
+  };
+  let last = Promise.resolve();
   return {
     due: plugins.filter(({ name }) => !names.has(name)),
     resting,
     keep: async (name, result) => {
       if (!slow.has(name)) return;
       times.set(name, { name, at, good: result === 'done' ? at : (times.get(name)?.good ?? null), result });
-      const written = await files.writeText(path, pluginTimesText(times.values().toArray()));
-      if (!written.ok) logger.warn('plugin-times.unsaved', { cause: written.error.kind });
+      last = saveAfter(last);
+      await last;
     },
   };
 };
