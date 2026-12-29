@@ -16,6 +16,6 @@ export const notesOf = (changes: string, sums: ReadonlyArray<string>): string =>
     '|:---|:---|',
     ...sums.map((line) => line.trim().split(/\s+/, 2)).map(([sha256 = '', file = '']) => `| \`${file}\` | \`${sha256}\` |`),
     '',
-    'Only the Windows program has a signature. The Linux and Mac programs have none: compare the SHA-256 of the zip.',
+    'Compare the SHA-256 of the zip. The Linux and Mac programs have no signature. The Windows program has one only when `VERSION.json` in its zip names a `signer`.',
     '',
   ].join('\n');

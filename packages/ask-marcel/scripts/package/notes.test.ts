@@ -17,7 +17,7 @@ describe('the notes of a release', () => {
 
     expect(notes.startsWith('- New.\n\n## Files\n')).toBe(true);
     expect(notes).toContain('| `one.zip` | `aa` |\n| `two.zip` | `bb` |\n');
-    expect(notes).toContain('Only the Windows program has a signature.');
+    expect(notes).toContain('The Windows program has one only when `VERSION.json` in its zip names a `signer`.');
   });
 
   it('CHANGELOG.md has a section for the version of package.json', () => {
