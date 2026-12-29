@@ -1,6 +1,6 @@
 ---
 name: ask-marcel
-description: IN TEST. Works in the owner's Microsoft 365. (1) ONE QUESTION, with or without the name Ask Marcel, in any language - a question on the owner's mail, files, calendar, tasks, people or Teams gets an answer with sources - "what is the status of X", "summarize the latest file on Y", "what is on my calendar". "Reply to X that I agree", "answer this mail", "draft a mail to Y" or "forward that thread to Z" makes one UNSENT draft. (2) THE DAILY PLAN, ONLY when the name comes with an order to run, or to make or update the owner's daily plan - "run Ask Marcel", "first Ask Marcel run", "run Ask Marcel phase 1", "continue Ask Marcel", "Ask Marcel, make my plan". Without the name, do NOT use it for "make the plan", "update the plan", "close the day", "check all my mail" or "draft answers for everything". (3) Its BACKGROUND UPDATE or MORNING PLAN - "switch on the background update", "stop the morning plan". Never to send a mail or set up a meeting, for a file on this computer, code, the web, or Office how-to.
+description: IN TEST. Works in Microsoft 365. (1) ONE QUESTION, with or without the name Ask Marcel, in any language - a question on the owner's mail, files, calendar, tasks, people or Teams gets an answer with sources - "what is the status of X", "summarize the latest file on Y", "what is on my calendar". "Reply to X that I agree", "answer this mail", "draft a mail to Y" or "forward that thread to Z" makes one UNSENT draft. (2) THE DAILY PLAN, ONLY when the name comes with an order to run, or to make or update the owner's daily plan - "run Ask Marcel", "first Ask Marcel run", "run Ask Marcel phase 1", "continue Ask Marcel", "Ask Marcel, make my plan". Without the name, do NOT use it for "make the plan", "update the plan", "close the day", "check all my mail" or "draft answers for everything". (3) Its BACKGROUND UPDATE or MORNING PLAN - "switch on the background update", "remove Ask Marcel". Never to send a mail or set up a meeting, for a file on this computer, code, the web, or Office how-to.
 metadata:
   version: "0.1.0"
 ---
@@ -16,9 +16,10 @@ Read only the row's file:
 | **A run**: the name Ask Marcel together with an order to run, or to make or update the owner's daily plan. "first Ask Marcel run", "test Ask Marcel", "run Ask Marcel phase 1", "continue Ask Marcel". | Read `INSTRUCTIONS.md` in full first. |
 | **One question** about mail, files, calendar, tasks, people or Teams, or **one mail** to answer, write or forward. With or without the name. | Read `references/one-question.md`. Do not read `INSTRUCTIONS.md`. |
 | **The background update**: is it on, switch on, pause, off. Or a plan each morning: start no run. | Read `references/background.md`. |
-| **An install** or update of this skill, or no program found. | Read `INSTALL.md`. With no zip: `references/update.md`. |
+| **An install**, an update, or no program found. | Read `INSTALL.md`. With no zip: `references/update.md`. |
+| **To sign in, or remove Ask Marcel.** | Read `references/background.md`, section 5. |
 | **To switch on a plugin.** | Read `references/plugins.md`, section 1. |
-| **The name alone.** | Ask what the owner wants: a question, a mail draft, or the daily plan. Start nothing before the answer. |
+| **The name alone.** | Ask what the owner wants. Start nothing before the answer. |
 
 - When you are not sure, it is a question: start no run.
 - An order to plan with no name starts no run. A plan for a project or a meeting is not the daily plan.

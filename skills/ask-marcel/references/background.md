@@ -12,7 +12,7 @@ Never ask in phase 1, after one question, or two times in a conversation. In a r
 
 The hours: from one hour before the working hours of `memory/profile.md` until their end, on the working days. With none there: Monday to Friday, 7:00 to 17:00. They never go over midnight.
 
-Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? Your computer then asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00. It uses no AI and changes nothing in Microsoft 365. About once a day a browser window for the Microsoft sign-in can open by itself. It should close again by itself. Do not type in a window that you did not expect. You can stop at any time: say "Ask Marcel, pause the background update" or "Ask Marcel, switch off the background update"." Options: "Yes (Recommended)", "No".
+Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? This puts a job in the scheduler of your computer. The job stays when your AI app is closed. It asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00, while the computer is on and you are signed in to it. It uses no AI and changes nothing in Microsoft 365. About once a day a browser window for the Microsoft sign-in can open by itself. It should close again by itself. It can ask for your password, and your phone can get a sign-in request. Do not type in a window and do not approve a request that you did not expect. You can stop at any time: say "Ask Marcel, pause the background update" or "Ask Marcel, switch off the background update"." Options: "Yes (Recommended)", "No".
 
 | Answer | Do |
 |:---|:---|
@@ -46,7 +46,7 @@ After each command, say in one or two sentences what its answer shows, with each
 
 When a command fails, say its reason. Never run `background off` for a failed "switch it on" here.
 
-Nobody has watched the window that opens by itself on a real desktop yet, and Linux and Mac were not tried. Say so when the owner asks if this was tested. When that window stays open or disturbs him, offer to pause the update or to switch it off.
+Nobody has watched the window that opens by itself on a real desktop yet, nobody has tried the update over a whole day, and Linux and Mac were not tried. Say so when the owner asks if this was tested. When that window stays open or disturbs him, offer to pause the update or to switch it off.
 
 Offer no morning plan here. It is separate: after "switch it off" or "pause it", say that it still comes, when `memory/profile.md` has its time.
 
@@ -68,3 +68,20 @@ The line "Morning plan:" under "Tool notes" of `memory/profile.md` keeps the ans
 One line only: a new answer replaces the old one, and only after the task is really made, changed or off. When you cannot change the task or switch it on, tell the owner where he does it in his AI app, and write the line when he says that it is done.
 
 Never promise more than "ready when the app is open and the computer is awake".
+
+## 5. Sign in, or remove Ask Marcel
+
+**"Ask Marcel, sign in":** say "A browser window opens now. Type your password there, never here." Run `<ask-marcel> tool ask-marcel-office-auth login --renew` as a background command, and wait for its end. With `browser_missing`: `browser.md`. Then run `background`: when it gives `stopped`, run `background on`, and the next update comes within 30 minutes.
+
+**"Remove Ask Marcel":** say what goes and what stays (the last line), and ask for one yes. Keep this order, because without the program nothing can switch off the update, and a program outside the skill folder goes on reading the mail:
+
+1. The work folders are in `folders` of `background-job.json`, in `%LOCALAPPDATA%\ask-marcel` (Windows) or `~/.local/share/ask-marcel`. Run `background off --workspace <folder>` for each one. Wait until `state` is `off`, not `running`.
+2. Switch off each scheduled task that says "run Ask Marcel phase 1".
+3. Look if the job is gone. Is it there? Delete it:
+   - Windows: the task whose name begins with "Ask Marcel background update": `schtasks /Delete /TN "<its name>"`.
+   - Linux: `systemctl --user disable --now ask-marcel-background.timer`, then the files `ask-marcel-background.timer` and `.service` in `~/.config/systemd/user/`.
+   - Mac: `launchctl bootout gui/$(id -u)/com.ask-marcel.background`, then `~/Library/LaunchAgents/com.ask-marcel.background.plist`.
+4. `<ask-marcel> tool ask-marcel-office-auth logout` ends the sign-in on this computer.
+5. Delete the skill folder `ask-marcel` in each skills folder, then the folder of step 1 with the programs.
+
+What stays: the work folder, with the plans and the copy of the mail in `.marcel/`, and `~/.ask-marcel/`. Never delete them yourself: name them, and the owner decides.

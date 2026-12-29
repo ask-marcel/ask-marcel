@@ -9,6 +9,8 @@ const partOf = (text: string, from: string, to: string): string => text.split(fr
 
 const [words, run, entry] = [textOf('references/background.md'), textOf('INSTRUCTIONS.md'), textOf('SKILL.md')];
 const [when, question, orders, morning] = [partOf(words, '## 1.', '## 2.'), partOf(words, '## 2.', '## 3.'), partOf(words, '## 3.', '## 4.'), partOf(words, '## 4.', '## 5.')];
+const ending = partOf(words, '## 5.', '## 6.');
+const project = readFileSync(path.join(SKILL, '..', '..', 'README.md'), 'utf8');
 
 describe('the words on the background update', () => {
   it('a run with the owner asks one time, after the offers of the first run, and a scheduled run never does', () => {
@@ -30,17 +32,15 @@ describe('the words on the background update', () => {
 
   it('before the yes, the question warns of the sign-in window and says how to stop', () => {
     const asked = partOf(question, 'Ask, with the hours of the owner:', 'Options:');
-    for (const said of [
-      'a browser window for the Microsoft sign-in can open by itself',
-      'Do not type in a window that you did not expect.',
-      'pause the background update',
-      'switch off the background update',
-    ])
-      expect(asked).toContain(said);
+    const job = ['a job in the scheduler of your computer', 'The job stays when your AI app is closed.', 'while the computer is on and you are signed in to it'];
+    const signIn = ['a browser window for the Microsoft sign-in can open by itself', 'It can ask for your password', 'your phone can get a sign-in request'];
+    const advice = ['Do not type in a window and do not approve a request that you did not expect.', 'pause the background update', 'switch off the background update'];
+    for (const said of [...job, ...signIn, ...advice]) expect(asked).toContain(said);
   });
 
   it('nothing says that it was tested on each system', () => {
-    expect(orders).toContain('Nobody has watched the window that opens by itself on a real desktop yet, and Linux and Mac were not tried.');
+    expect(orders).toContain('nobody has tried the update over a whole day, and Linux and Mac were not tried.');
+    expect(project).toContain('Nobody has tried it on a normal computer over a whole day yet');
   });
 
   it('the owner can say it with no run: the entry of the skill sends to this page', () => {
@@ -57,6 +57,27 @@ describe('the words on the background update', () => {
 
     expect(new Set(commands).size).toBeGreaterThan(5);
     for (const command of commands) expect([command, parseOptions(command.split(' '), 'C:/work').ok]).toEqual([command, true]);
+  });
+});
+
+describe('the words to sign in and to remove Ask Marcel', () => {
+  it('the entry of the skill sends to them', () => {
+    expect(entry).toContain('| **To sign in, or remove Ask Marcel.** | Read `references/background.md`, section 5. |');
+    expect(textOf('references/update.md')).toContain('**The owner wants to remove Ask Marcel:** `background.md`, section 5.');
+  });
+
+  it('the update is switched off while the program is still there, and the program goes last', () => {
+    const steps = ['`background off --workspace <folder>`', 'Look if the job is gone', 'logout', 'Delete the skill folder'].map((step) => ending.indexOf(step));
+
+    expect(steps.every((at) => at > 0)).toBe(true);
+    expect(steps).toEqual(steps.toSorted((a, b) => a - b));
+  });
+
+  it('a person finds the job of each system by the name that the program gives it', () => {
+    const code = ['scheduler-windows.ts', 'scheduler-unix.ts'].map((file) => readFileSync(path.join(import.meta.dir, '..', 'src', 'infra', file), 'utf8')).join('\n');
+    for (const name of ['Ask Marcel background update', 'ask-marcel-background', 'com.ask-marcel.background']) {
+      expect([name, code.includes(name), project.includes(name), ending.includes(name)]).toEqual([name, true, true, true]);
+    }
   });
 });
 
