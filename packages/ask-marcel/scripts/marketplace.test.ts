@@ -41,7 +41,7 @@ describe('the marketplace file', () => {
   });
 
   it('says to its user that it is in test, and that the program comes only after the first signed release', () => {
-    const readme = textOf('README.md');
+    const readme = textOf('docs', 'other-installs.md');
 
     expect(entry).toMatchObject({ description: expect.stringMatching(/^In test\..*after the first signed release\.$/) });
     expect(readme).toContain('Do not use it before the first signed release: `get-tools.ps1` downloads nothing before then.');
