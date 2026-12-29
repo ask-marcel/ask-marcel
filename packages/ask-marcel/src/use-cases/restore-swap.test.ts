@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'bun:test';
 import { HOME, PLUGIN, WORK } from '../test-helpers/backup-world.ts';
+import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import type { RestoreWorld } from '../test-helpers/restore-world.ts';
 import { ARCHIVE, dataOn, restore, restoreWorld, settle } from '../test-helpers/restore-world.ts';
 
 const TEXTS = { [`${HOME}/plugins/tickets.md`]: 'my own', [`${HOME}/people-state.json`]: '{}', [`${HOME}/runs/a/b.json`]: '{}' };
 const MARK = `${HOME}/restore-pending.json`;
 const before = dataOn(restoreWorld({ texts: TEXTS }).disk);
-const done = restoreWorld({ texts: TEXTS });
-await restore(done);
-const after = dataOn(done.disk);
 
 const CHANGES = new Set(['create', 'rename', 'remove', 'write']);
 // A world that is killed at its change number `at`, before the change or right after it. `calls` counts the changes.
-const killedAt = (at: number): RestoreWorld & { readonly wake: () => void; readonly calls: () => number } => {
+const killedAt = (at: number, texts: Readonly<Record<string, string>> = TEXTS): RestoreWorld & { readonly wake: () => void; readonly calls: () => number } => {
   let [calls, isAwake] = [0, false];
   const world = restoreWorld({
-    texts: TEXTS,
+    texts,
     fault: ({ act }) => {
       if (isAwake || !CHANGES.has(act)) return;
       calls += 1;
@@ -52,17 +50,22 @@ const heldFor = (times: number): RestoreWorld => {
 };
 
 describe('a restore that is stopped in the middle', () => {
-  it('at any change leaves the old data whole, or the new data whole, after the next command starts', async () => {
-    const whole = killedAt(0);
+  it.each([
+    ['in place of a file', TEXTS],
+    ['with a plugin that was not here', {}],
+  ])('at any change, %s, leaves the old data whole, or the new data whole, after the next command starts', async (_name, texts) => {
+    const whole = killedAt(0, texts);
+    const old = dataOn(whole.disk);
     await restore(whole);
+    const after = dataOn(whole.disk);
     const ends: string[] = [];
     for (let at = 1; at <= whole.calls(); at += 1) {
-      const world = killedAt(at);
+      const world = killedAt(at, texts);
       expect(await killed(restore(world))).toBe('killed');
       world.wake();
       expect(await settle(world)).toBe(true);
       const data = dataOn(world.disk);
-      expect([before, after]).toContainEqual(data);
+      expect([old, after]).toContainEqual(data);
       ends.push(Bun.deepEquals(data, after) ? 'new' : 'old');
       expect(await restore(world)).toMatchObject({ applied: true });
       expect(dataOn(world.disk)).toEqual(after);
@@ -128,6 +131,57 @@ describe('a restore that is stopped in the middle', () => {
     expect(dataOn(world.disk)).toEqual(before);
   });
 
+  it('by a folder that cannot be made, or a file that does not move, tries no second time', async () => {
+    const noFolder = restoreWorld({ texts: TEXTS, fault: ({ act, path }) => (act === 'create' && path === `${ARCHIVE}/old` ? 'write-failed' : undefined) });
+    let tries = 0;
+    const noMove = restoreWorld({
+      texts: TEXTS,
+      fault: ({ act, path }) => {
+        if (act !== 'rename' || path !== `${HOME}/items.json`) return;
+        tries += 1;
+        return 'rename-failed';
+      },
+    });
+
+    expect(await restore(noFolder)).toMatchObject({ cause: 'write-failed', message: expect.stringContaining('the old files are at their place again') });
+    expect(dataOn(noFolder.disk)).toEqual(before);
+    expect(await restore(noMove)).toMatchObject({ cause: 'rename-failed' });
+    expect(tries).toBe(1);
+  });
+
+  it('stays stopped while the disk does not say what is there, and removes nothing', async () => {
+    const seed = killedAt(0);
+    await restore(seed);
+    const mark = JSON.stringify({ base: 'archive/restore-2026-12-08T07-15-00', swaps: [{ path: 'items.json', was: true, comes: true }] });
+    for (const path of [`${HOME}/items.json`, `${ARCHIVE}/old/items.json`, `${ARCHIVE}/new/items.json`]) {
+      const world = restoreWorld({
+        texts: { ...Object.fromEntries(seed.disk.bytes.entries().map(([name, data]) => [name, new TextDecoder().decode(data)])), [MARK]: mark },
+        fault: (call) => (call.act === 'exists' && call.path === path ? 'unreadable' : undefined),
+      });
+
+      expect(await settle(world)).toMatchObject({ message: `cannot look at ${path}: unreadable ${path}` });
+      expect(world.disk.text(MARK)).toBe(mark);
+      expect(world.disk.text(`${ARCHIVE}/old/items.json`)).toBeDefined();
+    }
+  });
+
+  it('is told in the log, with a count only', async () => {
+    const logger = createLoggerFake();
+    const world = restoreWorld({ texts: { [MARK]: '{"base":"archive/restore-1","swaps":[]}' } }, { logger });
+
+    expect(await settle(world)).toBe(true);
+    expect(logger.calls).toEqual([{ level: 'warn', event: 'restore.undone', meta: { files: 0 } }]);
+  });
+
+  it('keeps its mark when the mark cannot be removed, and the next command tries again', async () => {
+    const world = restoreWorld({ texts: TEXTS, fault: ({ act, path }) => (act === 'remove' && path === MARK ? 'remove-failed' : undefined) });
+
+    expect(await restore(world)).toMatchObject({ cause: 'remove-failed', message: expect.stringContaining('The next command of Ask Marcel tries the way back again') });
+    const { 'restore-pending.json': mark, ...data } = dataOn(world.disk);
+    expect(mark).toBeDefined();
+    expect(data).toEqual(before);
+  });
+
   it('with no place for its mark changes nothing', async () => {
     const world = restoreWorld({ texts: TEXTS, fault: ({ act, path }) => (act === 'write' && path === MARK ? 'write-failed' : undefined) });
 
@@ -155,6 +209,10 @@ describe('the start of a command', () => {
     '{"base":"../..","swaps":[]}',
     '{"base":"archive/restore-1/../..","swaps":[]}',
     '{"base":"memory","swaps":[]}',
+    '{"base":"x/archive/restore-1","swaps":[]}',
+    '{"base":"archive/restore-1","swaps":[{"path":"plugins/a/../../b","was":true,"comes":true}]}',
+    '{"base":"archive/restore-1","swaps":[{"path":"a.md","was":true,"comes":1}]}',
+    '{"base":"archive/restore-1","swaps":[{"path":"a.md","was":true,"comes":true},{}]}',
     '{"base":"archive/restore-1","swaps":[{"path":"items.json","was":1,"comes":true}]}',
     '{"base":"archive/restore-1","swaps":[{"path":"../../a.md","was":true,"comes":true}]}',
   ])('stops for a mark that no restore wrote, and removes nothing: %s', async (text) => {
