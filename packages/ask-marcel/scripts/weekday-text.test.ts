@@ -10,5 +10,6 @@ it('an answer takes today and its weekday from the program, and names no weekday
 
   expect(section).toContain('and its weekday come from `ownerNow` of `paths`, never from this computer or your own calculation.');
   expect(section).toContain('run `paths --tz <zone>` with the zone from above');
-  expect(section).toContain('**The weekday of another day** comes from a command or a source, else leave it out');
+  expect(section).toContain('**The weekday of another day** comes from `weekdays` of the same answer');
+  expect(section).toContain('A day that is not in the list gets no weekday');
 });
