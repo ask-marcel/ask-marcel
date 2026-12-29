@@ -1,6 +1,6 @@
 # Question routes
 
-Which command answers which question, and how to read what it finds. Each command here is a read command of `ask-marcel-office-read`. For the options of a command, run `<command> --help`.
+Which command answers which question, and how to read what it finds. Each command here is a read command of `ask-marcel-office-read`, and no program of its own: always run `<ask-marcel> tool ask-marcel-office-read <command>`. With `--help` at the end, it gives the options. With the zip for Bun on Windows, `<ask-marcel>` is the whole command of `bun.md`. Never start the `.js` file with another program.
 
 ## 1. The first command
 
