@@ -34,26 +34,26 @@ const callRow = async (ops: string, text: object = {}): Promise<string> => {
 };
 
 const STAYS = `| 15:30–16:00 | Draft | ${SUBJECT} |`;
-const moved = (words: string): string => `| 15:30–16:00 | Draft | ${SUBJECT}: after your yes it moves to ${words} in your calendar |`;
+const MOVED = `| 15:30–16:00 | Draft | ${SUBJECT}: this run asks to change its time, see the list of changes |`;
 
 describe('a calendar draft that the batch of this run moves', () => {
   it.each([
-    ['another day', '2027-01-13T16:00', 'Wednesday 2027-01-13 16:00'],
-    ['another hour of the same day', '2027-01-12T16:00', 'Tuesday 2027-01-12 16:00'],
-    ['the same hour of another day', '2027-01-13T15:30', 'Wednesday 2027-01-13 15:30'],
-    ['a whole day', '2027-01-15', 'Friday 2027-01-15'],
-  ])('says where it goes: %s', async (_why, start, words) => {
-    expect(await callRow(opsOf({ 'event-id': 'ev-1', start }))).toBe(moved(words));
+    ['another day', '2027-01-13T16:00'],
+    ['another hour of the same day', '2027-01-12T16:00'],
+    ['the same hour of another day', '2027-01-13T15:30'],
+    ['a whole day', '2027-01-15'],
+  ])('says so, with no hour: the program does not know the zone of the mailbox: %s', async (_why, start) => {
+    expect(await callRow(opsOf({ 'event-id': 'ev-1', start }))).toBe(MOVED);
   });
 
   it('keeps the note of the agent', async () => {
     const row = await callRow(opsOf({ 'event-id': 'ev-1', start: '2027-01-13T16:00' }), { meetingNotes: { 'ev-1': 'Marc calls' } });
-    expect(row).toBe(`| 15:30–16:00 | Draft | ${SUBJECT} (Marc calls): after your yes it moves to Wednesday 2027-01-13 16:00 in your calendar |`);
+    expect(row).toBe(`| 15:30–16:00 | Draft | ${SUBJECT} (Marc calls): this run asks to change its time, see the list of changes |`);
   });
 
   it('is never hidden by a block of the agent at the old time', async () => {
-    const rows = [{ start: EVENT.start, end: EVENT.end, type: '**Call** pump test', text: 'moved' }];
-    expect(await callRow(opsOf({ 'event-id': 'ev-1', start: '2027-01-13T16:00' }), { rows })).toBe(moved('Wednesday 2027-01-13 16:00'));
+    const rows = [{ start: EVENT.start, end: EVENT.end, type: '**Call** pump test', text: 'moved', eventId: 'ev-1' }];
+    expect(await callRow(opsOf({ 'event-id': 'ev-1', start: '2027-01-13T16:00' }), { rows })).toBe(MOVED);
   });
 
   it.each([

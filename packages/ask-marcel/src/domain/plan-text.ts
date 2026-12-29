@@ -6,7 +6,8 @@ import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 
 // A block of the day that the agent proposes (a prep, a follow-up, a focus block): its times in UTC or with an offset.
-export type PlanRow = { readonly start: string; readonly end: string | null; readonly type: string; readonly text: string };
+// `eventId`: the calendar draft of an earlier run that is this block.
+export type PlanRow = { readonly start: string; readonly end: string | null; readonly type: string; readonly text: string; readonly eventId?: string };
 
 // The free text of the agent for one run of `plan`. Each count, table, time and link of the plan comes from data.
 export type PlanText = {
@@ -35,9 +36,11 @@ const isTextList = (value: unknown): value is ReadonlyArray<string> => Array.isA
 const isRecordOf = (value: unknown, check: (one: unknown) => boolean): boolean =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((one) => check(one));
 
+const isEndOf = (value: unknown): boolean => value === undefined || value === null || isTime(value);
+const isIdOf = (value: unknown): boolean => value === undefined || typeof value === 'string';
 const isRow = (value: unknown): boolean => {
   const row = (typeof value === 'object' && value !== null ? value : {}) as Fields;
-  return isTime(row['start']) && (row['end'] === undefined || row['end'] === null || isTime(row['end'])) && typeof row['type'] === 'string' && typeof row['text'] === 'string';
+  return isTime(row['start']) && isEndOf(row['end']) && typeof row['type'] === 'string' && typeof row['text'] === 'string' && isIdOf(row['eventId']);
 };
 const isSection = (value: unknown): boolean => {
   const section = (typeof value === 'object' && value !== null ? value : {}) as Fields;

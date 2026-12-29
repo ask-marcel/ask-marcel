@@ -47,6 +47,15 @@ describe('the words that a play showed to be wrong', () => {
   });
 });
 
+describe('a block of the plan that is a calendar draft already', () => {
+  it('names the draft by its id, and only when that is sure', () => {
+    const rule = lineOf('references/plan.md', '- **Each meeting gets a prep row before it');
+
+    expect(rule).toContain('take the `start`, `end` and `event_id` of that event');
+    expect(rule).toContain('Not sure that it is the same block? Give no `eventId`.');
+  });
+});
+
 describe('a close with no plan', () => {
   it('needs the word of the owner, and is never used when nobody is there', () => {
     const receipt = textOf('references/receipt.md');
