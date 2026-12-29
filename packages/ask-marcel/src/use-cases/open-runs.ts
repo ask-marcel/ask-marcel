@@ -7,6 +7,23 @@ import type { Files } from './ports/files.ts';
 // Each run writes its collect to the same file, so `changes` keeps the one of its run in its folder.
 export const runCollectPath = (home: string, stamp: string): string => `${home}/runs/${stamp}/collect.json`;
 export const summaryPath = (home: string, stamp: string): string => `${home}/runs/${stamp}/changes-summary.json`;
+// The last file of `plan`: with it, the owner has the plan of this run. A `plan` that stopped before leaves only `moves.json`.
+const planMarkPath = (home: string, stamp: string): string => `${home}/runs/${stamp}/plan-made.json`;
+
+// `needsPlan` comes from `changes` of 1.2.0 on: a run that began with an older version has no such field, and gets no mark.
+const asksForPlan = async (files: Files, home: string, stamp: string): Promise<boolean> => {
+  const summary = await files.readText(summaryPath(home, stamp));
+  return summary.ok && jsonFieldsOf(summary.value)['needsPlan'] === true;
+};
+
+export const needsPlan = async (files: Files, home: string, stamp: string): Promise<boolean> => {
+  const mark = await files.readText(planMarkPath(home, stamp));
+  return !mark.ok && (await asksForPlan(files, home, stamp));
+};
+
+// The mark for the end of the list of files that `plan` writes, or no file when no one asks for it.
+export const planMark = async (files: Files, home: string, stamp: string): Promise<ReadonlyArray<readonly [string, string]>> =>
+  (await asksForPlan(files, home, stamp)) ? [[planMarkPath(home, stamp), '{}\n']] : [];
 
 // The end of the collect of a run, as a time in ms, or NaN when its folder does not give it, or when `done` cannot close it:
 // the store was not updated. An older version kept no collect before the close: then the start of the run counts.

@@ -53,6 +53,7 @@ describe('a block of the plan that is a calendar draft already', () => {
 
     expect(rule).toContain('take the `start`, `end` and `event_id` of that event');
     expect(rule).toContain('Not sure that it is the same block? Give no `eventId`.');
+    expect(lineOf('references/plan-commands.md', '| `rows` |')).toContain('`eventId`: `plan.md`, section 1.');
   });
 });
 
