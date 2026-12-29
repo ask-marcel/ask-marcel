@@ -37,6 +37,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   items: { ...STORED, '--input': 'value' },
   people: { ...STORED, '--input': 'value' },
   words: { ...STORED, '--input': 'value' },
+  'new-places': { ...STORED, '--yes': 'values', '--no': 'values' },
   plan: { ...OF_RUN, '--text': 'value' },
   'write plan': { ...PLACE, '--collect': 'value' },
   'write apply': { ...STORED, '--batch': 'value', '--without': 'value' },
