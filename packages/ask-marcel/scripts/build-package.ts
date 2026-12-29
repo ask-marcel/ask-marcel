@@ -9,6 +9,9 @@
  *                                                          three office tools (`<program> tool <name> ...`)
  *   ask-marcel-<platform>.zip.sha256   the SHA-256 of the zip
  *
+ *   ask-marcel-bun.zip                 the same for people who have Bun, one for Windows, Linux and Mac: bin/ holds no compiled
+ *                                      program, but files that Bun runs and a person can read (scripts/package/bun-zip.ts)
+ *
  * The platforms: win-x64 (bin/ask-marcel.exe), linux-x64 and macos-arm64 (bin/ask-marcel, with the mode 0755 in the
  * zip). The same commit and the same code go into each zip. `--platform <name>` builds one zip, for a local test.
  * VERSION.json names the platform, the program and the test that a public zip has (scripts/package/tested.ts). The build reads the signature block of
@@ -42,7 +45,7 @@
  *   bun run scripts/build-package.ts --unsigned --platform linux-x64   # one zip
  *   bun run scripts/build-package.ts --for-signing       # the release workflow: another job signs the Windows program
  *
- * --for-signing writes the Linux and Mac zips, and no Windows zip: the folder of the Windows package stays in
+ * --for-signing writes the Linux and Mac zips and the one for Bun, and no Windows zip: the folder of the Windows package stays in
  * dist/to-sign/, with a program that has no signature. scripts/sign-exe.ts signs that program in the job that has the
  * certificate, and scripts/package-windows.ts makes the zip of it. `--release-run <address of the run>` goes with it in
  * a release run, not in a rehearsal.
@@ -50,15 +53,17 @@
 import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { BUN_LAUNCHER, BUN_START } from '../src/domain/bun-start.ts';
+import { BUN_ZIP, writeBunProgram } from './package/bun-zip.ts';
 import { compileExe } from './package/compile.ts';
 import { checkStage, zipStage } from './package/finish.ts';
 import type { InsideTool } from './package/one-exe.ts';
 import { oneExeEntryText, patchesOf } from './package/one-exe.ts';
-import { BROWSER_INSTALLER, CHILD, LOCATOR, LOCATOR_BUNDLE, NAMES, PLAYWRIGHT_PLACE, PLAYWRIGHT_SOURCE } from './package/patches.ts';
+import { BROWSER_INSTALLER, BUN_PLAYWRIGHT_PLACE, BUN_PLAYWRIGHT_SOURCE, CHILD, LOCATOR, LOCATOR_BUNDLE, NAMES, PLAYWRIGHT_PLACE, PLAYWRIGHT_SOURCE } from './package/patches.ts';
 import type { SignedBy } from './package/sign.ts';
 import type { Pins, Sources } from './package/notice-texts.ts';
 import { findNotices } from './package/notice-texts.ts';
-import { NOTICES, noticesText, publishedText } from './package/notices.ts';
+import { bunNoticesText, NOTICES, noticesText, publishedText } from './package/notices.ts';
 import { pinnedTexts } from './package/pinned-text.ts';
 import { checkOfficePair, officeCopiesOf } from './package/office-pair.ts';
 import { checkPlaywright, copyPlaywright } from './package/playwright-folder.ts';
@@ -97,7 +102,8 @@ const valueOf = (flag: string): string | undefined => {
 };
 const chosen = valueOf('--platform');
 const platforms = chosen === undefined ? PLATFORMS : PLATFORMS.filter((platform) => platform.name === chosen);
-if (platforms.length === 0) throw new Error(`--platform needs one of: ${PLATFORMS.map((platform) => platform.name).join(', ')}`);
+const withBun = chosen === undefined || chosen === BUN_ZIP;
+if (!withBun && platforms.length === 0) throw new Error(`--platform needs one of: ${[...PLATFORMS.map((platform) => platform.name), BUN_ZIP].join(', ')}`);
 
 const version = await versionOf(path.join(ROOT, 'package.json'));
 const { release } = (await Bun.file(path.join(ROOT, 'package.json')).json()) as { readonly release: string };
@@ -136,9 +142,11 @@ const INSIDE: ReadonlyArray<InsideTool> = [
   { tool: 'ask-marcel-office-read', entry: path.join(OFFICE, 'read', 'src', 'main.ts'), patches: [LOCATOR, NAMES] },
   { tool: 'ask-marcel-office-write', entry: path.join(OFFICE, 'write', 'src', 'main.ts'), patches: [LOCATOR, NAMES] },
 ];
-const entry = path.join(DIST, '.build', 'one-exe.ts');
-mkdirSync(path.dirname(entry), { recursive: true });
-writeFileSync(entry, oneExeEntryText(path.join(ROOT, 'src', 'main.ts'), path.join(OFFICE_SYNC, 'src', 'infra', 'convert-child.ts'), INSIDE));
+const WORK = path.join(DIST, '.build');
+const entry = path.join(WORK, 'one-exe.ts');
+const [MAIN, SYNC_CHILD] = [path.join(ROOT, 'src', 'main.ts'), path.join(OFFICE_SYNC, 'src', 'infra', 'convert-child.ts')];
+mkdirSync(WORK, { recursive: true });
+writeFileSync(entry, oneExeEntryText(MAIN, SYNC_CHILD, INSIDE));
 const officeVersion = async (tool: string): Promise<{ version: string; commit: string }> => ({
   version: await versionOf(path.join(OFFICE, tool, 'package.json')),
   commit: commitOf(OFFICE),
@@ -170,6 +178,15 @@ const ourTools = [
 ];
 const megabytes = (file: string): string => `${(statSync(file).size / 1024 / 1024).toFixed(1)} MB`;
 
+// What each zip has beside its program: Playwright, the skill text, the change log and the license.
+const addCommonFiles = (): void => {
+  copyPlaywright(path.join(OFFICE, 'node_modules'), bin);
+  // The skill text (every file of skills/ask-marcel: the clean tree holds only committed files), then the change log.
+  cpSync(TEXT, stage, { recursive: true });
+  cpSync(path.join(ROOT, 'CHANGELOG.md'), path.join(stage, 'CHANGELOG.md'));
+  cpSync(path.join(REPOSITORY, 'LICENSE'), path.join(stage, 'LICENSE'));
+};
+
 // One zip: the program of the platform, Playwright, the skill text, VERSION.json. The work folder goes after the zip.
 const buildZip = async (platform: Platform): Promise<Record<string, unknown>> => {
   const started = performance.now();
@@ -181,11 +198,7 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   // The Windows program prints its version and ends: the proof that a signature did not break it.
   const signedBy: SignedBy | undefined = signer === undefined || platform.name !== 'win-x64' ? undefined : signExe(program, ['--version'], signer);
   const macSignature = platform.name === 'macos-arm64' ? macSignatureOf(readFileSync(program)) : undefined;
-  copyPlaywright(path.join(OFFICE, 'node_modules'), bin);
-  // The skill text (every file of skills/ask-marcel: the clean tree holds only committed files), then the change log.
-  cpSync(TEXT, stage, { recursive: true });
-  cpSync(path.join(ROOT, 'CHANGELOG.md'), path.join(stage, 'CHANGELOG.md'));
-  cpSync(path.join(REPOSITORY, 'LICENSE'), path.join(stage, 'LICENSE'));
+  addCommonFiles();
   const { libraries, runtime } = await findNotices(report, ROOT, sources);
   writeFileSync(path.join(stage, NOTICES), noticesText([...ourTools, ...libraries], runtime));
   const versionFile = {
@@ -225,7 +238,54 @@ const buildZip = async (platform: Platform): Promise<Record<string, unknown>> =>
   };
 };
 
+// The zip for people who have Bun: one for each system, with no compiled program and so with nothing to sign.
+const buildBunZip = async (): Promise<Record<string, unknown>> => {
+  const started = performance.now();
+  rmSync(stageRoot, { recursive: true, force: true });
+  mkdirSync(bin, { recursive: true });
+  console.log(`build: ${BUN_ZIP}: files for Bun ${Bun.version} or newer`);
+  const placed = { [PLAYWRIGHT_SOURCE.name]: BUN_PLAYWRIGHT_SOURCE, [PLAYWRIGHT_PLACE.name]: BUN_PLAYWRIGHT_PLACE };
+  const report = await writeBunProgram({
+    bin,
+    work: path.join(WORK, BUN_ZIP),
+    main: MAIN,
+    syncChild: SYNC_CHILD,
+    token: path.join(OFFICE, 'auth', 'src', 'token.ts'),
+    tools: INSIDE.map((inside) => ({ ...inside, patches: inside.patches.map((patch) => placed[patch.name] ?? patch) })),
+    repositories: [
+      { from: OFFICE_SYNC, name: 'ask-marcel-office-sync' },
+      { from: OFFICE, name: 'ask-marcel-office-cli' },
+    ],
+    needed: Bun.version,
+  });
+  addCommonFiles();
+  const { libraries, runtime } = await findNotices(report, ROOT, sources);
+  writeFileSync(path.join(stage, NOTICES), bunNoticesText([...ourTools, ...libraries], runtime));
+  const versionFile = {
+    name: SKILL,
+    version,
+    release,
+    platform: BUN_ZIP,
+    ...testedOf(PLATFORMS.map(({ system }) => system).join(', '), releaseRun),
+    // The oldest Bun that starts it: the one of the build and of the tests.
+    needsBun: Bun.version,
+    signer: null,
+    // No compiled program. Bun runs this file.
+    exe: null,
+    start: `bin/${BUN_START}`,
+    inside: INSIDE.map(({ tool }) => tool),
+    tools,
+  };
+  writeFileSync(path.join(stage, 'VERSION.json'), `${JSON.stringify(versionFile, undefined, 2)}\n`);
+  checkStage(stage);
+  checkPlaywright(stage);
+  const { zip, sha256 } = zipStage({ stage, dist: DIST, platform: BUN_ZIP, program: BUN_LAUNCHER });
+  rmSync(stageRoot, { recursive: true, force: true });
+  return { platform: BUN_ZIP, zip, sha256, signed: false, sizes: { zip: megabytes(zip) }, seconds: Math.round((performance.now() - started) / 1000) };
+};
+
 const built = [];
+if (withBun) built.push(await buildBunZip());
 for (const platform of platforms) built.push(await buildZip(platform));
-rmSync(path.join(DIST, '.build'), { recursive: true, force: true });
+rmSync(WORK, { recursive: true, force: true });
 console.log(JSON.stringify({ version, zips: built }, undefined, 2));
