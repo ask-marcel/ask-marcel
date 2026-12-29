@@ -106,6 +106,10 @@ const placesOf = (page: FirstPage, items: ReadonlyArray<Item>): ReadonlyArray<st
       ids.filter((id) => decisions.has(id) && !inDecide.includes(id)),
       'is a decision: its row goes in decide'
     ),
+    ...lineFor(
+      page.decide.filter((row) => decisions.has(row.id) && row.advice === undefined).map((row) => row.id),
+      'has no advice in decide: say what you recommend and why, or what the owner must know first'
+    ),
   ];
 };
 
