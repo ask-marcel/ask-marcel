@@ -28,6 +28,8 @@ read is a major change.
   different kind, it says what to do instead. A plugin or a script of your own that writes such a field now gets this error.
 - **A Linux computer without a screen:** the skill says when the sign-in and `collect` need a virtual screen, and how you
   answer a sign-in window there.
+- **A new install ends with one question:** do you want only questions, or also the daily plan? Each of the two ways works at any
+  time, and an update does not ask it.
 
 ## 1.0.0 - 2026-12-29
 

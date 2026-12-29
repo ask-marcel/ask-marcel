@@ -47,4 +47,4 @@ Nothing starts the program before the yes.
 | Mac | Not tested. macOS can block it: after a yes, `xattr -dr com.apple.quarantine "<bin>"`. |
 | Linux | The sign-in needs a screen (same page). No Edge and no Chrome: `references/browser.md`. No screen: same page. |
 
-Say version, folder, and for a new session of the work folder: "first Ask Marcel run" (after an update: "run Ask Marcel"). Check there that you find the skill.
+Say version, folder. After a new install: `references/first-steps.md` ("first Ask Marcel run"). After an update: "run Ask Marcel" in a new session. Check there that you find the skill.
