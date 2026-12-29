@@ -21,4 +21,9 @@ describe('the text on a plugin that is off', () => {
     expect(after).toContain('each plugin stays on, also one that starts Ask Marcel');
     expect(after).toContain('"Ask Marcel, switch on the plugin <name>"');
   });
+
+  it('both guides name the one change that turns off a plugin that starts Ask Marcel', () => {
+    expect(textOf('references', 'plugins.md')).toContain('Only a change between the normal and the Bun zip does: show it and ask again.');
+    expect(textOf('references', 'update.md')).toContain('Only a change between the normal zip and the Bun zip turns that one off: show it and ask again');
+  });
 });
