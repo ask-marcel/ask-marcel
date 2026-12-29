@@ -4,7 +4,7 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
-## 1.0.1 - not public yet
+## 1.0.1 - 2026-12-29
 
 - **No decision gets lost between two helpers.** The helpers that search or write at the same time shared a few files, and one
   could write over the rows of another. Now each one has files of its own, and the main run joins them. The main run also
@@ -20,6 +20,9 @@ read is a major change.
 - **A second zip for people who have Bun**, `ask-marcel-bun.zip`: one for Windows, Linux and Mac, with files that a person can read
   in place of the compiled program. It needs Bun 1.4.5 or newer. It has no signature, and the same code as the other zips. The normal zip
   stays the main download. See `docs/run-with-bun.md` of the repository.
+- **An update that was stopped by force leaves less behind.** The sync tool of the package is version 0.7.0 of
+  ask-marcel-office-sync. When an update was stopped by force, the next updates repair most of what it left in your copy: an old
+  note goes to `_archive/`, and a note that was moved there by mistake comes back. What a stop left before this version is not found.
 
 ## 1.0.0 - 2026-12-29
 
