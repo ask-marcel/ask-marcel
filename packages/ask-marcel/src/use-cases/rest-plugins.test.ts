@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import type { OffPlugin } from '../domain/off-plugins.ts';
 import type { Plugin } from '../domain/plugin.ts';
 import { pluginNameUnsafe } from '../domain/plugin.ts';
 import { parsePluginTimes } from '../domain/plugin-times.ts';
@@ -9,7 +10,7 @@ import type { FilesFake, FilesFakeSeed } from '../test-helpers/files-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import { createProcessesFake } from '../test-helpers/processes-fake.ts';
-import type { CollectDeps, CollectSummary } from './collect.ts';
+import type { CollectSummary } from './collect.ts';
 import { createCollect } from './collect.ts';
 import type { ProcessError, ProcessRun } from './ports/processes.ts';
 
@@ -35,7 +36,7 @@ type Run = {
   readonly plugins?: ReadonlyArray<Plugin>;
   readonly end?: Result<ProcessRun, ProcessError>;
   readonly isComplete?: boolean;
-  readonly waiting?: CollectDeps['waiting'];
+  readonly waiting?: ReadonlyArray<OffPlugin>;
 };
 type Ran = { readonly started: ReadonlyArray<string>; readonly summary: Partial<CollectSummary>; readonly warned: number };
 
