@@ -311,10 +311,12 @@ jobs:
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath dist/ask-marcel-bun.zip).Hash.ToLowerInvariant()
           if ($hash -ne $env:EXPECTED) { throw "the zip for Bun is $hash, the build job recorded $env:EXPECTED" }
       - name: both zips unzip as INSTALL.md says, for a user name with letters of another language
+        if: ${{ !cancelled() }}
         run: |
           bun --no-install scripts/smoke-unzip.ts $env:ZIP dist/ask-marcel-bun.zip
           if ($LASTEXITCODE -ne 0) { throw 'the unzip of INSTALL.md failed' }
       - name: smoke test of the zip for Bun
+        if: ${{ !cancelled() }}
         run: |
           bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip
           if ($LASTEXITCODE -ne 0) { throw 'the smoke test of the zip for Bun failed' }

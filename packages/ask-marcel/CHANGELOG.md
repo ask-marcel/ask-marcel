@@ -12,9 +12,9 @@ read is a major change.
 - **The times in a mail draft are in your time zone.** The helpers did not know that some of their sources give UTC, so a draft
   could name an hour, or a day, that is wrong for you.
 - **The texts name each AI agent that can start programs on your computer**, not only the Claude desktop app. Tried with
-  Claude, Hermes and Kimi Code; in the last two, a first short use by one person. The install is for any agent: it asks
-  the agent for its own skills folder, and names some known ones as examples. It looks for an old version in each of them. The page on scheduled runs says what the documentation of these two promises,
-  and that nobody has tried a scheduled run there.
+  Claude, Hermes and Kimi Code; in the last two, a first short use by one person. The install is for any agent: it asks the agent for
+  its own skills folder, and names some known ones as examples. It looks for an old version in each of them. The page on scheduled
+  runs says what the documentation of Hermes and Kimi Code promises, and that nobody has tried a scheduled run there.
 - **The install on Windows works with each user name.** The command to unzip stopped when a folder had a letter that the code page of
   Windows lacks, for example a Japanese one.
 - **A second zip for people who have Bun**, `ask-marcel-bun.zip`: one for Windows, Linux and Mac, with files that a person can read
