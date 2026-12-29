@@ -52,7 +52,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## Teams texts
 
-Write your texts in `<run>/writes/<group>/teams-texts.md` (`<package>/references/drafts.md`, section 6). Never post.
+Write your texts in `<run>/writes/<group>/teams-texts.md` (`<package>/references/drafts.md`, section 6). Never post. Give each point its item number (or the message of the ask, when it has none yet) and the chat id. The main run joins: do not join two items yourself.
 
 ## The input of the write batch
 
