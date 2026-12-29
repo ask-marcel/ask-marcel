@@ -1,3 +1,4 @@
+import type { TimedSource } from '../domain/slow-plugins.ts';
 import type { AgendaRow } from '../domain/agenda.ts';
 import { agendaRowsOf } from '../domain/agenda.ts';
 import type { FolderRule } from '../domain/folder-rules.ts';
@@ -57,6 +58,12 @@ export const sourcesOf = (collectText: string): ReadonlyArray<Source> => {
         .filter((one) => isSource(one))
         .map((one: Source) => (one.reason === undefined ? { source: one.source, status: one.status } : { source: one.source, status: one.status, reason: one.reason }))
     : [];
+};
+
+// The rows of the collect summary with their time. A row with no time is left out.
+export const timedSourcesOf = (collectText: string): ReadonlyArray<TimedSource> => {
+  const sources = jsonFieldsOf(collectText)['sources'];
+  return Array.isArray(sources) ? sources.filter((one): one is Source & TimedSource => isSource(one) && typeof (one as Partial<TimedSource>).seconds === 'number') : [];
 };
 
 // The Inbox list of `changes` for this run (`inbox.json`), or undefined when the run has none or it cannot be read.

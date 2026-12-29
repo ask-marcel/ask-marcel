@@ -1,3 +1,4 @@
+import { slowPluginsLine } from '../domain/slow-plugins.ts';
 import { changedNotesLines } from '../domain/changed-notes.ts';
 import { keptNotesLines } from '../domain/kept-notes.ts';
 import type { CleanUp, CleanUpState } from '../domain/clean-up.ts';
@@ -24,7 +25,7 @@ import type { OffPlugin } from '../domain/off-plugins.ts';
 import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
-import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, zoneOf } from './plan-inputs.ts';
+import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, receiptAt, sourcesOf, timedSourcesOf, zoneOf } from './plan-inputs.ts';
 import { changedNotesFor, copiesLimit, keptNotesFor } from './changed-notes.ts';
 import type { Clock } from './ports/clock.ts';
 import type { CommandStart } from '../domain/shell-line.ts';
@@ -79,6 +80,8 @@ export type PlanSummary = {
   // The sections of the old week file that the new one does not have, when there is one. `before` has their text, or
   // `previous` at the first plan of a week.
   readonly leftOut?: ReadonlyArray<string>;
+  // The time of the plugins and the slowest one, when they took 5 minutes or more: the line of the plan.
+  readonly slowPlugins?: string;
 };
 
 export type MakePlan = (collectFile: string, textFile: string) => Promise<Result<PlanSummary, StepError>>;
@@ -179,6 +182,11 @@ const placeOf = (deps: PlanDeps, now: Date, zone: string, startedAt: string): Pl
   return { run, file: `${deps.workspace}/${planFileName(weekStart)}`, before: `${run}/plan-before.md`, weekStart, today: localOf(now.toISOString(), zone).day };
 };
 
+const slowIn = (collectText: string): Pick<PlanSummary, 'slowPlugins'> => {
+  const slowPlugins = slowPluginsLine(timedSourcesOf(collectText));
+  return slowPlugins === undefined ? {} : { slowPlugins };
+};
+
 export const createPlan =
   (deps: PlanDeps): MakePlan =>
   async (collectFile, textFile) => {
@@ -204,6 +212,7 @@ export const createPlan =
     const failed = await failedStateAt(deps.files, deps.home);
     const { day: today } = localOf(now.toISOString(), zone.zone);
     const copiesKept = await copiesLimit(deps.files, deps.home, storeConfig, today);
+    const slow = slowIn(collected.value.text);
     const view = {
       now,
       zone,
@@ -212,6 +221,7 @@ export const createPlan =
       made: parts.made,
       version: deps.version,
       sources: sourcesOf(collected.value.text),
+      ...slow,
       copyAge: copyAgeOf(collected.value.text),
       failed,
       changedNotes: changedNotesLines(await changedNotesFor(deps.files, deps.home, now), deps.store, copiesKept),
@@ -239,5 +249,15 @@ export const createPlan =
     const counts = { open: book.value.items.filter((item) => item.state === 'open').length, agendaRows: agenda.rows.length, agendaBadLines: agenda.badLines };
     const checked = { cleanUp: cleanUpStatus(cleanUp.value.state), inboxThreads: cleanUp.value.inboxThreads };
     deps.logger.info('plan.written', { zoneSource: zone.source, ...counts, ...checked, pastDays: parts.pastDays.length, newWeek: carried.value.previous !== null });
-    return ok({ file: place.file, zone: zone.zone, zoneSource: zone.source, before: carried.value.before, previous: carried.value.previous, ...counts, ...checked, ...leftOut });
+    return ok({
+      file: place.file,
+      zone: zone.zone,
+      zoneSource: zone.source,
+      before: carried.value.before,
+      previous: carried.value.previous,
+      ...counts,
+      ...checked,
+      ...leftOut,
+      ...slow,
+    });
   };
