@@ -3,6 +3,7 @@ import { readBackup } from '../domain/backup-file.ts';
 import { approvalsText, parseApprovals } from '../domain/plugin-approval.ts';
 import { bookOf, HOME, PLAN, PLUGIN, WORK, WORKSPACE } from '../test-helpers/backup-world.ts';
 import type { PlainDisk } from '../test-helpers/plain-disk.ts';
+import type { RestoreWorld } from '../test-helpers/restore-world.ts';
 import { ARCHIVE, dataOn, IN_ZIP, OLD_PLAN, restore, restoreWorld, SAFETY, ZIP, zipOf } from '../test-helpers/restore-world.ts';
 
 const DAY = '2026-12-07T09:00:00.000Z';
@@ -217,6 +218,19 @@ describe('a restore is refused, and changes nothing', () => {
     expect(pathsOn(world.disk).filter((path) => path.startsWith(`${HOME}/archive`))).toEqual([]);
   });
 
+  it('when the old week plan has no place, or the archive has no free name', async () => {
+    const placed = (kind: string): RestoreWorld => restoreWorld({ fault: ({ act, path }) => (act === 'create' && path.includes('/restored/') ? kind : undefined) });
+    const archive = (answer: string): RestoreWorld => restoreWorld({ fault: ({ act, path }) => (act === 'exists' && path.startsWith(ARCHIVE) ? answer : undefined) });
+    const names = Array.from({ length: 100 }, (_, at) => (at === 0 ? ARCHIVE : `${ARCHIVE}-${at + 1}`));
+    const taken = restoreWorld({ texts: Object.fromEntries(names.map((name) => [`${name}/a`, 'x'])) });
+
+    expect(await restore(placed('disk-full'))).toMatchObject({ cause: 'disk-full' });
+    expect(await restore(placed('taken'))).toMatchObject({ cause: 'taken', message: `there are too many old plans in ${WORK}/backups/restored. Nothing is changed` });
+    expect(await restore(archive('unreadable'))).toMatchObject({ cause: 'unreadable', message: `unreadable ${ARCHIVE}. Nothing is changed` });
+    expect(await restore(taken)).toMatchObject({ cause: 'taken', message: `each name for a folder is taken in ${HOME}/archive. Nothing is changed` });
+    expect(dataOn(taken.disk)).toEqual(before);
+  });
+
   it('when a new file is not the same on the disk', async () => {
     const world = restoreWorld({
       fault: ({ act, path }, disk) => {
@@ -224,7 +238,7 @@ describe('a restore is refused, and changes nothing', () => {
       },
     });
 
-    expect(await restore(world)).toMatchObject({ cause: 'not-the-same' });
+    expect(await restore(world)).toMatchObject({ cause: 'not-the-same', message: `${ARCHIVE}/new/items.json is not right on the disk. Nothing is changed` });
     expect(dataOn(world.disk)).toEqual(before);
   });
 });
