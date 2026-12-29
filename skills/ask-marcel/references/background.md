@@ -71,17 +71,18 @@ Never promise more than "ready when the app is open and the computer is awake".
 
 ## 5. Sign in, or remove Ask Marcel
 
-**"Ask Marcel, sign in":** say "A browser window opens now. Type your password there, never here." Run `<ask-marcel> tool ask-marcel-office-auth login --renew` as a background command, and wait for its end. With `browser_missing`, or on a computer with no screen: `browser.md`. Then run `background`: when it gives `stopped`, run `background on`, and the next update comes within 30 minutes, inside the chosen hours.
+**"Ask Marcel, sign in":** say "A browser window should open now. Type your password there, never here. If none opens, I tell you what to do." Run `<ask-marcel> tool ask-marcel-office-auth login --renew` as a background command, and wait for its end. With `browser_missing`, or on a computer with no screen: `browser.md`. Then run `background`: when it gives `stopped`, run `background on`, and the next update comes within 30 minutes, inside the chosen hours.
 
-**"Remove Ask Marcel"** or "uninstall": say what goes and what stays (the last line), and ask for one yes. Keep this order, because without the program nothing can switch off the update, and a program outside the skill folder goes on reading the mail:
+**"Remove Ask Marcel"** or "uninstall": keep this order, because without the program nothing can switch off the update, and a program outside the skill folder goes on reading the mail:
 
-1. The work folders are in `folders` of `background-job.json`, in `%LOCALAPPDATA%\ask-marcel` (Windows) or `~/.local/share/ask-marcel`. Run `background off --workspace <folder>` for each one that is still there. Skip a folder that was deleted: the command would make it again. Wait until `state` is `off`, not `running`.
-2. Switch off each scheduled task that says "run Ask Marcel phase 1".
-3. Look if the job is gone. Is it there? Delete it:
+1. **Ask first.** Say what goes and what stays (the last line), and ask for one yes. Until then, only read: the background update goes on, and it must go on after a "no".
+2. The work folders are in `folders` of `background-job.json`, in `%LOCALAPPDATA%\ask-marcel` (Windows) or `~/.local/share/ask-marcel`. Run `background off --workspace <folder>` for each one that is still there. Skip a folder that was deleted: the command would make it again. Wait until `state` is `off`, not `running`.
+3. Switch off each scheduled task that says "run Ask Marcel phase 1".
+4. Look if the job is gone. Is it there? Delete it:
    - Windows, in PowerShell: `Unregister-ScheduledTask -TaskName ("Ask Marcel background update " + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) -Confirm:$false`. The name ends with the id of the user, because another user of the computer can have a job too. An error that finds no such task: it is gone. In Git Bash, put the command in single quotes after `powershell -NoProfile -Command`.
    - Linux: `systemctl --user disable --now ask-marcel-background.timer`, then the files `ask-marcel-background.timer` and `.service` in `~/.config/systemd/user/`.
    - Mac: `launchctl bootout gui/$(id -u)/com.ask-marcel.background`, then `~/Library/LaunchAgents/com.ask-marcel.background.plist`.
-4. `<ask-marcel> tool ask-marcel-office-auth logout` ends the sign-in on this computer.
-5. Delete the skill folder `ask-marcel` in each skills folder, then the folder of step 1 with the programs.
+5. `<ask-marcel> tool ask-marcel-office-auth logout` ends the sign-in on this computer.
+6. Delete the skill folder `ask-marcel` in each skills folder, then the folder of step 2 with the programs.
 
 What stays: the work folder, with the plans and the copy of the mail in `.marcel/`, and `~/.ask-marcel/`. Never delete them yourself: name them, and the owner decides.
