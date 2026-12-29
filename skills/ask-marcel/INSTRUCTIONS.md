@@ -135,7 +135,7 @@ Write the first version of the plan at once with the urgent items (`references/p
 
 ### 6. Research, only when necessary
 
-Research an item only when a draft or a decision needs a fact. The triage line, the thread and the memory files do not give it with High certainty. Also research before a draft asks a person for a fact, or before a context file or plan row says "not checked". The draft asks only what the search did not find. Give each researcher and drafter the first day of the store. Start one researcher for each batch (`agents/researcher.md`, fast model), all at the same time. Give each one the `research` list of the plugins, and the rule plugins of this step (`steps: research`). Read only the `summary-<N>.md` files. Give the facts about persons to `people --input`.
+Research an item only when a draft or a decision needs a fact. The triage line, the thread and the memory files do not give it with High certainty. Also research before a draft asks a person for a fact, or before a context file or plan row says "not checked". The draft asks only what the search did not find. Give each researcher and drafter the first day of the store. Start one researcher for each batch (`agents/researcher.md`, fast model), all at the same time. Give each one the `research` list of the plugins, and the rule plugins of this step (`steps: research`). Read each `summary-<N>.md` and `decisions-<N>.tsv`. Of each `result-<N>.md`, read only the fields "People", "Findings" and "No access", and the full section of an item that a question or a plan section needs (a 1:1, an agenda, an approval). Give the facts about persons to `people --input`.
 
 ### 7. Decisions
 
@@ -152,6 +152,8 @@ Also list the files with no access (`noAccessFile` of `changes`), and give their
 ### 9. Write agents
 
 Start one drafter for each topic group (`agents/drafter.md`, fast model), all at the same time. One writer for each draft. They write the mail drafts and their context files, and the Teams texts. They also write the `ops.json` files of the tasks and the calendar drafts (`agents/drafter.md`). Documents: `references/drafts.md`, section 7.
+
+When they are back, join their Teams texts (`references/drafts.md`, section 6), do step 7 for each `decisions.tsv`, and move a block when two took the same time.
 
 Mail drafts and Teams texts need no yes. The tasks, calendar drafts and moves wait for the one yes of step 11. Keep the separate writes that the drafters report ("Attach", a series, a notice) for step 11. Add one line to `<writes-log>` for each mail draft (`references/writes.md`, section 5).
 

@@ -97,7 +97,7 @@ One section for each item:
 - **Search log:** round, words, sources, hits.
 ```
 
-Also write each decision to `<run>/decisions-needed.tsv` (`references/decisions.md`, section 3).
+Also write each decision to `<run>/research/decisions-<N>.tsv` (`references/decisions.md`, section 3). Other researchers work at the same time: write only files with your number.
 
 ## Summary file: `<run>/research/summary-<N>.md` (at most 40 lines)
 

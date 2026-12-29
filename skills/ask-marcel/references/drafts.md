@@ -82,7 +82,7 @@ A draft has two parts, in this order:
 
 ## 6. Teams texts
 
-The run never posts a Teams text. Write the texts in `<workspace>/teams-texts-<date>.md`: one table (Chat | Ask | Reply), then one block for each chat that the owner can copy. Short, direct, first person, the voice of `mail-style.md`.
+The run never posts a Teams text. A drafter writes its texts in `<run>/writes/<group>/teams-texts.md`. Only the main run writes `<workspace>/teams-texts-<date>.md`: it joins these files, and keeps the texts that are there. The form: one table (Chat | Ask | Reply), then one block for each chat that the owner can copy. Short, direct, first person, the voice of `mail-style.md`.
 
 When a reply needs a decision, ask it first. No text for a recording notice, a meeting chat with no ask, or a chat that the team owns. At each refresh, read the chats where the owner wrote last and mark each text "✅ posted <time>" or "overtaken".
 

@@ -6,6 +6,9 @@ read is a major change.
 
 ## 1.0.1 - not public yet
 
+- **No decision gets lost between two helpers.** The helpers that search or write at the same time shared a few files, and one
+  could write over the rows of another. Now each one has files of its own, and the main run joins them. The main run also
+  knows which parts of a research result to open.
 - **The texts name each AI agent that can start programs on your computer**, not only the Claude desktop app. Tried with
   Claude, Hermes and Kimi Code; in the last two, a first short use by one person. The install knows the skills folders of Hermes and
   Kimi Code, and looks there for an old version too. The page on scheduled runs says what the documentation of these two promises,
