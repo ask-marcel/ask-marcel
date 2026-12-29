@@ -1,0 +1,10 @@
+{
+  "category": "away",
+  "place": 3,
+  "title": "Travel day",
+  "gets": "Tickets, hotel and addresses of a trip in one table.",
+  "reads": "Your mails and your calendar.",
+  "changes": "Only the plan.",
+  "before": "You search the booking number at the gate.",
+  "after": "07:40 train from the north station, booking K7Q2. Missing: a hotel."
+}

@@ -1,0 +1,10 @@
+{
+  "category": "your-week",
+  "place": 2,
+  "title": "Status mail",
+  "gets": "A draft of your weekly status mail on the last working day.",
+  "reads": "Your plan, your sent mail, your open requests and your dates.",
+  "changes": "One mail draft. You check it and send it.",
+  "before": "You search your week together each Friday.",
+  "after": "Done: the offer for Northwind went out on Tuesday."
+}
