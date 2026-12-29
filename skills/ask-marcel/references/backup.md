@@ -39,6 +39,7 @@ The items and the memory of the backup take the place of the ones that are there
    - What goes away from the work folder: the items and rows that are newer than the backup, and each file in `memoryOnlyHere`. They go to an archive folder, and nothing is deleted. The program gives only the numbers of items: say that it has no list of the newer ones. Only his answers on new teams and sites stay: the ones of now and the ones of the backup, together.
    - `pluginsToApprove`: these plugins come back, and stay off until a yes for each.
    - `pluginsReplaced`: these plugins are here with another text, often a newer one. Name each: "Your present text of <name> goes to the archive, and the older text of the backup takes its place." One of `plugins/` is off after that, also when it is on now.
+   - A plugin that is here and not in the backup stays as it is: one that is on stays on.
    - `rowsOfOwner`: the zip has no good record for these tables. After the restore, the program takes each text in them as one that the owner wrote: it changes no such text any more, for example a job title, and a person whom the owner deleted can come back.
    - With `tooOldForFirstRun: true`: the next run looks at the last 14 days only. Mail from between the backup and those days does not come into the plan by itself.
    - With `runOpen: true`: a run is open here. End it first, or wait two hours after its start.
@@ -54,7 +55,7 @@ The items and the memory of the backup take the place of the ones that are there
 - `pluginsReplaced`: the text from before of each one is in `<archive>/old/`.
 - `plan`: the old week plan is in this file. It never takes the place of a plan. When "Your notes" in it holds something, offer to add this text to "Your notes" of the plan of this week. With no such plan yet, offer it again after the next run.
 - `rowsOfOwner`: name these tables again, with what it means (step 2). A full list of people then takes in no new person. The owner can change and delete rows. When the list is empty, the program goes on with the tables as before.
-- The next run is a first run again: it looks at the last 14 days, and `changes` gives no news.
+- The next run is a first run again: it looks at the last 14 days, and `changes` gives no news. With `tooOldForFirstRun: true`, say the gap again, with its days: no run looks at the mail from the day of the backup (`at`) until 14 days ago by itself. The owner can ask for it.
 
 **When the owner wants one thing of the archive back**, read it in `<archive>/old/`, and leave the archive as it is. A plugin: write that text to `.marcel/plugins-draft/<name>.md`, show it and ask the usual yes (`plugins.md`, section 1). The present one works until this yes. Never write over a draft that is there: ask first. A row of the memory: write the row again (`memory.md`). A whole memory file that is not in `memory/` now: write it there again, with no line that holds a key. An item: make it again with `items`, never by a change of `items.json`. When the owner asks which items are gone, compare `<archive>/old/items.json` with the present items, and name them.
 

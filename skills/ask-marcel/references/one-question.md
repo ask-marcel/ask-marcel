@@ -6,7 +6,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 
 ## 1. What this mode never does
 
-- **No run.** Of the program, use only `paths` and `tool` (and `update`, section 5). For a plugin, also `plugins`. Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
+- **No run.** Of the program, use only `paths` and `tool` (and `update`, section 5). For a plugin, also `plugins`. For new places: `new-places.md`. Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
 - **No setup.** The mode needs no work folder, no local store, no memory and no plugin.
 - **No change in `.marcel/`** (before its move `.auto-chef/`, also below). Read it when there. Write nothing in it. Only after the owner's answer to `offer.md`: a plugin, or his no.
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or say "run Ask Marcel".
