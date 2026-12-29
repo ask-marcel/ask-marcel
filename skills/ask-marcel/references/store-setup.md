@@ -55,7 +55,7 @@ At the first run only (`baseline` is true), the store holds 3 days, `changes` gi
 
 `list-mail-folder-messages --mail-folder-id <folder> --filter "receivedDateTime ge <date>T00:00:00Z" --select id,subject,from,receivedDateTime,conversationId,bodyPreview --orderby "receivedDateTime desc" --top 200`
 
-Use `next-page` when the result has more. Give a thread to the triage when its newest message asks the owner something. Skip it when Sent Items has a mail of the owner with the same `conversationId`. Read such a thread with `ask-marcel-office-sync get`.
+Use `next-page` when the result has more. Give a thread to the triage when its newest message asks the owner something. Skip it when Sent Items has a mail of the owner with the same `conversationId`. Read such a thread with `ask-marcel-office-sync get`. After a restore, the digest says what mail this run can miss: tell the owner.
 
 ## 5. The size of the store
 
