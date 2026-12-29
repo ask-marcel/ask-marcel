@@ -50,8 +50,8 @@ export type TickSummary = {
 const HOLD_MS = 14_400_000;
 const MS_IN_SECOND = 1000;
 const FOR_THE_OWNER = {
-  'needs-owner': { cause: 'sign-in', reason: 'Microsoft wants you to sign in again. Say "sign in".' },
-  'needs-browser': { cause: 'browser', reason: 'Ask Marcel finds no browser to sign in. Say "sign in".' },
+  'needs-owner': { cause: 'sign-in', reason: 'Microsoft wants you to sign in again. Say "Ask Marcel, sign in".' },
+  'needs-browser': { cause: 'browser', reason: 'Ask Marcel finds no browser to sign in. Say "Ask Marcel, sign in".' },
 } as const;
 
 const NO_COPY = 'there is no copy yet. Say "first Ask Marcel run".';
