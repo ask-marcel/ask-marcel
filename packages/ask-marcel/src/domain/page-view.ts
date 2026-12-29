@@ -24,6 +24,8 @@ const WORDS = { summary: 60, fact: 40, note: 25 };
 
 type Page = { readonly view: PlanView; readonly local: LocalTime; readonly rows: FirstPage; readonly items: ReadonlyMap<number, Item>; readonly rest: ReadonlyArray<Item> };
 
+// The summary stands at the start of a line, where the words of a mail could make a heading.
+const HEADING_SIGN = /^#+ /;
 const oneLine = (text: string): string => text.trim().replaceAll(/\s+/g, ' ');
 const blocksOf = (blocks: ReadonlyArray<string>): string => blocks.filter((block) => block !== '').join('\n\n');
 
@@ -50,7 +52,7 @@ const headOf = ({ view, local, rows, items }: Page): string =>
     ...stoppedLines(view.stopped),
     `Updated **${local.time}** · **${items.size} open items**: ${idsOf(rows).length} here, all ${items.size} in the ${ANNEX}`,
     [...copyAgeLines(view.copyAge, view.zone.zone), ...notUpdatedLine(view), ...messagesLine(view)].join('\n'),
-    cutWords(oneLine(view.text.summary), WORDS.summary),
+    cutWords(oneLine(view.text.summary).replace(HEADING_SIGN, ''), WORDS.summary),
     factsOf(view.text),
   ]);
 
