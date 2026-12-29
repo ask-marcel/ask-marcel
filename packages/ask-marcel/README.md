@@ -336,7 +336,9 @@ With no answer, the command prints what the owner did not answer yet:
 | `ask` | The new teams, groups, plans and notebooks: `id`, `kind`, `name` and `with` (what comes with it). A plan of a new team is in the entry of the team. Only kinds that the store has already; a team and a group count as one kind. |
 | `sitesToTell` | The number of new sites with no team that no earlier output counted. Only with sites in the store. |
 | `sites` | All new sites with no team and no answer: `id` and `name`. |
-| `parts` | New channels, libraries and notebooks inside a place that the store has. Said one time. Nothing copies them. |
+| `parts` | What is new inside a place that the store has and that no update copies: a notebook of a site. Said one time. |
+
+A new channel of a team in the store, and a new library of a site in the store, come in by themselves with the next update. They are in `joined` of the file, and the header of the week file names them in one line, in each plan of one day.
 
 `--no <id>` keeps the no of the owner, also for a plan that comes later in the same team. `--yes <id>` starts a `store-setup --background` with the first day of the store, and keeps the yes only when it started. The output is `copying`, `never` and `startedAt` (and `zoneKept` or `zoneChanged`, as in `store-setup`). An id that is not in `ask` or `sites` is refused, and nothing changes. The answers are in `.marcel/new-places.json`, by the id of Microsoft, so a new name is no new question.
 

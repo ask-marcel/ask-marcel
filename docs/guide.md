@@ -99,7 +99,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 - On Windows, close the Word and Excel files of the copy before a run. An open file does not get its new version.
 - Correct him during the plan ("Shorter, please"), and he keeps the rule. He also compares his drafts with what you sent.
 - Keep your own remarks in a file of your own, not in the notes of `.marcel/store`. Marcel can write a note there again.
-- When you get a new team, group or Planner plan, Marcel asks one time, at the end of a plan, if it shall go into your copy. Without your yes, he copies nothing of it. He asks only about the kinds that you copy already.
+- When you get a new team, group or Planner plan, Marcel asks one time, at the end of a plan, if it shall go into your copy. Without your yes, he copies nothing of it. He asks only about the kinds that you copy already. A new channel in a team that you copy, or a new library in a site that you copy, comes in by itself, and your plan names it in one line.
 - Plans and drafts need the app open and the computer awake.
 
 ## What he may change
