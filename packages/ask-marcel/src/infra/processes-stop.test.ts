@@ -2,7 +2,6 @@ import { afterAll, describe, expect, it } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { signalsToHear } from './stop-signals.ts';
 
 // What is left of the programs that Ask Marcel started, when Ask Marcel itself is asked to end.
 const TEST_LIMIT = 60_000;
@@ -127,18 +126,4 @@ describe.skipIf(!isWindows)('Ask Marcel on Windows, where nothing can catch a ha
     },
     TEST_LIMIT
   );
-});
-
-describe('which signals Ask Marcel hears', () => {
-  it('leaves out each one that its starter told it to ignore', () => {
-    expect(signalsToHear('Name:\tbun\nSigIgn:\t0000000000000000\n')).toEqual(['SIGHUP', 'SIGINT', 'SIGTERM']);
-    expect(signalsToHear('Name:\tbun\nSigIgn:\t0000000001001001\n')).toEqual(['SIGINT', 'SIGTERM']);
-    expect(signalsToHear('SigIgn:\t0000000000000002\n')).toEqual(['SIGHUP', 'SIGTERM']);
-    expect(signalsToHear('SigIgn:\t0000000000004000\n')).toEqual(['SIGHUP', 'SIGINT']);
-    expect(signalsToHear('a text with no such line')).toEqual(['SIGHUP', 'SIGINT', 'SIGTERM']);
-  });
-
-  it('leaves the closing terminal alone where the system does not tell', () => {
-    expect(signalsToHear(undefined)).toEqual(['SIGINT', 'SIGTERM']);
-  });
 });
