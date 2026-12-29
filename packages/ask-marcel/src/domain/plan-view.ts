@@ -16,7 +16,7 @@ import type { OffPlugin } from './off-plugins.ts';
 import { offPluginLines } from './off-plugins.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
-import type { PlanText } from './plan-text.ts';
+import type { PlanRow, PlanText } from './plan-text.ts';
 import type { Receipt } from './plugin-receipt.ts';
 import { receiptBullets, receiptLine } from './receipt-view.ts';
 import type { StuckNote } from './stuck-notes.ts';
@@ -189,22 +189,27 @@ const meetingsOn = (view: PlanView, keep: (day: string) => boolean): ReadonlyArr
   return oneOfEach(shown, view.text.meetingNotes).toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
 };
 
-// The table of today: the meetings of the agenda and the blocks of the agent, by start time.
-const dayTable = (view: PlanView, today: string): string => {
+type Block = { readonly start: string; readonly cells: readonly [span: string, type: string, text: string] };
+
+// The meetings of the agenda and the blocks of the agent on these days, by start time. A block is on the day when it begins.
+const blocksOn = (view: PlanView, meetings: ReadonlyArray<AgendaRow>, keep: (day: string) => boolean): ReadonlyArray<Block> => {
   const zone = view.zone.zone;
-  const meetings = meetingsOn(view, (day) => day === today).map((row) => ({
-    start: row.start,
-    cells: [spanOf(row.start, row.end, zone), meetingType(row), meetingText(row, view)],
-  }));
-  const blocks = view.text.rows.map((row) => ({
-    start: row.start,
-    cells: [row.end === null ? localOf(row.start, zone).time : spanOf(row.start, row.end, zone), row.type, row.text],
-  }));
-  const rows = [...blocks, ...meetings].toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start)).map((row) => row.cells);
+  const own = view.text.rows
+    .filter((row) => keep(localOf(row.start, zone).day))
+    .map((row): Block => ({ start: row.start, cells: [row.end === null ? localOf(row.start, zone).time : spanOf(row.start, row.end, zone), row.type, row.text] }));
+  const shown = meetings.map((row): Block => ({ start: row.start, cells: [spanOf(row.start, row.end, zone), meetingType(row), meetingText(row, view)] }));
+  return [...own, ...shown].toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
+};
+
+const withWords = (words: string | undefined, table: string): string => (words === undefined ? table : `${words}\n\n${table}`);
+
+const dayTable = (view: PlanView, today: string): string => {
+  const isToday = (day: string): boolean => day === today;
+  const meetings = meetingsOn(view, isToday);
+  const rows = blocksOn(view, meetings, isToday).map(({ cells }) => cells);
   const noCalendar = meetings.length === 0 ? calendarWords(view.firstCopy) : undefined;
   if (rows.length === 0) return noCalendar ?? 'No meeting and no block today.';
-  const table = tableOf(['Time', 'Type', 'Action'], rows);
-  return noCalendar === undefined ? table : `${noCalendar}\n\n${table}`;
+  return withWords(noCalendar, tableOf(['Time', 'Type', 'Action'], rows));
 };
 
 const todayOf = (view: PlanView): string => {
@@ -221,14 +226,32 @@ const needToKnowOf = (view: PlanView, today: string): string => {
   return sectionOf(`Need to know (${today})`, fyi.length === 0 ? known : `${known}\n\nFYI (team handles, no action):\n${bulletsOf(fyi)}`);
 };
 
-// The meetings after today up to the Sunday of the week.
+const sundayOf = (weekStart: string): string => new Date(Date.parse(weekStart) + 6 * MS_IN_DAY).toISOString().slice(0, 10);
+
+// The meetings and the blocks after today up to the Sunday of the week.
 const laterOf = (view: PlanView, today: string): string => {
-  const sunday = new Date(Date.parse(view.weekStart) + 6 * MS_IN_DAY).toISOString().slice(0, 10);
-  const rows = meetingsOn(view, (day) => day > today && day <= sunday).map((row) => {
-    const local = localOf(row.start, view.zone.zone);
-    return [`${local.weekday} ${local.day}`, spanOf(row.start, row.end, view.zone.zone), meetingType(row), meetingText(row, view)];
+  const sunday = sundayOf(view.weekStart);
+  const isLater = (day: string): boolean => day > today && day <= sunday;
+  const meetings = meetingsOn(view, isLater);
+  const rows = blocksOn(view, meetings, isLater).map(({ start, cells }) => {
+    const local = localOf(start, view.zone.zone);
+    return [`${local.weekday} ${local.day}`, ...cells];
   });
-  return sectionOf('Later this week', rows.length === 0 ? (calendarWords(view.firstCopy) ?? 'No other meeting this week.') : tableOf(['Day', 'Time', 'Type', 'Meeting'], rows));
+  const noCalendar = meetings.length === 0 ? calendarWords(view.firstCopy) : undefined;
+  const text = rows.length === 0 ? (noCalendar ?? 'No other meeting this week.') : withWords(noCalendar, tableOf(['Day', 'Time', 'Type', 'Meeting'], rows));
+  return sectionOf('Later this week', text);
+};
+
+// The blocks of the agent on a day that this plan does not show, in words, or undefined. The plan is then refused: a block
+// that is left out in silence is work that the owner never sees.
+export const blocksOutside = (rows: ReadonlyArray<PlanRow>, days: { readonly today: string; readonly weekStart: string }, zone: string): string | undefined => {
+  const sunday = sundayOf(days.weekStart);
+  const outside = rows
+    .map((row) => ({ type: row.type, local: localOf(row.start, zone) }))
+    .filter(({ local }) => local.day < days.today || local.day > sunday)
+    .map(({ type, local }) => `"${type}" on ${local.weekday} ${local.day} ${local.time}`);
+  if (outside.length === 0) return undefined;
+  return `this plan shows blocks from ${days.today} to ${sunday} (${zone}). On another day: ${outside.join(', ')}. Correct the time, or take the row out and keep the work as an item with a due day`;
 };
 
 export const renderPlan = (view: PlanView): string => {
