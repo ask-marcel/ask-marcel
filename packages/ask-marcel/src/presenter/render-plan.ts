@@ -14,6 +14,7 @@ export type PlanSummaryView = {
   readonly inboxThreads: number | null;
   readonly leftOut?: ReadonlyArray<string>;
   readonly slowPlugins?: string;
+  readonly firstPage?: 'chosen' | 'by date';
 };
 
 export const renderPlan = (view: PlanSummaryView): string => toJsonDocument(view);
