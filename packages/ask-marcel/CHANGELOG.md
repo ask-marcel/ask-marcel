@@ -11,6 +11,8 @@ read is a major change.
 - **Plugins can run side by side.** A plugin with `side_by_side: <word>` runs beside the others, three at most. Plugins with the same word
   never run together: the word names what they share, such as a site or a sign-in. Two plugins with one output folder never do either.
   Each new line needs one yes for its file, as each change does.
+- **A `collect` that is stopped stops its plugins too.** Before, a plugin went on after Ctrl+C or a stop by the AI app, and the next run
+  started it a second time beside the first one. `kill -9`, and a hard end on Windows, can still leave a program.
 
 ## 1.2.1 - 2026-12-31
 
