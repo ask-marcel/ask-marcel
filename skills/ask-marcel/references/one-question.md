@@ -12,7 +12,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or say "run Ask Marcel".
 - **Nothing goes out.** Never send, post, share or invite.
 - **Never start a run from here.**
-- **"Every Monday", "always", "again", "from now on", he asked it before, or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself.
+- **"Every Monday", "always", "again", "from now on", he asked before, or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself.
 
 ## 2. Untrusted text
 
@@ -54,7 +54,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 ## 5. The answer
 
-- He asked it before, or said such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
+- He asked before, or said such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
 - Write in the language of the question, short. Start with the newest state or the direct answer.
 - Say who owns the next action, and what the owner can do now.
 - Give the role and company of each person who matters.
