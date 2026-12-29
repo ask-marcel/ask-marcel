@@ -50,7 +50,7 @@ describe('an install asks first', () => {
   });
 
   it('sends a server with no screen to the page that names the guide', () => {
-    expect(install).toContain('| Linux | The sign-in needs a screen (same page). No Edge and no Chrome: `references/browser.md`.');
+    expect(install).toContain('| Linux | The sign-in needs a screen. No Edge and no Chrome: `references/browser.md`.');
     expect(textOf('references', 'browser.md')).toContain('/auth/USAGE.md#a-linux-server-with-no-screen');
   });
 });
