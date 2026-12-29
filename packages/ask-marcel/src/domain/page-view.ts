@@ -81,7 +81,9 @@ const nowOf = (page: Page): string => {
     const late = item.due !== null && item.due < page.local.day ? ` (due ${item.due})` : '';
     return [`#${item.id}`, `${textOf(row, item)}${late}`, linkListOf(item)];
   });
-  const more = countLine('Also due today or late', dueOf(page, ['action', 'task']).length, 'Actions today');
+  const due = dueOf(page, ['action', 'task']);
+  const today = due.filter((item) => item.due === page.local.day).length;
+  const more = countLine('Also due today or late', due.length, 'Actions today', today === 0 ? '' : `${today} of them today, `);
   const table = rows.length === 0 ? '' : tableOf(['Id', 'Do', 'Ready'], rows);
   return sectionOf('Now', blocksOf([table, more]) || 'Nothing is due today.');
 };
