@@ -46,6 +46,7 @@ The program keeps your data on your computer. Treat that computer and its backup
 | `<work folder>/.marcel/store/` | A copy of your mail, calendar, tasks and chats as text files, with no encryption of its own. If you choose them: files, Teams channels, group inboxes, notes and plans too. A copy from an older version can also hold pages of people. |
 | `<work folder>/.marcel/` | The memory, your open items, the research, the drafts of the last runs and the log of the writes. |
 | `%LOCALAPPDATA%\ask-marcel\update.json` (Windows), `~/.local/share/ask-marcel/update.json` (Linux, Mac) | The newest version that Ask Marcel knows, the day of the last check, and your answers about it. |
+| `background-job.json` in the same folder as `update.json` | Only with the background update: the paths of the work folders, and the program that the job starts. |
 | `<work folder>/` | The plan of each week (`ask-marcel-plan-<day>.md`), and the files with the clean-up, the alerts and the texts for Teams. |
 
 **One sign-in reads and writes.** You sign in through two web pages of Microsoft: the Teams web client, then the Microsoft 365 web page. Each page gives its own keys, with the rights that Microsoft gave to that page, and the program cannot ask for fewer. These rights include changes to your mail, and they can include more than the program uses.
@@ -55,6 +56,30 @@ The program keeps your data on your computer. Treat that computer and its backup
 To see the rights, run `ask-marcel.exe tool ask-marcel-office-auth status`: it prints the names of the rights (`scopes`) of each key, and never a key. Do not open the token file, and do not give it to an agent.
 
 To end the sign-in on this computer, run `ask-marcel.exe tool ask-marcel-office-auth logout`: it deletes the token file and the browser profile. It does not delete `~/.ask-marcel/runs/` or the work folder: delete them yourself when you do not need them. With no `runs` folder, no earlier write can be undone. If you think that a person copied the keys, also sign out of all sessions in your Microsoft account, or ask your IT team to do it.
+
+## The background update
+
+Ask Marcel can keep the copy up to date while you work. It asks you first, and without your yes nothing runs. After a yes, a job in the scheduler of your computer starts it every 30 minutes, in the hours that you chose, also when your AI app is closed. It works while the computer is on and you are signed in to it. It uses no AI and changes nothing in Microsoft 365.
+
+About once a day, a browser window for the Microsoft sign-in can open by itself, and it should close again by itself. When it does not work, it can come up to three times on one day. Do not type in it, and do not approve a sign-in request on your phone that you did not expect. When Ask Marcel says that you must sign in, say "Ask Marcel, sign in".
+
+**This part is new.** On one Windows computer, the set-up and the first updates worked. Nobody has tried it on a normal computer over a whole day yet, nobody has watched the window that opens by itself, and Linux and Mac were not tried.
+
+To stop it, say "Ask Marcel, switch off the background update". For some days only: "Ask Marcel, pause the background update".
+
+## Remove Ask Marcel
+
+Say "Remove Ask Marcel", before you delete a folder. It switches off the background update and ends the sign-in, then removes the skill and the program. Your work folder stays: it has your plans and the copy of your mail in `.marcel/`, so delete it yourself when you do not need it.
+
+**Did you delete the skill folder already?** The program can be in another folder (after `npx skills` or a marketplace), and then the background update goes on. Delete its job by hand:
+
+| System | The job | How to delete it |
+|:---|:---|:---|
+| Windows | The task "Ask Marcel background update ..." | Open "Task Scheduler" from the Start menu, find it in "Task Scheduler Library", right-click, "Delete" |
+| Linux | `ask-marcel-background.timer` | `systemctl --user disable --now ask-marcel-background.timer`, then delete this file and `ask-marcel-background.service` in `~/.config/systemd/user/` |
+| Mac | `com.ask-marcel.background` | `launchctl bootout gui/$(id -u)/com.ask-marcel.background`, then delete `~/Library/LaunchAgents/com.ask-marcel.background.plist` |
+
+Then delete the folder with the program: `%LOCALAPPDATA%\ask-marcel` on Windows, `~/.local/share/ask-marcel` on Linux and Mac. To end the sign-in with no program, delete `~/.ask-marcel/token-cache.json` and `~/.ask-marcel/browser-profile/`.
 
 ## Plugins
 
