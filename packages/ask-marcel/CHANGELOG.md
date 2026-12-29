@@ -4,7 +4,7 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
-## 1.1.0 - not public yet
+## 1.1.0 - 2026-12-30
 
 - **Marcel offers to build a plugin** when you ask for something that will come back, for example "I need this every Monday".
   He answers first, offers one time in a conversation, and remembers a "no". He tries the rule on your real data with no change, shows
