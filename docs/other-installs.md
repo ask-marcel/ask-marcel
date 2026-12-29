@@ -16,4 +16,4 @@ Each way puts the folder `ask-marcel` into the user skills folder of your agent.
 
 `.claude-plugin/marketplace.json` offers the skill as a plugin, so an app that reads marketplaces installs and updates it. The app copies this whole repository into its cache, and loads only the one skill of it. The program comes as with `npx skills`.
 
-Do not use it yet: `get-tools.ps1` downloads nothing before the program has a signature.
+Do not use it before the first signed release: `get-tools.ps1` downloads nothing before then.
