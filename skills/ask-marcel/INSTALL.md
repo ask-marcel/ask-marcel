@@ -5,7 +5,7 @@ The zip is `ask-marcel-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`)
 - Case A: the user gave the zip.
 - Case B: `npx skills add` or a marketplace copied the skill text, with no `bin/`.
 
-`ask-marcel-auto-chef/` is the old name of this skill. If you see it: `references/update.md`, section 5.
+`ask-marcel-auto-chef/` is the old name of this skill: `references/update.md`, section 5.
 
 ## Case A: copy the zip
 
@@ -27,12 +27,12 @@ Do not start a program of the zip, download a file or change a setting. After a 
 
 ## Case B: get the program
 
-After a yes, first as a dry run:
+After the yes of "Both cases", first as a dry run:
 
 - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\get-tools.ps1" -DryRun`.
-- Linux, Mac: `bash "<skill folder>/get-tools.sh" --source <folder> --dry-run`. Ask for the folder of the zip.
+- Linux, Mac: `bash "<skill folder>/get-tools.sh" --source "<zip folder>" --dry-run`.
 
-If it stops or policy blocks it: show its last line, then case A.
+It goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.local/share/ask-marcel/<version>/` (Linux, Mac). If it stops or is blocked: show its last line, then case A.
 
 ## Both cases
 
@@ -44,6 +44,6 @@ Nothing starts the program before the yes.
 | Windows | `Get-AuthenticodeSignature "<exe>"` must give `Valid`, with the `thumbprint` of `signer`. With `signer` `null`: `NotSigned`. Else stop. |
 | Linux, Mac | `chmod +x <bin>/ask-marcel`. |
 | Mac | Not tested. macOS can block it: after a yes, run `xattr -dr com.apple.quarantine "<bin>"`. |
-| Linux | The sign-in needs a screen. No screen: `references/browser.md`. No Edge and no Chrome: `references/browser.md`. |
+| Linux | The sign-in needs a screen (same page). No Edge and no Chrome: `references/browser.md`. |
 
 Say the version, the folder, and what to write in a new session of the work folder: "first Ask Marcel run" (after an update: "run Ask Marcel").
