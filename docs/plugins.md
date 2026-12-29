@@ -4,6 +4,35 @@
 
 A plugin teaches Marcel something for your daily plan: a short text file with a rule, a new source or a research tool. You do not need one: a plan works with no plugin.
 
+## Add one of ours
+
+From version 1.1.0 on, Marcel brings ten plugins. Say the sentence in your work folder:
+
+```text
+Ask Marcel, add the plugin week-ahead
+```
+
+He shows you the full text, and it is on only after your yes. Nothing is downloaded, and each one is a rule: it starts no program and sends nothing.
+
+| For | Name | What you get |
+|:---|:---|:---|
+| Your week | `week-ahead` | Your first plan of the week shows what to prepare, what clashes and what is due |
+| Your week | `status-mail` | Your weekly status mail is ready as a draft |
+| Your meetings | `one-to-one` | What you and the other person promised, before you meet |
+| Your meetings | `agenda-check` | You see which meetings have no agenda |
+| Your requests | `approvals` | All that waits for your yes, in one list |
+| Your requests | `customers-first` | The questions of your important customers come first |
+| Your requests | `delegate` | Requests for a colleague come with a hand-over mail as a draft |
+| Away | `before-leave` | What to finish, to hand over and to leave before your holiday |
+| Away | `back-from-leave` | What still needs you after your holiday |
+| Away | `travel-day` | Tickets, hotel and addresses of a trip in one table |
+
+- Start with two or three. Each one makes the plan a little longer.
+- "Ask Marcel, which plugins can I add?" gives the list in the chat.
+- `customers-first` and `delegate` need facts of yours: Marcel asks for them first, and your list stays when a new version has a new text.
+- A plugin is a rule, not a lock: an AI can misread it. So read the text before your yes. The texts are in [`catalog/`](../catalog).
+- **You miss one?** [Tell us your idea](https://github.com/ask-marcel/ask-marcel/issues/new?template=plugin-idea.yml). Everybody can read it, so write no names and nothing from your company.
+
 ## Marcel can write one for you
 
 You do not have to know this page. Ask for something that will come back, and Marcel can offer to put it in each plan:

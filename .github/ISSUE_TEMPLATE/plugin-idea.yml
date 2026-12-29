@@ -1,0 +1,49 @@
+name: Idea for a plugin
+description: Which habit is missing in your daily plan? We write the text.
+title: "Plugin idea: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everybody can read this form.** Write no names, no mail addresses, no company data and no text from your mail. Use invented names, for example Northwind.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need again and again?
+      placeholder: Before each meeting with a customer, I look for the open questions.
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When do you need it?
+      placeholder: Each day, in the first plan of the week, before a holiday
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: What should be in your plan then?
+      placeholder: One table with customer, question, and since when it waits.
+    validations:
+      required: false
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where does Marcel find the facts?
+      multiple: true
+      options:
+        - Outlook mail
+        - Calendar
+        - Teams chats
+        - Files, OneNote or SharePoint
+        - Another system (Marcel cannot read it by himself)
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Before you send it
+      options:
+        - label: There are no real names and no data of my company in this form.
+          required: true
