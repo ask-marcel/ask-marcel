@@ -20,6 +20,7 @@ import '../src/infra/file-hashes-bun.ts';
 import '../src/infra/files-bun.ts';
 import '../src/infra/folder-move-bun.ts';
 import '../src/infra/logger.ts';
+import '../src/infra/plain-files-bun.ts';
 import '../src/infra/process-start.ts';
 import '../src/infra/processes-bun.ts';
 import '../src/infra/release-feed-fetch.ts';
@@ -31,6 +32,8 @@ import '../src/infra/tools-bun.ts';
 
 // --- src/composition/ ---
 import '../src/composition/background-options.ts';
+import '../src/composition/backup-options.ts';
+import '../src/composition/backup.ts';
 import '../src/composition/bun-start.ts';
 import '../src/composition/catalog.ts';
 import '../src/composition/exit-code.ts';
@@ -45,6 +48,7 @@ import '../src/composition/updates.ts';
 // --- src/presenter/ ---
 import '../src/presenter/json-document.ts';
 import '../src/presenter/render-background.ts';
+import '../src/presenter/render-backup.ts';
 import '../src/presenter/render-changes.ts';
 import '../src/presenter/render-collect.ts';
 import '../src/presenter/render-context-file.ts';
