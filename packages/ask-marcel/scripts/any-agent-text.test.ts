@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-// Ask Marcel works in an AI agent that can start programs on the computer of the user. It was tried with Claude only, so no
+// Ask Marcel works in an AI agent that can start programs on the computer of the user. It was tried with Claude, Hermes and Kimi Code, so no
 // text may say more than that of another agent.
 const ROOT = path.join(import.meta.dir, '..', '..', '..');
 const textOf = (...parts: ReadonlyArray<string>): string => readFileSync(path.join(ROOT, ...parts), 'utf8');
@@ -13,9 +13,10 @@ const harnesses = textOf('skills', 'ask-marcel', 'references', 'harnesses.md');
 describe('the AI agents that the texts name', () => {
   it('are each one that can start programs, and the reader hears what was tried', () => {
     expect(readme).toContain('for AI agents that can start programs on your computer, like Claude, Hermes or Kimi Code.');
-    expect(readme).toContain('We tried it with Claude only');
+    expect(readme).toContain('Tried with Claude, Hermes and Kimi Code.');
     expect(readme).toContain('Cowork, web chats and cloud agents do not work.');
-    expect(guide).toContain('| Hermes, Kimi Code | By their documentation, it should work. Nobody has tried Marcel there yet. |');
+    expect(guide).toContain('Tried with Claude, Hermes and Kimi Code.');
+    expect(guide).toContain('in a first short use: it worked well. A daily plan by itself (a scheduled run) was not tried there. |');
     expect(guide).toContain('It blocks the internet for programs until you allow it.');
   });
 
@@ -36,10 +37,12 @@ describe('the AI agents that the texts name', () => {
     for (const page of [readme, guide, textOf('docs', 'your-data.md')]) expect(page).toContain('to the company behind its AI model');
   });
 
-  it('are not called tried on the page of the harnesses', () => {
+  it('are called tried on the page of the harnesses only for what somebody did there', () => {
     const tried = harnesses.split('## 3. What was tried', 2)[1]?.split('\n## ', 1)[0] ?? '';
 
-    expect(tried).toContain('| Hermes Agent, Kimi Code, Codex | All | Everything | Not tried yet |');
+    expect(tried).toContain('| 29 December 2026: a first short use by one person | Worked well |');
+    expect(tried).toContain('| Hermes Agent, Kimi Code | All | A scheduled run | Not tried yet |');
+    expect(tried).toContain('| Codex | All | Everything | Not tried yet |');
     expect(tried).toContain('A scheduled run: the start of the program, a console window, the app closed, a run after sleep | Not tried yet |');
   });
 });

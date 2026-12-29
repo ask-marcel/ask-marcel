@@ -6,9 +6,10 @@ read is a major change.
 
 ## 1.0.1 - not public yet
 
-- **The texts name each AI agent that can start programs on your computer**, not only the Claude desktop app. Ask Marcel was tried
-  with Claude only. The install knows the skills folders of Hermes and Kimi Code, and looks there for an old version too. The page on
-  scheduled runs says what the documentation of these two promises, and what nobody has tried.
+- **The texts name each AI agent that can start programs on your computer**, not only the Claude desktop app. Tried with
+  Claude, Hermes and Kimi Code; in the last two, a first short use by one person. The install knows the skills folders of Hermes and
+  Kimi Code, and looks there for an old version too. The page on scheduled runs says what the documentation of these two promises,
+  and that nobody has tried a scheduled run there.
 
 ## 1.0.0 - 2026-12-29
 

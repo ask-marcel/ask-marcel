@@ -10,7 +10,7 @@ Marcel can make mistakes. Check each answer and each draft before you use it.
 
 - **A computer:** Windows 10 or 11 (64-bit), a Mac with an Apple chip (M1 or newer, not Intel), or Linux (64-bit Intel or AMD, with a screen). A phone or a web page does not work.
 - **A Microsoft 365 work account.** Marcel reads your own mailbox. He cannot read a shared mailbox.
-- **An AI agent that can start programs on your computer.** We tried Marcel with Claude only: the Claude desktop app, with a paid plan that includes Claude Code. For another one, see [Which AI agent](#which-ai-agent).
+- **An AI agent that can start programs on your computer.** Tried with Claude, Hermes and Kimi Code. For Claude, you need the Claude desktop app, with a paid plan that includes Claude Code. More: [Which AI agent](#which-ai-agent).
 - **Microsoft Edge or Google Chrome.** Safari or Firefox alone is not enough. With neither, Marcel asks if he may download a browser of his own (about 300 MB). Nothing downloads before your yes.
 
 **Ask your IT team first.** Marcel signs in as you, through the sign-in of Microsoft's own Teams and Microsoft 365 websites, so no new app is registered in your company. Some companies block this. If your company says no, do not install it.
@@ -29,11 +29,11 @@ Marcel is a skill: a folder with instructions and a program, which your AI agent
 | Agent | What we know |
 |:---|:---|
 | Claude desktop app, **Code** tab with **Local** | We tried it. This guide shows its steps. |
-| Hermes, Kimi Code | By their documentation, it should work. Nobody has tried Marcel there yet. |
+| Hermes, Kimi Code | Tried on 29 December 2026 by one person, in a first short use: it worked well. A daily plan by itself (a scheduled run) was not tried there. |
 | Codex | Nobody has tried Marcel there yet. It blocks the internet for programs until you allow it. |
 | Cowork, a web chat, a normal chat, a cloud agent | Does not work: Marcel's sign-in cannot open its window on your screen from there. |
 
-Does your agent run its programs in a container or on another computer? Then it does not work: choose this computer in its settings. With an agent that is not Claude, you are one of the first. Start with one question, not with the daily plan.
+Does your agent run its programs in a container or on another computer? Then it does not work: choose this computer in its settings. With an agent that is not Claude, you are one of the first users. Start with one question, not with the daily plan.
 
 **Hermes or Kimi Code: name the skills folder yourself.** Version 1.0.0 does not know the skills folder of Hermes. When your agent asks where to install, answer `~/.hermes/skills/` (on Windows `%LOCALAPPDATA%\hermes\skills\`). For Kimi Code, answer `~/.agents/skills/`.
 
