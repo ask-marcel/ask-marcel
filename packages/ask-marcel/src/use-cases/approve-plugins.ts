@@ -60,7 +60,7 @@ const waitingIn = async (deps: ApprovalDeps, list: PluginList, approvals: Readon
   // The program is large: it is read only when a plugin changed.
   if (deps.ownProgram === undefined || waiting.every(({ why }) => why === 'new')) return waiting;
   const own = await Promise.all([deps.ownProgram, ...(deps.startFiles ?? [])].map(async (file) => deps.hashes.hashOf(file)));
-  return waitingWith(own.flatMap((hash) => (hash.ok ? [hash.value] : [])));
+  return waitingWith(own.filter((hash) => hash.ok).map((hash) => hash.value));
 };
 
 // The plugins that the owner said yes to. A plugin that waits is in no other list, so that no step reads or starts it.
