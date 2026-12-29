@@ -16,8 +16,8 @@ Ask, with the hours of the owner: "Shall I keep your copy up to date in the back
 
 | Answer | Do |
 |:---|:---|
-| Yes | `background on --days mon-fri --from 07:00 --to 17:00`. Then say: "It is on. Say "Ask Marcel, pause the background update" or "switch it off" at any time." Then section 4. |
-| No | `background off`: it keeps the no, so that nobody asks again. Say that "Ask Marcel, switch on the background update" works later. |
+| Yes | `background on --days <days> --from <from> --to <to>`, with the hours of the question. Then say: "It is on. Say "Ask Marcel, pause the background update" or "switch it off" at any time." Then section 4. |
+| No | `background off`: it keeps the no, so that nobody asks again. Say only: "OK. "Ask Marcel, switch on the background update" works later." |
 | No answer | Nothing. The question comes back in the next run. |
 
 When `on` fails, run the same line one more time. When it fails again:
@@ -31,7 +31,7 @@ Use only `paths` and `background`, with the work folder of the owner as `--works
 
 | The owner says | Do |
 |:---|:---|
-| "Switch it on", "go on" | `background on`: it takes the hours from before and ends a pause. When it asks for the hours, give those of section 2, and tell the owner the hours and the browser window. |
+| "Switch it on", "go on" | `background on`: it takes the hours from before and ends a pause. The first time it fails and asks for the hours, as expected: run it with those of section 2, and tell the owner the hours and the browser window. |
 | Other days or hours | `background on` with all three: `--days` (`mon-fri`, `mon,wed`), `--from`, `--to`. |
 | "Pause it until Monday" | `background pause --until <YYYY-MM-DD>`: the day on which it goes on, after today. With no day, ask until when: "tomorrow (Recommended)" or "next week". |
 | "Switch it off" | `background off`. |
@@ -39,29 +39,29 @@ Use only `paths` and `background`, with the work folder of the owner as `--works
 
 After each command, say in one or two sentences what its answer shows, with each time in its `zone`:
 
-- `state`: `running`, `waiting` (on, the next start comes within 30 minutes), `outside-hours`, `paused` (until `pausedUntil`), `off` or `never-asked`.
-- `lastGood`: the last update that worked. When `stopped` is there, give this sentence: it says why, and what the owner can do.
-- `job` is `missing`: nothing starts the update. Offer to switch it on again. `not-possible`: this computer cannot have it.
+- `state`: `running`, `waiting` (on, the next start comes within 30 minutes), `outside-hours` (on, the next start comes at the next `from`), `paused` (until `pausedUntil`), `off` or `never-asked`.
+- `lastGood`: the last update that worked, or `null` with none yet. When `stopped` is there, give this sentence: it says why, and what the owner can do.
+- `job` says something only when it is `missing`: nothing starts the update. Offer to switch it on again. `not-possible`: this computer cannot have it.
 
 When a command fails, say its reason. Never run `background off` for a failed "switch it on" here.
 
-The morning plan is separate: after "switch it off" or "pause it", say that it still comes, when `memory/profile.md` has its time.
+Offer no morning plan here. It is separate: after "switch it off" or "pause it", say that it still comes, when `memory/profile.md` has its time.
 
 ## 4. The morning plan
 
 The line "Morning plan:" under "Tool notes" of `memory/profile.md` keeps the answer of the owner.
 
-**Offer it** right after a yes of section 2, only when this line is not there and your harness can start a local scheduled task (`references/harnesses.md`). Never in phase 1. The time: 30 minutes after the first background update, on the same days. Ask, with this time: "Shall your plan be ready in the morning? At 7:30 your AI app then prepares the plan and unsent mail drafts by itself. It sends nothing and asks nothing: your questions wait for you. It uses your AI subscription, also on a day when you don't read the plan. The app must be open and the computer awake." Options: "Yes (Recommended)", "No".
+**Offer it** right after a yes of section 2, only when this line is not there and your harness can start a local scheduled task (`references/harnesses.md`). Never in phase 1. The time: 30 minutes after the first background update, on the same days. Ask, with this time: "Shall your plan be ready in the morning? At <time> your AI app then prepares the plan and unsent mail drafts by itself. It sends nothing and asks nothing: your questions wait for you. It uses your AI subscription, also on a day when you don't read the plan. The app must be open and the computer awake." Options: "Yes (Recommended)", "No".
 
-**When the owner asks for it**, his order counts, also after a "no" and with no background update. When he gave no time, ask for one. Say what the question above says about the subscription and the app. When your harness cannot start a local task, say so.
+**When the owner asks for it**, his order counts, also after a "no" and with no background update. When he gave no time, ask for one. The days: those of the background update, else the working days. First say what the question above says about the subscription and the app, then make the task. When your harness cannot start a local task, say so.
 
 | The owner says | Do |
 |:---|:---|
-| Yes, or "a plan each morning" | Look for a local task of this work folder first. One is there: show it, make no second one, and write its time. None: make it with sections 1 and 2 of `references/harnesses.md`. Then write "Morning plan: 7:30, <date>" and say: "When you come, say "continue Ask Marcel"." |
+| Yes, or "a plan each morning" | Look for a local task of this work folder first, also one that is switched off. One is there: make no second one, but give it the time that the owner wants, and switch it on. None: make it with section 1 of `references/harnesses.md`, and what that file says of your app. Then write "Morning plan: <time>, <date>" and say: "When you come, say "continue Ask Marcel"." |
 | No | Write "Morning plan: no, <date>". Only the owner brings it up again. |
-| "Make it at 8" | Change the time of this task, and write the new time. |
+| "Make it at 8" | The same row: with no task, make one. |
 | "Stop the morning plan" | Switch this task off, and write "Morning plan: no, <date>". |
 
-One line only: a new answer replaces the old one, and only after the task is really made, changed or off. When you cannot change the task, tell the owner where he does it in his AI app.
+One line only: a new answer replaces the old one, and only after the task is really made, changed or off. When you cannot change the task or switch it on, tell the owner where he does it in his AI app, and write the line when he says that it is done.
 
 Never promise more than "ready when the app is open and the computer is awake".
