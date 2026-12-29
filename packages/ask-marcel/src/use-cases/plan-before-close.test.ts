@@ -137,6 +137,38 @@ describe('on the second day, after a normal close', () => {
   });
 });
 
+describe('a `plan` that stopped hard', () => {
+  it('left its move list and not its mark: the run does not close', async () => {
+    const run = newRun();
+    await collect(run, '09');
+    await readRun(run, '09', ['<a@mail>']);
+    await run.files.writeText(`${HOME}/runs/${stampAt('09')}/moves.json`, '{}');
+
+    expect(await close(run)).toMatchObject(REFUSED);
+    await plan(run);
+    expect(Object.keys(run.files.written)).toContain(`${HOME}/runs/${stampAt('09')}/plan-made.json`);
+    expect(await close(run)).toMatchObject(CLOSED);
+  });
+});
+
+describe('a `plan` that stopped hard beside another run that is open', () => {
+  it('does not close, and closes after the plan', async () => {
+    const run = newRun();
+    await collect(run, '08');
+    await readRun(run, '08', ['<a@mail>']);
+    await run.files.writeText(`${HOME}/runs/${stampAt('08')}/collect.json`, await textAt(run.files, COLLECT));
+    await collect(run, '09');
+    await readRun(run, '09', ['<a@mail>', '<b@mail>']);
+    await run.files.writeText(`${HOME}/runs/${stampAt('09')}/moves.json`, '{}');
+
+    for (const options of [CLOSE, { ...CLOSE, noPlan: 'not today' }]) {
+      expect(await close(run, options)).toMatchObject({ ok: false, error: { cause: 'not-told' } });
+    }
+    await plan(run);
+    expect(await close(run)).toMatchObject(CLOSED);
+  });
+});
+
 describe('a reason for no plan that is not true', () => {
   it.each([
     ['with a plan', ['<a@mail>'], true],
