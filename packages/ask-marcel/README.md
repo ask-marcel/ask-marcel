@@ -320,6 +320,26 @@ bun run src/main.ts words --workspace <folder>
 
 What stays open: `words` reads each note in full, so quoted text counts too. A meaning that a person writes wrong in a mail goes in as it is, with its source, until a note or the owner says something else.
 
+### New places in Microsoft 365: `new-places`
+
+```bash
+bun run src/main.ts new-places [--yes <id>]... [--no <id>]... --workspace <folder> [--store <folder>]
+```
+
+ask-marcel-office-sync looks one time a day, after a complete update, for places that the owner can open and that the store does not have. It writes them to `<store>/.new-sources.json` (its `docs/new-sources-file.md`) and copies nothing. An older ask-marcel-office-sync writes no such file: then the command finds nothing.
+
+With no answer, the command prints what the owner did not answer yet:
+
+| Field | Value |
+|---|---|
+| `firstLook` | One time after the first look: how many places are not in the store. None of them is new. |
+| `ask` | The new teams, groups, plans and notebooks: `id`, `kind`, `name` and `with` (what comes with it). A plan of a new team is in the entry of the team. Only kinds that the store has already; a team and a group count as one kind. |
+| `sitesToTell` | The number of new sites with no team that no earlier output counted. Only with sites in the store. |
+| `sites` | All new sites with no team and no answer: `id` and `name`. |
+| `parts` | New channels, libraries and notebooks inside a place that the store has. Said one time. Nothing copies them. |
+
+`--no <id>` keeps the no of the owner, also for a plan that comes later in the same team. `--yes <id>` starts a `store-setup --background` with the first day of the store, and keeps the yes only when it started. The output is `copying`, `never` and `startedAt` (and `zoneKept` or `zoneChanged`, as in `store-setup`). An id that is not in `ask` or `sites` is refused, and nothing changes. The answers are in `.marcel/new-places.json`, by the id of Microsoft, so a new name is no new question.
+
 ### The context file of a mail thread: `context-file`
 
 ```bash

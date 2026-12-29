@@ -20,6 +20,7 @@ Which command answers which question, and how to read what it finds. Each comman
 | What is new in my chats | `list-teams-chats-with-messages` |
 | What was said in a channel | `list-joined-teams`, `list-team-channels --team-id <id>`, then `convert-team-channel-messages-to-markdown --team-id <id> --channel-id <id> --since 7d`. One thread: `convert-team-channel-message-to-markdown --message-id <id>`. Only what changed: `list-team-channel-messages-delta --since <date>` |
 | Who is in a team or group | `list-team-members`, `list-team-channel-members` (a private channel), or `list-groups`, then `list-group-members` and `list-group-owners` |
+| Which teams or sites are new, or "copy the team X" | `new-places.md`, section 3 |
 | Who can open a site | `list-sharepoint-site-members --site-id <id>` |
 | Who wrote or last changed a document | `get-drive-item-created-by-user`, `get-drive-item-last-modified-by-user` |
 | What changed in my files | `list-changed-files --since <date>`. The search can be some time behind the last saves |

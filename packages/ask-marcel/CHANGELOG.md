@@ -4,6 +4,13 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.2.0 - not public yet
+
+- **Ask Marcel notices a new team, group, plan or notebook, and asks one time if it shall go into your copy.** Without your yes, nothing of it is
+  copied. After a no, nobody asks again. New sites that belong to no team of yours are only a number, because some are open to the whole company:
+  "show the new sites" gives the names. It asks only about the kinds that you copy already. New command: `new-places`. It needs the look of
+  ask-marcel-office-sync for new places: with an older one, it finds nothing.
+
 ## 1.1.0 - 2026-12-30
 
 - **Marcel offers to build a plugin** when you ask for something that will come back, for example "I need this every Monday".
