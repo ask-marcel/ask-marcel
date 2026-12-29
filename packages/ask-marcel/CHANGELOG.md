@@ -33,6 +33,8 @@ read is a major change.
   the first run: delete it there one time.
 - **A preparation stands one time in the plan.** From the second day on, it came twice: as a preparation, and as its draft in your
   calendar.
+- **A block that moves says where it goes.** The plan is written before your yes to the changes, so a moved block stood at its old
+  time with no word.
 
 ## 1.1.0 - 2026-12-30
 
