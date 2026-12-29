@@ -35,28 +35,51 @@ export const matchOf = (text: string, plugin: CatalogPlugin): CatalogMatch => {
   return own.rows.join('\n') === wanted.rows.join('\n') ? 'unchanged' : 'own-table';
 };
 
-const columnsOf = (line: string): string =>
+// A line of a table, whatever spaces its cells have.
+const cellsOf = (line: string): string =>
   line
     .split('|')
     .map((cell) => cell.trim())
     .join('|');
 
-// All that stands below `## Map` in a text, with no empty line.
+// The line below the names of the columns.
+const isSeparator = (line: string): boolean => /^\|(?:\s*:?-+:?\s*\|)+$/.test(line);
+
+const trimmedLinesOf = (text: string): ReadonlyArray<string> =>
+  linesOf(text)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+
+// All that stands below the heading of the table, also when the owner writes the heading in his own way: "### map:".
 const mapOf = (text: string): ReadonlyArray<string> => {
-  const lines = linesOf(text).map((line) => line.trim());
-  const at = lines.indexOf(HEADING);
-  return at === -1 ? [] : lines.slice(at + 1).filter((line) => line !== '');
+  const lines = trimmedLinesOf(text);
+  const at = lines.findIndex((line) => /^#+\s*map\s*:?$/i.test(line));
+  return at === -1 ? [] : lines.slice(at + 1);
 };
 
-// The text of the catalogue, with the rows that the owner wrote in the text that he has now. Undefined: he has rows that do
-// not fit the table of the catalogue, so a new text would lose them.
+// Each line of a table in the whole text, under any heading or none. A rule can have a "|" in its words, so a list line is none.
+const tableLinesOf = (text: string): ReadonlyArray<string> => trimmedLinesOf(text).filter((line) => line.includes('|') && !line.startsWith('- '));
+
+// The rows that he wrote below `## Map`. Undefined: something there does not fit the table of the catalogue.
+const rowsThatFit = (map: ReadonlyArray<string>, wanted: string): ReadonlyArray<string> | undefined => {
+  const [columns = '', line = '', ...others] = map;
+  const rows = line === '' || isSeparator(line) ? others : [line, ...others];
+  return cellsOf(columns) === cellsOf(wanted) && rows.every((row) => isRow(row)) ? rows : undefined;
+};
+
+// The text of the catalogue, with the rows that the owner wrote in the text that he has now. Undefined: he has something in a
+// table that the new text would lose. The last look is at his whole text, so the form of his table does not matter.
 export const withOwnRows = (plugin: CatalogPlugin, text: string): string | undefined => {
   const { top, rows } = splitAtRows(plugin.text);
-  const [columns = '', line = '', ...own] = mapOf(text);
   const [wanted = ''] = mapOf(plugin.text);
-  if (own.every((row) => rows.includes(row)) && [columns, line].every((one) => one === '' || isRow(one))) return plugin.text;
-  const fits = columnsOf(columns) === columnsOf(wanted) && [line, ...own].every((row) => isRow(row));
-  return fits ? `${[top, ...own].join('\n')}\n` : undefined;
+  const known = new Set([wanted, ...rows].map((line) => cellsOf(line)));
+  const isOwn = (line: string): boolean => !isSeparator(line) && !known.has(cellsOf(line));
+  const map = mapOf(text);
+  const own = map.some((line) => isOwn(line)) ? rowsThatFit(map, wanted) : [];
+  if (own === undefined) return undefined;
+  const next = own.length === 0 ? plugin.text : `${[top, ...own].join('\n')}\n`;
+  const kept = new Set(tableLinesOf(next).map((line) => cellsOf(line)));
+  return tableLinesOf(text).every((line) => !isOwn(line) || kept.has(cellsOf(line))) ? next : undefined;
 };
 
 // Is a row of the table still open? "<" stands only there in an open place.

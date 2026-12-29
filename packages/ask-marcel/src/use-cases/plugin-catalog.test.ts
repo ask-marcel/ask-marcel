@@ -81,6 +81,20 @@ describe('plugins --catalog <name>', () => {
     }
   });
 
+  it('a plugin that is there with an open row gets a copy to fill in, and stays as it is', async () => {
+    const half = `${FIRST.text}| Northwind | 1 |\n`;
+    for (const text of [FIRST.text, half])
+      for (const [yes, isOn] of [
+        [approvals('first', text), true],
+        [{}, false],
+      ] as const) {
+        const { files, lay } = open({ [at('plugins', 'first')]: text, ...yes });
+
+        expect(await lay('first')).toMatchObject({ ok: true, value: { isOn, toFill: true, file: '.marcel/plugins-draft/first.md', text } });
+        expect(files.written).toEqual({ [at('plugins-draft', 'first')]: text });
+      }
+  });
+
   it('a plugin with no yes, or with the yes to another text, name or file, is not on', async () => {
     const yes = [{}, approvals('week', 'other'), approvals('first', RULES), approvals('week', RULES, 'week.md')];
     for (const one of yes) expect(await open({ [at('plugins', 'week')]: RULES, ...one }).lay('week')).toMatchObject({ ok: true, value: { isOn: false } });
@@ -103,6 +117,12 @@ describe('plugins --catalog <name>', () => {
     const other = FILLED.replace('| Customer | Days |', '| Topic | Person |');
     const cases = [
       ['plugins', other, 'own-table', '"first" in .marcel/plugins/ has a table that does not fit the one of the catalogue: it stays. Nothing was changed'],
+      [
+        'plugins',
+        OLD.replace('| Customer | Days |\n|:---|:---|\n', ''),
+        'own-table',
+        '"first" in .marcel/plugins/ has a table that does not fit the one of the catalogue: it stays. Nothing was changed',
+      ],
       ['plugins-draft', OLD, 'draft-waits', 'another text of "first" waits in .marcel/plugins-draft/: ask the owner if he still wants that one. Nothing was changed'],
       ['plugins-off', '', 'switched-off', 'a plugin "first" is switched off, in .marcel/plugins-off/: ask the owner if he wants that one again. Nothing was changed'],
     ] as const;
