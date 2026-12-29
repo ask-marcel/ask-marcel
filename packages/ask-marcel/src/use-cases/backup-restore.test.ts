@@ -40,6 +40,7 @@ describe('a restore with no yes yet', () => {
       memoryOnlyHere: ['memory/archive/2026-11/decisions.md', 'memory/new.md'],
       pluginsToApprove: ['tickets'],
       pluginsReplaced: [],
+      rowsOfOwner: ['memory/people.md'],
     });
     expect(pathsOn(world.disk)).toEqual(files);
   });
