@@ -31,6 +31,7 @@ describe('the words on the background update', () => {
   it('the owner can say it with no run: the entry of the skill sends to this page', () => {
     expect(entry).toContain('| **The background update**: is it on, switch on, pause, off. Or a plan each morning: start no run. | Read `references/background.md`. |');
     expect(orders).toContain('The order of the owner is the yes');
+    expect(orders).toContain('Both: ask "The background update, the morning plan, or both?"');
     for (const state of ['running', 'waiting', 'outside-hours', 'paused', 'off', 'never-asked', 'missing', 'not-possible']) expect(orders).toContain(`\`${state}\``);
   });
 
@@ -62,7 +63,7 @@ describe('the words on the morning plan', () => {
     for (const said of ['"Make it at 8"', '"Stop the morning plan"']) expect(morning).toContain(`| ${said} |`);
     expect(morning).toContain('also one that is switched off');
     expect(morning).toContain('give it the time that the owner wants, and switch it on');
-    expect(morning).toContain('Ask if he did the two steps of `references/harnesses.md`, section 2');
+    expect(morning).toContain('In the same message, give him the two steps of `references/harnesses.md`, section 2');
     expect(textOf('references/harnesses.md')).toContain('only when no run is open in `<workspace>`');
   });
 });

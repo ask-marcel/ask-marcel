@@ -34,7 +34,8 @@ Use only `paths` and `background`, with the work folder of the owner as `--works
 | "Switch it on", "go on" | `background on`: it takes the hours from before and ends a pause. The first time it fails and asks for the hours, as expected: run it with those of section 2, and tell the owner the hours and the browser window. |
 | Other days or hours | `background on` with all three: `--days` (`mon-fri`, `mon,wed`), `--from`, `--to`. |
 | "Pause it until Monday" | `background pause --until <YYYY-MM-DD>`: the day on which it goes on, after today. With no day, ask until when: "tomorrow (Recommended)" or "next week". |
-| "Switch it off" | `background off`. |
+| "Switch off the background update" | `background off`. |
+| "Switch it off", "stop it", and nothing before says what "it" is | Look at `background` and at the line "Morning plan:" (section 4). One of the two is on: that one. Both: ask "The background update, the morning plan, or both?" |
 | "Is it on?", "when was the last update?" | `background`. |
 
 After each command, say in one or two sentences what its answer shows, with each time in its `zone`:
@@ -57,7 +58,7 @@ The line "Morning plan:" under "Tool notes" of `memory/profile.md` keeps the ans
 
 | The owner says | Do |
 |:---|:---|
-| Yes, or "a plan each morning" | Look for a local task of this work folder first, also one that is switched off. One is there: make no second one, but give it the time that the owner wants, and switch it on. Ask if he did the two steps of `references/harnesses.md`, section 2 ("Accept edits", "Run now"): without them it can stop at its first file. None: make it with section 1 of `references/harnesses.md`, and what that file says of your app. Then write "Morning plan: <time>, <date>" and say: "When you come, say "continue Ask Marcel"." |
+| Yes, or "a plan each morning" | Look for a local task of this work folder first, also one that is switched off. One is there: make no second one, but give it the time that the owner wants, and switch it on. In the same message, give him the two steps of `references/harnesses.md`, section 2 ("Accept edits", "Run now"), for the case that he did not do them: without them it can stop at its first file. None: make it with section 1 of `references/harnesses.md`, and what that file says of your app. Then write "Morning plan: <time>, <date>" and say: "When you come, say "continue Ask Marcel"." |
 | No | Write "Morning plan: no, <date>". Only the owner brings it up again. |
 | "Make it at 8" | The same row: with no task, make one. |
 | "Stop the morning plan" | Switch this task off, and write "Morning plan: no, <date>". When the background update is on, say that it stays on. |
