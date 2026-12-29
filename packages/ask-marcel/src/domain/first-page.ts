@@ -1,0 +1,140 @@
+import type { Item } from './items.ts';
+import { readerWords } from './reader-words.ts';
+import type { Result } from './result.ts';
+import { err, ok } from './result.ts';
+
+// The rows of the first page as the agent chose them (`firstPage` of the plan text). The program checks the numbers and the
+// sizes. If the choice is a good one, only the text of the skill can ask.
+
+export type PageRow = { readonly id: number; readonly text?: string; readonly advice?: string };
+// One row for each chat: a private chat and a group chat with the same person are two.
+export type TeamRow = { readonly who: string; readonly chat?: string; readonly ids: ReadonlyArray<number>; readonly text?: string };
+export type FirstPage = {
+  readonly now: ReadonlyArray<PageRow>;
+  readonly decide: ReadonlyArray<PageRow>;
+  readonly notes: ReadonlyArray<PageRow>;
+  readonly team: ReadonlyArray<TeamRow>;
+};
+export type PageSection = keyof FirstPage;
+type Limit = { readonly rows: number; readonly words: number };
+
+export const PAGE_WORDS = 700;
+export const LIMITS: Readonly<Record<PageSection, Limit>> = {
+  now: { rows: 7, words: 25 },
+  decide: { rows: 10, words: 35 },
+  notes: { rows: 5, words: 25 },
+  team: { rows: 7, words: 25 },
+};
+const SECTIONS = ['now', 'decide', 'notes', 'team'] as const;
+
+type Fields = Readonly<Record<string, unknown>>;
+type Checks = Readonly<Record<string, (value: unknown) => boolean>>;
+type Problem = { readonly message: string };
+
+const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isId = (value: unknown): boolean => typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
+const isText = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+const isMaybeText = (value: unknown): boolean => value === undefined || isText(value);
+const isIds = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((id) => isId(id));
+
+// A field that the page does not have refuses the file: a wrong name would else drop a text in silence.
+const isRowOf = (value: unknown, checks: Checks): boolean =>
+  isFields(value) && Object.keys(value).every((name) => Object.hasOwn(checks, name)) && Object.entries(checks).every(([name, check]) => check(value[name]));
+
+const ROW: Checks = { id: isId, text: isMaybeText };
+const FORMS: Readonly<Record<PageSection, Checks>> = {
+  now: ROW,
+  decide: { ...ROW, advice: isMaybeText },
+  notes: ROW,
+  team: { who: isText, chat: isMaybeText, ids: isIds, text: isMaybeText },
+};
+const listChecks = Object.fromEntries(
+  SECTIONS.map((name) => [name, (value: unknown): boolean => value === undefined || (Array.isArray(value) && value.every((row) => isRowOf(row, FORMS[name])))])
+);
+
+export const isFirstPageForm = (value: unknown): boolean => isRowOf(value, listChecks);
+
+const EMPTY: FirstPage = { now: [], decide: [], notes: [], team: [] };
+export const firstPageOf = (value: unknown): FirstPage => ({ ...EMPTY, ...(value as Partial<FirstPage>) });
+
+export const idsOf = (page: FirstPage): ReadonlyArray<number> => [...[...page.now, ...page.decide, ...page.notes].map((row) => row.id), ...page.team.flatMap((row) => row.ids)];
+
+const namesOf = (ids: ReadonlyArray<number>): string => ids.map((id) => `#${id}`).join(', ');
+const lineFor = (ids: ReadonlyArray<number>, problem: string): ReadonlyArray<string> => (ids.length === 0 ? [] : [`${namesOf([...new Set(ids)])} ${problem}`]);
+
+// The same chat in two rows. A row with no chat is the same as each row with its name.
+const isSameChat = (one: TeamRow, other: TeamRow): boolean => {
+  if (one.chat !== undefined && other.chat !== undefined) return one.chat === other.chat;
+  return one.who.trim().toLowerCase() === other.who.trim().toLowerCase();
+};
+const doubleChats = (team: ReadonlyArray<TeamRow>): ReadonlyArray<string> =>
+  team
+    .filter((row, at) => team.slice(0, at).some((earlier) => isSameChat(earlier, row)))
+    .map((row) => `${row.who} has two rows in team: one open text for each chat (give the chat of each row, when they are two chats)`);
+
+const wordsOf = (row: PageRow | TeamRow): number => readerWords(`${row.text ?? ''} ${'advice' in row ? (row.advice ?? '') : ''}`);
+const nameOf = (row: PageRow | TeamRow): string => ('id' in row ? `#${row.id}` : row.who);
+
+const sizesOf = (page: FirstPage): ReadonlyArray<string> =>
+  SECTIONS.flatMap((name) => {
+    const [{ rows, words }, given] = [LIMITS[name], page[name]];
+    const many = given.length > rows ? [`${name} has ${given.length} rows, and ${rows} is the most`] : [];
+    return [...many, ...given.filter((row) => wordsOf(row) > words).map((row) => `${nameOf(row)} in ${name} has ${wordsOf(row)} words, and ${words} is the most`)];
+  });
+
+const isDecision = (item: Item): boolean => item.kind === 'decision';
+
+const placesOf = (page: FirstPage, items: ReadonlyArray<Item>): ReadonlyArray<string> => {
+  const known = new Map(items.map((item) => [item.id, item]));
+  const ids = idsOf(page);
+  const decisions = new Set(items.filter((item) => isDecision(item)).map((item) => item.id));
+  const inDecide = page.decide.map((row) => row.id);
+  return [
+    ...lineFor(
+      ids.filter((id) => !known.has(id)),
+      'is no item'
+    ),
+    ...lineFor(
+      ids.filter((id, at) => ids.indexOf(id) !== at),
+      'is on the page two times: each item has one row'
+    ),
+    ...lineFor(
+      inDecide.filter((id) => known.has(id) && !decisions.has(id)),
+      'is in decide, and it is no decision'
+    ),
+    ...lineFor(
+      ids.filter((id) => decisions.has(id) && !inDecide.includes(id)),
+      'is a decision: its row goes in decide'
+    ),
+  ];
+};
+
+const isOpenBy = (item: Item, today: string): boolean => item.state === 'open' && item.due !== null && item.due <= today;
+
+// While the page has room for it, a decision that is due must not be in the annex alone.
+const forgottenDecisions = (page: FirstPage, items: ReadonlyArray<Item>, today: string): ReadonlyArray<string> => {
+  if (page.decide.length >= LIMITS.decide.rows) return [];
+  const shown = idsOf(page);
+  const due = items.filter((item) => isDecision(item) && isOpenBy(item, today) && !shown.includes(item.id));
+  return lineFor(
+    due.map((item) => item.id),
+    'is a decision that is due today or late, and it is not in decide'
+  );
+};
+
+// An item that closed since the agent chose the rows takes its row with it: a refresh starts from the choice of the last run.
+const withOpen = (page: FirstPage, items: ReadonlyArray<Item>): FirstPage => {
+  const closed = new Set(items.filter((item) => item.state !== 'open').map((item) => item.id));
+  const openRows = (rows: ReadonlyArray<PageRow>): ReadonlyArray<PageRow> => rows.filter((row) => !closed.has(row.id));
+  const team = page.team.map((row) => ({ ...row, ids: row.ids.filter((id) => !closed.has(id)) })).filter((row) => row.ids.length > 0);
+  return { now: openRows(page.now), decide: openRows(page.decide), notes: openRows(page.notes), team };
+};
+
+export const refusedPage = (problems: ReadonlyArray<string>): Result<never, Problem> => err({ message: `firstPage: ${problems.join('. ')}` });
+
+// All the problems at once, so that one correction is enough.
+export const checkFirstPage = (given: FirstPage, items: ReadonlyArray<Item>, today: string): Result<FirstPage, Problem> => {
+  const page = withOpen(given, items);
+  const problems = [...placesOf(page, items), ...forgottenDecisions(page, items, today), ...doubleChats(page.team), ...sizesOf(page)];
+  return problems.length === 0 ? ok(page) : refusedPage(problems);
+};

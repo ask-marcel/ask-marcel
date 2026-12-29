@@ -1,5 +1,7 @@
 import type { CleanUp } from './clean-up.ts';
 import { cleanUpOf, isCleanUpForm } from './clean-up.ts';
+import type { FirstPage } from './first-page.ts';
+import { firstPageOf, isFirstPageForm } from './first-page.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 
@@ -22,6 +24,8 @@ export type PlanText = {
   readonly noAccessNew: number | null;
   // The mail clean-up as threads (`plan` checks them), or null when the agent gave none.
   readonly cleanUp: CleanUp | null;
+  // The rows of the first page, when the agent chose them (`first-page.ts`). Without them, the program chooses by date.
+  readonly firstPage?: FirstPage;
 };
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -52,6 +56,7 @@ const CHECKS: ReadonlyArray<readonly [string, (value: unknown) => boolean, strin
   ['sections', (value) => Array.isArray(value) && value.every((section) => isSection(section)), 'a list of sections with title and body'],
   ['noAccessNew', (value) => value === null || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0), 'a whole number or null'],
   ['cleanUp', (value) => value === null || isCleanUpForm(value), 'an object with moves, stay and otherMoves that name each thread, with no count (plan-commands.md)'],
+  ['firstPage', (value) => isFirstPageForm(value), 'an object with now, decide, notes and team, and in each row only the fields of plan-commands.md'],
 ];
 
 // The JSON object of the text, or undefined for a text that is not JSON, or JSON that is not an object.
@@ -76,5 +81,10 @@ export const parsePlanText = (text: string): Result<PlanText, { readonly message
   const parsed = { ...DEFAULTS, ...given } as PlanText;
   // A row with no end is a point in time: its end is null, never missing.
   const cleanUp = parsed.cleanUp === null ? null : cleanUpOf(parsed.cleanUp);
-  return ok({ ...parsed, rows: parsed.rows.map((row) => ({ ...row, end: row.end ?? null })), cleanUp });
+  return ok({
+    ...parsed,
+    rows: parsed.rows.map((row) => ({ ...row, end: row.end ?? null })),
+    cleanUp,
+    ...(given['firstPage'] !== undefined && { firstPage: firstPageOf(given['firstPage']) }),
+  });
 };
