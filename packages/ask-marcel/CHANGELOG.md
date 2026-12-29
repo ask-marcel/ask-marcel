@@ -14,9 +14,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.
 - The skill, its package and its program have the name `ask-marcel`. The program is `ask-marcel.exe` on Windows and
-  `ask-marcel` on Linux and Mac, and the week plan is `ask-marcel-plan-<day>.md`. Before, the name was auto-chef.
-- The workspace folder is `.marcel/`. The first command of this version gives the folder `.auto-chef/` this name, with
-  all that is in it, and deletes nothing. A small file at the old name stops a program of the old version. A plugin that
+  `ask-marcel` on Linux and Mac, and the week plan is `ask-marcel-plan-<day>.md`. Before, they had another name.
+- The workspace folder is `.marcel/`. The first command of this version gives the folder of the old version this name,
+  with all that is in it, and deletes nothing. A small file at the old name stops a program of the old version. A plugin that
   names the old folder waits for a new yes. The way back is in `.marcel/archive/rename-<time>/GO-BACK.md`.
 - When the work folder is in a sync folder such as OneDrive, update on one computer first, and let the sync end before the
   next computer.
@@ -320,12 +320,9 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 
 The first package, for the first real run.
 
-- The project is named auto-chef. Its working name before the first release was auto-claw: the program was
-  `auto-claw.exe` and the workspace folder `.auto-claw/`. `check` names a workspace that still has `.auto-claw/`.
-
-- One zip for Windows x64 with one folder `ask-marcel-auto-chef/`: the skill text (`SKILL.md`,
+- One zip for Windows x64 with one folder `ask-marcel/`: the skill text (`SKILL.md`,
   `INSTRUCTIONS.md`, `INSTALL.md`, `get-tools.ps1`, `references/`, `agents/`), and `bin/` with one exe,
-  `auto-chef.exe`, which also holds decant and the three office tools (`auto-chef.exe tool <name> ...`).
+  `ask-marcel.exe`, which also holds the sync tool and the three office tools (`ask-marcel.exe tool <name> ...`).
   Nothing to install: no Bun, no Node, no npm.
 - A `.sha256` file beside the zip. `VERSION.json` names the version, the signer, and the version and
   the commit of each tool in the zip.
@@ -334,51 +331,51 @@ The first package, for the first real run.
 - The package holds no plugin. It works with zero plugins; `references/plugins.md` gives the format.
 - Commands: `plugins`, `check`, `collect`, `changes`, `done`, `tidy`, `snapshot`, `diff`,
   `store-setup`, `context-file`, `paths`, `--version`, and `tool <name>` for the tools inside the exe.
-- `check`, `collect` and `store-setup` start the tools of the package (the folder of `auto-chef.exe`)
+- `check`, `collect` and `store-setup` start the tools of the package (the folder of `ask-marcel.exe`)
   before the tools on the PATH. `check` names the path, the place, the version and the command of
   each tool. `paths` gives the command of each tool, for the agents that start
   `ask-marcel-office-read` and `ask-marcel-office-write`.
-- One sign-in for all the tools: `auto-chef.exe tool ask-marcel-office-auth login`. decant opens no
+- One sign-in for all the tools: `ask-marcel.exe tool ask-marcel-office-auth login`. The sync tool opens no
   browser: it gets its token from auth inside the exe, as read and write do. Sign in one time before
-  `store-setup`. `auto-chef.exe token ...` answers as the token helper of auth, for the other programs
+  `store-setup`. `ask-marcel.exe token ...` answers as the token helper of auth, for the other programs
   that read the shared locator file `~/.ask-marcel/token-helper.json`.
-- `store-setup` passes the Teams chats to decant (`--chats all`, `--chat <name>`), and takes
+- `store-setup` passes the Teams chats to the sync tool (`--chats all`, `--chat <name>`), and takes
   `--since-days <n>`, a window that moves with each update, in place of `--since` or `--days`.
 - `store-setup --background` starts the store sync in its own process and returns at once. One sync at a time: the
-  record `.auto-chef/store-sync.json` names the sync, a second `store-setup` is refused while it runs, `collect`
-  reports `storeBusy` and starts no decant (the plan uses the store as it is, and `done` keeps the cursor), and
+  record `.marcel/store-sync.json` names the sync, a second `store-setup` is refused while it runs, `collect`
+  reports `storeBusy` and starts no sync (the plan uses the store as it is, and `done` keeps the cursor), and
   `check` reports `storeSync`. After a sync that extended the store, `changes` gives what it added (older days,
   new sources) as a baseline one time (`extensionBaseline`).
 - `collect` prints `endedAt`, and `done` moves the cursor to the end of the collect, not its start. A file that a
-  collect writes (decant notes, plugin output) is news in one run only. A collect summary with no `endedAt` uses
+  collect writes (notes of the sync tool, plugin output) is news in one run only. A collect summary with no `endedAt` uses
   its start.
-- `changes` leaves out the notes of `Picked/`: the items that `decant get` writes for the research of a run are not news.
+- `changes` leaves out the notes of `Picked/`: the items that `ask-marcel-office-sync get` writes for the research of a run are not news.
 - The `run` line of a script plugin is split at runs of spaces, and double quotes keep one argument with its
   spaces. A quote that is not closed makes the plugin invalid ("run has a quote that is not closed").
-- The folder decides: each `.md` file of `.auto-chef/plugins/` is a plugin, and it is on. The file name is the plugin
+- The folder decides: each `.md` file of `.marcel/plugins/` is a plugin, and it is on. The file name is the plugin
   name (`tickets.md` is `tickets`). A file name that is not lower-case letters, digits and hyphens with a letter first
   makes the file invalid, and the reason tells the owner to rename or move it. There is no `name` line and no
   `enabled` line: an old one is ignored. `plugins` prints `plugins`, `invalid`, `research` and `rules`.
 - `kind: rule`: a rule plugin names the steps of the run that it changes (`steps`) and has a `## Rules` section, and
   can start no program. `plugins` prints the rule plugins in a `rules` list.
-- `tidy` deletes a context file of `.auto-chef/context/` 90 days after its last change (the file time).
+- `tidy` deletes a context file of `.marcel/context/` 90 days after its last change (the file time).
 - `context-file --thread <conversationId>` prints the path of the context file of a mail thread and whether it
   exists. It writes nothing.
-- `changes` writes `no-access.json`, the files that gave "access denied" to decant since the last run, from the
+- `changes` writes `no-access.json`, the files that gave "access denied" to the sync tool since the last run, from the
   sync sections of the source reports. A line that it cannot read is in `unread`. The summary has `noAccess`,
   `noAccessUnread` and `noAccessFile`.
-- Three zips from the same build: `win-x64`, `linux-x64` and `macos-arm64`. The program is `bin/auto-chef` on Linux
+- Three zips from the same build: `win-x64`, `linux-x64` and `macos-arm64`. The program is `bin/ask-marcel` on Linux
   and Mac, with the mode 0755 in the zip. `VERSION.json` names `platform`, `exe` and `tested`. Only the Windows
   program has a signature. The Mac zip is not tested on a real machine. `--platform <name>` builds one zip.
 - The build refuses a `.sh` file of a zip with a CR byte (a Windows line end), and names each file.
 - `get-tools.sh` for Linux and Mac: a local zip only, the SHA-256 and the version, then
-  `~/.local/share/ask-marcel/auto-chef/<version>`.
+  `~/.local/share/ask-marcel/<version>`.
 - `store-prune --days <n>`: a dry run of the size limit of the store; `--apply` does the first prune and keeps
   the limit, and `--off` removes it. Each `collect` then prunes after a store update that is done, and keeps
   the threads of the kept folders and of the context files.
-- `changes` counts a mail that decant pruned in `pruned`: it is not an owner change. `check` gives `store`
+- `changes` counts a mail that the sync tool pruned in `pruned`: it is not an owner change. `check` gives `store`
   (`megabytes`, `pruneDays`). `store-setup` keeps its window inside the limit.
-- `items`: the open work of the owner in `.auto-chef/items.json`, with numbers that never change. The agent
+- `items`: the open work of the owner in `.marcel/items.json`, with numbers that never change. The agent
   gives an operations file (`add`, `update`, `close`). One bad operation refuses the whole file.
 - `plan --collect <file> --text <file>`: the week file is a view of the data. The code writes the counts,
   the tables, the times and the links from the item file, the agenda of the store and the collect summary. The
@@ -388,15 +385,15 @@ The first package, for the first real run.
   and subject show as one row.
 - `check`: a plugin file can have 5 KB, and all plugin files together 50 KB (it was 4 KB and 40 KB). A file over
   its limit is in `overLimit`.
-- `changes` reads the problem files of decant (`_runs/<stamp>/problems.jsonl`), not the `_sync-report.md` files: since
-  decant wrote "no access: ..." in its reports, the old reader found 0 files. `no-access.json` gives each file with
+- `changes` reads the problem files of the sync tool (`_runs/<stamp>/problems.jsonl`), not the `_sync-report.md` files: since
+  the sync tool wrote "no access: ..." in its reports, the old reader found 0 files. `no-access.json` gives each file with
   its kind of source, its day, its message id and its link (`date` is now `day`), a `whole` list of the new full
-  chats and channels with no access (each one time: `.auto-chef/no-access-whole.json` keeps them 30 days), the lines
+  chats and channels with no access (each one time: `.marcel/no-access-whole.json` keeps them 30 days), the lines
   that it cannot read (`path`, `line`, `why`) and `gap`. The summary adds `noAccessWhole` and `noAccessGap`. The plan
   header says how many chats or channels, and when the list can miss files.
-- Each decant command of auto-chef (`collect`, `store-setup`, the prune) gives `--keep-runs 30`.
+- Each command of the sync tool that Ask Marcel starts (in `collect`, `store-setup` and the prune) gives `--keep-runs 30`.
 - `changes` does not count `_board.md` as news: a prune of a done Planner task writes it again.
-- `check` gives `store.keptSkip`: the kinds of source that `.decant.json` keeps out of each prune.
+- `check` gives `store.keptSkip`: the kinds of source that `.sync-settings.json` keeps out of each prune.
 - `plan`: a private, personal or confidential event shows its time and `Private`, with no subject and no note.
 - The mail clean-up has a control in the code. `changes` writes `inbox.json`: the Inbox threads of the store at the
   end of the collect, for the folders with the role inbox in `memory/folder-rules.md`. It prints `inboxFile` and
@@ -413,7 +410,7 @@ The first package, for the first real run.
   rule and agent plugin, with the hash that the run read and `applied`, `not-due` or `failed`. A missing entry, an
   unknown name, a file that changed during the run, or a missing proof or why refuses the close (exit 1, the cursor
   stays). With nothing new, only the plugins with `always: true` need an entry. `--no-receipt <reason>` closes by
-  hand. `done` writes the receipt to the run folder and to `.auto-chef/plugins-applied.json`. Phase 2 with no new
+  hand. `done` writes the receipt to the run folder and to `.marcel/plugins-applied.json`. Phase 2 with no new
   collect closes the same collect again: `done` checks and writes the receipt only, and the cursor stays. `changes` prints
   `pluginsChanged` and `alwaysDue`, starts `digest.md` with the changed plugins, and writes
   `changes-summary.json`. The plan header has a `Plugins` line from the last close, and "Need to know" a bullet for
