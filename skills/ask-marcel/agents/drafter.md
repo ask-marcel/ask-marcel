@@ -69,10 +69,10 @@ After each draft, write `<run>/writes/<group>/drafts.json` again, with all your 
 
 ```json
 [{ "id": "<draft id>", "internetMessageId": "<abc@example.com>", "subject": "Offer of March", "to": ["ann@example.com"], "cc": [],
-   "text": "<the mail text, with no signature and no quoted mail>", "kind": "draft-created", "at": "2026-11-30T09:15:00Z" }]
+   "text": "Hello Ann,\nThe offer is ready.\nThanks", "kind": "draft-created", "at": "2026-11-30T09:15:00Z" }]
 ```
 
-`kind` is `draft-created` or `draft-changed`. `at` is the time of the last write in UTC. The main run copies this file into its write log and its snapshot, so that your draft is not read as a change of the owner.
+`text` is the whole text of the draft, word for word: the greeting, each paragraph on its own line, and the sign-off. No signature and no quoted mail. The next run compares it with the draft, line by line: a line that is missing here counts as an edit of the owner. `kind` is `draft-created` or `draft-changed`. `at` is the time of the last write in UTC. The main run copies this file into its write log and its snapshot, so that your draft is not read as a change of the owner.
 
 ## Report (your final message, plain text, no other text)
 
