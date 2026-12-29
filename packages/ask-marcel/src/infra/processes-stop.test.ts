@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from 'bun:test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -21,14 +21,20 @@ const isAlive = async (file: string): Promise<boolean> => {
   return ticksOf(file) > before;
 };
 
-type Caller = { readonly name: string; readonly before?: string; readonly prefix?: ReadonlyArray<string>; readonly child?: (long: ReadonlyArray<string>) => ReadonlyArray<string> };
+type Caller = {
+  readonly name: string;
+  readonly before?: string;
+  readonly prefix?: ReadonlyArray<string>;
+  readonly child?: (long: ReadonlyArray<string>) => ReadonlyArray<string>;
+  readonly starter?: string;
+};
 type Called = { readonly caller: Bun.Subprocess<'ignore', 'pipe', 'inherit'>; readonly ticks: string };
 
 // A shell between the caller and the long program, as a plugin with a script of its own.
 const inShell = (long: ReadonlyArray<string>): ReadonlyArray<string> => (isWindows ? ['cmd', '/c', ...long] : ['sh', '-c', '"$@"; echo end', 'sh', ...long]);
 
 // A program that starts the long one, waits for it, and then starts a second one, as a collect does with its plugins.
-const callerOf = async ({ name, before = '', prefix = [], child = inShell }: Caller): Promise<Called> => {
+const callerOf = async ({ name, before = '', prefix = [], child = inShell, starter = 'processes.plugins' }: Caller): Promise<Called> => {
   const [script, ticks] = [path.join(root, `${name}.ts`), path.join(root, `${name}.txt`)];
   writeFileSync(ticks, '');
   const places = ['processes-bun.ts', 'stop-signals.ts'].map((file) => JSON.stringify(path.join(import.meta.dir, file)));
@@ -37,7 +43,7 @@ import { stopFirst } from ${places[1]};
 const processes = createBunProcesses();
 stopFirst(processes.stopAll);
 ${before}
-await processes.run(${JSON.stringify(child([process.execPath, LONG, ticks]))}, { cwd: process.cwd(), timeoutMs: 50000 });
+await ${starter}.run(${JSON.stringify(child([process.execPath, LONG, ticks]))}, { cwd: process.cwd(), timeoutMs: 50000 });
 console.log('went on');
 await processes.run(['no-such-program-of-ask-marcel'], { cwd: process.cwd(), timeoutMs: 1000 });
 console.log('and on');`;
@@ -59,6 +65,21 @@ describe.skipIf(isWindows)('Ask Marcel, when another program or Ctrl+C asks it t
         expect(caller.signalCode).toBe(signal);
         expect(await isAlive(ticks)).toBe(false);
       }
+    },
+    TEST_LIMIT
+  );
+
+  it(
+    'leaves a program that has to come to its own end, and still starts no other one',
+    async () => {
+      const { caller, ticks } = await callerOf({ name: 'goes-on', starter: 'processes' });
+      caller.kill('SIGTERM');
+      await caller.exited;
+      expect(caller.signalCode).toBe('SIGTERM');
+      expect(await isAlive(ticks)).toBe(true);
+      // The long program ends when its file is gone: a folder cannot be written.
+      rmSync(ticks);
+      mkdirSync(ticks);
     },
     TEST_LIMIT
   );

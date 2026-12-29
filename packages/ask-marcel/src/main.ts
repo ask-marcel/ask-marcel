@@ -374,10 +374,11 @@ const signedInCollect = (
   how: Pick<CollectDeps, 'isComplete' | 'isBackground' | 'waiting'>,
   mayOpenWindow = true
 ): SignedInCollect => {
-  // Without this, the plugins of a collect that is stopped go on, and the next collect starts them a second time beside it.
+  // Without this, the plugins of a collect that is stopped go on, and the next collect starts them a second time beside it. The sync
+  // tool and the check of the sign-in go on: the next collect waits for the one, and the other holds its own lock.
   stopFirst(processes.stopAll);
   const access = { files, processes, logger, marker, store };
-  const collect = createCollect({ ...access, clock: createSystemClock(), workspace, home, ...how });
+  const collect = createCollect({ ...access, pluginProcesses: processes.plugins, clock: createSystemClock(), workspace, home, ...how });
   const isStoreBusy = async (): Promise<boolean> => (await busyNow(access, createSystemClock().now())) !== undefined;
   return createSignedInCollect({ processes, logger, workspace, collect, isStoreBusy, mayOpenWindow });
 };
