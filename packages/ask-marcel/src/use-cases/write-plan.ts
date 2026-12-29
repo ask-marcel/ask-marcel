@@ -5,8 +5,6 @@ import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
 import type { AskedLine, BatchLine } from '../domain/write-batch.ts';
 import { askedLinesOf, lineOf, refusedTarget } from '../domain/write-batch.ts';
-import type { AskedWrite } from '../domain/write-ops.ts';
-import { parseWriteOps } from '../domain/write-ops.ts';
 import { writeTable } from '../domain/write-table.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
@@ -16,6 +14,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { Alone } from './alone.ts';
 import { dryRunOf } from './dry-run.ts';
 import { readCollect } from './read-collect.ts';
+import { runWrites } from './run-writes.ts';
 import { writeFiles } from './write-files.ts';
 
 // `write plan` collects the writes of a run in one batch: the tasks and the calendar drafts of the drafters, and the
@@ -61,27 +60,6 @@ const movesOf = async (files: Files, path: string): Promise<Result<ReadonlyArray
   return moves === undefined ? stop('invalid-moves', `${path} is not a move list of plan: run plan again`) : ok(moves);
 };
 
-// The writes of one group of the drafters. A group with no `ops.json` has only drafts.
-const groupWrites = async (files: Files, path: string): Promise<Result<ReadonlyArray<AskedWrite>, StepError>> => {
-  const text = await files.readText(path);
-  if (!text.ok) return text.error.kind === 'not-found' ? ok([]) : stop(text.error.kind, text.error.message);
-  const writes = parseWriteOps(text.value);
-  return writes.ok ? writes : stop('invalid-ops', `${path}: ${writes.error.message}`);
-};
-
-const allWrites = async (files: Files, folder: string): Promise<Result<ReadonlyArray<AskedWrite>, StepError>> => {
-  const entries = await files.listEntries(folder);
-  if (!entries.ok) return entries.error.kind === 'not-found' ? ok([]) : stop(entries.error.kind, entries.error.message);
-  const writes: AskedWrite[] = [];
-  const groups = entries.value.filter((entry) => entry.isFolder);
-  for (const group of groups) {
-    const found = await groupWrites(files, `${folder}/${group.name}/ops.json`);
-    if (!found.ok) return found;
-    writes.push(...found.value);
-  }
-  return ok(writes);
-};
-
 // The dry run of one line. A refusal is a line of the batch. No sign-in, or no answer, stops the run.
 const plannedLine = async (deps: WritePlanDeps, line: AskedLine, folder: string): Promise<Result<BatchLine, StepError>> => {
   const target = refusedTarget(line);
@@ -105,8 +83,8 @@ const dryRunAll = async (deps: WritePlanDeps, asked: ReadonlyArray<AskedLine>, f
 const askedOf = async (files: Files, run: string): Promise<Result<ReadonlyArray<AskedLine>, StepError>> => {
   const moves = await movesOf(files, `${run}/moves.json`);
   if (!moves.ok) return moves;
-  const writes = await allWrites(files, `${run}/writes`);
-  return writes.ok ? ok(askedLinesOf(writes.value, moves.value)) : writes;
+  const writes = await runWrites(files, run);
+  return writes.ok ? ok(askedLinesOf(writes.value, moves.value)) : stop(writes.error.cause, writes.error.message);
 };
 
 // The name of a batch is its second. When there is a batch with this name, the next free second is the name.
