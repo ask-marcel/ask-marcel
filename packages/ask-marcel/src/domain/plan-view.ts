@@ -60,6 +60,8 @@ export type PlanView = {
   readonly offPlugins?: ReadonlyArray<OffPlugin>;
   // The sources of the first copy that are not there (`first-copy-view.ts`).
   readonly firstCopy?: CopyNews;
+  // The line on the new channels and libraries that come in by themselves (`new-places.ts`), or none.
+  readonly joined?: ReadonlyArray<string>;
   // The check of the sign-in by `collect`; an older collect made none.
   readonly signIn?: PlanSignIn | null;
   // The background update stopped working (`background-log.ts`).
@@ -144,12 +146,15 @@ export const stoppedLines = (stopped: PlanView['stopped']): ReadonlyArray<string
 
 const ownWordsLines = (view: PlanView): ReadonlyArray<string> => [...(view.changedNotes ?? []), ...(view.keptNotes ?? [])];
 
+const joinedLines = ({ joined }: PlanView): ReadonlyArray<string> => joined ?? [];
+
 // The messages on the copy and the plugins that only some plans have. The first page gives their count.
 export const messagesOf = (view: PlanView): ReadonlyArray<string> => [
   ...(view.slowPlugins === undefined ? [] : [`- ${view.slowPlugins}`]),
   ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
   ...offPluginLines(view.offPlugins ?? []),
   ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
+  ...joinedLines(view),
   ...ownWordsLines(view),
   ...stuckNotesLines(view.stuck ?? []),
   ...(view.hasCutChats === true ? [cutChatsLine] : []),
