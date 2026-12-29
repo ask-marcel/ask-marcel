@@ -20,7 +20,7 @@ Ask Marcel is an add-on (a "skill") for AI agents that can start programs on you
 
 **You need** a Microsoft 365 work account, an AI agent that can start programs on your computer, and Edge or Chrome. It works on Windows, on a Mac with an Apple chip, and on Linux.
 
-**Which agent?** We tried it with Claude only: the [Claude desktop app](https://claude.com/download), with a paid plan. Hermes and Kimi Code should work too, by their documentation, but nobody has tried Ask Marcel there. Cowork, web chats and cloud agents do not work. [What an agent needs](docs/guide.md#which-ai-agent)
+**Which agent?** Tried with Claude, Hermes and Kimi Code. For Claude, you need the [Claude desktop app](https://claude.com/download) with a paid plan. In Hermes and Kimi Code, it was a first short use by one person. Cowork, web chats and cloud agents do not work. [What an agent needs](docs/guide.md#which-ai-agent)
 
 1. **Download** the zip for your computer from **[www.ask-marcel.com](https://www.ask-marcel.com/#install)**. Do not unzip it.
 2. **Drop it into your AI agent.** Open a new, empty folder that is not in OneDrive. In the Claude desktop app: the **Code** tab (you write no code there), then **Local** (this computer), then the folder. Drop the zip into the message box and write:

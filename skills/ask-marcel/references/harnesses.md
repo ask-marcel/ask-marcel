@@ -33,7 +33,7 @@ After you make the task:
 
 **Codex blocks the network** for the programs that it starts, until the owner allows it ("Agent approvals & security", learn.chatgpt.com, read on 29 December 2026). When each source fails with no network there, say this first. The owner changes the setting, not you.
 
-**Hermes Agent and Kimi Code** read skill folders with a `SKILL.md`. Nobody tried Ask Marcel there (section 3). From their documentation (hermesagent.com/docs and www.kimi.com/code/docs/, read on 29 December 2026 in their public repositories):
+**Hermes Agent and Kimi Code** read skill folders with a `SKILL.md`. One person tried Ask Marcel in both, in a first short use, but no scheduled run (section 3). From their documentation (hermesagent.com/docs and www.kimi.com/code/docs/, read on 29 December 2026 in their public repositories):
 
 | Fact | Source | What the run does with it |
 |:---|:---|:---|
@@ -53,7 +53,9 @@ After you make the task:
 |:---|:---|:---|:---|
 | Claude desktop app | Windows | With a trial build before 1.0.0, 28 December 2026: the install, the sign-in, a first copy of 3 days, the job of the background update | Worked, with no warning of Windows. The next morning, an update of the copy had ended well |
 | Claude desktop app | Windows | A scheduled run: the start of the program, a console window, the app closed, a run after sleep | Not tried yet |
-| Hermes Agent, Kimi Code, Codex | All | Everything | Not tried yet |
+| Hermes Agent, Kimi Code | Not recorded | 29 December 2026: a first short use by one person | Worked well |
+| Hermes Agent, Kimi Code | All | A scheduled run | Not tried yet |
+| Codex | All | Everything | Not tried yet |
 
 For a harness that is not in this table, tell the owner that nobody tried it, and do one interactive run first.
 
