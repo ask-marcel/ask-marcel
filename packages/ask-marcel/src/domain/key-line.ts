@@ -20,9 +20,9 @@ const WORDS: ReadonlyArray<RegExp> = [
 ];
 // What stands between the word and its value: `:` or `=`, a new cell of a table, or the space after a flag (`--token`).
 const SETTING = /^["'*`_]{0,4}(?: is)?\s{0,5}[:=：]["'*`\s]{0,9}/;
-const CELL = /^["'*`_]{0,4}\s{0,5}\|["'*`\s]{0,9}/;
+const CELL = /^["'*`_]{0,4}\s{0,5}\|/;
 const FLAG = /--[a-z-]{0,30}$/i;
-const SPACE = /^\s{1,5}/;
+const SPACE = /^\s/;
 
 const END_MARKS = /["'`*,;.)]{1,5}$/;
 // A name of a variable, a gap to fill in, or stars.
