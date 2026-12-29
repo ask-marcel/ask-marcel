@@ -15,6 +15,16 @@ read is a major change.
   makes a backup of the present data and moves the present files to an archive folder. Each plugin that comes back waits for
   a new yes. When the computer stops in the middle, the next command puts the old files back. The next run looks at the last
   14 days. The lists of people and words go on as before: new facts come in, and what you deleted stays out.
+- **A long plan starts with one page for today.** When the plan has more than 700 words, the file starts with a page of at most 700:
+  what to do now, what to decide (at most ten), the meetings of today, your notes to self, and the team. Marcel gives an advice for each decision.
+  Only when the program has to choose the rows alone, by date, there is no advice.
+  Each item is there one time. The full plan stands below it, under "Annex", as it was. The page gives the count of all that is
+  only in the annex. A short plan stays as it is, and "Your notes" stays the last section. The page goes away when the plan has 500
+  words or less.
+- **One open text for each chat.** Three points for one colleague came as three texts for Teams. Now they come in one text, with a
+  number for each point. A private and a group chat, a point on a person, on pay, health or a conflict, and a text for a person
+  outside the company stay apart. A text of yesterday that you did not post comes back in the file of today with your words.
+- **If you made a short first page yourself,** with a rule plugin for example, switch that plugin off: you would get two pages.
 
 ## 1.1.0 - 2026-12-30
 

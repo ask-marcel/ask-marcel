@@ -79,7 +79,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 1. Marcel asks a few questions: your languages, and if he may make mail drafts.
 2. He copies the last 3 days of your mail, calendar, tasks and chats to your folder. **This can take from some minutes to some hours**, and stops after 4 hours at the latest. The plan names what is not there yet, and the next runs ask for it again. You can do other work.
 3. During the copy, he asks what each of your mail folders is for.
-4. He writes the plan into your folder, in the file `ask-marcel-plan-<day>.md`.
+4. He writes the plan into your folder, in the file `ask-marcel-plan-<day>.md`. With many open points, it starts with one page for today, and the full plan stands below it.
 5. At the end, he asks if you also want a copy of team spaces, files, OneNote notes or Planner plans. For a first try, choose nothing.
 6. He asks if the copy may keep only the last 30 or 90 days. This deletes older notes of the copy on your computer. The originals at Microsoft stay. You can say "No limit".
 7. At the very end, he asks if he may keep your copy up to date by himself: [the background update](background-update.md). You can say no: all the rest works without it. After a yes, he also asks if your daily plan shall be ready each morning.
