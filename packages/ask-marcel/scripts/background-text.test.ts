@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseOptions } from '../src/composition/options.ts';
+
+const SKILL = path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel');
+const textOf = (file: string): string => readFileSync(path.join(SKILL, file), 'utf8');
+const partOf = (text: string, from: string, to: string): string => text.split(from, 2)[1]?.split(to, 1)[0] ?? '';
+
+const [words, run, entry] = [textOf('references/background.md'), textOf('INSTRUCTIONS.md'), textOf('SKILL.md')];
+const [when, question, orders, morning] = [partOf(words, '## 1.', '## 2.'), partOf(words, '## 2.', '## 3.'), partOf(words, '## 3.', '## 4.'), partOf(words, '## 4.', '## 5.')];
+
+describe('the words on the background update', () => {
+  it('a run with the owner asks one time, after the offers of the first run, and a scheduled run never does', () => {
+    const close = partOf(run, '### 11. Close', '## Two phases');
+    expect(close.indexOf('`references/background.md`, section 1')).toBeGreaterThan(close.indexOf('sections 2 and 5'));
+    expect(partOf(run, '## Two phases', '## Modes')).not.toContain('background');
+    expect(when).toContain('only when `state` is `never-asked` and `job` is not `not-possible`');
+    expect(when).toContain('Never ask in phase 1, after one question, or two times in a conversation.');
+    expect(textOf('references/update.md')).toContain('Not in a run that asked for the background update.');
+  });
+
+  it('the question says what the owner will notice, and a no is kept', () => {
+    for (const said of ['every 30 minutes', 'uses no AI', 'changes nothing in Microsoft 365', 'a browser window opens and closes by itself']) expect(question).toContain(said);
+    expect(question).toContain('`background off`: it keeps the no, so that nobody asks again.');
+    expect(question).toContain('from one hour before the working hours of `memory/profile.md` until their end');
+  });
+
+  it('the owner can say it with no run: the entry of the skill sends to this page', () => {
+    expect(entry).toContain('| **The background update**: is it on, switch on, pause, off. Or a plan each morning: start no run. | Read `references/background.md`. |');
+    expect(orders).toContain('The order of the owner is the yes');
+    for (const state of ['running', 'waiting', 'outside-hours', 'paused', 'off', 'never-asked', 'missing', 'not-possible']) expect(orders).toContain(`\`${state}\``);
+  });
+
+  it('each command of the page is one that the program takes', () => {
+    const commands = Array.from(words.matchAll(/`(background(?: [^`]+)?)`/g), ([, command = '']) => command.replace('<YYYY-MM-DD>', '2026-12-31'));
+
+    expect(new Set(commands).size).toBeGreaterThan(5);
+    for (const command of commands) expect([command, parseOptions(command.split(' '), 'C:/work').ok]).toEqual([command, true]);
+  });
+});
+
+describe('the words on the morning plan', () => {
+  it('is offered with its cost and its limits: unsent drafts, and an app that is open', () => {
+    for (const said of ['unsent mail drafts', 'sends nothing', 'uses your AI subscription', 'The app must be open and the computer awake.']) expect(morning).toContain(said);
+    expect(morning).toContain('Never in phase 1.');
+    expect(morning).toContain('make no second one');
+    expect(textOf('references/harnesses.md')).toContain('The instruction of the task is "run Ask Marcel phase 1"');
+  });
+
+  it('both answers are kept in one line of the profile, and with it nobody asks again', () => {
+    expect(morning).toContain('has no line "Morning plan:"');
+    expect(morning.match(/write "Morning plan: /gi)).toHaveLength(2);
+  });
+});
