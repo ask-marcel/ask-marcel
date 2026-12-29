@@ -6,6 +6,7 @@ import {
   EXIT_DONE,
   EXIT_DONE_WITH_FAILURES,
   EXIT_STOPPED,
+  exitCodeOfBackup,
   exitCodeOfCollect,
   exitCodeOfWriteApply,
   exitCodeOfWritePlan,
@@ -15,6 +16,7 @@ import { bunFormNow } from './composition/bun-start.ts';
 import { CATALOG } from './composition/catalog.ts';
 import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
+import { backupFor } from './composition/backup.ts';
 import { jobFor } from './composition/job.ts';
 import { updatesFor } from './composition/updates.ts';
 import { setUpCommandOf } from './composition/set-up-command.ts';
@@ -79,6 +81,7 @@ import type { SignedInCollect } from './use-cases/keep-signed-in.ts';
 import { renderJob } from './presenter/render-job.ts';
 import { createJobCheckedCollect } from './use-cases/start-job-check.ts';
 import { JOB } from './use-cases/background-job.ts';
+import { renderBackup } from './presenter/render-backup.ts';
 import { renderBackground, renderTick } from './presenter/render-background.ts';
 import { createClosingDone, createOpeningCollect } from './use-cases/open-plan.ts';
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
@@ -163,7 +166,7 @@ const answer = <T>(step: Result<T, StepError>, render: (value: T) => string, exi
 // The steps of a run that read the collect file or the store, and need no plugin list.
 type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'snapshot' | 'diff' | 'store-setup' }>;
 // The commands of the workspace files: the context file, the size limit of the store, the items and the plan file.
-type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'words' | 'plan' }>;
+type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'words' | 'plan' | 'backup' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
 type PluginYes = 'plugins-approve' | 'plugins-draft' | 'plugins-catalog';
@@ -172,7 +175,7 @@ type BackgroundOptions = Extract<Options, { readonly command: 'background' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | BackgroundOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
-const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'people', 'words', 'plan']);
+const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'people', 'words', 'plan', 'backup']);
 const isStep = (options: Options): options is StepOptions => STEPS.has(options.command);
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
@@ -325,6 +328,11 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
       setUpCommand: await setUpCommandOf(tools, self, options),
     });
     return answer(await plan(options.collectFile, options.textFile), renderPlan, () => EXIT_DONE);
+  }
+  if (options.command === 'backup') {
+    const places = { workspace: absolute(options.workspace), home: absolute(options.home), store: absolute(options.store) };
+    const backup = backupFor({ ...places, logger, program: packageJson.version, computerZone: computerZoneNow(), environment: process.env });
+    return answer(await backup.make(options.order), renderBackup, exitCodeOfBackup);
   }
   const places = { store: options.store, workspace: options.workspace, home: options.home, marker: options.marker };
   const storePrune = createStorePrune({ files, processes, clock: createSystemClock(), logger, ...places });

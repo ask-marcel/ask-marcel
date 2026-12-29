@@ -28,6 +28,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   'background on': { ...STORED, '--days': 'value', '--from': 'value', '--to': 'value' },
   'background pause': { ...STORED, '--until': 'value' },
   'background off': STORED,
+  backup: { ...STORED, '--to': 'value', '--cloud-ok': 'switch' },
   tidy: { ...PLACE, '--delete-archives': 'switch' },
   snapshot: { ...PLACE, '--collect': 'value', '--input': 'value' },
   diff: OF_RUN,

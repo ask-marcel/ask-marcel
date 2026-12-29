@@ -9,6 +9,8 @@ import { isZoneName } from '../domain/zone-time.ts';
 import type { StoreWindow } from '../use-cases/store-setup.ts';
 import type { BackgroundOrder } from './background-options.ts';
 import { backgroundOrder, backgroundWord } from './background-options.ts';
+import type { BackupOrder } from './backup-options.ts';
+import { BACKUP_USAGE, backupOrder } from './backup-options.ts';
 import { checkFlags, splitValues } from './known-flags.ts';
 import { sourceFlagsOf } from './source-flags.ts';
 
@@ -80,6 +82,8 @@ export type Options =
       readonly marker: string;
       readonly order: BackgroundOrder;
     }
+  // `backup`: a zip of what Microsoft 365 does not hold.
+  | { readonly command: 'backup'; readonly workspace: string; readonly home: string; readonly store: string; readonly order: BackupOrder }
   | { readonly command: 'tidy'; readonly pluginsFolder: string; readonly home: string; readonly deleteArchives: boolean }
   | { readonly command: 'snapshot'; readonly home: string; readonly collectFile: string; readonly inputFile: string }
   | { readonly command: 'diff'; readonly home: string; readonly store: string; readonly collectFile: string }
@@ -168,6 +172,7 @@ export const USAGE = [
 type Context = {
   readonly flags: ReadonlyArray<string>;
   readonly now: Date;
+  readonly cwd: string;
   readonly workspace: string;
   readonly home: string;
   readonly pluginsFolder: string;
@@ -177,7 +182,7 @@ type Context = {
   readonly marker: string;
 };
 
-const refuse = (reason: string): Result<never, OptionsError> => err({ message: `${reason}\n\n${USAGE}` });
+const refuse = (reason: string, usage = USAGE): Result<never, OptionsError> => err({ message: `${reason}\n\n${usage}` });
 
 const flagOf = (flags: ReadonlyArray<string>, name: string, fallback: string): string => {
   const at = flags.indexOf(name);
@@ -403,6 +408,9 @@ const backgroundOptions = ({ flags, workspace, home, store, marker }: Context): 
   return order.ok ? ok({ command: 'background', workspace, home, store, marker, order: order.value }) : refuse(order.error);
 };
 
+const backupOptions = ({ flags, cwd, workspace, home, store }: Context): Result<Options, OptionsError> =>
+  ok({ command: 'backup', workspace, home, store, order: backupOrder(flags, flagOf(flags, '--to', ''), cwd) });
+
 const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, OptionsError>>> = {
   '--version': () => ok({ command: 'version' }),
   // The absolute path of each tool of the package, for the agents that start them.
@@ -410,6 +418,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   update: updateOptions,
   plugins: pluginsOptions,
   background: backgroundOptions,
+  backup: backupOptions,
   'background-job': ({ flags }) => ok({ command: 'background-job', isHold: flags.includes('--hold') }),
   check: (context) =>
     ok({
@@ -467,6 +476,7 @@ export const parseOptions = (argv: ReadonlyArray<string>, cwd: string, now: Date
   const context = {
     flags,
     now,
+    cwd,
     workspace,
     home,
     pluginsFolder: `${home}/plugins`,
@@ -478,5 +488,6 @@ export const parseOptions = (argv: ReadonlyArray<string>, cwd: string, now: Date
   const options = BUILDERS[command]?.(context) ?? refuse(`unknown command: ${command}`);
   if (!options.ok) return options;
   const checked = checkFlags(...flagsToCheck(command, flags));
-  return checked.ok ? options : refuse(checked.error);
+  if (checked.ok) return options;
+  return refuse(checked.error, command === 'backup' ? BACKUP_USAGE : USAGE);
 };
