@@ -14,6 +14,7 @@ import { actionsToday, decisionsSection, sectionOf, tableOf, tasksSection, waiti
 import { LAST_TRY, lastTryReason } from './plain-reason.ts';
 import type { OffPlugin } from './off-plugins.ts';
 import { offPluginLines } from './off-plugins.ts';
+import { LATER_TITLE, withNoNotesHeading } from './plan-file.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanRow, PlanText } from './plan-text.ts';
@@ -239,7 +240,7 @@ const laterOf = (view: PlanView, today: string): string => {
   });
   const noCalendar = meetings.length === 0 ? calendarWords(view.firstCopy) : undefined;
   const text = rows.length === 0 ? (noCalendar ?? 'No other meeting this week.') : withWords(noCalendar, tableOf(['Day', 'Time', 'Type', 'Meeting'], rows));
-  return sectionOf('Later this week', text);
+  return sectionOf(LATER_TITLE, text);
 };
 
 // The blocks of the agent on a day that this plan does not show, in words, or undefined. The plan is then refused: a block
@@ -257,7 +258,7 @@ export const blocksOutside = (rows: ReadonlyArray<PlanRow>, days: { readonly tod
 export const renderPlan = (view: PlanView): string => {
   const today = localOf(view.now.toISOString(), view.zone.zone).day;
   const learned = view.text.learned.length === 0 ? 'Nothing new.' : bulletsOf(view.text.learned);
-  return `${[
+  const above = [
     headerOf(view),
     ...view.pastDays.map((day) => day.trimEnd()),
     todayOf(view),
@@ -269,6 +270,6 @@ export const renderPlan = (view: PlanView): string => {
     ...cleanUpSection(view),
     ...view.text.sections.map((section) => sectionOf(section.title.trim(), section.body.trimEnd())),
     laterOf(view, today),
-    sectionOf(NOTES_TITLE, (view.notes ?? NOTES_DEFAULT).trimEnd()),
-  ].join('\n\n')}\n`;
+  ].join('\n\n');
+  return `${withNoNotesHeading(above)}\n\n${sectionOf(NOTES_TITLE, (view.notes ?? NOTES_DEFAULT).trimEnd())}\n`;
 };

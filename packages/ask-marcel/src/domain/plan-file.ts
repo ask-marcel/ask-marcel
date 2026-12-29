@@ -23,6 +23,14 @@ const nameOf = (line: string): string => {
   return name.replaceAll(/\s+/g, ' ').toLowerCase();
 };
 
+// The text above the notes comes from the agent, and it can hold the words of a mail. A line in it that is the heading of
+// the notes would start them there: at the next run, the plan below it goes into the notes. So it gets a sign that makes it plain text.
+export const withNoNotesHeading = (text: string): string =>
+  text
+    .split('\n')
+    .map((line) => (nameOf(line.trimEnd()) === NOTES_NAME ? `\\${line}` : line))
+    .join('\n');
+
 // The same lines, with no text for each line of a code block.
 const outsideCode = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
   let isInside = false;
@@ -33,7 +41,18 @@ const outsideCode = (lines: ReadonlyArray<string>): ReadonlyArray<string> => {
   });
 };
 
+// The last section that the program writes above the notes. In its file, the first name below it is the heading of the owner,
+// whatever its form, and whatever stands above it or in his notes. The rules of `notesAtOf` are for all other files.
+export const LATER_TITLE = 'Later this week';
+const isTopName = (line: string): boolean => TOP_HEADING.test(line) && (nameOf(line) === NOTES_NAME || SHORT_NAMES.has(nameOf(line)));
+const belowLaterOf = (lines: ReadonlyArray<string>): number => {
+  const later = lines.indexOf(`## ${LATER_TITLE}`);
+  return later === -1 ? -1 : lines.findIndex((line, at) => at > later && isTopName(line));
+};
+
 const notesAtOf = (lines: ReadonlyArray<string>): number => {
+  const below = belowLaterOf(lines);
+  if (below !== -1) return below;
   const exact = lines.indexOf(NOTES_HEADING);
   if (exact !== -1) return exact;
   const top = outsideCode(lines).map((line) => (TOP_HEADING.test(line) ? nameOf(line) : ''));
