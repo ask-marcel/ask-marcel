@@ -2,6 +2,7 @@ import type { Backup, BackupFile, LeftOut } from '../domain/backup-file.ts';
 import { isWholeRecord, MOST_BACKUP_BYTES, readBackup, textIn } from '../domain/backup-file.ts';
 import { partOf, TABLE_RECORDS } from '../domain/backup-list.ts';
 import { parseItemBook } from '../domain/items.ts';
+import { ANSWERS_FILE, answersText, answersTogether, isWholeAnswers, parseAnswers } from '../domain/new-places.ts';
 import { approvalsText, parseApprovals } from '../domain/plugin-approval.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
@@ -134,6 +135,17 @@ const approvalsAfter = async ({ files, home }: RestoreDeps, names: ReadonlyArray
   return ok(kept.length === approvals.length ? [] : [{ path: APPROVALS, data: new TextEncoder().encode(approvalsText(kept)) }]);
 };
 
+// No answer on a new place gets lost: the ones that are here now go into the file of the zip. A damaged file goes to the archive.
+const withPresentAnswers = async ({ files, home }: RestoreDeps, coming: ReadonlyArray<BackupFile>): Promise<Result<ReadonlyArray<BackupFile>, StepError>> => {
+  const old = coming.find(({ path }) => path === ANSWERS_FILE);
+  if (old === undefined) return ok(coming);
+  const text = await files.readText(`${home}/${ANSWERS_FILE}`);
+  if (!text.ok && text.error.kind !== 'not-found') return stopRestore(text.error.kind, `${text.error.message}. ${NOTHING_CHANGED}`);
+  if (!text.ok || !isWholeAnswers(text.value)) return ok(coming);
+  const together = answersTogether(parseAnswers(textIn(old.data) ?? ''), parseAnswers(text.value));
+  return ok([...coming.filter((file) => file !== old), { path: ANSWERS_FILE, data: new TextEncoder().encode(answersText(together)) }]);
+};
+
 // Each path that changes: the items, the memory as one folder, the plugins one by one, and the old state, which only goes away.
 const swapsOf = async ({ folders, home }: RestoreDeps, coming: ReadonlyArray<BackupFile>): Promise<Result<ReadonlyArray<Swap>, StepError>> => {
   const incoming = new Set(coming.map(({ path }) => (isMemory(path) ? 'memory' : path)));
@@ -164,7 +176,9 @@ const changeOf = async (deps: RestoreDeps, backup: Backup): Promise<Result<Chang
   const { plugins, ...news } = await pluginNews(deps, files);
   const approvals = await approvalsAfter(deps, news.pluginsToApprove);
   if (!approvals.ok) return approvals;
-  const coming = [...files.filter(({ path }) => path === 'items.json' || isMemory(path)), ...recordsIn(backup), ...plugins, ...approvals.value];
+  const records = await withPresentAnswers(deps, recordsIn(backup));
+  if (!records.ok) return records;
+  const coming = [...files.filter(({ path }) => path === 'items.json' || isMemory(path)), ...records.value, ...plugins, ...approvals.value];
   const swaps = await swapsOf(deps, coming);
   return swaps.ok ? ok({ coming, swaps: swaps.value, news }) : swaps;
 };

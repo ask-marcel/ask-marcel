@@ -137,6 +137,15 @@ export const answersText = ({ firstLookTold, answers, told, inPlan, names }: Ans
   return `${JSON.stringify({ version: VERSION, firstLookTold, answers: Object.fromEntries(answers), told: [...told], ...more }, undefined, 2)}\n`;
 };
 
+// After a restore: the answers of the backup and the ones that are here now. The one that is here now is newer, so it wins.
+export const answersTogether = (old: Answers, present: Answers): Answers => ({
+  firstLookTold: present.firstLookTold === '' ? old.firstLookTold : present.firstLookTold,
+  answers: new Map([...old.answers, ...present.answers]),
+  told: old.told.union(present.told),
+  inPlan: new Map([...old.inPlan, ...present.inPlan]),
+  names: new Map([...old.names, ...present.names]),
+});
+
 // A kind that the owner left out of the store is no news for him. A team and a group are one choice at the set-up, so one of them is enough.
 const CHOICE_OF: ReadonlyMap<string, ReadonlyArray<string>> = new Map([
   ['team', ['team', 'group']],
