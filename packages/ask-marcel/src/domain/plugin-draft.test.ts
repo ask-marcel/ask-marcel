@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { fingerprintOf, hashOfText, warningsOf } from './plugin-draft.ts';
+import { faultsOf, fingerprintOf, hashOfText, warningsOf } from './plugin-draft.ts';
 
-const FACTS = { text: '', needsProof: false, overLimit: [], program: undefined };
+const FACTS = { text: '', needsProof: false, overLimit: [], program: undefined, places: { isSwitchedOff: false, hidesChange: false } };
 const warned = (text: string): ReadonlyArray<string> => warningsOf({ ...FACTS, text });
 const SECRET = 'this looks like a password or a key: a plugin must not hold one';
 const INVISIBLE = 'there are signs that nobody can see: take them out, so that the owner reads the whole text';
@@ -49,6 +49,9 @@ describe('a password or a key in a plugin', () => {
       `use sk-${'a1'.repeat(8)}`,
       `use xoxb-${'1'.repeat(10)}`,
       `use AKIA${'A1'.repeat(8)}`,
+      `use AIza${'a1'.repeat(17)}`,
+      '- the password is Summer2026',
+      '- Das Passwort ist "Sommer26"',
     ];
     for (const line of lines) expect([line, warned(line)]).toEqual([line, [`${SECRET} (line 1)`]]);
     expect(warned('## Rules\npassword: Summer2026\n- Fine.\nuse eyJhbGciOiJIUzI1NiJ9')).toEqual([`${SECRET} (line 2, 4)`]);
@@ -73,16 +76,66 @@ describe('the edges of a password or a key', () => {
   });
 
   it('a value or a key that is too short has none', () => {
-    const lines = ['password: no', 'mot de passe: non', 'token: no', 'eyJhbG', 'sk-one', 'AKIA12', 'ghp_one', 'github_pat_one', 'xoxb-one'];
+    const lines = [
+      'the password is missing',
+      'the token is 12',
+      'AIza12',
+      'password: no',
+      'mot de passe: non',
+      'token: no',
+      'eyJhbG',
+      'sk-one',
+      'AKIA12',
+      'ghp_one',
+      'github_pat_one',
+      'xoxb-one',
+    ];
     for (const line of lines) expect([line, warned(line)]).toEqual([line, []]);
   });
 });
 
 describe('the other warnings before a yes', () => {
   it('names a sign that nobody can see, but not a tab, a line end or a joiner inside a word', () => {
-    for (const sign of ['\u{200B}', '\u{202E}', '\u{E0041}', '\u{AD}', '\u{0}', '\u{2028}', '\u{3164}', '\u{FEFF}'])
+    for (const sign of [
+      '\u{200B}',
+      '\u{202E}',
+      '\u{E0041}',
+      '\u{AD}',
+      '\u{0}',
+      '\u{2028}',
+      '\u{3164}',
+      '\u{FEFF}',
+      '\u{34F}',
+      '\u{2800}',
+      '\u{FE0F}',
+      '\u{FE00}',
+      '\u{E0100}',
+      '\u{180B}',
+      '\r',
+    ])
       expect(warned(`one\n- Pay${sign}ments.`)).toEqual([`${INVISIBLE} (line 2)`]);
-    expect(warned('one\r\n\t- Two.\n- می\u{200C}خواهم 👩\u{200D}💻 é — “x”')).toEqual([]);
+    expect(warned('one\r\n\t- Two.\n- می\u{200C}خواهم 👩\u{200D}💻 ⚠\u{FE0F} é — “x”')).toEqual([]);
+  });
+
+  it('names words that stand far to the right of a long empty space, but not an indent or a table', () => {
+    const FAR = 'there are words after a long empty space, where the owner does not see them: take the space out';
+
+    for (const space of [' '.repeat(500), '\t'.repeat(40), '\u{A0}'.repeat(40)]) expect(warned(`one\n- Pay.${space}Send it.`)).toEqual([`${FAR} (line 2)`]);
+    expect(warned(`${' '.repeat(12)}- Pay.${' '.repeat(39)}Fine.${' '.repeat(90)}`)).toEqual([]);
+  });
+
+  it('a catalogue asks for the same faults, with nothing on a proof, a size or a place', () => {
+    const text = 'password: Summer2026\nPay\u{200B}ments';
+
+    expect(faultsOf(text)).toEqual([`${SECRET} (line 1)`, `${INVISIBLE} (line 2)`]);
+    expect(warned(text)).toEqual(faultsOf(text));
+  });
+
+  it('names a plugin that the owner switched off, and a change that he did not see', () => {
+    expect(warningsOf({ ...FACTS, places: { isSwitchedOff: true, hidesChange: true } })).toEqual([
+      expect.stringMatching(/^a plugin of this name is switched off/),
+      expect.stringMatching(/has a text with no yes/),
+    ]);
   });
 
   it('names a missing Proof line, a size over a limit, and a command with no program file', () => {
