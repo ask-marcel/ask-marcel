@@ -53,9 +53,12 @@ The cursor stays, and no file changes. Correct the cause, then run `done` again.
 | "changed during the run: <name>: ..." | The plugin file changed after you read it | Run `plugins`, read the plugin again, and do its step again. Then write the entry with the new hash. |
 | "<name>: an agent plugin that is applied needs files ..." | No `files` | Add the list, or `[]`. |
 | "<name>: files names <path> ..." | The file is not there, is older than the collect, or is named two times | Name only the files that this run wrote. If the step was not done, do it now. |
+| "this run read changes and made no plan ..." | `plan` did not run, or it refused the text | Make the plan (`plan-commands.md`), then run `done`. |
 | "<name>: applied needs proof", or "needs why" | A missing field, or another result | Add the field. |
 
 `--no-receipt "<reason>"` closes the run with no entry. Use it only when the owner says so, with the owner's reason. The next plan shows it.
+
+`--no-plan "<reason>"` closes a run that read changes and has no plan. It is not a way around a refusal: the owner must say in this conversation that he wants no plan, and the reason is his. With nobody there (phase 1, a scheduled task), never use it: do not run `done`, and the next run reads the same changes again.
 
 ## 5. The close answer and the plan
 

@@ -35,10 +35,10 @@ read is a major change.
   calendar.
 - **A block that moves says where it goes.** The plan is written before your yes to the changes, so a moved block stood at its old
   time with no word.
-- **Your notes stay yours.** When a text of the plan had a line "## Your notes" in it, from a mail for example, the next plan put all
-  below that line into your notes. Your own words were never lost.
 - **"Remove Ask Marcel" asks before it changes anything.** Marcel could switch off the background update first, and ask then.
 - **The plan says "Plugins: none"** when you have no plugin, and no longer speaks of a receipt.
+- **No news gets lost without a plan.** When Marcel read your new mails and made no plan, he could close the run, and the next plan did
+  not name them. The program refuses that now. When you want no plan, say so: the next plan gives your reason.
 - **Clearer words.** A sign-in no longer promises a browser window on a computer that has none. An answer that belongs to another
   question is no yes. The line above the quoted mail in a reply is the one of the tool, and never comes twice.
 
