@@ -4,6 +4,13 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.1.0 - not public yet
+
+- **Marcel offers to build a plugin** when you ask for something that will come back, for example "I need this every Monday".
+  He answers first, offers one time in a conversation, and remembers a "no". He tries the rule on your real data with no change, shows
+  the full text, and saves it only after your yes. He writes rules only: they start no program. In a scheduled run, or in a mode
+  of the AI agent that skips questions, there is no offer and no yes.
+
 ## 1.0.1 - not public yet
 
 - **The texts name each AI agent that can start programs on your computer**, not only the Claude desktop app. Tried with

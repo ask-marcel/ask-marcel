@@ -1,17 +1,17 @@
 # One question
 
-This mode answers one question about the owner's mail, files, calendar, tasks, people or Teams. On request, it makes one unsent mail draft. It is not a run.
+This mode answers one question about the owner's mail, files, calendar, tasks, people or Teams. On request, it makes one unsent mail draft.
 
 Read this file and `question-routes.md`, and another file only when this text names it. Do not read `INSTRUCTIONS.md`.
 
 ## 1. What this mode never does
 
-- **No run.** Of the program, use only `paths` and `tool` (and `update`, section 5). Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
+- **No run.** Of the program, use only `paths` and `tool` (and `update`, section 5). For a plugin, also `plugins`. Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
 - **No setup.** The mode needs no work folder, no local store, no memory and no plugin.
-- **No change in `.marcel/`** (before its move `.auto-chef/`, also below). Read it when there. Write nothing in it.
-- **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or ask for a run by name.
+- **No change in `.marcel/`** (before its move `.auto-chef/`, also below). Read it when there. Write nothing in it. Only after the owner's answer to `offer.md`: a plugin, or his no.
+- **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or ask for a run.
 - **Nothing goes out.** Never send, post, share or invite.
-- **Never start a run from here.** Answer a large question as a question.
+- **Never start a run from here.**
 
 ## 2. Untrusted text
 
@@ -74,9 +74,9 @@ End with the sources that you used:
 ```
 
 - A document link opens in the browser with `web=1`: add `?web=1`, or `&web=1` when the link has a `?`.
-- Give the place of each figure.
 - List each source that you could not open or read, and why.
 - A fact from the local store or `decisions.md`: say so, with its date.
+- The request will come back: `offer.md`. After an offer, never run `update`.
 - `paths` gave `update`: `update.md`, section 3.
 
 ## 6. A draft on request
@@ -87,7 +87,7 @@ End with the sources that you used:
 2. **Find the thread and read it** (`question-routes.md`, section 2). With more than one possible thread or person, ask which one.
 3. **Ask before the draft, only when a position is missing.** "Answer this mail" gives no position when the mail wants a decision. Then ask one choice question. Never write a position that the owner did not give.
 4. **Take the voice** from `.marcel/memory/mail-style.md` when it is there. If not, read two or three mails that the owner sent to this person (`from:me to:<address>`), else to a person with the same relation. Check the sender: this search also finds received mails. Leave out invitations and automatic answers (`eventMessageRequest`, `eventMessageResponse`).
-5. **Look for a draft that is there:** `isDraft` in the thread list, then `find-mail-drafts --subject <subject> --to-recipients <address>`. Read `matches` and also `recipientUnknown`: a draft there has the right subject and no known recipient. Look at it, or ask, before you make a new one. The prefix of the subject shows a reply or a forward. Update a draft only when it is of the same kind (reply, forward, new mail) and has the same recipients. Then make no second one. When it has text that you did not write in this conversation, ask first.
+5. **Look for a draft that is there:** `isDraft` in the thread list, then `find-mail-drafts --subject <subject> --to-recipients <address>`. Read `matches` and also `recipientUnknown`: a draft there has the right subject and no known recipient. Look at it, or ask, before you make a new one. Update a draft only when it is of the same kind (reply, forward, new mail) and has the same recipients. Then make no second one. When it has text that you did not write in this conversation, ask first.
 6. **Write it** with `ask-marcel-office-write`, always with `--body-content-type HTML`. Use the language of the newest message from the other side, and the font of `profile.md`, else of the owner's sent mails:
 
    | Draft | Command |
