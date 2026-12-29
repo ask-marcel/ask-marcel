@@ -21,7 +21,7 @@ For the author of a `script` plugin (`plugins.md`) that takes minutes. First fin
 - Every plugin that starts a tool of Ask Marcel (`ask-marcel tool ...`, `ask-marcel-office-...`) gets the word `microsoft`: they share one sign-in and one copy.
 - A plugin that reads the files of another one needs the same word. They run in the order of their names. Plugins with no word have no fixed order.
 - Two plugins that write one temporary file in the workspace need the same word, or file names of their own.
-- When two plugins have the same `output` folder, or one inside the other, they never run together, whatever their words are.
+- When two plugins have the same `output` folder, or one inside the other, they never run together, whatever their words are. All plugins of the two words are then one line.
 - `timeout_minutes` counts from the start of the plugin. One that fails or is stopped does not touch the others.
 
 ## 3. Its files are news
