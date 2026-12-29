@@ -10,9 +10,6 @@ read is a major change.
   Claude, Hermes and Kimi Code; in the last two, a first short use by one person. The install knows the skills folders of Hermes and
   Kimi Code, and looks there for an old version too. The page on scheduled runs says what the documentation of these two promises,
   and that nobody has tried a scheduled run there.
-- **A catalogue of ten small plugins, in `catalog/` of the repository.** Each is a rule for the daily plan, with a card for the
-  website, and `index.json` is the list of all. No command reads it yet, and nothing changes in a run. A check refuses a text
-  that could start a program, that has an address, or that has no Proof line.
 
 ## 1.0.0 - 2026-12-29
 
