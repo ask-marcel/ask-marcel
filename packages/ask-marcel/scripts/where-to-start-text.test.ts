@@ -18,6 +18,12 @@ describe('a page on plugins that the agent reads alone', () => {
     }
   });
 
+  it('gives the full form of a read command before the first one', () => {
+    const intro = page('question-routes.md').split('\n## 1.', 1)[0] ?? '';
+    expect(intro).toContain('always run `<ask-marcel> tool ask-marcel-office-read <command>`');
+    expect(intro).toContain('With the zip for Bun on Windows, `<ask-marcel>` is the whole command of `bun.md`.');
+  });
+
   it('names the fingerprint that the yes takes when the text comes from the catalogue', () => {
     expect(page('catalog.md')).toContain(
       'Use the `fingerprint` that `--catalog <name>` gave you. After a change to the copy (his rows, his wishes), run `plugins --draft <name>` and use the new one.'
