@@ -52,8 +52,25 @@ export type DraftView = {
   readonly files: ReadonlyArray<string>;
   readonly warnings: ReadonlyArray<string>;
   readonly fingerprint: string;
+  // For a name of the catalogue: `unchanged`, `own-table` or `other-text`. The other two come with `plugins --catalog <name>`.
+  readonly catalog?: string;
+  readonly isOn?: boolean;
+  readonly toFill?: boolean;
   readonly text: string;
 };
+
+// What `plugins --catalog` prints: each plugin of the catalogue, and what the workspace has of it.
+export type CatalogRowView = {
+  readonly name: string;
+  readonly title: string;
+  readonly gets: string;
+  readonly reads: string;
+  readonly changes: string;
+  readonly hasTable: boolean;
+  readonly here: string;
+  readonly match?: string;
+};
+export const renderCatalog = (catalog: ReadonlyArray<CatalogRowView>): string => toJsonDocument({ catalog });
 
 export const renderDraft = (draft: DraftView): string => toJsonDocument(draft);
 
