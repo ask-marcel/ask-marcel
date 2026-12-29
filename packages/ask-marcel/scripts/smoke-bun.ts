@@ -32,7 +32,7 @@ for (const folder of [home, workspace, skills, links]) mkdirSync(folder, { recur
 const systemPath = isWindows ? `${path.join(windows, 'System32')};${windows}` : '/usr/bin:/bin';
 if (!isWindows) symlinkSync(process.execPath, path.join(links, 'bun'));
 const env: Record<string, string> = { PATH: systemPath, HOME: home, TMPDIR: home, ASKMARCEL_UPDATE_CHECK: 'off' };
-if (isWindows) Object.assign(env, { SystemRoot: windows, USERPROFILE: home, TEMP: home, TMP: home, LOCALAPPDATA: path.join(home, 'local') });
+if (isWindows) Object.assign(env, { SystemRoot: windows, USERPROFILE: home, TEMP: home, TMP: home, LOCALAPPDATA: path.join(home, 'local'), PATHEXT: '.COM;.EXE' });
 const skill = path.join(skills, 'ask-marcel');
 const bin = path.join(skill, 'bin');
 const start = bunCommand(process.execPath, (name) => path.join(bin, name));
@@ -270,7 +270,8 @@ for (const channel of ${JSON.stringify(CHANNELS)}) try {
   process.exit(0);
 } catch (error) { console.log(channel, String(error.message).slice(0, 300)); }`;
 writeFileSync(opener, OPEN);
-const opened = run([...start.slice(0, -1), opener]);
+// A browser on Windows needs more variables than ours.
+const opened = run([...start.slice(0, -1), opener], { more: isWindows ? { ...(process.env as Record<string, string>), ...env } : {} });
 const hasNone = CHANNELS.every((channel) => opened.output.includes(`Chromium distribution '${channel}' is not found`));
 report(`Playwright opens a browser${hasNone ? ' (there is none on this computer: not tried)' : ''}`, hasNone || opened.output.includes(' opened'), opened.output);
 rmSync(opener);
