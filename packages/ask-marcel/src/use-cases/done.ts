@@ -137,14 +137,14 @@ const UNTOLD = {
 
 // Another run can have written its collect over the one of this run. When no plan told the news of that collect, a close would
 // hide them. With another run beside it, which is open or closed last, the program cannot know whose collect it is. It names no
-// run to close: the caller can be a third one.
-const checkClose = async (deps: DoneDeps, record: CollectRecord, state: RunState | undefined): Promise<Result<undefined, StepError>> => {
+// run to close: the caller can be a third one. When the owner wants no plan, only an open run counts: the last one has its close.
+const checkClose = async (deps: DoneDeps, record: CollectRecord, state: RunState | undefined, noPlan?: string): Promise<Result<undefined, StepError>> => {
   const move = checkMove(record, state);
   if (!move.ok) return move;
   const { startedAt } = record;
   const stamp = runStamp(new Date(startedAt));
   const told = await toldOf(deps.files, deps.home, stamp);
-  if (told === 'told' || !(await isOtherRun(deps.files, deps.home, state, stamp))) return ok(undefined);
+  if (told === 'told' || !(await isOtherRun(deps.files, deps.home, state, stamp, noPlan === undefined ? undefined : 'open'))) return ok(undefined);
   const { why, next } = UNTOLD[told];
   return refuse('not-told', `the collect that started at ${startedAt} cannot close: ${why}, and it can be the one of another run. ${OWN_RUN}${next}`);
 };
@@ -217,7 +217,7 @@ export const createDone =
       const cursor = state.value?.cursor ?? null;
       return ok({ moved: false, cursor, previousCursor: cursor, reason: KEPT });
     }
-    const check = await checkClose(deps, collected.value.record, state.value);
+    const check = await checkClose(deps, collected.value.record, state.value, options.noPlan);
     if (!check.ok) return check;
     const receipt = await receiptFor(deps, collected.value, options);
     if (!receipt.ok) return receipt;

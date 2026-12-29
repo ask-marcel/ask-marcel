@@ -20,18 +20,20 @@ const endOf = async (files: Files, home: string, stamp: string): Promise<number>
   return record.ok && record.value.ok ? Date.parse(record.value.endedAt) : Number.NaN;
 };
 
-// The folders of the runs that can still be closed, or whose receipt can still come: no later run closed.
-export const liveRuns = async (files: Files, home: string, state: RunState | undefined): Promise<ReadonlyArray<string>> => {
+// The folders of the runs that can still be closed, or whose receipt can still come: no later run closed. `only`: without the
+// run that closed last.
+export const liveRuns = async (files: Files, home: string, state: RunState | undefined, only?: 'open'): Promise<ReadonlyArray<string>> => {
   const listed = await files.listEntries(`${home}/runs`);
   const cursor = state === undefined ? 0 : Date.parse(state.cursor);
+  const isLive = (end: number): boolean => (only === 'open' ? end > cursor : end >= cursor);
   const names = listed.ok ? listed.value.map(({ name }) => name) : [];
-  const found = await Promise.all(names.map(async (name) => ((await endOf(files, home, name)) >= cursor ? name : [])));
+  const found = await Promise.all(names.map(async (name) => (isLive(await endOf(files, home, name)) ? name : [])));
   return found.flat();
 };
 
-// Is there a run beside the one of `stamp` that gave its changes, and that is open or closed last?
-export const isOtherRun = async (files: Files, home: string, state: RunState | undefined, stamp: string): Promise<boolean> => {
-  const live = await liveRuns(files, home, state);
+// Is there a run beside the one of `stamp` that gave its changes, and that is open or closed last? `only`: one that is open.
+export const isOtherRun = async (files: Files, home: string, state: RunState | undefined, stamp: string, only?: 'open'): Promise<boolean> => {
+  const live = await liveRuns(files, home, state, only);
   const others = live.filter((one) => one !== stamp);
   const summaries = await Promise.all(others.map(async (one) => files.readText(summaryPath(home, one))));
   return summaries.some((summary) => summary.ok);

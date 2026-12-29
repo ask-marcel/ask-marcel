@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { IndexedMessage } from '../domain/message-index.ts';
 import type { AccountedPlugin } from '../domain/plugin-receipt.ts';
+import { err } from '../domain/result.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import type { FilesFake } from '../test-helpers/files-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
@@ -80,7 +81,7 @@ describe('a run that read news', () => {
     const refused = await close(run);
 
     expect(refused).toMatchObject(REFUSED);
-    expect(refused.ok ? '' : refused.error.message).toContain('run `plan`, then `done`. Only when the owner says that he wants no plan: --no-plan');
+    expect(refused.ok ? '' : refused.error.message).toMatch(/run `plan`, then `done`\..*Only when the owner says that he wants no plan: --no-plan/);
     expect(run.files.written).toEqual(before);
     await plan(run);
     expect(await close(run)).toMatchObject(CLOSED);
@@ -102,6 +103,52 @@ describe('a run that read news', () => {
     await collect(run, '12');
     await readRun(run, '12', ['<a@mail>', '<12@mail>']);
     expect(await plan(run, '12')).not.toContain('I am on holiday');
+  });
+});
+
+const secondDay = async (): Promise<Run> => {
+  const run = newRun();
+  await collect(run, '09');
+  await readRun(run, '09', ['<a@mail>']);
+  await plan(run);
+  expect(await close(run)).toMatchObject(CLOSED);
+  await collect(run, '10');
+  await readRun(run, '10', ['<a@mail>', '<b@mail>']);
+  return run;
+};
+
+describe('on the second day, after a normal close', () => {
+  it('a run with news and no plan is refused, and closes with the reason of the owner', async () => {
+    const run = await secondDay();
+    expect(await close(run)).toMatchObject(REFUSED);
+    expect(await close(run, { ...CLOSE, noPlan: 'I am on holiday' })).toMatchObject(CLOSED);
+  });
+
+  it('a plan that could not be written is no plan: it leaves no move list, so the run does not close', async () => {
+    const run = await secondDay();
+    const { files } = run;
+    const locked: FilesFake = {
+      ...files,
+      writeText: async (file, text) => (file === PLAN ? err({ kind: 'write-failed', path: file, message: 'the file is open' }) : files.writeText(file, text)),
+    };
+
+    await expect(plan({ ...run, files: locked }, '10')).rejects.toThrow('the file is open');
+    expect(files.removed).toContain(`${HOME}/runs/${stampAt('10')}/moves.json`);
+  });
+});
+
+describe('a reason for no plan that is not true', () => {
+  it.each([
+    ['with a plan', ['<a@mail>'], true],
+    ['with nothing new', [], false],
+  ])('is not kept: a run %s', async (_why, keys, hasPlan) => {
+    const run = newRun();
+    await collect(run, '09');
+    await readRun(run, '09', keys);
+    if (hasPlan) await plan(run);
+    expect(await close(run, { ...CLOSE, noPlan: 'not true' })).toMatchObject(CLOSED);
+
+    expect(await textAt(run.files, `${HOME}/plugins-applied.json`)).not.toContain('not true');
   });
 });
 
