@@ -56,6 +56,7 @@ import '../src/presenter/render-diff.ts';
 import '../src/presenter/render-done.ts';
 import '../src/presenter/render-items.ts';
 import '../src/presenter/render-job.ts';
+import '../src/presenter/render-new-places.ts';
 import '../src/presenter/render-paths.ts';
 import '../src/presenter/render-people.ts';
 import '../src/presenter/render-plan.ts';
