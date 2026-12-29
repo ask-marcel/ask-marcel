@@ -1,0 +1,130 @@
+import { meetingType } from './agenda.ts';
+import { copyAgeLines } from './copy-age.ts';
+import { shownNameOf } from './failed-part.ts';
+import type { FirstPage, PageRow } from './first-page.ts';
+import { idsOf } from './first-page.ts';
+import { calendarWords } from './first-copy-view.ts';
+import type { Item, ItemKind } from './items.ts';
+import { signInRequest } from './plan-sign-in.ts';
+import { isDueBy, linkListOf, linksOf, sectionOf, tableOf } from './plan-tables.ts';
+import type { PlanView } from './plan-view.ts';
+import { meetingsOn, messagesOf, stoppedLines } from './plan-view.ts';
+import { cutWords } from './reader-words.ts';
+import { receiptBullets } from './receipt-view.ts';
+import type { LocalTime } from './zone-time.ts';
+import { localOf, spanOf } from './zone-time.ts';
+
+// The first page of a long plan. The agent chooses its rows, and the program writes the counts of all that is not on it: the
+// owner always sees how much the annex holds, and nothing is hidden in silence.
+
+const ANNEX = '[annex](#annex)';
+const FACTS = 3;
+// The most words of a free text of the agent on the page. The annex has all of it.
+const WORDS = { summary: 60, fact: 40, note: 25 };
+
+type Page = { readonly view: PlanView; readonly local: LocalTime; readonly rows: FirstPage; readonly items: ReadonlyMap<number, Item>; readonly rest: ReadonlyArray<Item> };
+
+const oneLine = (text: string): string => text.trim().replaceAll(/\s+/g, ' ');
+const blocksOf = (blocks: ReadonlyArray<string>): string => blocks.filter((block) => block !== '').join('\n\n');
+
+const notUpdatedLine = (view: PlanView): ReadonlyArray<string> => {
+  const runs = view.sources.filter((one) => one.status === 'failed' || one.status === 'busy').map((one) => one.source);
+  const names = [...runs, ...(view.failed?.sources ?? []).map((one) => shownNameOf(one))];
+  return names.length === 0 ? [] : [`- **Not updated:** ${names.join(', ')}. The ${ANNEX} says why.`];
+};
+
+const messagesLine = (view: PlanView): ReadonlyArray<string> => {
+  const count = [...(view.storeZone ?? []), ...messagesOf(view), ...receiptBullets(view.receipt)].length;
+  return count === 0 ? [] : [`- Messages on the copy of your data and the plugins: **${count}**, at the start of the ${ANNEX} and in "Need to know".`];
+};
+
+const factsOf = ({ needToKnow }: PlanView['text']): string => {
+  const more = needToKnow.length > FACTS ? [`- More facts: **${needToKnow.length - FACTS}**, in the ${ANNEX}, "Need to know".`] : [];
+  return [...needToKnow.slice(0, FACTS).map((fact) => `- ${cutWords(oneLine(fact), WORDS.fact)}`), ...more].join('\n');
+};
+
+const headOf = ({ view, local, rows, items }: Page): string =>
+  blocksOf([
+    `# Plan, ${local.weekday} ${local.day}`,
+    ...signInRequest(view.signIn),
+    ...stoppedLines(view.stopped),
+    `Updated **${local.time}** · **${items.size} open items**: ${idsOf(rows).length} here, all ${items.size} in the ${ANNEX}`,
+    [...copyAgeLines(view.copyAge, view.zone.zone), ...notUpdatedLine(view), ...messagesLine(view)].join('\n'),
+    cutWords(oneLine(view.text.summary), WORDS.summary),
+    factsOf(view.text),
+  ]);
+
+const isIn = (text: string, words: string): boolean => text.toLowerCase().includes(words.toLowerCase());
+const sentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`);
+
+// The two warnings of a title that a short text must not lose (`plan.md`).
+const WARNINGS = [
+  ['Check before the send', '**Check before the send:** see the annex'],
+  ['attachment not read', '**Attachment not read**'],
+] as const;
+const textOf = (row: PageRow, item: Item): string => {
+  const text = oneLine(row.text ?? item.title);
+  const lost = WARNINGS.filter(([words]) => isIn(item.title, words) && !isIn(text, words)).map(([, warning]) => warning);
+  return lost.length === 0 ? text : [sentence(text), ...lost].join(' ');
+};
+
+type Shown = { readonly row: PageRow; readonly item: Item };
+const shownOf = ({ items }: Page, rows: ReadonlyArray<PageRow>): ReadonlyArray<Shown> =>
+  rows.map((row) => ({ row, item: items.get(row.id) })).filter((shown): shown is Shown => shown.item !== undefined);
+
+const restOf = ({ rest }: Page, kinds: ReadonlyArray<ItemKind>): ReadonlyArray<Item> => rest.filter((item) => kinds.includes(item.kind));
+const dueOf = (page: Page, kinds: ReadonlyArray<ItemKind>): ReadonlyArray<Item> => restOf(page, kinds).filter((item) => isDueBy(item, page.local.day));
+const countLine = (words: string, count: number, place: string, more = ''): string => (count === 0 ? '' : `${words}: **${count}**, ${more}in the ${ANNEX}, "${place}".`);
+
+const nowOf = (page: Page): string => {
+  const rows = shownOf(page, page.rows.now).map(({ row, item }) => {
+    const late = item.due !== null && item.due < page.local.day ? ` (due ${item.due})` : '';
+    return [`#${item.id}`, `${textOf(row, item)}${late}`, linkListOf(item)];
+  });
+  const more = countLine('Also due today or late', dueOf(page, ['action', 'task']).length, 'Actions today');
+  const table = rows.length === 0 ? '' : tableOf(['Id', 'Do', 'Ready'], rows);
+  return sectionOf('Now', blocksOf([table, more]) || 'Nothing is due today.');
+};
+
+const decideOf = (page: Page): string => {
+  const rows = shownOf(page, page.rows.decide).map(({ row, item }) => [`#${item.id}`, `${textOf(row, item)}${linksOf(item)}`, oneLine(row.advice ?? ''), item.due ?? '']);
+  const due = dueOf(page, ['decision']).length;
+  const more = countLine('Other decisions', restOf(page, ['decision']).length, 'Decisions for you', due === 0 ? '' : `${due} of them due today or late, `);
+  const table = rows.length === 0 ? [] : [`Answer in the chat with the number, for example "${rows[0]?.[0] ?? ''} yes".`, tableOf(['Id', 'Question', 'My advice', 'By'], rows)];
+  return sectionOf('Decide', blocksOf([...table, more]) || 'No open decision.');
+};
+
+const meetingsOf = ({ view, local }: Page): string => {
+  const rows = meetingsOn(view, (day) => day === local.day)
+    .filter((row) => meetingType(row) === 'Meeting')
+    .map((row) => [spanOf(row.start, row.end, view.zone.zone), row.subject.trim(), cutWords(oneLine(view.text.meetingNotes[row.eventId] ?? ''), WORDS.note)]);
+  return sectionOf('Meetings', rows.length === 0 ? (calendarWords(view.firstCopy) ?? 'No meeting today.') : tableOf(['Time', 'Meeting', 'Note'], rows));
+};
+
+const notesOf = (page: Page): string => {
+  const lines = shownOf(page, page.rows.notes).map(({ row, item }) => `- #${item.id} ${textOf(row, item)}${linksOf(item)}`);
+  return lines.length === 0 ? '' : sectionOf('Notes to self', lines.join('\n'));
+};
+
+const teamOf = (page: Page): string => {
+  const { view, rows, items } = page;
+  const titles = (ids: ReadonlyArray<number>): string => ids.map((id) => items.get(id)?.title ?? '').join('; ');
+  const table = rows.team.map((row) => [row.who, oneLine(row.text ?? titles(row.ids)), row.ids.map((id) => `#${id}`).join(' ')]);
+  const texts = view.textsFile === undefined ? '' : `The texts are ready to post: [${view.textsFile}](${view.textsFile}).`;
+  const more = countLine('Also to chase today or late', dueOf(page, ['waiting']).length, 'Waiting on others');
+  const body = blocksOf([texts, table.length === 0 ? '' : tableOf(['Who', 'What', 'Items'], table), more]);
+  return body === '' ? '' : sectionOf('Team', body);
+};
+
+const lastLineOf = ({ rest, local }: Page): string => {
+  const count = rest.filter((item) => item.kind !== 'decision' && !isDueBy(item, local.day)).length;
+  return `Later, nothing to do today: **${count}**, in the ${ANNEX}. Write your own remarks in [Your notes](#your-notes), the last section.`;
+};
+
+export const renderPage = (view: PlanView, rows: FirstPage): string => {
+  const open = view.items.filter((item) => item.state === 'open');
+  const shown = new Set(idsOf(rows));
+  const local = localOf(view.now.toISOString(), view.zone.zone);
+  const page: Page = { view, local, rows, items: new Map(open.map((item) => [item.id, item])), rest: open.filter((item) => !shown.has(item.id)) };
+  return `${blocksOf([headOf(page), nowOf(page), decideOf(page), meetingsOf(page), notesOf(page), teamOf(page), lastLineOf(page)])}\n`;
+};
