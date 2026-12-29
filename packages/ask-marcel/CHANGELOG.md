@@ -18,6 +18,8 @@ read is a major change.
 - **The helpers find your files and your answers.** The brief of each helper gives the full place of your profile and of each page. A mail
   that you sent before a question no longer counts as your answer to it. The decision files of the helpers all have the same columns.
 - **The install of the zip for Bun looks at Bun first**, before it touches an old version.
+- **A block of tomorrow is no longer in the table of today.** The plan showed a preparation or a follow-up of another day under today, with
+  only its hour. Now it is under "Later this week" with its day. For a day that the plan does not show, `plan` refuses the text and names the block.
 
 ## 1.0.1 - 2026-12-29
 
