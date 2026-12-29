@@ -2,7 +2,7 @@
 
 ## 1. What a plugin is
 
-A plugin is one Markdown file in `<workspace>/.marcel/plugins/`. Each `*.md` file in this folder is a plugin. It is on after the owner's yes. The file name is the plugin name: `<name>.md`, with lower-case letters, digits and hyphens, a letter first. A plugin adds a source, a research tool or a rule to the run. The package holds no plugin, and a run works with zero plugins.
+A plugin is one Markdown file in `<workspace>/.marcel/plugins/`. It is on after the owner's yes. The file name is the plugin name: `<name>.md`, with lower-case letters, digits and hyphens, a letter first. A plugin adds a source, a research tool or a rule to the run. None is on by itself, and a run works with none. The program holds a catalogue that the owner can add from: `catalog.md`.
 
 To turn a plugin off, move its file out of `plugins/`, for example to `.marcel/plugins-off/`. No step reads that folder.
 
@@ -42,7 +42,7 @@ The yes covers the files that the command names. It does not cover the files tha
 
 - Only the researcher uses it, at step 6.
 - `## Research` gives the read-only commands, their limits (time window, row count, network) and one example.
-- A plugin of each kind with a `## Research` section that is not empty is in the `research` list.
+- A plugin with a `## Research` section is in the `research` list, but never a `rule` plugin.
 - `command` names the program. `check` looks for it in the package, then on the PATH. A missing program goes into `missingResearchTools`. The run continues, and the researcher does not use that plugin. A `tool` plugin with no `command` uses a connector of the harness, and `check` does not look for it.
 
 ## 3. The rule kind
