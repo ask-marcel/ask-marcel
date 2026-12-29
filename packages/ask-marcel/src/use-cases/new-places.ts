@@ -1,4 +1,4 @@
-import { ANSWERS_FILE, answersText, FOUND_FILE, openPlaces, parseAnswers, parseFound } from '../domain/new-places.ts';
+import { ANSWERS_FILE, answersText, FOUND_FILE, joinedForDay, openPlaces, parseAnswers, parseFound } from '../domain/new-places.ts';
 import type { Answer, Answers, FoundPlaces, OpenPlaces, Place } from '../domain/new-places.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
@@ -30,7 +30,7 @@ const failed = (cause: string, message: string): Result<never, StepError> => err
 
 type Now = { readonly found: FoundPlaces; readonly answers: Answers; readonly open: OpenPlaces };
 
-const NOTHING: FoundPlaces = { firstLookAt: '', notCopied: 0, found: [] };
+const NOTHING: FoundPlaces = { firstLookAt: '', notCopied: 0, found: [], joined: [] };
 
 // With no look of the sync tool yet, nothing is new. Answers that the disk refuses stop the command: without them, a "no" would be asked again.
 const nowOf = async ({ files, home, store }: NewPlacesDeps): Promise<Result<Now, StepError>> => {
@@ -108,4 +108,23 @@ export const answerNewPlaces = async (deps: NewPlacesDeps, { yes, no }: NewPlace
   if (!copied.ok) return copied;
   const done = await keep(deps, withAnswer(answers, wanted, 'yes'));
   return done.ok ? ok({ ...names, ...copied.value }) : done;
+};
+
+type PlanPlaces = Pick<NewPlacesDeps, 'files' | 'home' | 'store'>;
+
+// For `plan`: the line on what comes in by itself, and what to keep after the plan is written. Answers that cannot be read stay as they
+// are, and the plan has the line.
+export const joinedPlacesForPlan = async (
+  { files, home, store }: PlanPlaces,
+  today: string
+): Promise<{ readonly lines: ReadonlyArray<string>; readonly keepShown: () => Promise<void> }> => {
+  const text = await files.readText(`${store}/${FOUND_FILE}`);
+  const kept = await files.readText(`${home}/${ANSWERS_FILE}`);
+  const before = parseAnswers(kept.ok ? kept.value : '');
+  const { lines, after } = joinedForDay(parseFound(text.ok ? text.value : '') ?? NOTHING, before, today);
+  const canKeep = kept.ok || kept.error.kind === 'not-found';
+  const keepShown = async (): Promise<void> => {
+    if (canKeep && answersText(after) !== answersText(before)) await files.writeText(`${home}/${ANSWERS_FILE}`, answersText(after));
+  };
+  return { lines, keepShown };
 };
