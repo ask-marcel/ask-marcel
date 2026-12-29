@@ -4,6 +4,11 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.3.0 - not public yet
+
+- **A slow plugin can rest.** With `every_hours: 6` in its file, `collect` starts it only when its last run began 6 hours ago or more. The
+  plan then uses its last files, and says from when they are. A failed run is tried again at once. Without the line, nothing changes.
+
 ## 1.1.0 - not public yet
 
 - **The right weekday in an answer.** `paths` gives `ownerNow`: the day, the weekday and the hour of the owner, with the time zone and
