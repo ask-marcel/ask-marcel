@@ -121,7 +121,8 @@ const forgottenOf = (page: FirstPage, items: ReadonlyArray<Item>, today: string)
   const shown = new Set(idsOf(page));
   const due = items.filter((item) => isOpenBy(item, today) && !shown.has(item.id));
   const decisions = page.decide.length < LIMITS.decide.rows ? due.filter((item) => isDecision(item)) : [];
-  const toDo = page.now.length < LIMITS.now.rows ? due.filter((item) => (item.kind === 'action' || item.kind === 'task') && item.due === today) : [];
+  const room = LIMITS.now.rows - page.now.length;
+  const toDo = room > 0 ? due.filter((item) => (item.kind === 'action' || item.kind === 'task') && item.due === today) : [];
   return [
     ...lineFor(
       decisions.map((item) => item.id),
@@ -129,7 +130,7 @@ const forgottenOf = (page: FirstPage, items: ReadonlyArray<Item>, today: string)
     ),
     ...lineFor(
       toDo.map((item) => item.id),
-      'is due today, and it has no row: put it in now, or in team'
+      `is due today and has no row: now has room for ${room} more`
     ),
   ];
 };

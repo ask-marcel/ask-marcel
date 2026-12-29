@@ -125,7 +125,7 @@ describe('the check of the first page against the items', () => {
       return checked.ok || checked.error.message;
     };
 
-    expect(problem({ now: rowsOf(6, 70) })).toBe('firstPage: #76, #77 is due today, and it has no row: put it in now, or in team');
+    expect(problem({ now: rowsOf(6, 70) })).toBe('firstPage: #76, #77 is due today and has no row: now has room for 1 more');
     expect(problem({ now: rowsOf(7, 70) })).toBe(true);
     expect(problem({ now: rowsOf(6, 70), notes: [{ id: 76 }], team: [{ who: 'Ann', ids: [77] }] })).toBe(true);
   });
