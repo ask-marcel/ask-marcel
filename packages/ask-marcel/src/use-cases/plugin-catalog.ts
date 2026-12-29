@@ -58,11 +58,13 @@ export const createListCatalog =
 
 // The text that goes into `plugins-draft/`. Undefined: the text that is there stays, and the answer is about that one.
 type OwnTexts = { readonly draft: string | undefined; readonly live: string | undefined };
+// With an open row he still has to fill it in: that needs a copy in `plugins-draft/`, since the one that is on never changes.
+const isComplete = (text: string, plugin: CatalogPlugin): boolean => matchOf(text, plugin) !== 'other-text' && !hasOpenRow(text);
 const textToLay = (plugin: CatalogPlugin, { draft, live }: OwnTexts): Result<string | undefined, StepError> => {
   const { name } = plugin;
   if (draft !== undefined && matchOf(draft, plugin) === 'other-text')
     return refuse('draft-waits', `another text of "${name}" waits in ${DRAFTS}/: ask the owner if he still wants that one. Nothing was changed`);
-  if (draft === undefined && live !== undefined && matchOf(live, plugin) !== 'other-text') return ok(undefined);
+  if (draft === undefined && live !== undefined && isComplete(live, plugin)) return ok(undefined);
   if (draft !== undefined && matchOf(draft, plugin) === 'own-table') return ok(undefined);
   const text = withOwnRows(plugin, live ?? '');
   return text === undefined ? refuse('own-table', `"${name}" in ${ON}/ has a table that does not fit the one of the catalogue: it stays. Nothing was changed`) : ok(text);
