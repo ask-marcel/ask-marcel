@@ -16,7 +16,9 @@ describe('the AI agents that the texts name', () => {
     expect(readme).toContain('Tried with Claude, Hermes and Kimi Code.');
     expect(readme).toContain('Cowork, web chats and cloud agents do not work.');
     expect(guide).toContain('Tried with Claude, Hermes and Kimi Code.');
-    expect(guide).toContain('in a first short use: it worked well. A daily plan by itself (a scheduled run) was not tried there. |');
+    expect(guide).toContain(
+      'in a first short use: Hermes on Linux, Kimi Code on Windows. Both worked with no problem. A daily plan by itself (a scheduled run) was not tried there. |'
+    );
     expect(guide).toContain('It blocks the internet for programs until you allow it.');
   });
 
@@ -40,7 +42,8 @@ describe('the AI agents that the texts name', () => {
   it('are called tried on the page of the harnesses only for what somebody did there', () => {
     const tried = harnesses.split('## 3. What was tried', 2)[1]?.split('\n## ', 1)[0] ?? '';
 
-    expect(tried).toContain('| 29 December 2026: a first short use by one person | Worked well |');
+    for (const row of ['| Hermes Agent | Linux |', '| Kimi Code | Windows |'])
+      expect(tried).toContain(`${row} 29 December 2026: a first short use by one person | Worked, with no problem |`);
     expect(tried).toContain('| Hermes Agent, Kimi Code | All | A scheduled run | Not tried yet |');
     expect(tried).toContain('| Codex | All | Everything | Not tried yet |');
     expect(tried).toContain('A scheduled run: the start of the program, a console window, the app closed, a run after sleep | Not tried yet |');

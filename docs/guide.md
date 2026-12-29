@@ -29,7 +29,7 @@ Marcel is a skill: a folder with instructions and a program, which your AI agent
 | Agent | What we know |
 |:---|:---|
 | Claude desktop app, **Code** tab with **Local** | We tried it. This guide shows its steps. |
-| Hermes, Kimi Code | Tried on 29 December 2026 by one person, in a first short use: it worked well. A daily plan by itself (a scheduled run) was not tried there. |
+| Hermes, Kimi Code | Tried on 29 December 2026 by one person, in a first short use: Hermes on Linux, Kimi Code on Windows. Both worked with no problem. A daily plan by itself (a scheduled run) was not tried there. |
 | Codex | Nobody has tried Marcel there yet. It blocks the internet for programs until you allow it. |
 | Cowork, a web chat, a normal chat, a cloud agent | Does not work: Marcel's sign-in cannot open its window on your screen from there. |
 
@@ -48,7 +48,7 @@ The steps should be the same in each AI agent. The names of the buttons are thos
 3. **Make a new, empty folder**, for example "Marcel". Do not put it in OneDrive or in a shared folder: it will hold a copy of your mail. Use no folder that you got from someone else.
 4. **Open that folder in your AI agent.** In the Claude desktop app: the **Code** tab, then **Local**.
 5. **Drop the zip** into the message box, and write: "Install this skill." If the box does not take the zip, write where the file is.
-6. Your agent asks where to install it. Choose "For all my projects". With Hermes or Kimi Code, name the folder yourself ([see above](#which-ai-agent)). It compares the fingerprint with the one on the release page. When it cannot, it asks you to compare, and it installs no zip that nobody compared. Then it tells you that the program has no signature yet, and goes on only after your yes. After a stop, it says where the unpacked folder is, and offers to delete it.
+6. Your agent asks where to install it. Choose "For all my projects". With Hermes or Kimi Code, name the folder yourself ([see above](#which-ai-agent)). Your agent compares the fingerprint with the one on the release page. When it cannot, it asks you to compare, and it installs no zip that nobody compared. Then it tells you that the program has no signature yet, and goes on only after your yes. After a stop, it says where the unpacked folder is, and offers to delete it.
 7. When it is ready, open a **new session** in the same folder.
 
 ## Your computer shows a warning
