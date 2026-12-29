@@ -1,19 +1,20 @@
-# Ask Marcel
+<h1 align="center">Ask Marcel</h1>
 
-**You own the decisions. Marcel owns the execution.**
+<h2 align="center">You own the decisions.<br>Marcel owns the execution.</h2>
 
 Marcel is an AI teammate for people who work in Microsoft 365. He reads your Outlook, Teams and files, and prepares your replies, meetings and daily plan. You check his work, and you press send.
 
 Ask Marcel is an add-on (a "skill") for the [Claude desktop app](https://claude.com/download). It is free and open source.
 
-**[Website](https://www.ask-marcel.com) · [Download](https://www.ask-marcel.com/#install) · [Guide](docs/guide.md) · [Questions](https://www.ask-marcel.com/#faq)**
+<p align="center"><b><a href="https://www.ask-marcel.com">Website</a> · <a href="https://www.ask-marcel.com/#install">Download</a> · <a href="docs/guide.md">Guide</a> · <a href="https://www.ask-marcel.com/#faq">Questions</a></b></p>
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/chat-dark.png">
   <img src="docs/images/chat-light.png" width="720" alt="A chat with Marcel. You ask: What did I miss from Anna this week? Marcel answers: Two updates on the Q3 budget. The deadline moved to Friday, and your Thursday is free. You say: Ask her for the final numbers. Marcel: Your draft is in Outlook. You press send.">
 </picture>
-
-<sub>An invented example, shortened.</sub>
+<br><sub>An invented example, shortened.</sub>
+</p>
 
 ## Start in three steps
 
@@ -23,7 +24,7 @@ Ask Marcel is an add-on (a "skill") for the [Claude desktop app](https://claude.
 2. **Drop it into Claude.** In the Claude desktop app, open the **Code** tab (you write no code there), choose **Local** (this computer), and open a new, empty folder that is not in OneDrive. Drop the zip into the message box and write:
 
    ```text
-   Install this skill. The zip has no signature yet.
+   Install this skill.
    ```
 
 3. **Say hello to your work.** Start a new session (a new conversation) in the same folder and write the line below. A browser window opens, and you sign in to Microsoft there, never in the chat.
