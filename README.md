@@ -61,7 +61,7 @@ To end the sign-in on this computer, run `ask-marcel.exe tool ask-marcel-office-
 
 ## The background update
 
-Ask Marcel can keep the copy up to date while you work. It asks you first, and without your yes nothing runs. After a yes, a job in the scheduler of your computer starts it every 30 minutes, in the hours that you chose, also when your AI app is closed. It works while the computer is on and you are signed in to it. It uses no AI and changes nothing in Microsoft 365.
+Ask Marcel can keep the copy up to date while you work. It asks you first, and without your yes nothing runs. After a yes, a job in the scheduler of your computer starts it every 30 minutes, in the hours that you chose, also when your AI app is closed. It works while the computer is on and you are signed in to it. It uses no AI, and it changes no mail, no event and no task. For slides or an `.rtf` file in a new mail or group post, it puts a copy in the folder `.ask-marcel-temp` of your OneDrive to make a PDF, then deletes it. When that delete fails, the copy can stay there.
 
 About once a day, a browser window for the Microsoft sign-in can open by itself, and it should close again by itself. When it does not work, it comes again at most two times a day, or three on the first day or with very long hours. Each work folder counts for itself. Do not type in it, and do not approve a sign-in request on your phone that you did not expect. When Ask Marcel says that you must sign in, say "Ask Marcel, sign in".
 
