@@ -2,7 +2,7 @@
 export const EXIT_DONE = 0;
 export const EXIT_STOPPED = 1;
 export const EXIT_BAD_OPTIONS = 2;
-// `collect`: a plugin failed. `check`: the workspace is not ready. `write plan`: a line is refused. `write apply`: a
+// `backup`: the owner must say yes to the folder first. `collect`: a plugin failed. `check`: the workspace is not ready. `write plan`: a line is refused. `write apply`: a
 // line is not done.
 export const EXIT_DONE_WITH_FAILURES = 3;
 
@@ -25,3 +25,6 @@ export const exitCodeOfWriteApply = (summary: { readonly notDone: ReadonlyArray<
 // A line that is not back, or a line that possibly changed Microsoft 365 with no undo, is for the owner to look at.
 export const exitCodeOfWriteUndo = (summary: { readonly lines: ReadonlyArray<{ readonly complete: boolean }>; readonly noUndo: ReadonlyArray<unknown> }): number =>
   summary.noUndo.length === 0 && summary.lines.every((line) => line.complete) ? EXIT_DONE : EXIT_DONE_WITH_FAILURES;
+
+// Nothing was written yet: the zip has no password, and the folder is in a cloud.
+export const exitCodeOfBackup = (summary: { readonly made: boolean }): number => (summary.made ? EXIT_DONE : EXIT_DONE_WITH_FAILURES);
