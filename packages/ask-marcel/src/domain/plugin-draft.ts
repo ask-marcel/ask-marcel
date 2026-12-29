@@ -15,7 +15,7 @@ export const fingerprintOf = (files: ReadonlyArray<ApprovedFile>): string => has
 // A name such as `password`, then `:` or `=`, then a value in one piece. "Password mails are urgent" has none.
 const SECRETS: ReadonlyArray<RegExp> = [
   /(?:pass(?:word|wd|wort|phrase)|\bpwd)\s*[:=]\s*\S{6}/i,
-  /(?:mot de passe|contraseñ?a|wachtwoord)\s*[:=]\s*\S{6}/i,
+  /(?:mot de passe|contrase[nñ]a|wachtwoord)\s*[:=]\s*\S{6}/i,
   /(?:token|secret|(?:api|client)[ _-]?key)\s*[:=]\s*\S{6}/i,
 ];
 const QUOTES = /["'`*]/g;

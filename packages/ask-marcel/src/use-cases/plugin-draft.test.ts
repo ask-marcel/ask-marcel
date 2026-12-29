@@ -35,6 +35,10 @@ const shown = async (commands: Commands): Promise<string> => {
   if (!answer.ok) throw new Error(answer.error.message);
   return answer.value.fingerprint;
 };
+const warningsWithoutProof = async (text: string): Promise<ReadonlyArray<string>> => {
+  const answer = await open({ [DRAFT]: text.replace('- **Proof:**', '- Proof') }, {}, { 'C:/work/tools/orders.exe': 'one' }).draft();
+  return answer.ok ? answer.value.warnings : [answer.error.message];
+};
 const savedIn = (files: FilesFake): unknown => JSON.parse(files.written[APPROVALS] ?? '{}');
 
 const refused = (cause: string, message: string): unknown => ({ ok: false, error: { step: 'pluginDraft', cause, message } });
@@ -106,6 +110,11 @@ describe('plugins --draft', () => {
     expect(await open({ [DRAFT]: SCRIPT }).draft()).toMatchObject({ ok: true, value: { warnings: [expect.stringMatching(/^no program file/)] } });
   });
 
+  it('asks an agent plugin for a Proof line too, and a plugin that starts a program for none', async () => {
+    expect(await warningsWithoutProof(textOf('kind: agent'))).toEqual([expect.stringMatching(/^there is no line/)]);
+    expect(await warningsWithoutProof(SCRIPT)).toEqual([]);
+  });
+
   it('refuses a file with a fault, a name that is no name, and a file that is not there', async () => {
     expect(await open({ [DRAFT]: 'no head' }).draft()).toEqual(refused('invalid', 'the file must start with a front matter block between two --- lines') as never);
     expect(await open({}).draft()).toEqual(refused('not-found', 'no plugin "orders" in .marcel/plugins-off/ or .marcel/plugins/') as never);
@@ -156,6 +165,14 @@ describe('plugins approve --shown', () => {
     }
     const stays = open({ [DRAFT]: TEXT }, { failRemoveAt: [DRAFT] });
     expect(await stays.approve('orders', await shown(stays))).toMatchObject({ ok: true, value: { draftStays: '.marcel/plugins-off/orders.md' } });
+  });
+
+  it('repeats the warning of a command with no program file, and has no such field when all is well', async () => {
+    const [bare, fine] = [open({ [DRAFT]: SCRIPT }), open({ [DRAFT]: TEXT })];
+    const [warned, clean] = [await bare.approve('orders', await shown(bare)), await fine.approve('orders', await shown(fine))];
+
+    expect(warned).toMatchObject({ ok: true, value: { warning: expect.stringMatching(/^no program file/) } });
+    expect(clean.ok ? Object.keys(clean.value) : []).toEqual(['name', 'kind', 'command', 'files']);
   });
 
   it('passes the fault of a file on', async () => {
