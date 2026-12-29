@@ -24,4 +24,18 @@ describe('the text on the time zone of the owner', () => {
     expect(textOf('store-setup.md')).toContain('On a trip, change nothing.');
     expect(textOf('plan-commands.md')).toContain('When the header quotes the line, or the profile has no such line, correct the profile in this run');
   });
+
+  it('each helper that writes a time for the owner knows which times are UTC, and which are not', () => {
+    const lines = ['researcher.md', 'drafter.md', 'document-builder.md'].map((brief) =>
+      textOf(`../agents/${brief}`)
+        .split('\n')
+        .find((line) => line.startsWith('**Times:**'))
+    );
+
+    for (const line of lines) {
+      expect(line).toContain('a time with `Z`, and each time of a change row or a tool, is UTC.');
+      expect(line).toContain("A time with no `Z` in a store note is in the owner's zone already: do not convert it.");
+      expect(line).toContain("Give each time and its day in the owner's zone (`memory/profile.md`).");
+    }
+  });
 });

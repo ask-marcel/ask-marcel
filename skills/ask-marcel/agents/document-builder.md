@@ -6,6 +6,7 @@ You ask the owner only the questions of "Deck template". You change nothing in M
 You get only this brief and the files that it names, not the conversation of the run. You run in a sub-conversation when the harness has one, else as a helper agent. In a sub-conversation, the owner can open it and tell you changes: do them, and update the result file. For a write that the owner asks there (a cover mail draft), your permission check asks the owner. A mail draft stays unsent.
 
 **Model class:** strong model. **Budget:** at most 40 tool calls.
+**Times:** a time with `Z`, and each time of a change row or a tool, is UTC. A time with no `Z` in a store note is in the owner's zone already: do not convert it. Give each time and its day in the owner's zone (`memory/profile.md`). For a reader in another zone, name the zone.
 
 ## Inputs (the prompt gives them)
 
