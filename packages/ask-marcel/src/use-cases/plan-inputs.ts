@@ -66,6 +66,12 @@ export const timedSourcesOf = (collectText: string): ReadonlyArray<TimedSource> 
   return Array.isArray(sources) ? sources.filter((one): one is Source & TimedSource => isSource(one) && typeof (one as Partial<TimedSource>).seconds === 'number') : [];
 };
 
+// The time of plugins that ran side by side. Undefined: they ran one after the other.
+export const pluginSecondsOf = (collectText: string): number | undefined => {
+  const { pluginSeconds } = jsonFieldsOf(collectText);
+  return typeof pluginSeconds === 'number' ? pluginSeconds : undefined;
+};
+
 // The Inbox list of `changes` for this run (`inbox.json`), or undefined when the run has none or it cannot be read.
 export const inboxListAt = async (files: Files, path: string): Promise<InboxList | undefined> => parseInboxList(await textOrEmpty(files, path));
 
