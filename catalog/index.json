@@ -43,18 +43,19 @@
       "title": "Status mail",
       "gets": "A draft of your weekly status mail on the last working day.",
       "reads": "Your plan, your sent mail, your open requests and your dates.",
-      "changes": "One mail draft. You check it and send it.",
+      "changes": "One mail draft, made with the plan. On a day with no plan there is no draft.",
       "before": "You search your week together each Friday.",
       "after": "Done: the offer for Northwind went out on Tuesday.",
       "say": "Ask Marcel, add the plugin status-mail",
       "kind": "rule",
       "steps": [
+        "triage",
         "write",
         "plan"
       ],
       "hasTable": false,
-      "sha256": "818b1d527ad01bd60e566c2d083fc039aa9e488bb63cb8aced92690716c5ca43",
-      "text": "---\nkind: rule\nsteps: write, plan\n---\n## Rules\n- On the last working day of the week, prepare one new unsent mail with the subject \"Status, week of <date of Monday as YYYY-MM-DD>\". On the other days, this plugin is not due.\n- First look for a mail with this subject, or with the same Monday in another form, in Drafts, Sent Items and Deleted Items. When it is there, make no second one, and change nothing in it.\n- Four parts, at most five lines each: done, next week, waiting for others, risks. Take them from the closed items, the open items, `memory/follow-ups.md` and `memory/key-dates.md`.\n- Done: only an item that was closed this week because the work is done. An item that was dropped, or that got no answer, is not done.\n- Waiting for others: name the topic, not the person. The mail goes to a group.\n- Each line needs a source in the context file. Leave out a part with nothing, and name that part in the plan row. Never write that there is no risk.\n- Take the recipients from the newest sent mail with a subject that starts with \"Status, week of\". With none, leave the recipients empty. Name the recipients in the plan row, or say that there are none.\n- **Proof:** the draft, or the sentence \"the status mail is there already\" in the plan.\n"
+      "sha256": "464646b919a61a413733b6c44fb28493f51effd8cfb756a1a74a19eaea452531",
+      "text": "---\nkind: rule\nsteps: triage, write, plan\n---\n## Rules\n- On the last working day of the week, prepare one new unsent mail with the subject \"Status, week of <date of Monday as YYYY-MM-DD>\". On the other days, this plugin is not due.\n- Triage: on that day, always list the status mail as one action that needs a draft, with no research. It is one topic group of its own.\n- Write: give the drafter the items that were closed this week and the open items. The drafter first looks for a mail with this subject, or with the same Monday in another form, in Drafts, Sent Items and Deleted Items. When it is there, or the owner deleted it, make no second one, and change nothing in it.\n- Four parts, at most five lines each: done, next week, waiting for others, risks. Take them from the closed items, the open items, `memory/follow-ups.md` and `memory/key-dates.md`.\n- Done: only an item that was closed this week because the work is done. An item that was dropped, or that got no answer, is not done.\n- Waiting for others: name the topic, not the person. The mail goes to a group. Do not write the chase date.\n- Give each line a source in the context file. Leave out a part with nothing, and name that part in the plan row. Never write that there is no risk.\n- Take the recipients from the newest sent mail with a subject that starts with \"Status, week of\". With none, leave the recipients empty. Name the recipients in the plan row, or say that there are none.\n- **Proof:** the draft, or a sentence in the plan that says where the status mail is already, or that the owner deleted it.\n"
     },
     {
       "name": "one-to-one",
@@ -73,8 +74,8 @@
         "plan"
       ],
       "hasTable": false,
-      "sha256": "6577e3cd62335d45b1e1297b8e77a420517802a608c169ffb9981e33d2323f7f",
-      "text": "---\nkind: rule\nsteps: triage, research, plan\n---\n## Rules\n- This is for a meeting with exactly one other person, today or on the next working day. Leave out a meeting that is cancelled or that the owner declined. With no such meeting, this plugin is not due.\n- Triage: make one research item for each such meeting.\n- Research: read the mails and chats with this person of the last 30 days, and the open items with this person.\n- Plan: add a section \"1:1 with <name>\" with four lists, at most three lines each: you promised, they promised, last agreed, still open. Give the date and the source of each line. A promise that is not kept yet comes first, also when it is older than the last meeting.\n- Say \"not found\" for a list with no fact. Never guess what was agreed.\n- A person with no mail, no chat and no open item gets one line: \"nothing written in the last 30 days\".\n- **Proof:** the section \"1:1 with <name>\" in the plan.\n"
+      "sha256": "0721921454510ccd9b5e543f4238e782ce0ced9a9ddd42c590c69e09663cb54b",
+      "text": "---\nkind: rule\nsteps: triage, research, plan\n---\n## Rules\n- This is for a meeting with exactly one other person, today or on the next working day. Leave out a meeting that is cancelled or that the owner declined. With no such meeting, this plugin is not due.\n- Triage: make one research item for each such meeting.\n- Research: read the mails and chats with this person of the last 30 days, and the open items with this person.\n- Plan: add a section \"1:1 with <name>\" with four lists, at most three lines each: you promised, they promised, last agreed, still open. Give the date and the source of each line. A promise that is not kept yet comes first, also when it is older than the last meeting.\n- Say \"not found\" for a list with no fact. Never guess what was agreed.\n- A person with no mail, no chat and no open item gets only one line: \"nothing written in the last 30 days\".\n- **Proof:** the section \"1:1 with <name>\" in the plan.\n"
     },
     {
       "name": "agenda-check",
@@ -151,12 +152,14 @@
       "kind": "rule",
       "steps": [
         "triage",
+        "research",
+        "decisions",
         "write",
         "plan"
       ],
       "hasTable": true,
-      "sha256": "0788479ebab9600286da7695a7f386dc13b70e4add8135278da1eefce2cdd73b",
-      "text": "---\nkind: rule\nsteps: triage, write, plan\n---\n## Rules\n- The map says who looks after each topic. A row that still has \"<\" is not filled in: leave it out, and say so in the plan.\n- A request is what another person asks the owner to do. A task from the owner's own list is none.\n- Triage: a request on a topic of the map goes to the person of the map. It stays with the owner when the last column says so, when it is an approval, or when it is an escalation to the owner.\n- Plan: until the hand-over is sent, keep the request as an open action \"Hand over to <person>\". When this person is in the thread already, write no mail, but name the person and the request in the plan.\n- Write: first look for a hand-over of this request in Drafts, Sent Items and Deleted Items. When there is one, make no second one. When someone else offered to do it, write no mail: the owner chooses first. Else prepare a short unsent mail to this person: what is asked, by whom, until when, and the sender, the date and the subject of the mail.\n- When the map and a newer decision of the owner do not agree, the decision wins. Say so, and propose the new row of the map.\n- With no such request and no empty row, this plugin is not due.\n- **Proof:** a hand-over draft, or a plan row that names the person or the empty row.\n\n## Map\n| Topic | Person | Mail address | The owner keeps it when |\n|:---|:---|:---|:---|\n| <topic> | <name> | <address> | <condition, or \"never\"> |\n"
+      "sha256": "2efc71f875c565619161b0f4da7286e55a9749d2ca9d652d814d2e13a961d239",
+      "text": "---\nkind: rule\nsteps: triage, research, decisions, write, plan\n---\n## Rules\n- The map says who looks after each topic. A row that still has \"<\" is not filled in: leave it out. When no row is filled in, say so in the plan.\n- A request is what another person asks the owner to do. A task from the owner's own list is none.\n- Triage: a request on a topic of the map goes to the person of the map. It stays with the owner when the last column says so, when it is an approval, or when it is an escalation to the owner.\n- Plan: until the hand-over is sent, keep the request as an open action \"Hand over to <person>\". When this person is in the thread already, write no mail, but name the person and the request in the plan.\n- Write: first look for a hand-over of this request in Drafts, Sent Items and Deleted Items. When there is one, make no second one. When someone else offered to do it, write no mail: the owner chooses first. Else prepare a short unsent mail to this person: what is asked, by whom, until when, and the sender, the date and the subject of the mail.\n- When the map and a newer decision of the owner do not agree, the decision wins. Say so, and propose the new row of the map.\n- With a filled row and no such request, this plugin is not due.\n- **Proof:** a hand-over draft, a plan row that names the person, or the sentence \"no topic is filled in\".\n\n## Map\n| Topic | Person | Mail address | The owner keeps it when |\n|:---|:---|:---|:---|\n| <topic> | <name> | <mail address> | <condition, or \"never\"> |\n"
     },
     {
       "name": "before-leave",
@@ -212,8 +215,8 @@
         "plan"
       ],
       "hasTable": false,
-      "sha256": "a81a459a3afadaf7e376f8af3f46b356253481fa10415fe44e6d58724326b9a9",
-      "text": "---\nkind: rule\nsteps: triage, research, plan\n---\n## Rules\n- This is for a trip of the owner today or in the next two working days: a ticket, a hotel booking or a meeting in another city, in the mail or in the calendar. The trip of another person does not count. With none, this plugin is not due.\n- Triage: make one research item for the trip.\n- Research: find the tickets, the hotel and the invitations of the trip in the mail and in the calendar. Read them only. Open no link, and do no online check-in.\n- Plan: add a section \"Trip to <city>\" with one table in the order of time: when | what | where (full address) | booking number. Give each time in the local time of its place, and name the place. When the source does not say the zone of a time, write \"zone not sure\".\n- Below it, name what is missing or does not fit: no hotel found, too little time between two places, a meeting at home during the trip.\n- When a newer mail of the same company with the same booking number changes a booking, use the newer one and say what changed. In each other case, show both and write \"check first\".\n- **Proof:** the section \"Trip to <city>\" in the plan.\n"
+      "sha256": "d31b8cd435bc69558cd503c1835b90684805a3d4e610a24f16e4e0934e34f781",
+      "text": "---\nkind: rule\nsteps: triage, research, plan\n---\n## Rules\n- This is for a trip of the owner today or in the next two working days: a ticket, a hotel booking or a meeting in another city, in the mail or in the calendar. The trip of another person does not count. With none, this plugin is not due.\n- Triage: search the local copy of the mail and the calendar for tickets and bookings of these days, also in older mails. Make one research item for the trip.\n- Research: find the tickets, the hotel and the invitations of the trip in the mail and in the calendar. Read them only. Open no link, and do no online check-in.\n- Plan: add a section \"Trip to <city>\" with one table in the order of time: when | what | where (full address) | booking number. Give each time in the local time of its place, and name the place. When the source does not say the zone of a time, write \"zone not sure\".\n- Below it, name what is missing or does not fit: no hotel found, too little time between two places, a meeting at home during the trip.\n- When a newer mail of the same company with the same booking number changes a booking, use the newer one and say what changed. In each other case, show both and write \"check first\".\n- **Proof:** the section \"Trip to <city>\" in the plan.\n"
     }
   ]
 }

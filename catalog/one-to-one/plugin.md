@@ -8,5 +8,5 @@ steps: triage, research, plan
 - Research: read the mails and chats with this person of the last 30 days, and the open items with this person.
 - Plan: add a section "1:1 with <name>" with four lists, at most three lines each: you promised, they promised, last agreed, still open. Give the date and the source of each line. A promise that is not kept yet comes first, also when it is older than the last meeting.
 - Say "not found" for a list with no fact. Never guess what was agreed.
-- A person with no mail, no chat and no open item gets one line: "nothing written in the last 30 days".
+- A person with no mail, no chat and no open item gets only one line: "nothing written in the last 30 days".
 - **Proof:** the section "1:1 with <name>" in the plan.
