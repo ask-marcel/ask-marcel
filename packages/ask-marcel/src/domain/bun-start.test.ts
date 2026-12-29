@@ -32,7 +32,7 @@ describe('a start of Ask Marcel with Bun', () => {
       'Ask Marcel did not start: it needs Bun 1.4.5 or newer, and this computer has Bun 1.2.0. Update Bun, for example with "bun upgrade", then try again.'
     );
     expect(bunProblem({ ...GOOD, isGuarded: false })).toBe(
-      'Ask Marcel did not start: Bun must get the two settings files of Ask Marcel, so that it reads none from the folder where you start it. Start it with this line, then the command: "/s/bin/ask-marcel"'
+      'Ask Marcel did not start: Bun must get the two settings files of Ask Marcel, so that it reads none from the folder where you start it. Always start it with this whole line, then the command: "/s/bin/ask-marcel"'
     );
   });
 });
