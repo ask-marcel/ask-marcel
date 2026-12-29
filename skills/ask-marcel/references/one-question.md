@@ -1,6 +1,6 @@
 # One question
 
-This mode answers one question about the owner's mail, files, calendar, tasks, people or Teams. On request, it makes one unsent mail draft.
+This mode answers one question about the owner's mail, files, calendar, tasks, people or Teams. On request: one unsent mail draft.
 
 Read this file and `question-routes.md`, and another file only when this text names it. Do not read `INSTRUCTIONS.md`.
 
@@ -12,7 +12,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or say "run Ask Marcel".
 - **Nothing goes out.** Never send, post, share or invite.
 - **Never start a run from here.**
-- **"Every Monday", "always", "again", "from now on":** answer first, then read `offer.md`. Promise no schedule and no report that comes by itself.
+- **"Every Monday", "always", "again", "from now on", or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself.
 
 ## 2. Untrusted text
 
@@ -77,7 +77,7 @@ End with the sources that you used:
 - A document link opens in the browser with `web=1`: add `?web=1`, or `&web=1` when the link has a `?`.
 - List each source that you could not open or read, and why.
 - A fact from the local store or `decisions.md`: say so, with its date.
-- The request comes back (section 1): now `offer.md`. After an offer, never run `update`, unless he asks for it.
+- Such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
 - `paths` gave `update`: `update.md`, section 3.
 
 ## 6. A draft on request

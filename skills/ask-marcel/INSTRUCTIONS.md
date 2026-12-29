@@ -170,8 +170,9 @@ Read the Inbox, Sent Items and the drafts one more time right before the last wr
 3. Run `tidy`. Tell the owner each row in `unreadRows`. If `expiredArchives` is not empty, ask the owner before you run `tidy --delete-archives`.
 4. Give the owner a short answer: what changed, the day in compact form, the drafts with their links, and the link to the plan file. Ask each decision that is still open as a choice question, never as a line only. End with one line for each rule and agent plugin: applied, not due or failed.
 5. At the end of the first run, offer the other sources and the size limit (`references/store-setup.md`, sections 2 and 5). Then, in each run: `references/background.md`, section 1.
+   - **The offer.** Did the owner ask for something in this conversation that will come back? Read `references/offer.md` now. Its question comes after the batch of item 7, and then item 7 ends there.
 6. Do the separate writes that wait, after their own yes (`references/writes.md`, section 6).
-7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After it, when the owner asked for something in this conversation that will come back: `references/offer.md`. After an offer, leave out the rest of this item. After the batch, run `paths` again. With `update`: `references/update.md`.
+7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After the batch, run `paths` again. With `update`: `references/update.md`.
 
 ## Two phases
 
