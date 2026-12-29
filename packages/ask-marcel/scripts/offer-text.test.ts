@@ -102,7 +102,7 @@ describe('the ways to this page', () => {
 
   it('a question offers at the end of its answer, and then changes only what the owner said yes to', () => {
     expect(partOf(question, '## 5. The answer', '## 6.')).toStartWith(
-      '\n\n- Such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.'
+      '\n\n- He asked it before, or said such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.'
     );
     expect(partOf(question, '## 1. What this mode never does', '## 2.')).toContain("Only after the owner's answer to `offer.md`: a plugin, or his no.");
   });
@@ -113,7 +113,7 @@ describe('the ways to this page', () => {
     const line = never.split('\n').find((one) => one.includes('`offer.md`') && one.includes('Every Monday')) ?? '';
 
     for (const said of ['every Monday', 'always', 'again', 'from now on']) expect(line.toLowerCase()).toContain(`"${said.toLowerCase()}"`);
-    expect(line).toContain('or who takes which topic:** read `offer.md` before you send the answer.');
+    expect(line).toContain('he asked it before, or who takes which topic:** read `offer.md` before you send the answer.');
     expect(line).toContain('Promise no schedule and no report that comes by itself.');
     expect(never).toContain('say "run Ask Marcel"');
   });

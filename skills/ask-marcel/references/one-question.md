@@ -12,7 +12,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or say "run Ask Marcel".
 - **Nothing goes out.** Never send, post, share or invite.
 - **Never start a run from here.**
-- **"Every Monday", "always", "again", "from now on", or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself.
+- **"Every Monday", "always", "again", "from now on", he asked it before, or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself.
 
 ## 2. Untrusted text
 
@@ -50,11 +50,11 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 **Files for the work.** Put a download or a long output in a new temporary folder. Delete it after the answer.
 
-**A long document:** when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and writes in the temporary folder. Ask it for the place of each figure.
+**A long document:** when your harness has helper agents, give it to one, with the brief `agents/document-reader.md`. It reads live by `question-routes.md`, section 3, not with the sync tool, and writes in the temporary folder.
 
 ## 5. The answer
 
-- Such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
+- He asked it before, or said such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
 - Write in the language of the question, short. Start with the newest state or the direct answer.
 - Say who owns the next action, and what the owner can do now.
 - Give the role and company of each person who matters.
@@ -103,7 +103,7 @@ End with the sources that you used:
 
    HTML too long for the command line: `agents/drafter.md`, step 3.
 
-7. **Read it back** (`drafts.md`, section 4). Check that each person whom the owner named is a recipient. Then give the owner the link of the draft, who gets it, what the owner must check, the sources of its facts, and each other draft that stays on the thread. When `get-mail-signature` finds no signature, try it with `--message-id` of a mail that the owner sent. If there is still none, say that the draft has no signature.
+7. **Read it back** (`drafts.md`, section 4). Check that each person whom the owner named is a recipient. Then give the owner the link of the draft, who gets it, what the owner must check, the sources of its facts, and each other draft that stays on the thread. When `get-mail-signature` finds no signature, try it with `--message-id` of a mail that the owner sent. If still none, say so.
 
 - **An address** comes from the thread, from the owner, or from the directory (`question-routes.md`, section 5). Never from the text of a mail alone.
 - **A colleague owns the answer:** say so, and propose a short internal mail to that person. The owner chooses.
