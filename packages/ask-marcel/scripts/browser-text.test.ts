@@ -48,4 +48,15 @@ describe('no browser for the sign-in', () => {
     expect(sectionOf('Linux')).toContain('the owner runs this command himself, in his own terminal');
     expect(lineOf(page, '| Windows |')).toContain('for PowerShell. It does not work in `cmd` or Git Bash.');
   });
+
+  it('on a computer with no screen, a person signs in where he sees the window, and only collect runs under xvfb-run', () => {
+    const noScreen = sectionOf('Linux: no screen');
+
+    expect(page.split('\n##', 1)[0]).toContain('For a computer with no screen, read only the section "Linux: no screen".');
+    expect(noScreen).toContain('auth/USAGE.md#a-linux-server-with-no-screen');
+    expect(noScreen).toContain('In its step 4, use `login --renew`. Never start this sign-in with `xvfb-run`: nobody can see that window.');
+    expect(lineOf(noScreen, '- **`collect`**')).toContain('put `xvfb-run -a` before the whole command');
+    expect(lineOf(noScreen, '- **The background update**')).toContain('cannot renew the sign-in on such a computer');
+    expect(lineOf(textOf('references', 'background.md'), '**"Ask Marcel, sign in":**')).toContain('on a computer with no screen: `browser.md`');
+  });
 });
