@@ -113,6 +113,19 @@ describe('the check of the first page against the items', () => {
     });
   });
 
+  it('refuses a page that leaves out what the owner does today, as long as Now has room; a row in another part is enough', () => {
+    const today = Array.from({ length: 8 }, (_, at) => itemOf(70 + at, { kind: at % 2 === 0 ? 'action' : 'task', due: TODAY }));
+    const others = [itemOf(90, { due: '2026-12-07' }), itemOf(91, { due: '2026-12-09' }), itemOf(92, { kind: 'waiting', due: TODAY })];
+    const problem = (page: Partial<FirstPage>): unknown => {
+      const checked = checkFirstPage({ ...EMPTY, ...page }, [...today, ...others], TODAY);
+      return checked.ok || checked.error.message;
+    };
+
+    expect(problem({ now: rowsOf(6, 70) })).toBe('firstPage: #76, #77 is due today, and it has no row: put it in now, or in team');
+    expect(problem({ now: rowsOf(7, 70) })).toBe(true);
+    expect(problem({ now: rowsOf(6, 70), notes: [{ id: 76 }], team: [{ who: 'Ann', ids: [77] }] })).toBe(true);
+  });
+
   it('refuses a second row for one chat, and lets a private and a group chat with the same person stand', () => {
     expect(two({ chat: 'c1' }, { chat: 'c1', who: 'Group Release' })).toBe(refused('Group Release'));
     expect(two({}, { who: ' ann ' })).toBe(refused(' ann '));
