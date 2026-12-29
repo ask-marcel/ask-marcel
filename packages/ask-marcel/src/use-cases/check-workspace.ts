@@ -1,3 +1,5 @@
+import { notAccepted } from '../domain/accepted-sizes.ts';
+import { acceptedIn } from './accept-sizes.ts';
 import type { OverLimit } from '../domain/memory-limits.ts';
 import type { StaleFollowUp } from '../domain/stale-follow-ups.ts';
 import type { Result } from '../domain/result.ts';
@@ -200,7 +202,7 @@ export const createCheckWorkspace =
   async (plugins) => {
     const { found: tools, missing: missingTools } = await findTools(deps.tools, PACKAGE_TOOLS);
     const missingMemory = await missingOf(REQUIRED_MEMORY, (file) => hasMemory(deps, file));
-    const overLimit = await overLimitIn(deps.files, deps.memoryFolder, deps.pluginsFolder);
+    const overLimit = notAccepted(await overLimitIn(deps.files, deps.memoryFolder, deps.pluginsFolder), await acceptedIn(deps.files, deps.home));
     const storeSetUp = await isStoreSetUp(deps.files, deps.storeFolder);
     const now = deps.clock.now();
     const { read, held } = await readBusySync({ ...deps, store: deps.storeFolder }, now);
