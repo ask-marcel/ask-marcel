@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'bun:test';
+import { fingerprintOf, hashOfText, warningsOf } from './plugin-draft.ts';
+
+const FACTS = { text: '', needsProof: false, overLimit: [], program: undefined };
+const warned = (text: string): ReadonlyArray<string> => warningsOf({ ...FACTS, text });
+const SECRET = 'this looks like a password or a key: a plugin must not hold one';
+const INVISIBLE = 'there are signs that nobody can see: take them out, so that the owner reads the whole text';
+
+const over = (file: string): { file: string; size: number; limit: number; unit: 'bytes' } => ({ file, size: 6000, limit: 5120, unit: 'bytes' });
+
+describe('the fingerprint of a plugin', () => {
+  const files = [
+    { path: '.marcel/plugins/a.md', hash: 'aa' },
+    { path: 'tools/a.ts', hash: 'bb' },
+  ];
+
+  it('is one short word, the same for the same files', () => {
+    expect(fingerprintOf(files)).toMatch(/^[\da-f]{16}$/);
+    expect(fingerprintOf(files)).toBe(fingerprintOf(structuredClone(files)));
+  });
+
+  it('is another one for another content, path or number of files', () => {
+    const [first = { path: '', hash: '' }, second = first] = files;
+    const others = [[first], [first, { ...second, hash: 'bc' }], [{ ...first, path: '.marcel/plugins/b.md' }, second], [second, first]].map((one) => fingerprintOf(one));
+
+    expect(new Set([...others, fingerprintOf(files)]).size).toBe(5);
+  });
+
+  it('takes the hash of the text as the hash of its file', () => {
+    expect(hashOfText('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  });
+});
+
+describe('a password or a key in a plugin', () => {
+  it('has a warning with its lines, in the forms that people write', () => {
+    const lines = [
+      'password: Summer2026',
+      '- The **Password:** Summer2026',
+      'PWD=Summer2026',
+      'Passwort: "Sommer26"',
+      'mot de passe : Ete2026x',
+      'api key = 12345678',
+      '"token": "abcdefgh"',
+      'client_secret=abcdefgh',
+      'see https://anna:hidden@example.com/orders',
+      'use eyJhbGciOiJIUzI1NiJ9',
+      `use ghp_${'a1'.repeat(10)}`,
+      `use github_pat_${'a1'.repeat(10)}`,
+      `use sk-${'a1'.repeat(8)}`,
+      `use xoxb-${'1'.repeat(10)}`,
+      `use AKIA${'A1'.repeat(8)}`,
+    ];
+    for (const line of lines) expect([line, warned(line)]).toEqual([line, [`${SECRET} (line 1)`]]);
+    expect(warned('## Rules\npassword: Summer2026\n- Fine.\nuse eyJhbGciOiJIUzI1NiJ9')).toEqual([`${SECRET} (line 2, 4)`]);
+  });
+
+  it('has none for the word alone, or for an address', () => {
+    const lines = [
+      '- Password mails are urgent.',
+      '- A mail about a token: no.',
+      '- Read https://example.com:8080/orders.',
+      '- Anna: anna@example.com',
+      '- Task-force mails are FYI.',
+    ];
+    for (const line of lines) expect([line, warned(line)]).toEqual([line, []]);
+  });
+});
+
+describe('the other warnings before a yes', () => {
+  it('names a sign that nobody can see, but not a tab, a line end or a joiner inside a word', () => {
+    for (const sign of ['\u{200B}', '\u{202E}', '\u{E0041}', '\u{AD}', '\u{0}', '\u{2028}', '\u{3164}', '\u{FEFF}'])
+      expect(warned(`one\n- Pay${sign}ments.`)).toEqual([`${INVISIBLE} (line 2)`]);
+    expect(warned('one\r\n\t- Two.\n- می\u{200C}خواهم 👩\u{200D}💻 é — “x”')).toEqual([]);
+  });
+
+  it('names a missing Proof line, a size over a limit, and a command with no program file', () => {
+    expect(warningsOf({ ...FACTS, needsProof: true, overLimit: [over('plugins/a.md'), over('plugins')], program: 'no program file' })).toEqual([
+      'there is no line "- **Proof:** ...": a run cannot show that it used this plugin',
+      'the text has 6000 bytes, more than 5120',
+      'all plugins together have 6000 bytes, more than 5120',
+      'no program file',
+    ]);
+  });
+});
