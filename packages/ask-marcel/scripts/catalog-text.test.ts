@@ -11,6 +11,7 @@ const page = reference('catalog.md');
 
 describe('the page of the agent on the catalogue', () => {
   it('a request of the owner leads to it', () => {
+    expect(textOf('skills', 'ask-marcel', 'SKILL.md').split('\n---\n', 1)[0]).toContain('(3) Its PLUGINS, BACKGROUND UPDATE or MORNING PLAN');
     expect(reference('offer.md')).toContain('| "Add the plugin week-ahead", "Which plugins can I add?" | Read `catalog.md` now. |');
     expect(reference('plugins.md')).toContain('The program holds a catalogue that the owner can add from: `catalog.md`.');
   });
@@ -38,6 +39,15 @@ describe('the page of the agent on the catalogue', () => {
       expect(source).toContain(said);
       expect(page).toContain(`| "${said}"`);
     }
+  });
+});
+
+describe('the trial of a new plugin', () => {
+  it('reads with the commands of a question, and does not call a failed search an empty answer', () => {
+    const trial = reference('offer.md').split('**A trial.**', 2)[1]?.split('\n', 1)[0] ?? '';
+
+    expect(trial).toContain('with the commands of `question-routes.md`');
+    expect(trial).toContain('A search that failed or that you did not make is no "nothing found": say "not tried".');
   });
 });
 
