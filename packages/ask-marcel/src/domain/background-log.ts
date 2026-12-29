@@ -18,6 +18,8 @@ export type BackgroundRun = {
   readonly reason?: string;
   // Only of a failure: the check of the sign-in before it was good.
   readonly isSignedIn?: true;
+  // A window of the sign-in opened and brought nothing. The update itself can be good: the old sign-in works for some time.
+  readonly hadWindow?: true;
 };
 export type BackgroundLog = { readonly lastGood: string | null; readonly runs: ReadonlyArray<BackgroundRun> };
 
@@ -55,6 +57,20 @@ const failuresIn = ({ runs }: BackgroundLog, background: Background, zone: strin
   return runs
     .slice(lastDone + 1)
     .filter(({ at, result }, index, all) => isCounted(background, at, zone) && (result === 'failed' || (result === 'started' && index < all.length - 1)));
+};
+
+const [HOLD_MS, SERIES_MS] = [28_800_000, 72_000_000];
+// Two windows brought nothing, one after the other: then the next one waits 8 hours, so that they come two times a day at most. After the
+// first one, the auth tool tries again soon: a slow page is mostly good then. A sign-in that works lasts about 24 hours, so a window
+// more than 20 hours before is of another day, but not when the update did not work since. The update itself goes on in this time.
+export const isWindowHeld = ({ runs }: BackgroundLog, since: string, now: Date): boolean => {
+  const counted = runs.filter(({ at, result }) => at >= since && result !== 'busy');
+  const windows = counted.filter(({ hadWindow }) => hadWindow);
+  const [last, before] = [windows.at(-1), windows.at(-2)];
+  if (last === undefined || before === undefined) return false;
+  const age = now.getTime() - Date.parse(last.at);
+  const isNear = Date.parse(last.at) - Date.parse(before.at) < SERIES_MS;
+  return age >= 0 && age < HOLD_MS && (isNear || counted[counted.indexOf(last) - 1]?.result !== 'done');
 };
 
 const isForOwner = ({ cause }: BackgroundRun): boolean => cause === 'sign-in' || cause === 'browser';
