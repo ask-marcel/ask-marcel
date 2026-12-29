@@ -165,8 +165,13 @@ describe('the check of a card', () => {
     expect(problems(folder('tea-time', writes, { ...CARD, changes: 'One mail draft.' }))).toBe('');
   });
 
-  it('refuses a title that another card has', () => {
-    expect(problems(folder('tea-time'), folder('coffee', TEXT, { ...CARD, title: 'TEA' }))).toBe('coffee: the title of tea-time');
+  it.each(['Tea Time', 'tea_time', 'th\u{E9}', 'tea-', '-tea', 'tea--time', 'TEA', '.tea'])('names the fault of the folder name %s', (name) => {
+    expect(problems(folder(name))).toBe(`${name}: the folder name can have only small letters from a to z, digits, and one "-" between two words`);
+  });
+
+  it('refuses a title that is the same as another one, or nearly', () => {
+    expect(problems(folder('tea-time'), folder('coffee', TEXT, { ...CARD, title: 'TEA' }))).toBe('coffee: the title is too close to the one of tea-time');
+    expect(problems(folder('tea-time'), folder('coffee', TEXT, { ...CARD, title: 'Teas' }))).toBe('coffee: the title is too close to the one of tea-time');
   });
 
   it('refuses a card that is no JSON object', () => {

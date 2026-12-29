@@ -25,6 +25,8 @@ const MAX_LETTERS = 100;
 const NAME_DISTANCE = 3;
 
 const MAX_LINE = 400;
+// The name of the folder is the name of the plugin, and the user types it.
+const PLUGIN_NAME = /^[a-z\d]+(?:-[a-z\d]+)*$/;
 
 const TOP = /^---\nkind: rule\nsteps: ([a-z, ]+)\n---\n/;
 const BODY = /^## Rules\n(?:- [^\n]+\n)+(?:\n## Map\n(?:\|[^\n]*\|\n)+)?$/;
@@ -175,11 +177,11 @@ const inOrder = (name: string): string =>
     .toSorted((one, other) => one.localeCompare(other, 'en'))
     .join('-');
 const areNear = (one: string, other: string): boolean => distanceOf(one, other) < NAME_DISTANCE || distanceOf(inOrder(one), inOrder(other)) < NAME_DISTANCE;
-const titleOf = (card: string): string => String(fieldsOf(card)['title']).toLowerCase();
+const titleOf = (card: string): string => String(fieldsOf(card)['title']).toLowerCase().replaceAll(' ', '-');
 
 const problemsBeside = ({ name, card }: CatalogFolder, before: ReadonlyArray<CatalogFolder>): ReadonlyArray<string> => [
   ...before.filter((other) => areNear(name, other.name)).map((other) => `the name is too close to ${other.name}`),
-  ...before.filter((other) => titleOf(card) === titleOf(other.card)).map((other) => `the title of ${other.name}`),
+  ...before.filter((other) => areNear(titleOf(card), titleOf(other.card))).map((other) => `the title is too close to the one of ${other.name}`),
 ];
 
 const promiseProblems = (text: string, card: string): ReadonlyArray<string> =>
@@ -190,6 +192,7 @@ export const catalogProblems = (catalog: Catalog): ReadonlyArray<string> =>
   catalog.folders.flatMap((folder, at) => {
     const { name, files, text, card } = folder;
     return [
+      ...(PLUGIN_NAME.test(name) ? [] : ['the folder name can have only small letters from a to z, digits, and one "-" between two words']),
       ...(files.join(' and ') === FILES ? [] : [`the folder has more or less than ${FILES}`]),
       ...textProblems(text),
       ...cardProblems(card, categoriesOf(catalog)),

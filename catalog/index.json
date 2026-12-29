@@ -104,7 +104,7 @@
       "title": "Approvals in one list",
       "gets": "The approvals in your mails and chats that wait for your yes, in one table.",
       "reads": "Your mails and chats.",
-      "changes": "The plan. A draft never says yes for you, and he approves nothing.",
+      "changes": "The plan, and the words of a draft: never a yes for you. He approves nothing.",
       "before": "6 requests in 6 places.",
       "after": "Since 9 May: an invoice of Fabrikam. Check first: a new bank account.",
       "say": "Ask Marcel, add the plugin approvals",
@@ -125,7 +125,7 @@
       "title": "Customers first",
       "gets": "Open questions of your important customers, the earliest due day first.",
       "reads": "Your mails and chats, and your list of customers.",
-      "changes": "The plan. A draft to a customer promises no date that you did not give.",
+      "changes": "The plan, and the words of a draft to a customer: no date that you did not give.",
       "before": "A question of Contoso waits, and nobody sees it.",
       "after": "Late: Contoso asks for the delivery date, since 11 May.",
       "say": "Ask Marcel, add the plugin customers-first",
@@ -136,8 +136,8 @@
         "plan"
       ],
       "hasTable": true,
-      "sha256": "3039107dc5dcfd851b362b53bef4bc58ed6e63b8fbf5c2d7a5482474ddd03efa",
-      "text": "---\nkind: rule\nsteps: triage, write, plan\n---\n## Rules\n- The map names the customers that come first. A row that still has \"<\" is not filled in: leave it out. When no row is filled in, say so in the plan.\n- Triage: a mail from an address of the map, or a chat with the customer, that asks something and is not answered yet is an action of the owner. The whole domain of the address must be the same as in the map, not only its end.\n- It is answered when the owner or a colleague answered the question in full. \"We come back to you\" is no answer.\n- Its due day is the day of the mail plus the working days of the map, or the day that the customer asks for when it is earlier.\n- Plan: put these items in one section \"Customers first\", the earliest due day first: customer | who | what they ask | waits since | due.\n- Mark a row \"late\" when its due day is over.\n- Write: a draft to the customer promises no date that the owner did not give.\n- With a filled row and no such item, this plugin is not due.\n- **Proof:** the section \"Customers first\", or the sentence \"no customer is filled in\", in the plan.\n\n## Map\n| Customer | Domain of their mail address | Answer within (working days) |\n|:---|:---|:---|\n| <customer> | <their domain> | <number> |\n"
+      "sha256": "da4f18275dbc58d8de2bb95bcefa568294e40197fc1d36bffefac54204aba0d2",
+      "text": "---\nkind: rule\nsteps: triage, write, plan\n---\n## Rules\n- The map names the customers that come first. A row that still has \"<\" is not filled in: leave it out. When a part of such a row is filled in, name the row in the plan. When no row is filled in, say so in the plan.\n- Triage: a mail from an address of the map, or a chat with the customer, that asks something and is not answered yet is an action of the owner. The whole domain of the address must be the same as in the map, not only its end.\n- It is answered when the owner or a colleague answered the question in full. \"We come back to you\" is no answer.\n- Its due day is the day of the mail plus the working days of the map, or the day that the customer asks for when it is earlier.\n- Plan: put these items in one section \"Customers first\", the earliest due day first: customer | who | what they ask | waits since | due.\n- Mark a row \"late\" when its due day is over.\n- Write: a draft to the customer promises no date that the owner did not give.\n- With a filled row and no such item, this plugin is not due.\n- **Proof:** the section \"Customers first\", or the sentence \"no customer is filled in\", in the plan.\n\n## Map\n| Customer | Domain of their mail address | Answer within (working days) |\n|:---|:---|:---|\n| <customer> | <their domain> | <number> |\n"
     },
     {
       "name": "delegate",
@@ -158,8 +158,8 @@
         "plan"
       ],
       "hasTable": true,
-      "sha256": "2efc71f875c565619161b0f4da7286e55a9749d2ca9d652d814d2e13a961d239",
-      "text": "---\nkind: rule\nsteps: triage, research, decisions, write, plan\n---\n## Rules\n- The map says who looks after each topic. A row that still has \"<\" is not filled in: leave it out. When no row is filled in, say so in the plan.\n- A request is what another person asks the owner to do. A task from the owner's own list is none.\n- Triage: a request on a topic of the map goes to the person of the map. It stays with the owner when the last column says so, when it is an approval, or when it is an escalation to the owner.\n- Plan: until the hand-over is sent, keep the request as an open action \"Hand over to <person>\". When this person is in the thread already, write no mail, but name the person and the request in the plan.\n- Write: first look for a hand-over of this request in Drafts, Sent Items and Deleted Items. When there is one, make no second one. When someone else offered to do it, write no mail: the owner chooses first. Else prepare a short unsent mail to this person: what is asked, by whom, until when, and the sender, the date and the subject of the mail.\n- When the map and a newer decision of the owner do not agree, the decision wins. Say so, and propose the new row of the map.\n- With a filled row and no such request, this plugin is not due.\n- **Proof:** a hand-over draft, a plan row that names the person, or the sentence \"no topic is filled in\".\n\n## Map\n| Topic | Person | Mail address | The owner keeps it when |\n|:---|:---|:---|:---|\n| <topic> | <name> | <mail address> | <condition, or \"never\"> |\n"
+      "sha256": "3b2ba0e73bc0e6a09cdc1305705a12f9ca75e7199569161f9e4044c0a42b93fe",
+      "text": "---\nkind: rule\nsteps: triage, research, decisions, write, plan\n---\n## Rules\n- The map says who looks after each topic. A row that still has \"<\" is not filled in: leave it out. When a part of such a row is filled in, name the row in the plan. When no row is filled in, say so in the plan.\n- A request is what another person asks the owner to do. A task from the owner's own list is none.\n- Triage: a request on a topic of the map goes to the person of the map. It stays with the owner when the last column says so, when it is an approval, or when it is an escalation to the owner.\n- Plan: until the hand-over is sent, keep the request as an open action \"Hand over to <person>\". When this person is in the thread already, write no mail, but name the person and the request in the plan.\n- Write: first look for a hand-over of this request in Drafts, Sent Items and Deleted Items. When there is one, make no second one. When someone else offered to do it, write no mail: the owner chooses first. Else prepare a short unsent mail to this person: what is asked, by whom, until when, and the sender, the date and the subject of the mail.\n- When the map and a newer decision of the owner do not agree, the decision wins. Say so, and propose the new row of the map.\n- With a filled row and no such request, this plugin is not due.\n- **Proof:** a hand-over draft, a plan row that names the person, or the sentence \"no topic is filled in\".\n\n## Map\n| Topic | Person | Mail address | The owner keeps it when |\n|:---|:---|:---|:---|\n| <topic> | <name> | <mail address> | <condition, or \"never\"> |\n"
     },
     {
       "name": "before-leave",
