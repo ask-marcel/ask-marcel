@@ -62,10 +62,22 @@ const WARNINGS = [
   ['Check before the send', '**Check before the send:** see the annex'],
   ['attachment not read', '**Attachment not read**'],
 ] as const;
-const textOf = (row: PageRow, item: Item): string => {
-  const text = oneLine(row.text ?? item.title);
-  const lost = WARNINGS.filter(([words]) => isIn(item.title, words) && !isIn(text, words)).map(([, warning]) => warning);
+const textOf = (given: string | undefined, items: ReadonlyArray<Item>): string => {
+  const text = oneLine(given ?? items.map((item) => item.title).join('; '));
+  const lost = WARNINGS.filter(([words]) => items.some((item) => isIn(item.title, words)) && !isIn(text, words)).map(([, warning]) => warning);
   return lost.length === 0 ? text : [sentence(text), ...lost].join(' ');
+};
+
+const isBefore = (due: string | null, today: string): boolean => due !== null && due < today;
+// The date of each item of a row that is not due today: a short text can lose it. With more than one item, its number too.
+const datesOf = (items: ReadonlyArray<Item>, today: string): string => {
+  const dates = items
+    .filter(({ due }) => due !== null && due !== today)
+    .map(({ id, due }) => {
+      const date = `due ${due}${isBefore(due, today) ? ', late' : ''}`;
+      return items.length === 1 ? date : `#${id} ${date}`;
+    });
+  return dates.length === 0 ? '' : ` (${dates.join('; ')})`;
 };
 
 type Shown = { readonly row: PageRow; readonly item: Item };
@@ -77,10 +89,7 @@ const dueOf = (page: Page, kinds: ReadonlyArray<ItemKind>): ReadonlyArray<Item> 
 const countLine = (words: string, count: number, place: string, more = ''): string => (count === 0 ? '' : `${words}: **${count}**, ${more}in the ${ANNEX}, "${place}".`);
 
 const nowOf = (page: Page): string => {
-  const rows = shownOf(page, page.rows.now).map(({ row, item }) => {
-    const late = item.due !== null && item.due < page.local.day ? ` (due ${item.due})` : '';
-    return [`#${item.id}`, `${textOf(row, item)}${late}`, linkListOf(item)];
-  });
+  const rows = shownOf(page, page.rows.now).map(({ row, item }) => [`#${item.id}`, `${textOf(row.text, [item])}${datesOf([item], page.local.day)}`, linkListOf(item)]);
   const due = dueOf(page, ['action', 'task']);
   const today = due.filter((item) => item.due === page.local.day).length;
   const more = countLine('Also due today or late', due.length, 'Actions today', today === 0 ? '' : `${today} of them today, `);
@@ -89,7 +98,7 @@ const nowOf = (page: Page): string => {
 };
 
 const decideOf = (page: Page): string => {
-  const rows = shownOf(page, page.rows.decide).map(({ row, item }) => [`#${item.id}`, `${textOf(row, item)}${linksOf(item)}`, oneLine(row.advice ?? ''), item.due ?? '']);
+  const rows = shownOf(page, page.rows.decide).map(({ row, item }) => [`#${item.id}`, `${textOf(row.text, [item])}${linksOf(item)}`, oneLine(row.advice ?? ''), item.due ?? '']);
   const due = dueOf(page, ['decision']).length;
   const more = countLine('Other decisions', restOf(page, ['decision']).length, 'Decisions for you', due === 0 ? '' : `${due} of them due today or late, `);
   const table = rows.length === 0 ? [] : [`Answer in the chat with the number, for example "${rows[0]?.[0] ?? ''} yes".`, tableOf(['Id', 'Question', 'My advice', 'By'], rows)];
@@ -104,23 +113,32 @@ const meetingsOf = ({ view, local }: Page): string => {
 };
 
 const notesOf = (page: Page): string => {
-  const lines = shownOf(page, page.rows.notes).map(({ row, item }) => `- #${item.id} ${textOf(row, item)}${linksOf(item)}`);
+  const lines = shownOf(page, page.rows.notes).map(({ row, item }) => `- #${item.id} ${textOf(row.text, [item])}${datesOf([item], page.local.day)}${linksOf(item)}`);
   return lines.length === 0 ? '' : sectionOf('Notes to self', lines.join('\n'));
 };
 
 const teamOf = (page: Page): string => {
-  const { view, rows, items } = page;
-  const titles = (ids: ReadonlyArray<number>): string => ids.map((id) => items.get(id)?.title ?? '').join('; ');
-  const table = rows.team.map((row) => [row.who, oneLine(row.text ?? titles(row.ids)), row.ids.map((id) => `#${id}`).join(' ')]);
+  const { view, rows, local } = page;
+  const table = rows.team.map((row) => {
+    const items = row.ids.flatMap((id) => page.items.get(id) ?? []);
+    return [row.who, `${textOf(row.text, items)}${datesOf(items, local.day)}`, row.ids.map((id) => `#${id}`).join(' ')];
+  });
   const texts = view.textsFile === undefined ? '' : `The texts are ready to post: [${view.textsFile}](${view.textsFile}).`;
   const more = countLine('Also to chase today or late', dueOf(page, ['waiting']).length, 'Waiting on others');
   const body = blocksOf([texts, table.length === 0 ? '' : tableOf(['Who', 'What', 'Items'], table), more]);
   return body === '' ? '' : sectionOf('Team', body);
 };
 
-const lastLineOf = ({ rest, local }: Page): string => {
-  const count = rest.filter((item) => item.kind !== 'decision' && !isDueBy(item, local.day)).length;
-  return `Later, nothing to do today: **${count}**, in the ${ANNEX}. Write your own remarks in [Your notes](#your-notes), the last section.`;
+// An item with no date can be urgent, and a page by date cannot know it: it is never one that can wait.
+const lastLinesOf = ({ rest, local }: Page): string => {
+  const others = rest.filter((item) => item.kind !== 'decision' && !isDueBy(item, local.day));
+  const undated = others.filter((item) => item.due === null).length;
+  const later = others.length - undated;
+  return blocksOf([
+    later === 0 ? '' : `Later: **${later}**, in the ${ANNEX}.`,
+    undated === 0 ? '' : `With no date: **${undated}**, look at them in the ${ANNEX}.`,
+    'Write your own remarks in [Your notes](#your-notes), the last section.',
+  ]);
 };
 
 export const renderPage = (view: PlanView, rows: FirstPage): string => {
@@ -128,5 +146,5 @@ export const renderPage = (view: PlanView, rows: FirstPage): string => {
   const shown = new Set(idsOf(rows));
   const local = localOf(view.now.toISOString(), view.zone.zone);
   const page: Page = { view, local, rows, items: new Map(open.map((item) => [item.id, item])), rest: open.filter((item) => !shown.has(item.id)) };
-  return `${blocksOf([headOf(page), nowOf(page), decideOf(page), meetingsOf(page), notesOf(page), teamOf(page), lastLineOf(page)])}\n`;
+  return `${blocksOf([headOf(page), nowOf(page), decideOf(page), meetingsOf(page), notesOf(page), teamOf(page), lastLinesOf(page)])}\n`;
 };
