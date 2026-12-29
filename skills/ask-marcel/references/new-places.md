@@ -21,6 +21,8 @@ When `ask` and `parts` are empty, `sitesToTell` is 0 and there is no `firstLook`
 
 Ask one choice question, with more than one answer permitted. For one place: "You have a new team in Microsoft 365: Budget. Shall I put it into your copy, with its files and the plan Launch?" Options: "Yes (Recommended)", "No". For more places: "These are new in Microsoft 365. Which ones shall I put into your copy?" Give each place one option, with its kind and what comes with it, and also "None". With no choice tool, or with more places than the tool can show: a numbered list, and the owner gives the numbers, "all" or "none". With more than 10 places, show the first 10 and "and <number> more": the next run asks about the rest.
 
+An `id` that ends in `/files`: the team or the group is in the copy, and Microsoft made its files later. Ask: "Your team Budget has files now, and they are not in your copy. Shall I add them?"
+
 | Answer | Do |
 |:---|:---|
 | Yes to a place | `new-places --yes <id>`, with one `--yes` for each place |
