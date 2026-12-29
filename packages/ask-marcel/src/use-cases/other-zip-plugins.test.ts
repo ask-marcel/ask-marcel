@@ -49,6 +49,11 @@ describe('a plugin that starts Ask Marcel, after a change between the normal zip
     expect(await waitingAfter({ ...FOR_BUN, ...other }, NORMAL, [PROGRAM])).toEqual(['package.json']);
   });
 
+  it('waits when another file beside our program is gone, also one with an end of three letters', async () => {
+    // The command names the program with no end, so the yes covers `ask-marcel.py` too.
+    expect(await waitingAfter({ ...NORMAL, '/skills/bin/ask-marcel.py': 'x' }, NORMAL, [PROGRAM])).toEqual(['/skills/bin/ask-marcel.py']);
+  });
+
   it('waits when the yes did not cover our program: on Windows the command itself changes', async () => {
     const windows = { '/skills/bin/ask-marcel.exe': 'program' };
 

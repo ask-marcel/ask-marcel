@@ -6,9 +6,9 @@ read is a major change.
 
 ## 1.1.0 - not public yet
 
-- **The right weekday in an answer.** `paths` gives `ownerNow`: the day, the weekday and the hour of the owner, with the time zone and where
-  it comes from. `paths --tz <zone>` gives it for a zone that the agent knows. `weekdays` lists the days of the last week and of the next two. Before, a small model calculated the weekday, and
-  it was wrong.
+- **The right weekday in an answer.** `paths` gives `ownerNow`: the day, the weekday and the hour of the owner, with the time zone and
+  where it comes from. `paths --tz <zone>` gives it for a zone that the agent knows. `weekdays` lists the days of the last week and of
+  the next two. Before, a small model calculated the weekday, and it was wrong.
 - **A file over its limit can stay as it is.** You say yes one time, and `check --accept <file>` remembers it. The file is in the list again
   only when it is more than a quarter larger. For one file over 48 KB, no yes counts: an agent can miss its end.
 - **On Linux and Mac, a plugin that starts Ask Marcel stays on after a change between the normal zip and the zip for Bun.** The program
