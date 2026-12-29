@@ -33,10 +33,17 @@
  *   playwright-place
  *                auth asks two places for the folder of playwright-core. The exe finds Playwright only beside itself, in
  *                bin/node_modules. When it is not there, auth says that it is missing.
+ *
+ * The zip for Bun (bun-zip.ts) has the same patches. There, Bun is the program, so what starts Ask Marcel again gets the words of
+ * `globalThis.askMarcelBun`, and Playwright is found from the folder of our files: the two patches with BUN_ in their name.
  */
 import type { BunPlugin } from 'bun';
 
 export type Patch = { readonly name: string; readonly file: RegExp; readonly from: string; readonly to: string };
+
+// The words between Bun and the command, in the zip for Bun. The one exe has none.
+const START_WORDS = '...(globalThis.askMarcelBun?.command.slice(1) ?? [])';
+const START_WORDS_TS = '...((globalThis as { askMarcelBun?: { command: ReadonlyArray<string> } }).askMarcelBun?.command.slice(1) ?? [])';
 
 const FROM_EXE = 'require("node:path").join(require("node:path").dirname(process.execPath),"node_modules","playwright","index.mjs")';
 
@@ -47,7 +54,7 @@ export const LOCATOR: Patch = {
   from: 'const recorded = await fromLocatorFile(deps, paths);',
   to: [
     "if ((globalThis as { askMarcelInsideTools?: ReadonlyArray<string> }).askMarcelInsideTools?.includes('ask-marcel-office-auth') === true) {",
-    "    return ok({ command: deps.execPath, args: ['tool', 'ask-marcel-office-auth', 'token'] });",
+    `    return ok({ command: deps.execPath, args: [${START_WORDS_TS}, 'tool', 'ask-marcel-office-auth', 'token'] });`,
     '  }',
     '  const recorded = await fromLocatorFile(deps, paths);',
   ].join('\n'),
@@ -58,7 +65,7 @@ export const LOCATOR_BUNDLE: Patch = {
   from: 'const recorded = await fromLocatorFile(deps, paths);',
   to: [
     'if (globalThis.askMarcelInsideTools?.includes("ask-marcel-office-auth") === true) {',
-    '    return { ok: true, value: { command: deps.execPath, args: ["tool", "ask-marcel-office-auth", "token"] } };',
+    `    return { ok: true, value: { command: deps.execPath, args: [${START_WORDS}, "tool", "ask-marcel-office-auth", "token"] } };`,
     '  }',
     '  const recorded = await fromLocatorFile(deps, paths);',
   ].join('\n'),
@@ -79,7 +86,7 @@ export const CHILD: Patch = {
   name: 'child',
   file: /convert-in-child\.ts$/,
   from: 'options.spawn([process.execPath, CHILD_SCRIPT],',
-  to: "options.spawn([process.execPath, '--sync-convert-child'],",
+  to: `options.spawn([process.execPath, ${START_WORDS_TS}, '--sync-convert-child'],`,
 };
 export const BROWSER_INSTALLER: Patch = {
   name: 'browser-installer',
@@ -87,18 +94,23 @@ export const BROWSER_INSTALLER: Patch = {
   from: "runner.run(execPath, [join(core, 'cli.js'), ...args], {",
   to: "((process.env['INIT_CWD'] ??= process.cwd()), process.chdir(core), runner).run(execPath, [join(core, 'cli.js'), ...args], {",
 };
-export const PLAYWRIGHT_PLACE: Patch = {
+// `folder`: the code that gives the folder which has node_modules in it.
+const playwrightIn = (folder: string): Patch => ({
   name: 'playwright-place',
   file: /playwright-browsers\.ts$/,
   from: 'export const findPlaywrightCore = (places: ReadonlyArray<string>): string | undefined => {',
   to: [
     'export const findPlaywrightCore = (_places: ReadonlyArray<string>): string | undefined => {',
-    "  const beside = join(dirname(process.execPath), 'node_modules', 'playwright-core');",
+    `  const beside = join(${folder}, 'node_modules', 'playwright-core');`,
     "  return createRequire(process.execPath)('node:fs').existsSync(join(beside, 'package.json')) ? beside : undefined;",
     '};',
     'export const findInPlaces = (places: ReadonlyArray<string>): string | undefined => {',
   ].join('\n'),
-};
+});
+export const PLAYWRIGHT_PLACE = playwrightIn('dirname(process.execPath)');
+// Our files are in bin/program, so node_modules is one folder up.
+export const BUN_PLAYWRIGHT_PLACE = playwrightIn('dirname(import.meta.dir)');
+export const BUN_PLAYWRIGHT_SOURCE: Patch = { ...PLAYWRIGHT_SOURCE, to: 'import(join(import.meta.dir, "..", "node_modules", "playwright", "index.mjs"))' };
 
 // The loader of a file: TypeScript for the sources, JavaScript for a built package.
 const loaderOf = (path: string): 'ts' | 'js' => (path.endsWith('.ts') ? 'ts' : 'js');
