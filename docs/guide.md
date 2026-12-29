@@ -4,7 +4,7 @@
 
 Marcel can make mistakes. Check each answer and each draft before you use it.
 
-[What you need](#what-you-need) · [Which AI agent](#which-ai-agent) · [Install](#install) · [A warning](#your-computer-shows-a-warning) · [First question](#ask-a-first-question) · [First plan](#make-your-first-plan) · [Each day](#each-day) · [What he may change](#what-he-may-change) · [Problems](#problems)
+[What you need](#what-you-need) · [Which AI agent](#which-ai-agent) · [Install](#install) · [A warning](#your-computer-shows-a-warning) · [First question](#ask-a-first-question) · [First plan](#make-your-first-plan) · [Each day](#each-day) · [A new habit](#teach-him-a-habit) · [What he may change](#what-he-may-change) · [Problems](#problems)
 
 ## What you need
 
@@ -92,7 +92,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 | To go on with a plan | "continue Ask Marcel" |
 | An answer | Just ask: "Did we decide on the launch date?" |
 | A reply | "Reply to Anna that I agree" |
-| A new habit in your plan | "Ask Marcel, which plugins can I add?" ([Plugins](plugins.md), from version 1.1.0 on) |
+| A new habit in your plan | "Ask Marcel, which plugins can I add?" ([more](#teach-him-a-habit)) |
 | To sign in again | "Ask Marcel, sign in" |
 
 - After about one day, Marcel can ask you to sign in again. Sometimes a window opens for a moment and closes by itself: type nothing in it.
@@ -100,6 +100,14 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 - Correct him during the plan ("Shorter, please"), and he keeps the rule. He also compares his drafts with what you sent.
 - Keep your own remarks in a file of your own, not in the notes of `.marcel/store`. Marcel can write a note there again.
 - Plans and drafts need the app open and the computer awake.
+
+## Teach him a habit
+
+A plugin puts one more habit into your plan: a list, a check or a draft, when you need it. From version 1.1.0 on, Marcel brings ten of them: [see what each one does](https://www.ask-marcel.com/plugins).
+
+- **Add one:** "Ask Marcel, add the plugin week-ahead". Your first plan of the week then shows what to prepare, what clashes and what is due.
+- **Have one made for you:** ask your question, then say "Make a plugin for this". Marcel writes a short rule.
+- You read the full text first, and it is on only after your yes. More: [Plugins](plugins.md).
 
 ## What he may change
 
