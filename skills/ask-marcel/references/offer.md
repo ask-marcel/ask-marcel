@@ -2,6 +2,8 @@
 
 A plugin is a rule that Marcel obeys in each plan.
 
+**He names a plugin of the catalogue ("add the plugin delegate"), or asks which ones there are: read `catalog.md` now, and write no text of your own.**
+
 `<ask-marcel>` is the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. Windows, with only `bin/ask-marcel.js`: the whole command of `bun.md`. `<workspace>` is the folder that has `.marcel/`.
 
 ## 1. When to offer
@@ -98,14 +100,13 @@ steps: research, plan
 | The owner says | Do |
 |:---|:---|
 | "Make a plugin for this" | Start with section 4. When one line of memory is enough, say so first. |
-| "Add the plugin week-ahead", "Which plugins can I add?" | Read `catalog.md` now. |
 | "Which plugins do I have?" | `plugins`: one plain line for each, also for those in `waiting` and `plugins-off/`: these are off. |
 | "Change late orders" | Section 4, steps 3 to 8, with the new text. The old one works until the yes. |
 | "Switch it off" | Move the file to `.marcel/plugins-off/`. His word is the yes. Never over a file that is there: ask. |
 | "Switch it on" again | Move it back, and run `plugins`. With no change since the yes, it is on. In `waiting`: `plugins.md`, section 1. |
 | "Remove it" | Ask one yes, then delete the file. |
 
-A plugin with a program: you do not build it. `plugins.md` says how a person writes one.
+A plugin with a program: `plugins.md`. You do not build it.
 
 Never publish a plugin, and never send one to anybody.
 
@@ -125,4 +126,4 @@ Take each thing that the owner asked for in this conversation beside the plan it
 - A row of today: change nothing.
 - After a "yes" with a plugin that is on, or a "no": delete the row.
 
-`tidy` deletes a row 30 days after `Last seen`. A `Request` row never becomes a rule of `memory/feedback.md` by its count.
+A `Request` row never becomes a rule of `memory/feedback.md` by its count.

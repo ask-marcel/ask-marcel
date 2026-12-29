@@ -19,7 +19,13 @@ describe('the page of the agent on the catalogue', () => {
 
   it('a request of the owner leads to it', () => {
     expect(textOf('skills', 'ask-marcel', 'SKILL.md').split('\n---\n', 1)[0]).toContain('(3) Its PLUGINS, BACKGROUND UPDATE or MORNING PLAN');
-    expect(reference('offer.md')).toContain('| "Add the plugin week-ahead", "Which plugins can I add?" | Read `catalog.md` now. |');
+    expect(textOf('skills', 'ask-marcel', 'SKILL.md')).toContain(
+      '| **To add a plugin** ("add the plugin week-ahead", "which plugins can I add?"). | Read `references/catalog.md`. |\n| **To make, change or list plugins.** |'
+    );
+    // Before the first section of the page on own plugins: a small model stopped reading there, and wrote its own text.
+    expect(reference('offer.md').split('\n## 1.', 1)[0]).toContain(
+      '**He names a plugin of the catalogue ("add the plugin delegate"), or asks which ones there are: read `catalog.md` now, and write no text of your own.**'
+    );
     expect(reference('plugins.md')).toContain('The program holds a catalogue that the owner can add from: `catalog.md`.');
   });
 
