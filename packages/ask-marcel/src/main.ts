@@ -83,6 +83,8 @@ import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
 import type { MovedWorkspace } from './use-cases/move-workspace.ts';
 import { createMoveWorkspace } from './use-cases/move-workspace.ts';
+import type { OwnerNow } from './use-cases/owner-now.ts';
+import { ownerNow } from './use-cases/owner-now.ts';
 import { createPaths } from './use-cases/paths.ts';
 import { createPlan } from './use-cases/plan.ts';
 import type { StepError } from './use-cases/ports/step-error.ts';
@@ -188,7 +190,10 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
   const updates = updatesFor({ processes, self, isPackage: ownProgram !== undefined, release: packageJson.release, isBun: bun !== undefined });
   if (options.command === 'update') return answer(await updates.run(options.act), renderUpdate, () => EXIT_DONE);
   if (options.command === 'plugins-approve') return answer(await createApprovePlugins(approvalOf(options.pluginsFolder))(options.names), renderApproval, () => EXIT_DONE);
-  return answer(await createPaths({ tools, version: packageJson.version, ...(job !== undefined && { correctJob: job.correct }), updates })(), renderPaths, () => EXIT_DONE);
+  const home = `${workspaceOf(process.argv.slice(2), process.cwd())}/${NEW_HOME}`;
+  const now = async (): Promise<OwnerNow> => ownerNow(files, { memory: `${home}/memory`, store: `${home}/store` }, createSystemClock().now(), computerZoneNow(), options.zone);
+  const paths = createPaths({ tools, version: packageJson.version, ownerNow: now, ...(job !== undefined && { correctJob: job.correct }), updates });
+  return answer(await paths(), renderPaths, () => EXIT_DONE);
 };
 
 // The lock for a short change in the `.marcel` folder.

@@ -3,6 +3,7 @@ import { toJsonDocument } from './json-document.ts';
 // What the `paths` command prints. The presenter does not see the use-cases, so it names the shape it renders.
 export type PathsView = {
   readonly version: string;
+  readonly ownerNow?: { readonly day: string; readonly weekday: string; readonly time: string; readonly zone: string; readonly zoneSource: string };
   readonly tools: ReadonlyArray<{ readonly tool: string; readonly path: string; readonly place: string; readonly version: string; readonly command: ReadonlyArray<string> }>;
   readonly missing: ReadonlyArray<string>;
   // A newer version of Ask Marcel that the owner did not hear about yet.
