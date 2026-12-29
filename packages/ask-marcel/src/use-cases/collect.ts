@@ -2,6 +2,7 @@ import { LAST_TRY } from '../domain/plain-reason.ts';
 import type { OffPlugin } from '../domain/off-plugins.ts';
 import { keepRunsFlags } from '../domain/problem-file.ts';
 import type { Plugin, ScriptPlugin } from '../domain/plugin.ts';
+import { linesOf } from '../domain/plugin-lines.ts';
 import type { RestingPlugin } from '../domain/plugin-times.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
@@ -151,11 +152,20 @@ const runScript = async (deps: CollectDeps, plugin: ScriptPlugin, keep: PluginRe
   return row;
 };
 
-// One plugin after the other: the sources share the network and some of them refuse parallel connections.
+// How many plugins run at the same time at most: each one can start a browser of its own.
+const SIDE_BY_SIDE = 3;
+
+// The lines of plugins beside each other, and in each line one plugin after the other: some sources refuse parallel connections. The
+// rows keep the order of the plugins, whichever ends first.
 const runScripts = async (deps: CollectDeps, { due, keep }: PluginRest): Promise<ReadonlyArray<SourceRun>> => {
-  const runs: SourceRun[] = [];
-  for (const plugin of due) if (plugin.kind === 'script') runs.push(await runScript(deps, plugin, keep));
-  return runs;
+  const scripts = due.filter((plugin) => plugin.kind === 'script');
+  const rows = new Map<string, SourceRun>();
+  const waiting = [...linesOf(scripts, deps.workspace)];
+  const work = async (): Promise<void> => {
+    for (let line = waiting.shift(); line !== undefined; line = waiting.shift()) for (const plugin of line) rows.set(plugin.name, await runScript(deps, plugin, keep));
+  };
+  await Promise.all(Array.from({ length: SIDE_BY_SIDE }, async () => work()));
+  return scripts.flatMap(({ name }) => rows.get(name) ?? []);
 };
 
 const busy = (since: string): SourceRun => ({
