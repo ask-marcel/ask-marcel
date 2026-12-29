@@ -34,6 +34,9 @@ const START_CODE = path.join(import.meta.dir, '..', '..', 'src', 'composition', 
 // No .env file, and no download of a package that is not there.
 export const CONFIG_TEXT = 'env = false\n\n[install]\nauto = "disable"\n';
 
+// Where Bun is with Homebrew and other installers, beside its own folder.
+const USUAL_PLACES = ['/opt/homebrew/bin', '/usr/local/bin', '/home/linuxbrew/.linuxbrew/bin'];
+
 // The program finds Bun as a terminal does. An app with windows can have a short PATH, so it looks at the usual places too.
 export const launcherText = (needed: string): string => `#!/bin/sh
 # Starts Ask Marcel with the Bun of this computer. The two options keep Bun away from settings files in the folder where you are.
@@ -44,7 +47,7 @@ while [ -L "$file" ]; do
 done
 here=$(CDPATH='' cd -- "$(dirname -- "$file")" && pwd -P) || exit 1
 bun=$(command -v bun)
-for place in "\${BUN_INSTALL:-$HOME/.bun}/bin/bun" /opt/homebrew/bin/bun /usr/local/bin/bun /home/linuxbrew/.linuxbrew/bin/bun; do
+for place in "\${BUN_INSTALL:-$HOME/.bun}/bin/bun" ${USUAL_PLACES.map((place) => `${place}/bun`).join(' ')}; do
   if [ -z "$bun" ] && [ -x "$place" ]; then bun=$place; fi
 done
 if [ -z "$bun" ]; then
@@ -61,7 +64,8 @@ const startText = (needed: string): string =>
   [
     `import { startBun } from ${slashes(START_CODE)};`,
     'const bun = globalThis.Bun;',
-    "const runtime = { version: bun?.version, execPath: process.execPath, options: process.execArgv, platform: process.platform, onPath: bun?.which('bun') ?? undefined };",
+    `const onPath = bun?.which('bun') ?? bun?.which('bun', { PATH: ${JSON.stringify(USUAL_PLACES.join(':'))} }) ?? undefined;`,
+    'const runtime = { version: bun?.version, execPath: process.execPath, options: process.execArgv, platform: process.platform, onPath };',
     `const started = startBun(runtime, import.meta.dirname, ${JSON.stringify(needed)});`,
     "if ('problem' in started) {",
     '  process.stdout.write(`${started.problem}\\n`);',
