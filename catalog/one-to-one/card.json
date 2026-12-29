@@ -1,0 +1,10 @@
+{
+  "category": "your-meetings",
+  "place": 1,
+  "title": "1:1 notes",
+  "gets": "What you and the other person promised, before you meet.",
+  "reads": "Your mails and chats with this person, and your open items.",
+  "changes": "Only the plan.",
+  "before": "What did we write since last time?",
+  "after": "Kim promised the figures on 12 May. Still open."
+}

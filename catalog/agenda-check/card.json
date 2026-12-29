@@ -1,0 +1,10 @@
+{
+  "category": "your-meetings",
+  "place": 2,
+  "title": "Agenda check",
+  "gets": "He names each meeting with no agenda, and prepares a first one or a question.",
+  "reads": "Your calendar, your mails and your chats.",
+  "changes": "The plan, and a Teams text that you can copy.",
+  "before": "One hour with 6 people, and nobody knows why.",
+  "after": "Thursday 14:00 has no agenda. A question for the organizer is ready."
+}
