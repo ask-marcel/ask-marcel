@@ -17,9 +17,26 @@ The program keeps your data on your computer. Treat that computer and its backup
 | `<work folder>/.marcel/` | The memory, your open items, the research, the drafts of the last runs and the log of the writes. |
 | `%LOCALAPPDATA%\ask-marcel\update.json` (Windows), `~/.local/share/ask-marcel/update.json` (Linux, Mac) | The newest version that Ask Marcel knows, the day of the last check, and your answers about it. |
 | `background-job.json` in the same folder as `update.json` | Only with the background update: the paths of the work folders, and the program that the job starts. |
+| `<work folder>/backups/` | Only when you ask for a backup: zips with your items, the memory, your plugins and your notes, with **no password**. |
+| `<work folder>/.marcel/archive/` | Only after you put a backup back: the files from before. |
 | `<work folder>/` | The plan of each week (`ask-marcel-plan-<day>.md`), and the files with the clean-up, the alerts and the texts for Teams. |
 
 `~` is your user folder. `<work folder>` is the folder that you opened for Marcel. **Never give the folder `.ask-marcel` to anybody.**
+
+## Make a backup
+
+Microsoft 365 keeps your mail. It does not keep your open items, your decisions, your rules and your notes for Marcel: they are only on this computer.
+
+- Say **"Ask Marcel, make a backup"**. You get one zip in the folder `backups` of your work folder. Copy it to a USB disk: a broken computer takes both.
+- **The zip has no password.** It names people, and holds your decisions and your private notes. Give it to nobody.
+- Your sign-in, the copy of your mailbox and the programs that a plugin starts are not in it.
+- Marcel leaves out a file with a line that looks like a key or a password, and names it. He finds common forms only. An item with such a text stays in the zip, and he tells you its number.
+- In a folder that OneDrive, iCloud, Dropbox, Google Drive, Box or Nextcloud copies, he asks first. He cannot know each cloud.
+- He makes a backup only when you say so, or before he puts one back. He deletes none.
+
+To get it back, say **"Ask Marcel, put my backup back"**. He shows what is in the zip and what is there now, and asks. Your items and the memory are then those of the backup. The files from before go to `.marcel/archive/`, which can hold a key too: delete that folder when all is well. Each plugin that comes back needs your yes again, and the next run looks at the last 14 days of mail.
+
+This is new. We tried it with invented data on Linux only.
 
 ## One sign-in reads and writes
 
