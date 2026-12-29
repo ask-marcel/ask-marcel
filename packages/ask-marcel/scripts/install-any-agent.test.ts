@@ -24,10 +24,9 @@ describe('the install in any AI agent', () => {
       expect(page).toContain(said);
   });
 
-  it('unzips on Windows with no folder after -C, which the tar of Windows refuses for some letters', () => {
-    expect(install).toContain("`cd '<new>'; tar -xf '<zip>'` (PowerShell)");
+  it('unzips on Windows with no tar, which opens no file in a folder with a letter that the code page lacks', () => {
     // The way in which smoke-unzip.ts finds the command.
-    expect(/^4\. .*?`([^`]+)` \(PowerShell\)/m.exec(install)?.[1]).toBe("cd '<new>'; tar -xf '<zip>'");
-    expect(install).not.toMatch(/tar [^`]*-C/);
+    expect(/^4\. .*?`([^`]+)` \(PowerShell\)/m.exec(install)?.[1]).toBe("Expand-Archive -LiteralPath '<zip>' '<new>'");
+    expect(install).not.toMatch(/\btar\b/);
   });
 });

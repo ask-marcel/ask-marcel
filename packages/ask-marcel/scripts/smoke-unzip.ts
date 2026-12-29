@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /*
- * Unzips each zip on Windows the way step 4 of INSTALL.md tells an agent, with a user whose name has letters that the code page
- * of Windows lacks: in the folder of the zip and in the folder to unzip into. The tar of Windows refuses such a folder after
- * `-C`, so an install can stop there. The step is read from INSTALL.md itself. Other ways are only shown, not judged.
+ * Compares and unzips each zip on Windows the way steps 3 and 4 of INSTALL.md tell an agent, for a user whose name has letters
+ * that the code page of Windows lacks. The tar of Windows opens no file in such a folder, so step 4 must not use it. Both
+ * commands are read from INSTALL.md itself.
  *
  * Usage: bun --no-install scripts/smoke-unzip.ts <zip> ...
  */
@@ -10,45 +10,38 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const system32 = path.join(process.env['SystemRoot'] ?? String.raw`C:\Windows`, 'System32');
-const powershell = path.join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+const powershell = path.join(process.env['SystemRoot'] ?? String.raw`C:\Windows`, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const install = readFileSync(path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'INSTALL.md'), 'utf8');
-const told = /^4\. .*?`([^`]+)` \(PowerShell\)/m.exec(install)?.[1];
-if (told === undefined) throw new Error('step 4 of INSTALL.md names no command for Windows');
+const compare = /`(certutil [^`]+)`/.exec(install)?.[1];
+const unzip = /^4\. .*?`([^`]+)` \(PowerShell\)/m.exec(install)?.[1];
+if (compare === undefined || unzip === undefined) throw new Error('INSTALL.md names no command for Windows in step 3 or step 4');
 
-// `<zip>` and `<new>`: the two paths of INSTALL.md.
-const WAYS: Readonly<Record<string, string>> = {
-  'INSTALL.md': told,
-  'tar -C': 'tar -xf "<zip>" -C "<new>"',
-  'tar in the folder': 'Set-Location -LiteralPath "<new>"; tar -xf "<zip>"',
-  'Expand-Archive': "Expand-Archive -LiteralPath '<zip>' '<new>'",
-  certutil: 'certutil -hashfile "<zip>" SHA256',
-};
-const FOLDERS = ['plain', 'Zoé Müller', '山田 太郎', 'Łukasz'];
 const root = mkdtempSync(path.join(tmpdir(), 'unzip-'));
 const zips = process.argv.slice(2).map((file) => path.resolve(file));
-let isGood = zips.length > 0;
+const results: boolean[] = [];
 
-for (const zip of zips) {
-  for (const [at, user] of FOLDERS.entries()) {
-    for (const [way, line] of Object.entries(WAYS)) {
-      const base = path.join(root, `${path.basename(zip)} ${at} ${way.replaceAll(/\W/g, '')}`, user);
-      const [from, into] = [path.join(base, path.basename(zip)), path.join(base, 'new')];
-      mkdirSync(into, { recursive: true });
-      copyFileSync(zip, from);
+for (const [at, zip] of zips.entries()) {
+  for (const user of ['Zoé Łukasz', '山田 太郎']) {
+    const base = path.join(root, String(at), user);
+    const [from, into] = [path.join(base, path.basename(zip)), path.join(base, 'new')];
+    mkdirSync(into, { recursive: true });
+    copyFileSync(zip, from);
+    const run = (line: string): { readonly code: number; readonly text: string } => {
       const command = line.replace('<zip>', () => from).replace('<new>', () => into);
-      const started = performance.now();
-      // No script may run: the default of Windows for a normal user.
+      // Restricted: no script may run, as on a computer that nobody changed.
       const done = Bun.spawnSync([powershell, '-NoProfile', '-ExecutionPolicy', 'Restricted', '-Command', command], { cwd: root, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
-      const isThere = existsSync(path.join(into, 'ask-marcel', 'VERSION.json')) && existsSync(path.join(into, 'ask-marcel', 'bin', 'node_modules', 'playwright', 'package.json'));
-      const isOk = done.exitCode === 0 && (way === 'certutil' || isThere);
-      console.log(`${path.basename(zip)} | ${user} | ${way} | ${isOk ? 'ok' : 'FAILED'} | ${Math.round(performance.now() - started)} ms`);
-      if (!isOk) console.log(`  exit ${done.exitCode} ${done.stderr.toString().trim().slice(0, 400)}`);
-      if (way === 'INSTALL.md') isGood &&= isOk;
-      rmSync(base, { recursive: true, force: true });
-    }
+      return { code: done.exitCode, text: `${done.stdout.toString()}${done.stderr.toString()}`.trim() };
+    };
+    const sum = new Bun.CryptoHasher('sha256').update(readFileSync(zip)).digest('hex');
+    const [compared, unzipped] = [run(compare), run(unzip)];
+    const isThere = ['VERSION.json', 'bin/node_modules/playwright/package.json'].every((file) => existsSync(path.join(into, 'ask-marcel', file)));
+    const isGood = compared.text.includes(sum) && unzipped.code === 0 && isThere;
+    results.push(isGood);
+    console.log(`${path.basename(zip)}, ${user}: ${isGood ? 'ok' : 'FAILED'}`);
+    if (!isGood) console.log(`${compared.text}\n${unzipped.text}`);
   }
 }
 rmSync(root, { recursive: true, force: true });
-console.log(`smoke of the unzip: ${isGood ? 'ok' : 'FAILED'}`);
-process.exit(isGood ? 0 : 1);
+const passed = results.length > 0 && results.every(Boolean);
+console.log(`smoke of the unzip: ${passed ? 'ok' : 'FAILED'}`);
+process.exit(passed ? 0 : 1);
