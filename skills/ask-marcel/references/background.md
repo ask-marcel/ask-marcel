@@ -12,11 +12,11 @@ Never ask in phase 1, after one question, or two times in a conversation. In a r
 
 The hours: from one hour before the working hours of `memory/profile.md` until their end, on the working days. With none there: Monday to Friday, 7:00 to 17:00. They never go over midnight.
 
-Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? Your computer then asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00. It uses no AI and changes nothing in Microsoft 365. About once a day a browser window opens and closes by itself." Options: "Yes (Recommended)", "No".
+Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? Your computer then asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00. It uses no AI and changes nothing in Microsoft 365. About once a day a browser window for the Microsoft sign-in can open by itself. It should close again by itself. Do not type in a window that you did not expect. You can stop at any time: say "Ask Marcel, pause the background update" or "Ask Marcel, switch off the background update"." Options: "Yes (Recommended)", "No".
 
 | Answer | Do |
 |:---|:---|
-| Yes | `background on --days <days> --from <from> --to <to>`, with the hours of the question. Then say: "It is on. Say "Ask Marcel, pause the background update" or "switch it off" at any time." Then section 4. |
+| Yes | `background on --days <days> --from <from> --to <to>`, with the hours of the question. Then say: "It is on. You can pause it or switch it off at any time." Then section 4. |
 | No | `background off`: it keeps the no, so that nobody asks again. Say only: "OK. "Ask Marcel, switch on the background update" works later." |
 | No answer | Nothing. The question comes back in the next run. |
 
@@ -31,7 +31,7 @@ Use only `paths` and `background`, with the work folder of the owner as `--works
 
 | The owner says | Do |
 |:---|:---|
-| "Switch it on", "go on" | `background on`: it takes the hours from before and ends a pause. The first time it fails and asks for the hours, as expected: run it with those of section 2, and tell the owner the hours and the browser window. |
+| "Switch it on", "go on" | `background on`: it takes the hours from before and ends a pause. The first time it fails and asks for the hours, as expected: run it with those of section 2, and tell the owner the hours, and what the question says of the browser window. |
 | Other days or hours | `background on` with all three: `--days` (`mon-fri`, `mon,wed`), `--from`, `--to`. |
 | "Pause it until Monday" | `background pause --until <YYYY-MM-DD>`: the day on which it goes on, after today. With no day, ask until when: "tomorrow (Recommended)" or "next week". |
 | "Switch off the background update" | `background off`. |
@@ -45,6 +45,8 @@ After each command, say in one or two sentences what its answer shows, with each
 - `job` says something only when it is `missing`: nothing starts the update. Offer to switch it on again. `not-possible`: this computer cannot have it.
 
 When a command fails, say its reason. Never run `background off` for a failed "switch it on" here.
+
+Nobody has watched the window that opens by itself on a real desktop yet, and Linux and Mac were not tried. Say so when the owner asks if this was tested. When that window stays open or disturbs him, offer to pause the update or to switch it off.
 
 Offer no morning plan here. It is separate: after "switch it off" or "pause it", say that it still comes, when `memory/profile.md` has its time.
 

@@ -113,6 +113,8 @@ An update that read nothing (each source that it asked for fails as a whole, for
 - `background-job --hold` comes before a program is replaced in its place: it takes the job away and waits 90 seconds at most for the update that runs. Exit 1 with `busy` = it still runs: start the command again. The next `paths` makes the job again.
 - Each start leaves its time in `.marcel/background-start.json`, also when it had nothing to do. When a whole working day of the hours went by without a start, `collect` starts the job once. If still no time comes, `stopped` and the plan say so.
 
+**What was seen so far.** On one Windows computer, the set-up gave no warning, and the first updates came by themselves. Nobody has watched the window that renews the sign-in by itself on a real desktop yet: whether it takes the keyboard from the owner, and whether it closes each time.
+
 A source of the first copy with a wrong name gets its last try from the collect of a plan, never from a background update: only that plan can name it.
 
 ```bash
