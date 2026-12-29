@@ -59,6 +59,11 @@ The code writes the plan file from data. Never edit the plan file, except the se
     "moves": [{ "thread": "<note>", "folder": "Waiting", "rule": null, "summary": "The supplier must send the contract." }],
     "stay": [{ "reason": "not sure: customer threads", "threads": ["<note>", "<note>"] }],
     "otherMoves": [{ "thread": "<note>", "from": "To do", "folder": "Archive 2026", "rule": null, "summary": "The offer is signed." }] },
+  "firstPage": {
+    "now": [{ "id": 12, "text": "Send the offer before 17:00" }],
+    "decide": [{ "id": 31, "text": "Accept 5 % less for two years?", "advice": "Yes: the margin holds" }],
+    "notes": [{ "id": 46, "text": "Ask for a quote for the chairs" }],
+    "team": [{ "who": "<name>", "chat": "<chat id>", "ids": [51, 52], "text": "Test report, date of the training" }] },
   "noAccessNew": 0 }
 ```
 
@@ -70,27 +75,41 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `meetingNotes` | A short note for a meeting, by the `event_id` of `Calendar/_agenda.jsonl`. |
 | `sections` | One section for each free part: the clean-up (`plan.md`, section 4), the operations alerts (`plan.md`, section 6), the folder tables, the calendar drafts. |
 | `cleanUp` | The threads of the mail clean-up (`plan.md`, section 4). `thread` is the `note` of the thread in `inboxFile`, or in the message index of the store. `moves`: one entry for each thread that moves out of the Inbox (`folder`: the name in `folder-rules.md`. `rule`: the move rule that it matches, or null. `summary`: one sentence). `stay`: one entry for each reason, with its `threads`. `otherMoves`: the moves out of the other folders, with `from`. |
+| `firstPage` | The rows of the first page (below). Leave it out when fewer than 20 items are open. |
 | `noAccessNew` | The new files with no access (`access.md`), or null. |
 
-A missing field is empty. One field of the wrong form refuses the file, and no file changes.
+**The first page.** With many items, `plan` puts one page of 700 words at most before the full plan. Choose its rows in `firstPage`, the most important first. Each item has one row. Write what the owner does, not the history. Each row of `decide` has an `advice`: what you recommend and why, or what the owner must know first. Never shorten away a deadline, a "Check before the send", or "attachment not read". `plan` adds the date of a row that is not due today: do not type it. Leave out the rest: the page counts it.
+
+The first line that fits gives the place of an item:
+
+1. A `decision` item: `decide`, and never another place.
+2. The next step is only a Teams text or a chase: `team`. One row for each chat, with all its `ids`, also those with a text of their own.
+3. A note-to-self that is not urgent: `notes`, the only rows that can be for a later day.
+4. All else: `now`.
+
+- Take first what is due today or tomorrow, a customer who waits, and a risk, also when the item has no date. Then what is late. Each `decision` that is due, and each item to do today, must have a row as long as `decide` and `now` have room.
+- At most 7 rows in `now`, 10 in `decide`, 5 in `notes`, 7 in `team`. At most 25 words in a row, and 35 in `decide` with the advice.
+- Run `items` first, and take each `id` from its answer or from `items-open.json`.
+
+A missing field is empty. One field of the wrong form refuses the file.
 
 Never write a count or a message id. `plan` finds the messages of each move in the store, writes `<run>/moves.json` with their ids, and calculates each count from it.
 
 `plan` refuses a wrong `cleanUp` (exit 1, no file changes):
 
-- A thread of `inboxFile` is not in `moves` and not in `stay`, or it is there two times. The message names the thread.
+- A thread of `inboxFile` is not in `moves` and not in `stay`, or it is there two times.
 - A thread of `moves` or `stay` is not in `inboxFile`.
 - A thread has no message in its source folder now, or a message with no id. If the owner moved the thread, put it in `stay` with that reason.
 - A `stay` group has no reason, or the reason "no move rules (yet)".
 - A target of `moves` or `otherMoves` is not a folder of `folder-rules.md`, it is the Inbox, or it has no role.
 - The `from` of an `otherMoves` entry is the Inbox. Put the thread in `moves`, or let it stay in `stay`.
 
-Correct the threads, and run `plan` again.
+**A refusal of `plan` never ends in a run with no plan.** The message names what to correct, and you need no owner for it, also in phase 1. For a block of another day: correct its time, or take it out of `rows` and add an item with a `due`. When `plan` refuses the text three times, take the field that it names (`rows`, `cleanUp` or `firstPage`) out of the text file, say so in `needToKnow`, and run `plan` again. With no `firstPage`, `plan` chooses the rows by date. If there is still no plan, do not run `done`, and write no `<pending-file>`: the next run then reads the same changes again and does all of it.
 
-**A refusal of `plan` never ends in a run with no plan.** The message names what to correct, and you need no owner for it, also in phase 1. For a block of another day: correct its time, or take it out of `rows` and add an item with a `due`. When `plan` refuses the text three times, take the field that it names (`rows` or `cleanUp`) out of the text file, say so in `needToKnow`, and run `plan` again. If there is still no plan, do not run `done`, and write no `<pending-file>`: the next run then reads the same changes again and does all of it.
+`plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort, and `plan` leaves out each move) and `inboxThreads`.
 
-`plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort, and `plan` leaves out each move) and `inboxThreads`. The header line of the plan gives the counts, or these words.
+`plan` prints `firstPage` (`chosen` or `by date`) only when the file starts with the page. The full plan is below "# Annex".
 
 `plan` prints `leftOut` when the old week file had a section that the new one does not have. Read it in `<run>/plan-before.md`, or in the file of `previous` at the first plan of a week. If the owner wrote it, put it back as an entry of `sections`, run `plan` again, and tell the owner that "Your notes" is the place that each run keeps.
 
-`plan` prints `slowPlugins` when the plugins took 5 minutes or more: their time, and the slowest one. The plan has this line too. Say it in the short answer at the end of the run, one time.
+`plan` prints `slowPlugins` when the plugins took 5 minutes or more: their time, and the slowest one. Say it in the short answer at the end of the run, one time.
