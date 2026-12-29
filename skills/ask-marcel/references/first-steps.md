@@ -1,8 +1,11 @@
 # After a new install
 
-Read this page one time, as the last step of a new install (`INSTALL.md`). An old version of Ask Marcel was on this computer, also with another name or in another folder? Then it was an update: ask nothing here.
+Read this page one time, as the last step of a new install (`INSTALL.md`). Before you ask anything, look at two things: what was on this computer before, and the message of the owner that led to this install. Is one of these two true? Then do not ask the question of section 1:
 
-Start no program, no sign-in and no run in this step.
+- **It was an update.** An older Ask Marcel was on this computer before this install, in any folder, also under its old name `ask-marcel-auto-chef`. It counts also when you removed or replaced it a moment ago. Say: "Open a new session, and write there: run Ask Marcel."
+- **The owner has chosen already.** His message was not "install this", but a question, a mail to answer or an order for a run, for example "first Ask Marcel run". The install was only a step on the way. Go on with his request here, or give him the same words for the new session.
+
+Start no program, no sign-in and no run only to ask the question.
 
 ## 1. The question
 
@@ -23,7 +26,6 @@ Say first: "Open a new session, because this one may not see Ask Marcel yet. If 
 | 2 | "Open it in the folder where the plan shall be: an empty folder, not in OneDrive. Write there: first Ask Marcel run." |
 | No answer | Both lines, in short. |
 
-- When the owner came with a question before the install, use that question as the example.
 - With answer 1, do not speak of the background update or of a plan each morning.
 - Do not say that answer 1 excludes mail drafts: one unsent draft on request works there too ("Reply to Anna that I agree").
 - The answer is saved nowhere, and it closes nothing. Each of the two ways works at any time, whatever the owner chose.
