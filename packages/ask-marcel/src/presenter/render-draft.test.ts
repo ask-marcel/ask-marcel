@@ -10,7 +10,7 @@ describe('printing a plugin text that waits for the yes of the owner', () => {
       kind: 'rule',
       steps: ['plan'],
       always: false,
-      file: '.marcel/plugins-off/late-orders.md',
+      file: '.marcel/plugins-draft/late-orders.md',
       replaces: false,
       command: null,
       files: ['.marcel/plugins/late-orders.md'],

@@ -1,6 +1,7 @@
 import { pluginsOverLimit } from '../domain/memory-limits.ts';
 import type { ApprovedFile } from '../domain/plugin-approval.ts';
 import { approvalsText, commandOfPlugin, warningOf } from '../domain/plugin-approval.ts';
+import type { DraftPlaces } from '../domain/plugin-draft.ts';
 import { fingerprintOf, hashOfText, warningsOf } from '../domain/plugin-draft.ts';
 import type { Plugin, RuleStep } from '../domain/plugin.ts';
 import { parsePlugin, proofOf } from '../domain/plugin.ts';
@@ -12,7 +13,8 @@ import type { StepError } from './ports/step-error.ts';
 import { writeFiles } from './write-files.ts';
 
 // `plugins --draft` and `plugins approve --shown`: the owner reads a text, and his yes counts only for exactly this text. A
-// draft waits in `plugins-off/`, where nothing reads it, so a plugin that is on works until the yes to its new version.
+// draft waits in `plugins-draft/`, where no step reads it, so a plugin that is on works until the yes to its new version. The
+// folder `plugins-off/` holds the plugins that the owner switched off: no command writes or deletes there.
 
 export type DraftDeps = Omit<ApprovalDeps, 'listAll' | 'ownProgram'>;
 
@@ -33,27 +35,27 @@ export type DraftSummary = {
   readonly fingerprint: string;
   readonly text: string;
 };
-// `draftStays`: the plugin is on, but its file in `plugins-off/` could not be deleted.
+// `draftStays`: the plugin is on, but its file in `plugins-draft/` could not be deleted.
 export type ShownPlugin = ApprovedPlugin & { readonly draftStays?: string };
 export type PluginDraft = (name: string) => Promise<Result<DraftSummary, StepError>>;
 export type ApproveShown = (name: string, fingerprint: string) => Promise<Result<ShownPlugin, StepError>>;
 
-const [ON, OFF] = ['.marcel/plugins', '.marcel/plugins-off'];
+const [ON, DRAFTS, OFF] = ['.marcel/plugins', '.marcel/plugins-draft', '.marcel/plugins-off'];
 const STEP = 'pluginDraft';
 const refuse = (cause: string, message: string): Result<never, StepError> => err({ step: STEP, cause, message });
 
 type Found = { readonly file: string; readonly text: string };
 type Draft = Found & { readonly plugin: Plugin; readonly files: ReadonlyArray<ApprovedFile> };
 
-// The text that waits in `plugins-off/`, else the one in the plugins folder: a person can put a new file there.
+// The text that waits in `plugins-draft/`, else the one in the plugins folder: a person can put a new file there.
 const findText = async ({ files, workspace }: DraftDeps, name: string): Promise<Result<Found, StepError>> => {
-  for (const folder of [OFF, ON]) {
+  for (const folder of [DRAFTS, ON]) {
     const file = `${folder}/${name}.md`;
     const text = await files.readText(`${workspace}/${file}`);
     if (text.ok) return ok({ file, text: text.value });
     if (text.error.kind !== 'not-found') return refuse(text.error.kind, text.error.message);
   }
-  return refuse('not-found', `no plugin "${name}" in ${OFF}/ or ${ON}/`);
+  return refuse('not-found', `no plugin "${name}" in ${DRAFTS}/ or ${ON}/`);
 };
 
 const readDraft = async (deps: DraftDeps, name: string): Promise<Result<Draft, StepError>> => {
@@ -74,6 +76,16 @@ const othersOf = async ({ files, workspace }: DraftDeps, name: string): Promise<
   return texts.flatMap(({ name: one, text }) => (text.ok ? { name: one, text: text.value } : []));
 };
 
+// What stands beside a draft: the owner must not lose a plugin that he switched off, or a change that nobody showed him.
+const placesOf = async (deps: DraftDeps, name: string, file: string): Promise<DraftPlaces> => {
+  const path = `${ON}/${name}.md`;
+  const [off, live] = await Promise.all([deps.files.readText(`${deps.workspace}/${OFF}/${name}.md`), deps.files.readText(`${deps.workspace}/${path}`)]);
+  const approvals = await readApprovals(deps);
+  const approved = approvals.find((approval) => approval.name === name)?.files ?? [];
+  const hasYes = (text: string): boolean => approved.some((one) => one.path === path && one.hash === hashOfText(text));
+  return { isSwitchedOff: off.ok || off.error.kind !== 'not-found', hidesChange: file !== path && live.ok && !hasYes(live.value) };
+};
+
 export const createPluginDraft =
   (deps: DraftDeps): PluginDraft =>
   async (name) => {
@@ -92,10 +104,10 @@ export const createPluginDraft =
       steps: plugin.kind === 'rule' ? plugin.steps : [],
       always: plugin.always === true,
       file,
-      replaces: file.startsWith(OFF) && live.ok && live.value,
+      replaces: file.startsWith(DRAFTS) && live.ok && live.value,
       command,
       files: paths,
-      warnings: warningsOf({ text, needsProof, overLimit, program: warningOf(command, paths) }),
+      warnings: warningsOf({ text, needsProof, overLimit, program: warningOf(command, paths), places: await placesOf(deps, name, file) }),
       fingerprint: fingerprintOf(files),
       text,
     });
@@ -117,7 +129,7 @@ export const createApproveShown =
       [deps.approvalsFile, approvalsText(approvals)],
     ]);
     if (!written.ok) return written;
-    const removed = file.startsWith(OFF) ? await deps.files.remove(`${deps.workspace}/${file}`) : ok(true);
+    const removed = file.startsWith(DRAFTS) ? await deps.files.remove(`${deps.workspace}/${file}`) : ok(true);
     deps.logger.info('plugins.approve', { approved: 1 });
     const command = commandOfPlugin(plugin);
     const paths = files.map(({ path }) => path);

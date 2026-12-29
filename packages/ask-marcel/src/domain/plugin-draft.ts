@@ -18,28 +18,57 @@ const SECRETS: ReadonlyArray<RegExp> = [
   /(?:mot de passe|contrase[nñ]a|wachtwoord)\s*[:=]\s*\S{6}/i,
   /(?:token|secret|(?:api|client)[ _-]?key)\s*[:=]\s*\S{6}/i,
 ];
+// "The password is ...", with a digit in the value: "the password is missing" has none.
+const TOLD_SECRET = /(?:password|passwort|mot de passe|contrase[nñ]a|wachtwoord|token|secret|api key)\s+(?:is|ist|est|es)\s+(?=\S*\d)\S{6}/i;
 const QUOTES = /["'`*]/g;
 // The start of the usual keys, and an address with a password in it.
-const KEYS: ReadonlyArray<RegExp> = [/\beyJ[\w-]{10}|\bsk-[\w-]{16}|\bAKIA[A-Z\d]{16}/, /\bgh[a-z]_\w{20}|\bgithub_pat_\w{20}|\bxox[a-z]-[\w-]{10}/, /:\/\/[^\s/:@]+:[^\s/@]+@/];
+const KEYS: ReadonlyArray<RegExp> = [
+  /\beyJ[\w-]{10}|\bsk-[\w-]{16}|\bAKIA[A-Z\d]{16}/,
+  /\bgh[a-z]_\w{20}|\bgithub_pat_\w{20}|\bxox[a-z]-[\w-]{10}/,
+  /\bAIza[\w-]{20}|:\/\/[^\s/:@]+:[^\s/@]+@/,
+];
 // A sign that the owner cannot see: he would say yes to a text that is not the one that he read. The two joiners inside
-// the words of some languages stay out of it.
-const INVISIBLE = /[^\P{C}\t\n\r\u{200C}\u{200D}]|[\u{115F}\u{1160}\u{2028}\u{2029}\u{3164}\u{FFA0}]/u;
+// the words of some languages stay out of it, and the sign that gives a picture its colours.
+const JOINERS = /[\u{200C}\u{200D}]/gu;
+const PICTURE_COLOURS = /(\p{Extended_Pictographic})\u{FE0F}/gu;
+const INVISIBLE = /[^\P{C}\t\r]|[\p{Default_Ignorable_Code_Point}\u{2028}\u{2029}\u{2800}]/u;
+// A carriage return that ends no line: a screen can write the words after it over the words before it.
+const LONE_RETURN = /\r(?!$)/;
+// So much empty space that the words after it stand outside the window.
+const LONG_SPACE = /\s{40}/;
 
 const linesWhere = (text: string, isFound: (line: string) => boolean): ReadonlyArray<number> => text.split('\n').flatMap((line, at) => (isFound(line) ? at + 1 : []));
 const inLines = (lines: ReadonlyArray<number>, message: string): ReadonlyArray<string> => (lines.length === 0 ? [] : [`${message} (line ${lines.join(', ')})`]);
 
-const isSecret = (line: string): boolean => SECRETS.some((secret) => secret.test(line.replaceAll(QUOTES, ''))) || KEYS.some((key) => key.test(line));
-const isHidden = (line: string): boolean => INVISIBLE.test(line);
+const isSecret = (line: string): boolean => [...SECRETS, TOLD_SECRET].some((secret) => secret.test(line.replaceAll(QUOTES, ''))) || KEYS.some((key) => key.test(line));
+const isHidden = (line: string): boolean => LONE_RETURN.test(line) || INVISIBLE.test(line.replaceAll(JOINERS, '').replaceAll(PICTURE_COLOURS, '$1'));
+const isFar = (line: string): boolean => LONG_SPACE.test(line.trimEnd());
 
-export type DraftFacts = { readonly text: string; readonly needsProof: boolean; readonly overLimit: ReadonlyArray<OverLimit>; readonly program: string | undefined };
-
-// What the owner must hear before his yes, and the agent repairs first when it can.
-export const warningsOf = ({ text, needsProof, overLimit, program }: DraftFacts): ReadonlyArray<string> => [
+// What no plugin text may hold, for the draft of the owner and for a catalogue: a password, and what a reader does not see.
+export const faultsOf = (text: string): ReadonlyArray<string> => [
   ...inLines(linesWhere(text, isSecret), 'this looks like a password or a key: a plugin must not hold one'),
   ...inLines(linesWhere(text, isHidden), 'there are signs that nobody can see: take them out, so that the owner reads the whole text'),
+  ...inLines(linesWhere(text, isFar), 'there are words after a long empty space, where the owner does not see them: take the space out'),
+];
+
+// Is a plugin of this name switched off, and does the one in the plugins folder have a text that the owner did not say yes to?
+export type DraftPlaces = { readonly isSwitchedOff: boolean; readonly hidesChange: boolean };
+export type DraftFacts = {
+  readonly text: string;
+  readonly needsProof: boolean;
+  readonly overLimit: ReadonlyArray<OverLimit>;
+  readonly program: string | undefined;
+  readonly places: DraftPlaces;
+};
+
+// What the owner must hear before his yes, and the agent repairs first when it can.
+export const warningsOf = ({ text, needsProof, overLimit, program, places }: DraftFacts): ReadonlyArray<string> => [
+  ...faultsOf(text),
   ...(needsProof ? ['there is no line "- **Proof:** ...": a run cannot show that it used this plugin'] : []),
   ...overLimit.map(({ file, size, limit }) =>
     file === 'plugins' ? `all plugins together have ${size} bytes, more than ${limit}` : `the text has ${size} bytes, more than ${limit}`
   ),
   ...(program === undefined ? [] : [program]),
+  ...(places.isSwitchedOff ? ['a plugin of this name is switched off, in .marcel/plugins-off/: ask the owner if he wants that one again, or give this one another name'] : []),
+  ...(places.hidesChange ? ['the plugin in .marcel/plugins/ has a text with no yes: this draft would take its place, so show the owner that text too'] : []),
 ];

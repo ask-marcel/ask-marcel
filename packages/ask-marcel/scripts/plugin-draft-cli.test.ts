@@ -8,7 +8,7 @@ import path from 'node:path';
 const MAIN = path.join(import.meta.dir, '..', 'src', 'main.ts');
 const TEST_LIMIT = 60_000;
 const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-draft-'));
-const [off, on] = ['plugins-off', 'plugins'].map((folder) => path.join(root, '.marcel', folder, 'orders.md')) as [string, string];
+const [off, on] = ['plugins-draft', 'plugins'].map((folder) => path.join(root, '.marcel', folder, 'orders.md')) as [string, string];
 const TEXT = '---\r\nkind: rule\nsteps: plan\n---\n## Rules\n- Name the late orders, für „Café“ too.\n- **Proof:** a line.\n';
 
 afterAll(() => {
