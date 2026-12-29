@@ -30,6 +30,7 @@ describe('when Marcel offers a plugin', () => {
     expect(when).toContain('**Nobody is there:** phase 1 of a morning run, a scheduled task, the background update.');
     expect(when).toContain('**The questions are off:**');
     expect(when).toContain('The current folder has no `.marcel/memory/`');
+    expect(when).toContain('You told him about a new version of Ask Marcel in this conversation.');
   });
 
   it('a no is kept, and stops the next offer', () => {
@@ -41,7 +42,7 @@ describe('when Marcel offers a plugin', () => {
 
   it('comes never together with the question on the background update, which goes first, or on a new version, which waits', () => {
     expect(when).toContain('This run asked for the background update or the morning plan');
-    expect(words).toContain('do not run `update` in this conversation');
+    expect(words).toContain('do not run `update` in this conversation, unless he asks for it');
     expect(textOf('references/update.md')).toContain('Not in a conversation with a plugin offer (`offer.md`)');
   });
 
@@ -99,8 +100,24 @@ describe('the ways to this page', () => {
   });
 
   it('a question offers at the end of its answer, and then changes only what the owner said yes to', () => {
-    expect(partOf(question, '## 5. The answer', '## 6.')).toContain('`offer.md`. After an offer, never run `update`.');
+    expect(partOf(question, '## 5. The answer', '## 6.')).toContain('After an offer, never run `update`, unless he asks for it.');
     expect(partOf(question, '## 1. What this mode never does', '## 2.')).toContain("Only after the owner's answer to `offer.md`: a plugin, or his no.");
+  });
+
+  // A model that reads only the first page must meet the words of the owner there: else it promises a report that never comes.
+  it('a question meets the words of the owner before it starts to search, and promises nothing that runs by itself', () => {
+    const never = partOf(question, '## 1. What this mode never does', '## 2.');
+    const line = never.split('\n').find((one) => one.includes('`offer.md`') && one.includes('Every Monday')) ?? '';
+
+    for (const said of ['every Monday', 'always', 'again', 'from now on']) expect(line.toLowerCase()).toContain(`"${said.toLowerCase()}"`);
+    expect(line).toContain('answer first, then read `offer.md`');
+    expect(line).toContain('Promise no schedule and no report that comes by itself.');
+    expect(never).toContain('say "run Ask Marcel"');
+  });
+
+  it('a table of who owns which topic gets the name that the helpers look for', () => {
+    expect(build).toContain('A table of who owns which topic is always `delegate`');
+    expect(textOf('agents/triage.md')).toContain('the rule plugin `delegate`');
   });
 
   it('the start page has a row for the other words on plugins', () => {
