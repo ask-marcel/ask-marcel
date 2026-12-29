@@ -36,12 +36,13 @@ The items and the memory of the backup take the place of the ones that are there
 1. Run `<ask-marcel> backup restore <zip> --workspace <workspace>`. It changes nothing. When it refuses the zip, say the reason and stop: never open the zip and copy files out of it.
 2. Say what the answer shows:
    - `backup`: from when (`at`, `days` days ago), and what is in it. `now`: what is here now.
-   - What gets lost from the work folder: the items and rows that are newer than the backup, and each file in `memoryOnlyHere`. They go to an archive folder, and nothing is deleted.
+   - What goes away from the work folder: the items and rows that are newer than the backup, and each file in `memoryOnlyHere`. They go to an archive folder, and nothing is deleted. The program gives only the numbers of items: say that it has no list of the newer ones.
    - `pluginsToApprove`: these plugins come back, and stay off until a yes for each.
+   - `pluginsReplaced`: these plugins are here with another text, often a newer one. Name each: "Your present text of <name> goes to the archive, and the older text of the backup takes its place." One of `plugins/` is off after that, also when it is on now.
    - With `tooOldForFirstRun: true`: the next run looks at the last 14 days only. Mail from between the backup and those days does not come into the plan by itself.
    - With `runOpen: true`: a run is open here. End it first, or wait two hours after its start.
    - With `cloud`: before the change, the program makes a backup of the present data in `<workspace>/backups/`, and this folder is copied to that cloud. Put this in the question.
-3. Ask: "Shall I put this backup back? The items and the memory that are here now go to an archive folder." Options: "Yes", "No". The request for a restore is not this yes: the owner must see the answer of the program first.
+3. Ask: "Shall I put this backup back? The items and the memory that are here now go to an archive folder." Options: "Yes", "No". When `pluginsReplaced` is not empty, the question also says: "Your present text of the plugins <names> goes there too, and the older text comes back." The request for a restore is not this yes: the owner must see the answer of the program first.
 4. After the yes, run the same command with `--apply`, and with `--cloud-ok` when `cloud` was in the question.
 
 **After a good restore**, say:
@@ -49,9 +50,12 @@ The items and the memory of the backup take the place of the ones that are there
 - `before`: the zip with the data from before. `null`: there was nothing. Name what its `leftOut` lists.
 - `archive`: the folder with each file from before. It can hold a file with a key, because nothing is left out there. Nothing deletes this folder: the owner does it when all is well.
 - `pluginsToApprove`: offer to show each one now, and ask one yes for each (`plugins.md`, section 1). The backup never says yes for the owner. On a new computer, the programs of the plugins are not there.
+- `pluginsReplaced`: the text from before of each one is in `<archive>/old/`.
 - `plan`: the old week plan is in this file. It never takes the place of a plan. When "Your notes" in it holds something, offer to add this text to "Your notes" of the plan of this week. With no such plan yet, offer it again after the next run.
 - `rowsOfOwner`: the program takes each row of these tables as one that the owner wrote. It still adds new rows, and does not change or remove these. The owner can change them.
 - The next run is a first run again: it looks at the last 14 days, and `changes` gives no news.
+
+**When the owner wants one thing of the archive back**, read it in `<archive>/old/`, and leave the archive as it is. A plugin: show him that text, write it in place of the other one after his word, then ask the usual yes (`plugins.md`, section 1). A row of the memory: write the row again (`memory.md`). A whole memory file that is not in `memory/` now: write it there again, with no line that holds a key. An item: make it again with `items`, never by a change of `items.json`.
 
 **When it stops**, its message says if something is changed. After a stop in the middle, also after a power cut, the next command of Ask Marcel puts the old files back by itself. Never move files in `.marcel/archive/` by hand while `.marcel/restore-pending.json` is there: run `<ask-marcel> paths --workspace <workspace>`, then look again.
 
