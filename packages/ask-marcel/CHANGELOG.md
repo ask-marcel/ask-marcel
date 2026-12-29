@@ -4,12 +4,15 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
-## Unreleased
+## 1.0.0 - 2026-12-29
 
 The input of `items` and of `done` changed: an older skill text does not work with this program.
 
 ### Before you update
 
+- This is the first version with a number of its own. The two public test versions, test-1 and test-2, held `0.1.0`.
+  The programs have no signature yet. The agent compares the SHA-256 of the zip with the release page, tells you that there
+  is no signature, and goes on only after your yes.
 - You name the skill "Ask Marcel": "run Ask Marcel", "continue Ask Marcel". The old name starts nothing. A scheduled task
   of the old version: pause it, install this version, change its sentence to "run Ask Marcel phase 1", start it again.
   A draft that an old agent makes after the move can count as a change of the owner.

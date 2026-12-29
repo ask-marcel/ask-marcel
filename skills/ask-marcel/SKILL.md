@@ -1,8 +1,8 @@
 ---
 name: ask-marcel
-description: IN TEST. Works in Microsoft 365. (1) ONE QUESTION, with or without the name Ask Marcel, in any language - a question on the owner's mail, files, calendar, tasks, people or Teams gets an answer with sources - "what is the status of X", "summarize file Y", "my calendar today". "Reply to X that I agree", "answer this mail", "draft a mail to Y" or "forward that thread to Z" makes one UNSENT draft. (2) THE DAILY PLAN, ONLY when the name comes with an order to run, or to make or update the owner's daily plan - "run Ask Marcel", "first Ask Marcel run", "run Ask Marcel phase 1", "continue Ask Marcel", "Ask Marcel, make my plan". Without the name, do NOT use it for "make the plan", "update the plan", "close the day", "check all my mail" or "draft answers for everything". (3) Its BACKGROUND UPDATE or MORNING PLAN - "switch on the background update", "Ask Marcel, sign in", "remove" or "uninstall Ask Marcel". Never to send a mail or set up a meeting, for a file on this computer, code, the web, or Office how-to.
+description: Works in Microsoft 365. (1) ONE QUESTION, with or without the name Ask Marcel, in any language - a question on the owner's mail, files, calendar, tasks, people or Teams gets an answer with sources - "what is the status of X", "summarize file Y", "my calendar today". "Reply to X that I agree", "answer this mail", "draft a mail to Y" or "forward that thread to Z" makes one UNSENT draft. (2) THE DAILY PLAN, ONLY when the name comes with an order to run, or to make or update the owner's daily plan - "run Ask Marcel", "first Ask Marcel run", "run Ask Marcel phase 1", "continue Ask Marcel", "Ask Marcel, make my plan". Without the name, do NOT use it for "make the plan", "update the plan", "close the day", "check all my mail" or "draft answers for everything". (3) Its BACKGROUND UPDATE or MORNING PLAN - "switch on the background update", "Ask Marcel, sign in", "remove" or "uninstall Ask Marcel". Never to send a mail or set up a meeting, for a file on this computer, code, the web, or Office how-to.
 metadata:
-  version: "0.1.0"
+  version: "1.0.0"
 ---
 
 # ask-marcel
