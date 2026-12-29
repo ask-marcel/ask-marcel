@@ -12,10 +12,11 @@ import { isThisWeek, leftOutOf, newNameLine, nextWeekLine, planFileName, planPar
 import { signInOf } from '../domain/plan-sign-in.ts';
 import type { PlanText } from '../domain/plan-text.ts';
 import { parsePlanText } from '../domain/plan-text.ts';
-import { blocksOutside, renderPlan } from '../domain/plan-view.ts';
+import { blocksOutside } from '../domain/plan-view.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
+import { renderWeek } from '../domain/week-file.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { hasCutChats } from './cut-chats.ts';
 import { oldListsForPlan } from './old-lists.ts';
@@ -82,6 +83,8 @@ export type PlanSummary = {
   readonly leftOut?: ReadonlyArray<string>;
   // The time of the plugins and the slowest one, when they took 5 minutes or more: the line of the plan.
   readonly slowPlugins?: string;
+  // Only when the plan is long, so that the file starts with a first page: who chose its rows.
+  readonly firstPage?: 'chosen' | 'by date';
 };
 
 export type MakePlan = (collectFile: string, textFile: string) => Promise<Result<PlanSummary, StepError>>;
@@ -100,11 +103,20 @@ type Carried = {
 // The run folder, the week file, the copy of the file that the run changes, the Monday and today, in the zone.
 type Place = { readonly run: string; readonly file: string; readonly before: string; readonly weekStart: string; readonly today: string };
 
+const wrongText = (path: string, why: string): Result<never, StepError> => err({ step: STEP, cause: 'invalid-text', message: `cannot read the plan text in ${path}: ${why}` });
+
 const readPlanText = async (files: Files, path: string): Promise<Result<PlanText, StepError>> => {
   const text = await files.readText(path);
   if (!text.ok) return err({ step: STEP, cause: text.error.kind, message: text.error.message });
   const parsed = parsePlanText(text.value);
-  return parsed.ok ? parsed : err({ step: STEP, cause: 'invalid-text', message: `cannot read the plan text in ${path}: ${parsed.error.message}` });
+  return parsed.ok ? parsed : wrongText(path, parsed.error.message);
+};
+
+// The texts for Teams of today, when a run wrote them: the first page links that file.
+const textsFileOf = async ({ files, workspace }: PlanDeps, today: string): Promise<{ readonly textsFile?: string }> => {
+  const name = `teams-texts-${today}.md`;
+  const found = await files.exists(`${workspace}/${name}`);
+  return found.ok && found.value ? { textsFile: name } : {};
 };
 
 // The first run of a week: the notes of the week before come back, and that file gets one line to the new file. The file
@@ -199,6 +211,11 @@ const slowIn = (collectText: string): Pick<PlanSummary, 'slowPlugins'> => {
   return slowPlugins === undefined ? {} : { slowPlugins };
 };
 
+const leftOutIn = (old: string, plan: string): Pick<PlanSummary, 'leftOut'> => {
+  const titles = leftOutOf(old, plan);
+  return titles.length === 0 ? {} : { leftOut: titles };
+};
+
 export const createPlan =
   (deps: PlanDeps): MakePlan =>
   async (collectFile, textFile) => {
@@ -249,9 +266,11 @@ export const createPlan =
       cleanUp: cleanUp.value.state,
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),
     };
-    const plan = renderPlan({ ...view, items: book.value.items, meetings: agenda.rows, text: text.value, pastDays: parts.pastDays, notes: parts.notes });
-    const titles = leftOutOf(carried.value.old, plan);
-    const leftOut = titles.length === 0 ? {} : { leftOut: titles };
+    const texts = await textsFileOf(deps, today);
+    const data = { ...view, ...texts, items: book.value.items, meetings: agenda.rows, text: text.value, pastDays: parts.pastDays, notes: parts.notes };
+    const week = renderWeek(data, carried.value.old);
+    if (!week.ok) return wrongText(textFile, week.error.message);
+    const { plan, ...form } = week.value;
     const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan]]);
     if (!written.ok) return written;
     await storeZone.markShown();
@@ -269,7 +288,8 @@ export const createPlan =
       previous: carried.value.previous,
       ...counts,
       ...checked,
-      ...leftOut,
+      ...leftOutIn(carried.value.old, plan),
       ...slow,
+      ...form,
     });
   };
