@@ -48,6 +48,6 @@ export const bunProblem = ({ version, needed, isGuarded, line }: BunStart): stri
   if (isOldBun(version, needed))
     return `Ask Marcel did not start: it needs Bun ${needed} or newer, and this computer has Bun ${version}. Update Bun, for example with "bun upgrade", then try again.`;
   if (!isGuarded)
-    return `Ask Marcel did not start: Bun must get the two settings files of Ask Marcel, so that it reads none from the folder where you start it. Start it with this line, then the command: ${line}`;
+    return `Ask Marcel did not start: Bun must get the two settings files of Ask Marcel, so that it reads none from the folder where you start it. Always start it with this whole line, then the command: ${line}`;
   return undefined;
 };

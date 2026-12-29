@@ -191,7 +191,7 @@ mkdirSync(empty);
 const bare = run([process.execPath, path.join(bin, 'ask-marcel.js'), 'paths'], { cwd: empty });
 report(
   'a start without the two settings files stops, and gives the right line',
-  bare.code === 1 && bare.output.includes('Start it with this line') && !bare.output.includes('"tools"'),
+  bare.code === 1 && bare.output.includes('Always start it with this whole line') && !bare.output.includes('"tools"'),
   bare.output
 );
 const old = path.join(root, 'old');

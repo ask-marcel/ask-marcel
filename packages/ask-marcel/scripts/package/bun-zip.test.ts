@@ -80,7 +80,7 @@ describe('the program of the zip for Bun', () => {
     const other = mkdtempSync(path.join(root, 'empty-'));
     const done = Bun.spawnSync([process.execPath, path.join(bin, 'ask-marcel.js'), 'paths'], { cwd: other, stdout: 'pipe' });
 
-    expect([done.exitCode, done.stdout.toString()]).toEqual([1, expect.stringContaining('Start it with this line')]);
+    expect([done.exitCode, done.stdout.toString()]).toEqual([1, expect.stringContaining('Always start it with this whole line')]);
   });
 
   it('finds no font package in a folder above the skill', () => {
