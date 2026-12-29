@@ -20,7 +20,7 @@ When the owner corrects an output during the session, it is a confirmed rule at 
 At the end of each run, write the input file `<run>/snapshot-input.json`:
 
 - `signature`: the first line of the owner's signature.
-- `drafts`: the objects of each drafts file of the drafters and the document builder (`agents/drafter.md`, "Drafts file"). For a draft that the main run wrote itself, add the same fields: `id`, `internetMessageId`, `subject`, `to` and `cc` (all the addresses, from a read after the last write), and `text` with no signature.
+- `drafts`: the objects of each drafts file of the drafters and the document builder (`agents/drafter.md`, "Drafts file"). For a draft that the main run wrote itself, add the same fields: `id`, `internetMessageId`, `subject`, `to` and `cc` (all the addresses, from a read after the last write), and `text`: the whole text, with greeting and sign-off, each paragraph on its own line, with no signature and no quoted mail. `diff` compares the lines: one that is missing here counts as an edit of the owner.
 - `moves`: for each proposed move, `key` (the `internet_message_id`), `subject` and `folder`.
 
 Then run `snapshot --collect <collect-file> --input <run>/snapshot-input.json`. It saves the drafts in `learn/snapshots/<stamp>/`, and refuses an input with a missing field. A second snapshot in the same run replaces the first: run it again after each later update of a draft, or `diff` shows your own change as an edit of the owner.
