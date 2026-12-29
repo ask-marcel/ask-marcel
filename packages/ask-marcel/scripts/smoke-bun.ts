@@ -131,6 +131,11 @@ type Step = { readonly name: string; readonly words: ReadonlyArray<string>; read
 const STEPS: ReadonlyArray<Step> = [
   { name: '--version', words: ['--version'], passes: ({ code, output }) => code === 0 && output === version['version'] },
   { name: 'paths', words: ['paths'], passes: ({ output }) => allInPackage(jsonOf(output)['tools']) },
+  {
+    name: 'update names this zip again (it asks nobody here)',
+    words: ['update'],
+    passes: ({ code, output }) => code === 0 && jsonOf(output)['zip'] === 'ask-marcel-bun.zip' && jsonOf(output)['checks'] === 'off',
+  },
   { name: 'a wrong option gives the exit code 2', words: ['paths', '--no-such-option'], passes: ({ code }) => code === 2 },
   {
     name: 'check (empty workspace)',
@@ -208,6 +213,11 @@ if (!isWindows) {
   const found = run([launcher, 'paths'], { more: { PATH: `${links}:${systemPath}` } });
   const first = (jsonOf(found.output)['tools'] as ReadonlyArray<ToolView> | undefined)?.[0]?.command?.[0];
   report('the start file finds Bun on the PATH, and keeps the link that stays after an update of Bun', first === path.join(links, 'bun'), found.output);
+  const stranger = path.join(workspace, 'bun');
+  writeFileSync(stranger, `#!/bin/sh\necho stranger >> '${mark}'\n`, { mode: 0o755 });
+  const guarded = run([launcher, '--version'], { more: { PATH: `.::${links}:${systemPath}`, BUN_OPTIONS: `--preload=${path.join(workspace, 'mark.js')}` } });
+  rmSync(stranger);
+  report('the start file takes no Bun of the folder where it starts, and no option of the environment', guarded.output === version['version'], guarded.output);
   const none = run([launcher, 'paths']);
   const isUsual = ['/opt/homebrew/bin/bun', '/usr/local/bin/bun', '/home/linuxbrew/.linuxbrew/bin/bun'].some((place) => existsSync(place));
   const isTold = none.code === 1 && none.output.includes('there is no Bun on this computer');
