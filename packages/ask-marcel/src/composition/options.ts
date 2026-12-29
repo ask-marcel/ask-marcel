@@ -10,7 +10,7 @@ import type { StoreWindow } from '../use-cases/store-setup.ts';
 import type { BackgroundOrder } from './background-options.ts';
 import { backgroundOrder, backgroundWord } from './background-options.ts';
 import type { BackupOrder } from './backup-options.ts';
-import { BACKUP_USAGE, backupOrder } from './backup-options.ts';
+import { BACKUP_USAGE, backupOrder, RESTORE_WORD, zipWord } from './backup-options.ts';
 import { checkFlags, splitValues } from './known-flags.ts';
 import { sourceFlagsOf } from './source-flags.ts';
 
@@ -381,6 +381,7 @@ const pluginsOptions = (context: Context): Result<Options, OptionsError> => {
 // The name of the command with its second word, and the words that must be its flags.
 const flagsToCheck = (command: string, flags: ReadonlyArray<string>): readonly [string, ReadonlyArray<string>] => {
   if (command === 'write') return [`write ${flags[0]}`, flags.slice(1)];
+  if (command === 'backup' && flags[0] === RESTORE_WORD) return ['backup restore', flags.slice(2)];
   if (command === 'plugins' && flags[0] === APPROVE) return ['plugins approve', flags.slice(1 + namesAfterApprove(flags).length)];
   const word = command === 'background' ? backgroundWord(flags) : undefined;
   return word === undefined ? [command, flags] : [`background ${word}`, flags.slice(1)];
@@ -408,8 +409,10 @@ const backgroundOptions = ({ flags, workspace, home, store, marker }: Context): 
   return order.ok ? ok({ command: 'background', workspace, home, store, marker, order: order.value }) : refuse(order.error);
 };
 
-const backupOptions = ({ flags, cwd, workspace, home, store }: Context): Result<Options, OptionsError> =>
-  ok({ command: 'backup', workspace, home, store, order: backupOrder(flags, flagOf(flags, '--to', ''), cwd) });
+const backupOptions = ({ flags, cwd, workspace, home, store }: Context): Result<Options, OptionsError> => {
+  if (flags[0] === RESTORE_WORD && zipWord(flags) === '') return refuse('backup restore needs the path of a backup, a zip', BACKUP_USAGE);
+  return ok({ command: 'backup', workspace, home, store, order: backupOrder(flags, flagOf(flags, '--to', ''), cwd) });
+};
 
 const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, OptionsError>>> = {
   '--version': () => ok({ command: 'version' }),
