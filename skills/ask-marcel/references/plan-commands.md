@@ -85,7 +85,11 @@ Never write a count or a message id. `plan` finds the messages of each move in t
 - A target of `moves` or `otherMoves` is not a folder of `folder-rules.md`, it is the Inbox, or it has no role.
 - The `from` of an `otherMoves` entry is the Inbox. Put the thread in `moves`, or let it stay in `stay`.
 
-Correct the threads, and run `plan` again. `plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort, and `plan` leaves out each move) and `inboxThreads`. The header line of the plan gives the counts, or these words.
+Correct the threads, and run `plan` again.
+
+**A refusal of `plan` never ends in a run with no plan.** The message names what to correct, and you need no owner for it, also in phase 1. For a block of another day: correct its time, or take it out of `rows` and add an item with a `due`. When `plan` refuses the text three times, take the field that it names (`rows` or `cleanUp`) out of the text file, say so in `needToKnow`, and run `plan` again. If there is still no plan, do not run `done`, and write no `<pending-file>`: the next run then reads the same changes again and does all of it.
+
+`plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort, and `plan` leaves out each move) and `inboxThreads`. The header line of the plan gives the counts, or these words.
 
 `plan` prints `leftOut` when the old week file had a section that the new one does not have. Read it in `<run>/plan-before.md`, or in the file of `previous` at the first plan of a week. If the owner wrote it, put it back as an entry of `sections`, run `plan` again, and tell the owner that "Your notes" is the place that each run keeps.
 
