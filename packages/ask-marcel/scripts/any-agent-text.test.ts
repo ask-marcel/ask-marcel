@@ -28,9 +28,9 @@ describe('the AI agents that the texts name', () => {
     expect(install).toContain('each other skills folder, also `~/.copilot/skills/`, `~/.gemini/skills/` and `~/.kimi-code/skills/`');
   });
 
-  it('keep their questions on, and the reader names the skills folder that version 1.0.0 does not know', () => {
-    expect(guide).toContain('answer `~/.hermes/skills/` (on Windows');
-    expect(guide).toContain('For Kimi Code, answer `~/.agents/skills/`.');
+  it('keep their questions on, and the agent looks for its own skills folder', () => {
+    expect(guide).toContain('Your agent looks for its own skills folder, and asks where to install.');
+    expect(guide).not.toContain('Version 1.0.0 does not know');
     expect(guide).toContain('Use no mode in which your agent decides without you');
     expect(harnesses).toContain('Use no mode in which the agent decides without him, such as "Never Ask"');
   });
