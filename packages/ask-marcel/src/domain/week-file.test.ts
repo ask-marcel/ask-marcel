@@ -20,7 +20,7 @@ describe('the form of the week file', () => {
   });
 
   it('with 240 items, one page of 700 words at most stands before the full plan, which loses nothing', () => {
-    const fields = { items: manyItems(240), pastDays: ['## Monday 2026-12-07 (plan made 09:00)\n\nA quiet day.'], notes: 'Call the bank.' };
+    const fields = { items: [...manyItems(240), itemOf(900, { state: 'done' })], pastDays: ['## Monday 2026-12-07 (plan made 09:00)\n\nA quiet day.'], notes: 'Call the bank.' };
     const { plan, firstPage } = weekOf(fields);
     const [page = '', annex = ''] = plan.split('\n# Annex\n', 2);
 
@@ -48,6 +48,10 @@ describe('the form of the week file', () => {
     expect([formAt(low, SHORT), formAt(low + 1, SHORT)]).toEqual([false, true]);
     const full = renderPlan(viewOf());
     expect(formAt(high, full)).toBe(false);
+    expect(formAt(high, `${full}\n${SHORT}`)).toBe(false);
+    expect(formAt(high, `My ${SHORT}`)).toBe(false);
+    expect(formAt(high, SHORT.replace('12-07', '12-07 (my copy)'))).toBe(false);
+    expect(formAt(high, SHORT.replaceAll('\n', '\r\n'))).toBe(true);
   });
 
   it('the days before today and the notes of the owner do not count: they are no items', () => {

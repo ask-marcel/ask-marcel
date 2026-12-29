@@ -18,6 +18,11 @@ describe('the old week file with a first page', () => {
     expect(leftOutOf(`${FULL}\n## Team\n\nMy team list\n${NOTES}`, SHORT + NOTES)).toEqual(['Team']);
   });
 
+  it('a file without the heading of the notes is read to its end', () => {
+    expect(leftOutOf(`${SHORT}\n## Travel`, SHORT)).toEqual(['Travel']);
+    expect(leftOutOf(`${SHORT}${NOTES}\n## Mine too\n`, SHORT)).toEqual([]);
+  });
+
   it('with no line "# Annex" any more, a title of the page is named: too much is better than nothing', () => {
     expect(leftOutOf(SHORT.replace('# Annex\n', '') + NOTES, SHORT + NOTES)).toEqual(['Now', 'Decide', 'Meetings', 'Notes to self', 'Team']);
   });
