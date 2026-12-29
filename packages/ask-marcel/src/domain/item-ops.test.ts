@@ -114,13 +114,12 @@ describe('the operations file of the agent', () => {
 
   it('refuses a field that the operation does not have, with its name and what the operation can hold', () => {
     const canAdd = 'add can hold id, kind, title, due, who, keys, links and why';
-    const canUpdate = 'update can hold id, title, due, who, keys, links and why';
+    const canUpdate = 'update can hold id, kind, title, due, who, keys, links and why';
     const canClose = 'close can hold id, state, by, sent and why';
-    const kindStays = 'The kind of an item cannot change: close the item with the state dropped and a why, and add a new one with the kind that you want and the same keys';
+    const kindStays = 'Only update changes the kind';
     const refused: ReadonlyArray<readonly [unknown, string]> = [
       [{ op: 'update', id: 1, colour: 'red' }, `no field "colour": ${canUpdate}`],
       [{ op: 'update', id: 1, title: 'x', note: 'y', colour: null }, `no field "note", "colour": ${canUpdate}`],
-      [{ op: 'update', id: 1, kind: 'decision' }, `no field "kind": ${canUpdate}. ${kindStays}`],
       [{ op: 'update', id: 1, state: 'done' }, `no field "state": ${canUpdate}. Only close changes the state`],
       [{ op: 'add', kind: 'task', title: 'x', state: 'open' }, `no field "state": ${canAdd}. Only close changes the state`],
       [{ op: 'add', kind: 'task', title: 'x', thread: 'CONV-1' }, `no field "thread": ${canAdd}`],
