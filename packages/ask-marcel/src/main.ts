@@ -145,6 +145,11 @@ const offPluginsIn = async (pluginsFolder: string): Promise<ReadonlyArray<OffPlu
   const list = await listPluginsOf(pluginsFolder)();
   return offPluginsOf(list.ok ? list.value.waiting : []);
 };
+// A folder that cannot be listed can hold a plugin.
+const hasPluginsIn = async (pluginsFolder: string): Promise<boolean> => {
+  const list = await listPluginsOf(pluginsFolder)();
+  return !list.ok || list.value.plugins.length + list.value.invalid.length + (list.value.waiting ?? []).length > 0;
+};
 // The zone of this computer: the last choice for a time of the owner, after the profile and the store.
 const computerZoneNow = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -332,6 +337,7 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
       version: packageJson.version,
       computerZone: computerZoneNow(),
       offPlugins: () => offPluginsIn(`${options.home}/plugins`),
+      hasPlugins: () => hasPluginsIn(`${options.home}/plugins`),
       setUpCommand: await setUpCommandOf(tools, self, options),
     });
     return answer(await plan(options.collectFile, options.textFile), renderPlan, () => EXIT_DONE);

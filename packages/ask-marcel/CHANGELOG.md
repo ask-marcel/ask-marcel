@@ -38,6 +38,7 @@ read is a major change.
 - **Your notes stay yours.** When a text of the plan had a line "## Your notes" in it, from a mail for example, the next plan put all
   below that line into your notes. Your own words were never lost.
 - **"Remove Ask Marcel" asks before it changes anything.** Marcel could switch off the background update first, and ask then.
+- **The plan says "Plugins: none"** when you have no plugin, and no longer speaks of a receipt.
 - **Clearer words.** A sign-in no longer promises a browser window on a computer that has none. An answer that belongs to another
   question is no yes. The line above the quoted mail in a reply is the one of the tool, and never comes twice.
 

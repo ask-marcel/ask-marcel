@@ -69,6 +69,8 @@ export type PlanView = {
   readonly cleanUp: CleanUpState;
   // The receipt of the last close (`.marcel/plugins-applied.json`), or null.
   readonly receipt: Receipt | null;
+  // False when the owner has no plugin at all, on or waiting. Not given: not known.
+  readonly hasPlugins?: boolean;
   readonly items: ReadonlyArray<Item>;
   readonly meetings: ReadonlyArray<AgendaRow>;
   readonly text: PlanText;
@@ -154,6 +156,12 @@ export const messagesOf = (view: PlanView): ReadonlyArray<string> => [
   ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),
 ];
 
+// With no plugin, the line on the last close says nothing to the owner, except when that close had a plugin or a reason.
+const pluginsLine = ({ receipt, hasPlugins, zone }: PlanView): string => {
+  const isQuiet = receipt === null || (receipt.noReceipt === null && receipt.entries.length === 0);
+  return hasPlugins === false && isQuiet ? 'Plugins: none' : receiptLine(receipt, zone.zone);
+};
+
 const headerOf = (view: PlanView): string => {
   const now = view.now.toISOString();
   return [
@@ -170,7 +178,7 @@ const headerOf = (view: PlanView): string => {
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,
-    `- ${receiptLine(view.receipt, view.zone.zone)}`,
+    `- ${pluginsLine(view)}`,
     `- Version: ${view.version}`,
   ].join('\n');
 };
