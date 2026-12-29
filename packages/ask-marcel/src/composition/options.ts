@@ -5,6 +5,7 @@ import type { Release } from '../domain/release-name.ts';
 import { releaseOf } from '../domain/release-name.ts';
 import { isTime } from '../domain/run-state.ts';
 import { err, ok } from '../domain/result.ts';
+import { isZoneName } from '../domain/zone-time.ts';
 import type { StoreWindow } from '../use-cases/store-setup.ts';
 import type { BackgroundOrder } from './background-options.ts';
 import { backgroundOrder, backgroundWord } from './background-options.ts';
@@ -13,7 +14,8 @@ import { sourceFlagsOf } from './source-flags.ts';
 
 export type Options =
   | { readonly command: 'version' }
-  | { readonly command: 'paths' }
+  // `zone`: the zone of the owner, when the agent knows it and no work folder does.
+  | { readonly command: 'paths'; readonly zone?: string }
   // `update`: what is known about a newer version, or the owner's answer on it. `check` is the check in the background.
   | { readonly command: 'update'; readonly act: UpdateAct }
   | { readonly command: 'plugins'; readonly pluginsFolder: string }
@@ -131,7 +133,7 @@ export type OptionsError = { readonly message: string };
 
 export const USAGE = [
   'Usage: ask-marcel --version',
-  '       ask-marcel paths',
+  '       ask-marcel paths [--tz <zone>]',
   '       ask-marcel update [--skip <version> | --off | --on]',
   '       ask-marcel plugins [--workspace <folder>]',
   '       ask-marcel plugins approve <name> [<name>]... [--workspace <folder>]',
@@ -355,6 +357,12 @@ const flagsToCheck = (command: string, flags: ReadonlyArray<string>): readonly [
   return word === undefined ? [command, flags] : [`background ${word}`, flags.slice(1)];
 };
 
+const pathsOptions = ({ flags }: Context): Result<Options, OptionsError> => {
+  if (!flags.includes('--tz')) return ok({ command: 'paths' });
+  const zone = flagOf(flags, '--tz', '');
+  return isZoneName(zone) ? ok({ command: 'paths', zone }) : refuse('paths --tz needs a zone name such as Asia/Shanghai');
+};
+
 const UPDATE_ACTS = ['check', 'on', 'off'] as const;
 
 const updateOptions = ({ flags }: Context): Result<Options, OptionsError> => {
@@ -374,7 +382,7 @@ const backgroundOptions = ({ flags, workspace, home, store, marker }: Context): 
 const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, OptionsError>>> = {
   '--version': () => ok({ command: 'version' }),
   // The absolute path of each tool of the package, for the agents that start them.
-  paths: () => ok({ command: 'paths' }),
+  paths: pathsOptions,
   update: updateOptions,
   plugins: pluginsOptions,
   background: backgroundOptions,

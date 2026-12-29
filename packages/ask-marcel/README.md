@@ -686,7 +686,7 @@ ask-marcel.exe --version
 ask-marcel.exe paths
 ```
 
-`--version` prints the version of the package. `paths` prints one JSON document: `version`, `tools` (each tool with its absolute `path`, its `place`, its `version` and its `command`, the array that starts it) and `missing`. The agents start `ask-marcel-office-read` and `ask-marcel-office-write` with these commands, so that they do not depend on the PATH. `check`, `collect` and `store-setup` start a tool inside `ask-marcel.exe` first, then an exe of the tool in its folder, then the tool on the PATH (a separate program there). Under `bun run src/main.ts` there is no package folder, so the tools come from the PATH.
+`--version` prints the version of the package. `paths` prints one JSON document: `version`, `ownerNow` (the `day`, `weekday` and `time` of the owner now, with the `zone` and its `zoneSource`: `profile` or `store` of the workspace, `computer`, or `given` with `--tz <zone>`), `tools` (each tool with its absolute `path`, its `place`, its `version` and its `command`, the array that starts it) and `missing`. The agents start `ask-marcel-office-read` and `ask-marcel-office-write` with these commands, so that they do not depend on the PATH. `check`, `collect` and `store-setup` start a tool inside `ask-marcel.exe` first, then an exe of the tool in its folder, then the tool on the PATH (a separate program there). Under `bun run src/main.ts` there is no package folder, so the tools come from the PATH.
 
 ## Layout
 

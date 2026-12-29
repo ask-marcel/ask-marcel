@@ -14,7 +14,7 @@ const OF_RUN = { ...STORED, '--collect': 'value' } as const satisfies Flags;
 // owner that is lost, for example a line that he took out of a write batch.
 const KNOWN: Readonly<Record<string, Flags>> = {
   '--version': {},
-  paths: PLACE,
+  paths: { ...PLACE, '--tz': 'value' },
   update: { ...PLACE, '--skip': 'value', '--on': 'switch', '--off': 'switch', '--check': 'switch' },
   plugins: PLACE,
   'plugins approve': PLACE,
