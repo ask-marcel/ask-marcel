@@ -174,6 +174,33 @@ describe('the answer of the owner', () => {
     expect(await askedIn(later)).toEqual([]);
   });
 
+  it('the files of a team that come after the yes to the team are a new question, asked one time', async () => {
+    const site = ['--site-url', 'https://contoso.sharepoint.com/sites/budget'];
+    const early = worldOf(foundText(entry('team', 't1', 'Budget', ['--team', 't1'])));
+    await answerNewPlaces(early.deps, { yes: ['t1'], no: [] });
+
+    const late = worldOf(foundText(entry('team', 't1', 'Budget', site)), { answers: early.files.written[ANSWERS] ?? '' });
+    const shown = await showNewPlaces(late.deps);
+    expect(shown.ok && shown.value.ask).toEqual([{ id: 't1/files', kind: 'team', name: 'Budget', with: ['its files'] }]);
+    expect(late.started).toEqual([]);
+
+    await answerNewPlaces(late.deps, { yes: ['t1/files'], no: [] });
+    expect(late.started).toEqual([{ window: { since: '2026-11-01' }, sources: site }]);
+    expect(answersIn(late)).toEqual({ t1: 'yes', 't1/files': 'yes' });
+    expect(await askedIn(late)).toEqual([]);
+  });
+
+  it('the files of a group that the owner refused, or that he refuses alone, are no question again', async () => {
+    const group = foundText(entry('group', 'g1', 'Travel', ['--site-url', 'https://contoso.sharepoint.com/sites/travel']));
+    const refused = worldOf(group, { answers: '{"version":1,"answers":{"g1":"no"}}' });
+    expect(await askedIn(refused)).toEqual([]);
+
+    const world = worldOf(group);
+    expect(await askedIn(world)).toEqual(['Travel']);
+    await answerNewPlaces(world.deps, { yes: [], no: ['g1/files'] });
+    expect(await askedIn(world)).toEqual([]);
+  });
+
   it('a yes for a site that the owner named copies it', async () => {
     const world = worldOf(foundText(CANTEEN), { settings: '{"sinceDays":30}' });
     expect(await answerNewPlaces(world.deps, { yes: ['s1'], no: [] })).toMatchObject({ ok: true, value: { copying: ['Canteen'] } });

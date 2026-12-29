@@ -335,7 +335,7 @@ With no answer, the command prints what the owner did not answer yet:
 | Field | Value |
 |---|---|
 | `firstLook` | One time after the first look: how many places are not in the store. None of them is new. |
-| `ask` | The new teams, groups, plans and notebooks: `id`, `kind`, `name` and `with` (what comes with it). A plan of a new team is in the entry of the team. Only kinds that the store has already; a team and a group count as one kind. |
+| `ask` | The new teams, groups, plans and notebooks: `id`, `kind`, `name` and `with` (what comes with it). A plan of a new team is in the entry of the team. Only kinds that the store has already; a team and a group count as one kind. An `id` that ends in `/files` is the site with the files of a team or a group that the store has already: Microsoft can make it days later. |
 | `sitesToTell` | The number of new sites with no team that no earlier output counted. Only with sites in the store. |
 | `sites` | All new sites with no team and no answer: `id` and `name`. |
 | `parts` | What is new inside a place that the store has and that no update copies: a notebook of a site. Said one time. |

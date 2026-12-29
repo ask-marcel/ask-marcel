@@ -68,6 +68,14 @@ const foundIn = (value: unknown): ReadonlyArray<Found> => {
   return [{ kind, id, name: plainText(name, LONGEST_NAME), ...above, flags: flagsIn(copy) }];
 };
 
+// Microsoft can make the site with the files of a team days after the team. The owner answered on the team then, so the files are a
+// question of their own, under an id of their own. A "no" to the team holds for them too.
+const withLateFiles = (source: Found): Found => {
+  const { kind, id, name, flags } = source;
+  const isLate = (kind === 'team' || kind === 'group') && flags.length === 2 && flags[0] === '--site-url';
+  return isLate ? { ...source, id: `${id}/files`, above: { kind, id, name } } : source;
+};
+
 // Undefined: no look yet, or a file of a later version, which this program must not guess at.
 export const parseFound = (text: string): FoundPlaces | undefined => {
   const { version, firstLook, new: entries, joined } = jsonFieldsOf(text);
@@ -76,7 +84,7 @@ export const parseFound = (text: string): FoundPlaces | undefined => {
   return {
     firstLookAt: typeof at === 'string' ? at : '',
     notCopied: typeof notCopied === 'number' ? notCopied : 0,
-    found: listOf(entries).flatMap((entry) => foundIn(entry)),
+    found: listOf(entries).flatMap((entry) => foundIn(entry).map((source) => withLateFiles(source))),
     joined: listOf(joined).flatMap((entry) => foundIn(entry)),
   };
 };
