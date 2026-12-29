@@ -11,7 +11,7 @@ read is a major change.
   "show the new sites" gives the names. It asks only about the kinds that you copy already. New command: `new-places`. It needs the look of
   ask-marcel-office-sync for new places: with an older one, it finds nothing.
 - **A new channel of a team that you copy, and a new library of a site that you copy, come in by themselves.** The plan names them in one
-  line. What you left out before stays out.
+  line. What you left out stays out.
 
 ## 1.1.0 - 2026-12-30
 
