@@ -69,6 +69,16 @@ describe('plugins --catalog <name>', () => {
     expect(await lay('first')).toMatchObject({ ok: true, value: { toFill: false, catalog: 'own-table', text: FILLED, isOn: false } });
   });
 
+  it('a text of the agent with a name of the catalogue has a warning that says how to get the other one', async () => {
+    const { deps } = open({ [at('plugins-draft', 'week')]: `${RULES}- One more rule.\n` });
+    const warning =
+      'the catalogue has another text for "week". Does the owner want that one? Then delete this draft, and run "plugins --catalog week". Else tell him that this text is not the one of the catalogue';
+
+    expect(await createPluginDraft(deps)('week')).toMatchObject({ ok: true, value: { catalog: 'other-text', warnings: [warning] } });
+    await deps.files.writeText(at('plugins-draft', 'first'), FILLED);
+    expect(await createPluginDraft(deps)('first')).toMatchObject({ ok: true, value: { catalog: 'own-table', warnings: [] } });
+  });
+
   it('says that a plugin is on already, and changes nothing', async () => {
     for (const [name, text] of [
       ['week', RULES],
