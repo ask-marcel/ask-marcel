@@ -4,7 +4,7 @@
 
 Marcel is an AI teammate for people who work in Microsoft 365. He reads your Outlook, Teams and files, and prepares your replies, meetings and daily plan. You check his work, and you press send.
 
-Ask Marcel is an add-on (a "skill") for the [Claude desktop app](https://claude.com/download). It is free and open source.
+Ask Marcel is an add-on (a "skill") for AI agents that can start programs on your computer, like Claude, Hermes or Kimi Code. It is free and open source.
 
 <p align="center"><b><a href="https://www.ask-marcel.com">Website</a> · <a href="https://www.ask-marcel.com/#install">Download</a> · <a href="docs/guide.md">Guide</a> · <a href="https://www.ask-marcel.com/#faq">Questions</a></b></p>
 
@@ -18,10 +18,12 @@ Ask Marcel is an add-on (a "skill") for the [Claude desktop app](https://claude.
 
 ## Start in three steps
 
-**You need** a Microsoft 365 work account, the Claude desktop app with a paid plan, and Edge or Chrome. It works on Windows, on a Mac with an Apple chip, and on Linux.
+**You need** a Microsoft 365 work account, an AI agent that can start programs on your computer, and Edge or Chrome. It works on Windows, on a Mac with an Apple chip, and on Linux.
+
+**Which agent?** We tried it with Claude only: the [Claude desktop app](https://claude.com/download), with a paid plan. Hermes and Kimi Code should work too, by their documentation, but nobody has tried Ask Marcel there. Cowork, web chats and cloud agents do not work. [What an agent needs](docs/guide.md#which-ai-agent)
 
 1. **Download** the zip for your computer from **[www.ask-marcel.com](https://www.ask-marcel.com/#install)**. Do not unzip it.
-2. **Drop it into Claude.** In the Claude desktop app, open the **Code** tab (you write no code there), choose **Local** (this computer), and open a new, empty folder that is not in OneDrive. Drop the zip into the message box and write:
+2. **Drop it into your AI agent.** Open a new, empty folder that is not in OneDrive. In the Claude desktop app: the **Code** tab (you write no code there), then **Local** (this computer), then the folder. Drop the zip into the message box and write:
 
    ```text
    Install this skill.
@@ -51,13 +53,13 @@ Correct him, and he learns how you write. He can make mistakes, so check each dr
 
 - **He never presses send.** No command of his sends a mail, posts in Teams or invites a person.
 - **He waits for your yes.** Changes, such as mail drafts, calendar drafts and tasks, start switched off. You say yes to each kind, and he asks again before he deletes something.
-- **He sends nothing to us.** We have no server and receive nothing. The Claude app does send the parts of your mail and files that a task needs to Anthropic, the company that makes it, under your plan with them.
+- **He sends nothing to us.** We have no server and receive nothing. But your AI agent sends the parts of your mail and files that a task needs to the company behind its AI model, under your plan with them. For Claude, that is Anthropic.
 
 He signs in as you, and he keeps a copy of your mail on your computer. Read [what stays on your computer](docs/your-data.md) before you start.
 
 ## Remove Ask Marcel
 
-Say **"Remove Ask Marcel"** in Claude, before you delete a folder. Did you delete the skill folder already? If you said yes to the [background update](docs/background-update.md), your computer can still run it: [stop it by hand, with this table](docs/remove.md#stop-the-background-update-by-hand).
+Say **"Remove Ask Marcel"** to your AI agent, before you delete a folder. Did you delete the skill folder already? If you said yes to the [background update](docs/background-update.md), your computer can still run it: [stop it by hand, with this table](docs/remove.md#stop-the-background-update-by-hand).
 
 ## More to read
 

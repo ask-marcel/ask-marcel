@@ -4,27 +4,47 @@
 
 Marcel can make mistakes. Check each answer and each draft before you use it.
 
-[What you need](#what-you-need) · [Install](#install) · [A warning](#your-computer-shows-a-warning) · [First question](#ask-a-first-question) · [First plan](#make-your-first-plan) · [Each day](#each-day) · [What he may change](#what-he-may-change) · [Problems](#problems)
+[What you need](#what-you-need) · [Which AI agent](#which-ai-agent) · [Install](#install) · [A warning](#your-computer-shows-a-warning) · [First question](#ask-a-first-question) · [First plan](#make-your-first-plan) · [Each day](#each-day) · [What he may change](#what-he-may-change) · [Problems](#problems)
 
 ## What you need
 
 - **A computer:** Windows 10 or 11 (64-bit), a Mac with an Apple chip (M1 or newer, not Intel), or Linux (64-bit Intel or AMD, with a screen). A phone or a web page does not work.
 - **A Microsoft 365 work account.** Marcel reads your own mailbox. He cannot read a shared mailbox.
-- **The Claude desktop app, with a paid plan** that includes Claude Code. A normal chat of the app, or Cowork, does not work: Marcel's sign-in cannot open its window on your screen from there.
+- **An AI agent that can start programs on your computer.** We tried Marcel with Claude only: the Claude desktop app, with a paid plan that includes Claude Code. For another one, see [Which AI agent](#which-ai-agent).
 - **Microsoft Edge or Google Chrome.** Safari or Firefox alone is not enough. With neither, Marcel asks if he may download a browser of his own (about 300 MB). Nothing downloads before your yes.
 
 **Ask your IT team first.** Marcel signs in as you, through the sign-in of Microsoft's own Teams and Microsoft 365 websites, so no new app is registered in your company. Some companies block this. If your company says no, do not install it.
 
-**Know where your data goes.** Your AI app sends the parts of your mail and files that it reads to the company that makes the app. Marcel can read all that you can open, also private calendar events. He sends nothing to the people who make Ask Marcel. More: [What stays on your computer](your-data.md).
+**Know where your data goes.** Your AI agent sends the parts of your mail and files that it reads to the company behind its AI model. Marcel can read all that you can open, also private calendar events. He sends nothing to the people who make Ask Marcel. More: [What stays on your computer](your-data.md).
+
+## Which AI agent
+
+Marcel is a skill: a folder with instructions and a program, which your AI agent reads and starts. The agent must do four things, on your computer:
+
+- read skills (folders with a file `SKILL.md`),
+- start programs,
+- read and write files in a folder that you choose,
+- let these programs use the internet.
+
+| Agent | What we know |
+|:---|:---|
+| Claude desktop app, **Code** tab with **Local** | We tried it. This guide shows its steps. |
+| Hermes, Kimi Code | By their documentation, it should work. Nobody has tried Marcel there yet. |
+| Codex | Nobody has tried Marcel there yet. It blocks the internet for programs until you allow it. |
+| Cowork, a web chat, a normal chat, a cloud agent | Does not work: Marcel's sign-in cannot open its window on your screen from there. |
+
+Does your agent run its programs in a container or on another computer? Then it does not work: choose this computer in its settings. With an agent that is not Claude, you are one of the first. Start with one question, not with the daily plan.
 
 ## Install
+
+The steps are the same in each AI agent. The names of the buttons are those of the Claude desktop app.
 
 1. **Download** the zip for your computer from [www.ask-marcel.com](https://www.ask-marcel.com/#install). Do not unzip it. On a Mac, use Chrome or Edge, because Safari can unzip the file by itself.
 2. **Check it.** Compare its fingerprint with the one on the release page: [how to verify a zip](releases.md#verify-a-release-zip).
 3. **Make a new, empty folder**, for example "Marcel". Do not put it in OneDrive or in a shared folder: it will hold a copy of your mail. Use no folder that you got from someone else.
-4. **Open that folder in Claude:** the **Code** tab, then **Local**.
+4. **Open that folder in your AI agent.** In the Claude desktop app: the **Code** tab, then **Local**.
 5. **Drop the zip** into the message box, and write: "Install this skill." If the box does not take the zip, write where the file is.
-6. Claude asks where to install it. Choose "For all my projects". Claude compares the fingerprint with the one on the release page. When it cannot, it asks you to compare, and it installs no zip that nobody compared. Then it tells you that the program has no signature yet, and goes on only after your yes. After a stop, it says where the unpacked folder is, and offers to delete it.
+6. Your agent asks where to install it. Choose "For all my projects". It compares the fingerprint with the one on the release page. When it cannot, it asks you to compare, and it installs no zip that nobody compared. Then it tells you that the program has no signature yet, and goes on only after your yes. After a stop, it says where the unpacked folder is, and offers to delete it.
 7. When it is ready, open a **new session** in the same folder.
 
 ## Your computer shows a warning
@@ -34,7 +54,7 @@ The program has no signature yet, so your computer does not know who made it. **
 | Computer | What you can see | What you can click |
 |:---|:---|:---|
 | Windows | "Windows protected your PC" | "More info", then "Run anyway" |
-| Mac | A message that Apple cannot check the program | Close the message. Open System Settings, then Privacy & Security, and allow the program there. Or Claude asks if it may allow the program: say yes. |
+| Mac | A message that Apple cannot check the program | Close the message. Open System Settings, then Privacy & Security, and allow the program there. Or your agent asks if it may allow the program: say yes. |
 
 The words can be different on your computer. If you cannot go on, stop and ask your IT team. Never turn off your virus protection.
 
@@ -48,7 +68,7 @@ Put real names in the place of Anna and the budget.
 - "Who is Anna's manager?"
 - "What is the status of the budget?"
 
-A browser window opens, and you sign in to Microsoft 365. Type your password only in that window, never in the chat. A good answer ends with a list "Sources". Claude asks before it starts a program: read the question, then decide.
+A browser window opens, and you sign in to Microsoft 365. Type your password only in that window, never in the chat. A good answer ends with a list "Sources". Your agent can ask before it starts a program: read the question, then decide.
 
 ## Make your first plan
 
@@ -93,11 +113,12 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 
 | What you see | What to do |
 |:---|:---|
-| Claude does not know Marcel | Open a new session in your Marcel folder, in the **Code** tab with **Local** |
+| Your agent does not know Marcel | Open a new session in your Marcel folder. In the Claude desktop app: the **Code** tab, then **Local** |
+| Marcel has no internet | Your agent can block it for programs, as Codex does: allow it in the settings of the agent |
 | He says that you must sign in | Say "Ask Marcel, sign in" |
 | The sign-in page refuses you | Your company can block it: ask your IT team |
 | Something else | [Open an issue](https://github.com/ask-marcel/ask-marcel/issues). Everybody can read it: write no names, no mail addresses and no text from your mail, and look at a screenshot before you add it |
 
 A security problem: [report it in private](../SECURITY.md). To stop using it: [Remove Ask Marcel](remove.md). A newer version: [New versions](new-versions.md).
 
-What does it cost? Ask Marcel is free. You pay for your AI app.
+What does it cost? Ask Marcel is free. Your AI agent can cost money: Claude needs a paid plan.
