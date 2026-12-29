@@ -2,9 +2,8 @@ import { parseCollectRecord } from '../domain/collect-record.ts';
 import type { Result } from '../domain/result.ts';
 import { err } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
-import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Done } from './done.ts';
-import { isOtherRun, summaryPath, toldOf } from './open-runs.ts';
+import { isOtherRun, needsPlan } from './open-runs.ts';
 import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 import { readRunState } from './read-run-state.ts';
@@ -18,12 +17,6 @@ const NO_PLAN =
 const REFUSED: Result<never, StepError> = err({ step: 'done', cause: 'no-plan', message: NO_PLAN });
 
 type Deps = { readonly files: Files; readonly home: string };
-
-// `needsPlan` comes from `changes` of 1.2.0 on: a run that began with an older version closes as it did there.
-const needsPlan = async (files: Files, home: string, stamp: string): Promise<boolean> => {
-  const summary = await files.readText(summaryPath(home, stamp));
-  return summary.ok && jsonFieldsOf(summary.value)['needsPlan'] === true && (await toldOf(files, home, stamp)) === 'no plan';
-};
 
 // All that `done` refuses or keeps for another reason goes to `done`: a store that was not updated or is busy, a collect that is
 // closed already (phase 2 brings only its receipt), and one that can be the collect of another open run.

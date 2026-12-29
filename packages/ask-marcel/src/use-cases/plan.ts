@@ -20,6 +20,7 @@ import { runStamp } from '../domain/run-stamp.ts';
 import { renderWeek } from '../domain/week-file.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { hasCutChats } from './cut-chats.ts';
+import { planMark } from './open-runs.ts';
 import { oldListsForPlan } from './old-lists.ts';
 import { stoppedForPlan } from './background.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
@@ -292,7 +293,8 @@ export const createPlan =
     const week = renderWeek(data, carried.value.old);
     if (!week.ok) return wrongText(textFile, week.error.message);
     const { plan, ...form } = week.value;
-    const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan]]);
+    const mark = await planMark(deps.files, deps.home, runStamp(new Date(collected.value.record.startedAt)));
+    const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan], ...mark]);
     if (!written.ok) return withNoList(deps.files, place, written);
     await storeZone.markShown();
     await keepTold(deps.files, deps.home, failed, now);
