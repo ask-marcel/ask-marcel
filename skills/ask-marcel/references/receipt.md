@@ -58,7 +58,7 @@ The cursor stays, and no file changes. Correct the cause, then run `done` again.
 
 `--no-receipt "<reason>"` closes the run with no entry. Use it only when the owner says so, with the owner's reason. The next plan shows it.
 
-`--no-plan "<reason>"` closes a run that read changes and has no plan. It is not a way around a refusal: the owner must say in this conversation that he wants no plan, and the reason is his. While another run is open, `done` refuses it: make the plan. With nobody there (phase 1, a scheduled task), never use it: do not run `done`, and the next run reads the same changes again.
+`--no-plan "<reason>"` closes a run that read changes and has no plan. It is not a way around a refusal: the owner must say in this conversation that he wants no plan, and the reason is his. **First put each open point of the news into `items`** (`plan-commands.md`): after this close the news counts as read, and no later run gives it again. Tell the owner so. While another run is open, `done` refuses it: make the plan. With nobody there (phase 1, a scheduled task), never use it: do not run `done`, and the next run reads the same changes again.
 
 ## 5. The close answer and the plan
 

@@ -14,7 +14,7 @@ read is a major change.
 - **"Ask Marcel, put my backup back"** shows what is in the zip and what is here now, and changes nothing before your yes. Then it
   makes a backup of the present data and moves the present files to an archive folder. Each plugin that comes back waits for
   a new yes. When the computer stops in the middle, the next command puts the old files back. The next run looks at the last
-  14 days. The lists of people and words go on as before: new facts come in, and what you deleted stays out.
+  14 days, and it says that older mail since the backup can be missed. The lists of people and words go on as before: new facts come in, and what you deleted stays out.
 - **A long plan starts with one page for today.** When the plan has more than 700 words, the file starts with a page of at most 700:
   what to do now, what to decide (at most ten), the meetings of today, your notes to self, and the team. Marcel gives an advice for each decision.
   Only when the program has to choose the rows alone, by date, there is no advice.
@@ -38,7 +38,7 @@ read is a major change.
 - **"Remove Ask Marcel" asks before it changes anything.** Marcel could switch off the background update first, and ask then.
 - **The plan says "Plugins: none"** when you have no plugin, and no longer speaks of a receipt.
 - **No news gets lost without a plan.** When Marcel read your new mails and made no plan, he could close the run, and the next plan did
-  not name them. The program refuses that now. When you want no plan, say so: the next plan gives your reason.
+  not name them. The program refuses that now. When you want no plan, say so: Marcel puts the open points on your list, and the next plan gives your reason.
 - **Clearer words.** A sign-in no longer promises a browser window on a computer that has none. An answer that belongs to another
   question is no yes. The line above the quoted mail in a reply is the one of the tool, and never comes twice.
 ## 1.2.0 - not public yet
