@@ -1,5 +1,5 @@
 import type { BackgroundLog, BackgroundRun, FailCause } from '../domain/background-log.ts';
-import { backgroundLogText, failureForOwner, withRun } from '../domain/background-log.ts';
+import { backgroundLogText, failureForOwner, isWindowHeld, withRun } from '../domain/background-log.ts';
 import type { Background, Moment } from '../domain/background.ts';
 import { isCompleteDue, momentOf } from '../domain/background.ts';
 import { startText } from '../domain/background-start.ts';
@@ -33,7 +33,8 @@ export type TickDeps = {
   // The lock of the background update: one works at a time.
   readonly alone: Alone;
   // The collect with no plugin and no plan. A complete one asks for each source.
-  readonly collect: (isComplete: boolean) => Promise<Result<SignedInSummary, StepError>>;
+  // `mayOpenWindow`: false after windows of the sign-in that brought nothing.
+  readonly collect: (isComplete: boolean, mayOpenWindow: boolean) => Promise<Result<SignedInSummary, StepError>>;
 };
 
 export type TickSummary = {
@@ -88,7 +89,7 @@ const isHeldBack = async (deps: TickDeps, log: BackgroundLog, { background, zone
   return age >= 0 && age < HOLD_MS;
 };
 
-const update = async (deps: TickDeps, log: BackgroundLog, now: Date): Promise<TickSummary> => {
+const update = async (deps: TickDeps, log: BackgroundLog, now: Date, since: string): Promise<TickSummary> => {
   const at = now.toISOString();
   // A log that cannot be written costs only the line in the plan.
   const keep = async (run: BackgroundRun): Promise<unknown> => deps.files.writeText(logPath(deps.home), backgroundLogText(withRun(log, run)));
@@ -96,11 +97,12 @@ const update = async (deps: TickDeps, log: BackgroundLog, now: Date): Promise<Ti
   const last = await lastUpdateOf(deps.files, deps.store);
   // With no network, a complete one reads nothing: then the rest of the copy does not wait two hours for the next one.
   const hasReadNothing = last !== undefined && whyNothingRead(last.text, await syncedSources(deps.files, deps.store), false) !== undefined;
-  const collected = await deps.collect(hasReadNothing || isCompleteDue(last?.at, now));
+  const collected = await deps.collect(hasReadNothing || isCompleteDue(last?.at, now), !isWindowHeld(log, since, now));
   const outcome = await outcomeOf(deps, collected);
   const isSignedIn = outcome.result === 'failed' && collected.ok && collected.value.signIn.status === 'ok';
+  const hadWindow = collected.ok && collected.value.signIn.status === 'not-checked' && collected.value.signIn.hadWindow === true;
   const seconds = Math.round((deps.clock.now().getTime() - now.getTime()) / MS_IN_SECOND);
-  await keep({ at, ...outcome, seconds, ...(isSignedIn && { isSignedIn }) });
+  await keep({ at, ...outcome, seconds, ...(isSignedIn && { isSignedIn }), ...(hadWindow && { hadWindow }) });
   deps.logger.info('background.done', { result: outcome.result, kind: outcome.kind, cause: outcome.cause, seconds });
   return outcome;
 };
@@ -122,7 +124,7 @@ export const createBackgroundTick = (deps: TickDeps) => async (): Promise<Result
     if (await isPlanMade(deps)) return ok<TickSummary>({ result: 'plan-open' });
     const log = await backgroundLogAt(deps);
     if (await isHeldBack(deps, log, at)) return ok<TickSummary>({ result: 'needs-owner' });
-    return ok(await update(deps, log, at.now));
+    return ok(await update(deps, log, at.now, at.background?.since ?? ''));
   });
   return !done.ok && done.error.cause === 'busy' ? ok({ result: 'busy' }) : done;
 };
