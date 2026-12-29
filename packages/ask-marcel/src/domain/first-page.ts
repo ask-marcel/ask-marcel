@@ -111,15 +111,23 @@ const placesOf = (page: FirstPage, items: ReadonlyArray<Item>): ReadonlyArray<st
 
 const isOpenBy = (item: Item, today: string): boolean => item.state === 'open' && item.due !== null && item.due <= today;
 
-// While the page has room for it, a decision that is due must not be in the annex alone.
-const forgottenDecisions = (page: FirstPage, items: ReadonlyArray<Item>, today: string): ReadonlyArray<string> => {
-  if (page.decide.length >= LIMITS.decide.rows) return [];
-  const shown = idsOf(page);
-  const due = items.filter((item) => isDecision(item) && isOpenBy(item, today) && !shown.includes(item.id));
-  return lineFor(
-    due.map((item) => item.id),
-    'is a decision that is due today or late, and it is not in decide'
-  );
+// While the page has room for it, a decision that is due, or a thing to do today, must not be in the annex alone. An old late
+// item can: the page counts it.
+const forgottenOf = (page: FirstPage, items: ReadonlyArray<Item>, today: string): ReadonlyArray<string> => {
+  const shown = new Set(idsOf(page));
+  const due = items.filter((item) => isOpenBy(item, today) && !shown.has(item.id));
+  const decisions = page.decide.length < LIMITS.decide.rows ? due.filter((item) => isDecision(item)) : [];
+  const toDo = page.now.length < LIMITS.now.rows ? due.filter((item) => (item.kind === 'action' || item.kind === 'task') && item.due === today) : [];
+  return [
+    ...lineFor(
+      decisions.map((item) => item.id),
+      'is a decision that is due today or late, and it is not in decide'
+    ),
+    ...lineFor(
+      toDo.map((item) => item.id),
+      'is due today, and it has no row: put it in now, or in team'
+    ),
+  ];
 };
 
 // An item that closed since the agent chose the rows takes its row with it: a refresh starts from the choice of the last run.
@@ -135,6 +143,6 @@ export const refusedPage = (problems: ReadonlyArray<string>): Result<never, Prob
 // All the problems at once, so that one correction is enough.
 export const checkFirstPage = (given: FirstPage, items: ReadonlyArray<Item>, today: string): Result<FirstPage, Problem> => {
   const page = withOpen(given, items);
-  const problems = [...placesOf(page, items), ...forgottenDecisions(page, items, today), ...doubleChats(page.team), ...sizesOf(page)];
+  const problems = [...placesOf(page, items), ...forgottenOf(page, items, today), ...doubleChats(page.team), ...sizesOf(page)];
   return problems.length === 0 ? ok(page) : refusedPage(problems);
 };
