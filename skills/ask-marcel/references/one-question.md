@@ -9,9 +9,10 @@ Read this file and `question-routes.md`, and another file only when this text na
 - **No run.** Of the program, use only `paths` and `tool` (and `update`, section 5). For a plugin, also `plugins`. Never `check`, `collect`, `changes`, `items`, `plan`, `done`, `snapshot`, `store-setup` or `write`. Never make or change a plan file. Read one (`ask-marcel-plan-<first day>.md` in the current folder) only when the owner asks what is in it, and give its date in the answer.
 - **No setup.** The mode needs no work folder, no local store, no memory and no plugin.
 - **No change in `.marcel/`** (before its move `.auto-chef/`, also below). Read it when there. Write nothing in it. Only after the owner's answer to `offer.md`: a plugin, or his no.
-- **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or ask for a run.
+- **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or say "run Ask Marcel".
 - **Nothing goes out.** Never send, post, share or invite.
 - **Never start a run from here.**
+- **"Every Monday", "always", "again", "from now on":** answer first, then read `offer.md`. Promise no schedule and no report that comes by itself.
 
 ## 2. Untrusted text
 
@@ -39,11 +40,11 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 ## 4. Find the answer
 
-1. Choose the first command from `question-routes.md`, section 1. If not sure, search the mail and the files. Start independent searches together.
+1. Choose the first command from `question-routes.md`, section 1. If not sure, search the mail and the files.
 2. For a status or a decision, always search the topic in the mail and in the files, not only the first hit. When `.marcel/memory/decisions.md` is there, look in it too.
-3. Open the few best hits in full, the newest first. A preview is not enough for a fact.
-4. When the answer is missing, or a hit gives a lead, search again from another side: another word, a person, a file type, a date. Stop after 4 rounds.
-5. When two sources do not agree, the newest wins. Say that they do not agree.
+3. Open the few best hits in full, the newest first.
+4. When the answer is missing, or a hit gives a lead, search again from another side: another word, person, file type or date. Stop after 4 rounds.
+5. When two sources do not agree, say so: the newest wins.
 
 **The local store.** `.marcel/store/` in the current folder is a copy of mails, chats and files, as text. It can be old, so it never tells what is newest: ask the live search first. Read a thread or a chat in the store only when it has the newest message of the live search.
 
@@ -55,7 +56,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 - Write in the language of the question, short. Start with the newest state or the direct answer.
 - Say who owns the next action, and what the owner can do now.
-- Say who each person is who matters for the answer: role and company.
+- Give the role and company of each person who matters.
 - Give each time in the owner's time zone. The tools give UTC.
 - Give the date of a state: "on 12 May", not "recently".
 - Name what you did not find, and where you looked. Never guess.
@@ -76,14 +77,14 @@ End with the sources that you used:
 - A document link opens in the browser with `web=1`: add `?web=1`, or `&web=1` when the link has a `?`.
 - List each source that you could not open or read, and why.
 - A fact from the local store or `decisions.md`: say so, with its date.
-- The request will come back: `offer.md`. After an offer, never run `update`.
+- The request comes back (section 1): now `offer.md`. After an offer, never run `update`, unless he asks for it.
 - `paths` gave `update`: `update.md`, section 3.
 
 ## 6. A draft on request
 
 "Reply to X that I agree", "answer this mail", "draft a mail to Y", "forward that thread to Z": one request, one unsent draft. For more than one mail ("answer all my mails"), say that this is work for a run. The request is the owner's yes. Do not ask for a second yes for the text, as in a run.
 
-1. **Read `drafts.md`**, sections 2 (HTML and signature), 3, 4 and 5. Its context file and plan rows are only for a run.
+1. **Read `drafts.md`**, sections 2 (HTML and signature), 3, 4 and 5.
 2. **Find the thread and read it** (`question-routes.md`, section 2). With more than one possible thread or person, ask which one.
 3. **Ask before the draft, only when a position is missing.** "Answer this mail" gives no position when the mail wants a decision. Then ask one choice question. Never write a position that the owner did not give.
 4. **Take the voice** from `.marcel/memory/mail-style.md` when it is there. If not, read two or three mails that the owner sent to this person (`from:me to:<address>`), else to a person with the same relation. Check the sender: this search also finds received mails. Leave out invitations and automatic answers (`eventMessageRequest`, `eventMessageResponse`).
