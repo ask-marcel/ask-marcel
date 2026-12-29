@@ -9,6 +9,8 @@ read is a major change.
 - **The right weekday in an answer.** `paths` gives `ownerNow`: the day, the weekday and the hour of the owner, with the time zone and where
   it comes from. `paths --tz <zone>` gives it for a zone that the agent knows. Before, a small model calculated the weekday, and
   it was wrong.
+- **A file over its limit can stay as it is.** You say yes one time, and `check --accept <file>` remembers it. The file is in the list again
+  only when it is more than a quarter larger. For one file over 48 KB, no yes counts: an agent can miss its end.
 
 ## 1.0.1 - 2026-12-29
 

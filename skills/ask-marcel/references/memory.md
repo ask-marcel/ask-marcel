@@ -85,6 +85,8 @@ No file only grows. A new rule in a memory file, a plugin file or the package te
 
 `check` lists a file in `overLimit` when the file is larger than its limit. Over the limit is a warning, not a stop: the run continues. In a full run, the clean-up is the first question to the owner. In phase 1 of a morning run, write the warning in "Need to know" and in `questions.md`. Phase 2 asks the clean-up first.
 
+**The owner can keep the size.** The question of the clean-up has the choice "Keep it as it is". Only after this answer, run `check --accept <file>` with the name from `overLimit`, one `--accept` for each file. `check` then names the file again only when it is a quarter larger than now. Over 48 KB, no yes counts for one file: an agent can miss its end, and then a rule is lost with no error. A yes to the size is no yes to a changed plugin (`plugins.md`, section 1).
+
 The clean-up of each file:
 
 - `feedback.md`: the rules that are general (move to the package), the rules that say the same thing (merge), the rules with a "last used" date older than 60 days (delete). `tidy` will propose them (planned): until then, read the dates by hand. One choice question for each group.
