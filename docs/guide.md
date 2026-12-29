@@ -24,7 +24,7 @@ Marcel can make mistakes. Check each answer and each draft before you use it.
 3. **Make a new, empty folder**, for example "Marcel". Do not put it in OneDrive or in a shared folder: it will hold a copy of your mail. Use no folder that you got from someone else.
 4. **Open that folder in Claude:** the **Code** tab, then **Local**.
 5. **Drop the zip** into the message box, and write: "Install this skill." If the box does not take the zip, write where the file is.
-6. Claude asks where to install it. Choose "For all my projects". Claude also compares the fingerprint, tells you that the program has no signature yet, and goes on only after your yes.
+6. Claude asks where to install it. Choose "For all my projects". Claude compares the fingerprint with the one on the release page. When it cannot, it asks you to compare, and it installs no zip that nobody compared. Then it tells you that the program has no signature yet, and goes on only after your yes.
 7. When it is ready, open a **new session** in the same folder.
 
 ## Your computer shows a warning
@@ -85,7 +85,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 - **He asks before he changes tasks, puts drafts in your calendar or moves mails.** You see a list, and you say yes or no.
 - **He asks before he deletes something in Microsoft 365.** This is a rule for the AI, not a lock.
 - If you let him give a Planner task to a colleague, Planner can tell that person.
-- To read some files, he can put a copy in your OneDrive for a short time, then remove it.
+- To read some files, he can put a copy in your OneDrive for a short time, then remove it. When that fails, the copy can stay in the folder `.ask-marcel-temp`: you can delete it.
 - A calendar block for a private event says only that it is a draft preparation, never the subject.
 - A [plugin](plugins.md) can start another program, which does not have these limits.
 
