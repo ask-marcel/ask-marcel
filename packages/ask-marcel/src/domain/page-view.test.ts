@@ -276,6 +276,7 @@ describe('what the first page never hides', () => {
       expect(page).toMatch(/\n(?:Annex|Your notes)/);
     }
     expect(pageOf({ items: LATER, text: textWith({}, { summary: '#12 goes first' }) })).toContain('\n#12 goes first\n');
+    expect(pageOf({ items: LATER, text: textWith({}, { summary: 'The C# course' }) })).toContain('\nThe C# course\n');
   });
 
   it('three facts have no line on more facts, and a full stop inside a text is no end of it', () => {
