@@ -4,7 +4,7 @@
 
 ## 1. When to say it
 
-- **A run with the owner:** one question, the last one of step 11. The batch of writes and each other question come first: a yes sends the owner away to install.
+- **A run with the owner:** one question, the last one of step 11. The batch of writes and each other question come first: a yes sends the owner away to install. Not in a run that asked for the background update.
 - **One question:** one line, after the answer. Never before it.
 - **A scheduled run (phase 1):** say nothing, write nothing about it, and do not run `update`. Phase 2 asks.
 - One time in a conversation. When `update` fails here, or an older program does not know it, say nothing and go on. When the owner asked for it, section 4 counts.

@@ -50,6 +50,7 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `plugins` | Lists the plugins. |
 | `plugins approve <name>` | Keeps the owner's yes for a plugin. |
 | `check` | Tells if the workspace is ready. Exit 3 = not ready. |
+| `background` | The update of the copy with no plan: its state, `on`, `pause` and `off`, only on the owner's word (`references/background.md`). |
 | `store-setup` | Starts an `ask-marcel-office-sync` sync. |
 | `store-prune` | A size limit for the store. With no `--apply`, a dry run. `--apply` deletes old notes from the copy: only after the owner's yes (`references/store-setup.md`, section 5). |
 | `collect` | Updates the store, then runs each `script` plugin. `storeBusy: true`: go on with the store as it is. |
@@ -166,7 +167,7 @@ Read the Inbox, Sent Items and the drafts one more time right before the last wr
 2. Write the plugin receipt (`references/receipt.md`), and run `done --collect <collect-file> --plugins <run>/plugins-input.json`. If it refuses the collect (exit 1), the cursor stays: write the reason in "Need to know", and the next run reads the same changes again.
 3. Run `tidy`. Tell the owner each row in `unreadRows`. If `expiredArchives` is not empty, ask the owner before you run `tidy --delete-archives`.
 4. Give the owner a short answer: what changed, the day in compact form, the drafts with their links, and the link to the plan file. Ask each decision that is still open as a choice question, never as a line only. End with one line for each rule and agent plugin: applied, not due or failed.
-5. At the end of the first run, offer the other sources and the size limit (`references/store-setup.md`, sections 2 and 5).
+5. At the end of the first run, offer the other sources and the size limit (`references/store-setup.md`, sections 2 and 5). Then, in each run: `references/background.md`, section 1.
 6. Do the separate writes that wait, after their own yes (`references/writes.md`, section 6).
 7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After the batch, run `paths` again. With `update`: `references/update.md`.
 
@@ -221,6 +222,7 @@ A scheduled run starts with no owner, in two phases. Phase 1 asks nothing.
 | `references/access.md` | Step 8, and each time a read gives "access denied". |
 | `references/plugins.md` | The owner adds or changes a plugin, or `check` lists an invalid plugin. |
 | `references/receipt.md` | Step 11, and each time `done` refuses the plugin receipt. |
+| `references/background.md` | Step 11, and when the owner speaks of the background update or a plan each morning. |
 | `references/harnesses.md` | You make or change a scheduled run, or one did not start. A helper agent stopped early. |
 | `references/one-question.md` | One question, with no run (`SKILL.md`). |
 | `agents/*.md` | You start a helper agent: give it the path of its brief. Without helper agents, do the brief yourself. |
