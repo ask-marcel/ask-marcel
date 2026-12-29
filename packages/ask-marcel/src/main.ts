@@ -36,6 +36,7 @@ import { renderChanges } from './presenter/render-changes.ts';
 import { renderCollect } from './presenter/render-collect.ts';
 import { renderContextFile } from './presenter/render-context-file.ts';
 import { renderItems } from './presenter/render-items.ts';
+import { renderNewPlaces } from './presenter/render-new-places.ts';
 import { renderPeople, renderPeopleInput } from './presenter/render-people.ts';
 import { renderWords, renderWordsInput } from './presenter/render-words.ts';
 import { renderStorePrune } from './presenter/render-store-prune.ts';
@@ -64,6 +65,7 @@ import { createContextFile } from './use-cases/context-file.ts';
 import type { Alone } from './use-cases/alone.ts';
 import { createAlone } from './use-cases/alone.ts';
 import { createItems, createItemsAlone } from './use-cases/items.ts';
+import { answerNewPlaces, showNewPlaces } from './use-cases/new-places.ts';
 import { createPeople } from './use-cases/people.ts';
 import { applyPeopleInput } from './use-cases/people-input.ts';
 import { refreshWords } from './use-cases/words.ts';
@@ -93,6 +95,7 @@ import { createPaths } from './use-cases/paths.ts';
 import { createPlan } from './use-cases/plan.ts';
 import type { StepError } from './use-cases/ports/step-error.ts';
 import { createSnapshot } from './use-cases/snapshot.ts';
+import type { StoreSetup } from './use-cases/store-setup.ts';
 import { createStoreSetup } from './use-cases/store-setup.ts';
 import { busyNow } from './use-cases/store-busy.ts';
 import { createTidy } from './use-cases/tidy.ts';
@@ -163,7 +166,7 @@ const answer = <T>(step: Result<T, StepError>, render: (value: T) => string, exi
 // The steps of a run that read the collect file or the store, and need no plugin list.
 type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'snapshot' | 'diff' | 'store-setup' }>;
 // The commands of the workspace files: the context file, the size limit of the store, the items and the plan file.
-type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'words' | 'plan' }>;
+type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'words' | 'new-places' | 'plan' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
 type PluginYes = 'plugins-approve' | 'plugins-draft' | 'plugins-catalog';
@@ -172,7 +175,7 @@ type BackgroundOptions = Extract<Options, { readonly command: 'background' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | BackgroundOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
-const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'people', 'words', 'plan']);
+const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'people', 'words', 'new-places', 'plan']);
 const isStep = (options: Options): options is StepOptions => STEPS.has(options.command);
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
@@ -221,6 +224,9 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
 const aloneOn = (home: string, name: string, step: string): Alone =>
   createAlone({ files, folders: createBunFolderMove(), processes, clock: createSystemClock(), pid: process.pid, home, name, step });
 
+const storeSetupIn = ({ store, workspace, marker, home }: Pick<Extract<Options, { readonly command: 'store-setup' }>, 'store' | 'workspace' | 'marker' | 'home'>): StoreSetup =>
+  createStoreSetup({ processes, files, reader: createOfficeStore(), clock: createSystemClock(), logger, store, workspace, marker, home, pid: process.pid, self });
+
 const runStep = async (options: StepOptions): Promise<number> => {
   if (options.command === 'changes') {
     // The output folders of the script plugins are part of the change gate.
@@ -257,8 +263,7 @@ const runStep = async (options: StepOptions): Promise<number> => {
     return answer(await snapshot(options.collectFile, options.inputFile), renderSnapshot, () => EXIT_DONE);
   }
   if (options.command === 'store-setup') {
-    const places = { store: options.store, workspace: options.workspace, marker: options.marker, home: options.home };
-    const setup = createStoreSetup({ processes, files, reader: createOfficeStore(), clock: createSystemClock(), logger, ...places, pid: process.pid, self });
+    const setup = storeSetupIn(options);
     const [window, run] = [windowOf(options), options.run];
     if (run.kind === 'background') return answer(await setup.background(window, options.sources), renderStoreSetupStart, () => EXIT_DONE);
     const synced = run.kind === 'child' ? await setup.child(window, options.sources, run.startedAt) : await setup.wait(window, options.sources);
@@ -287,6 +292,14 @@ const runWrite = async (options: WriteOptions): Promise<number> => {
   return answer(await writeApply(options.batch, options.without), renderWriteApply, exitCodeOfWriteApply);
 };
 
+const runNewPlaces = async (options: Extract<Options, { readonly command: 'new-places' }>): Promise<number> => {
+  const { home, store, yes, no } = options;
+  const deps = { files, home, store, copy: storeSetupIn(options).background };
+  const alone = aloneOn(home, 'new-places', 'newPlaces');
+  const isAnswer = yes.length + no.length > 0;
+  return answer(isAnswer ? await alone(async () => answerNewPlaces(deps, { yes, no })) : await alone(async () => showNewPlaces(deps)), renderNewPlaces, () => EXIT_DONE);
+};
+
 const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   if (options.command === 'context-file') {
     // The agent gets an absolute path, with the same separator as the other paths of the program.
@@ -311,6 +324,7 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     if (options.inputFile === '') return answer(await alone(async () => refreshWords(deps)), renderWords, () => EXIT_DONE);
     return answer(await alone(async () => applyWordsInput(deps, options.inputFile)), renderWordsInput, () => EXIT_DONE);
   }
+  if (options.command === 'new-places') return runNewPlaces(options);
   if (options.command === 'plan') {
     const places = { workspace: options.workspace, home: options.home, store: options.store };
     const plan = createPlan({

@@ -88,6 +88,16 @@ export type Options =
   | { readonly command: 'items'; readonly home: string; readonly store: string; readonly inputFile: string }
   | { readonly command: 'people'; readonly home: string; readonly store: string; readonly inputFile: string }
   | { readonly command: 'words'; readonly home: string; readonly store: string; readonly inputFile: string }
+  // `new-places`: what is new in Microsoft 365 and not in the store. `yes` and `no`: the ids that the owner answered.
+  | {
+      readonly command: 'new-places';
+      readonly workspace: string;
+      readonly home: string;
+      readonly store: string;
+      readonly marker: string;
+      readonly yes: ReadonlyArray<string>;
+      readonly no: ReadonlyArray<string>;
+    }
   // The week file, written again from the data. `textFile` is the JSON of the text of the agent.
   | { readonly command: 'plan'; readonly workspace: string; readonly home: string; readonly store: string; readonly collectFile: string; readonly textFile: string }
   // `write plan`: the write batch of a run.
@@ -156,6 +166,7 @@ export const USAGE = [
   '       ask-marcel items [--input <file>] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel people [--input <file>] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel words [--input <file>] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel new-places [--yes <id>]... [--no <id>]... [--workspace <folder>] [--store <folder>]',
   '       ask-marcel plan --collect <file> --text <file> [--workspace <folder>] [--store <folder>]',
   '       ask-marcel write plan --collect <file> [--workspace <folder>]',
   '       ask-marcel write apply --batch <id> [--without <numbers>] [--workspace <folder>] [--store <folder>]',
@@ -331,6 +342,12 @@ const keepFoldersOf = (flags: ReadonlyArray<string>): ReadonlyArray<string> | un
   return names.some((name) => name.trim() === '' || name.startsWith('--')) ? undefined : names;
 };
 
+const newPlacesOptions = ({ flags, workspace, home, store, marker }: Context): Result<Options, OptionsError> => {
+  const [yes, no] = [valuesOf(flags, '--yes'), valuesOf(flags, '--no')];
+  const isBoth = yes.some((id) => no.includes(id));
+  return isBoth ? refuse('new-places takes an id with --yes or with --no, not both') : ok({ command: 'new-places', workspace, home, store, marker, yes, no });
+};
+
 // The size limit of the store: a dry run by default. --apply keeps it after the first prune. --off removes it.
 const storePruneOptions = (context: Context): Result<Options, OptionsError> => {
   const apply = context.flags.includes('--apply');
@@ -428,6 +445,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   items: (context) => ok({ command: 'items', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
   people: (context) => ok({ command: 'people', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
   words: (context) => ok({ command: 'words', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
+  'new-places': newPlacesOptions,
   plan: planOptions,
   write: writeOptions,
   collect: (context) => {
