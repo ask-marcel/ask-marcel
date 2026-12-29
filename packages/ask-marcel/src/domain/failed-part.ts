@@ -2,6 +2,7 @@ import { plainReason } from './plain-reason.ts';
 import type { WholePlace } from './problem-file.ts';
 import type { SyncedSource } from './synced-source.ts';
 import { oneLine } from './synced-source.ts';
+import { withoutLinks } from './utilities/markdown-text.ts';
 
 // A source that failed, or with `part` one part of it: `library <name>` of a site or a OneDrive, `channel <name>` of a team,
 // `chat <name>`, or one of the parts below that the state file of the store does not list (`folder <name>` of the mailbox).
@@ -95,7 +96,7 @@ export const cut = (name: string, max: number): string => {
   const signs = [...name];
   return signs.length > max ? `${signs.slice(0, max).join('')}...` : name;
 };
-const shown = (name: string): string => cut(name, MAX_NAME).replaceAll(/[\\`*_[\]<>|~]/g, String.raw`\$&`);
+const shown = (name: string): string => withoutLinks(cut(name, MAX_NAME));
 export const shownNameOf = ({ kind, source, part }: Named): string => nameOf({ kind, source: shown(source), ...(part !== undefined && { part: shown(part) }) });
 
 export const keyOf = (one: Named): string => `${one.kind}: ${nameOf(one)}`;
