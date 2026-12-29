@@ -111,6 +111,17 @@ describe('the notes in a file that the program wrote: they start below "Later th
     expect(isWhole(plan)).toBe(true);
   });
 
+  it('a section that the owner put between "Later this week" and his notes is no start of the notes', async () => {
+    const plan = await next(withNotes(await first({}), `## Trip to Lyon\n\nBook the train.\n\n${LINE}\n\n${NOTE}\n`));
+
+    expect(isWhole(plan)).toBe(true);
+    expect(plan).not.toContain('Book the train.');
+  });
+
+  it('a line of a mail that ends as in Windows is plain text too', async () => {
+    expect(await first({ summary: `Paul writes:\r\n${LINE}\r\nPlease read.` })).toContain(`\n\\${LINE}\r\n`);
+  });
+
   it('a heading of a lower level there is no start of the notes, and with none at all the rest of the file counts', async () => {
     const lower = await next(withNotes(await first({}), `### My notes\n\nOf the trip.\n\n${LINE}\n\n${NOTE}\n`));
     const moved = await next(`# Plan\n\n${LINE}\n\n${NOTE}\n\n## Later this week\n\nNo other meeting this week.\n`);
