@@ -7,9 +7,9 @@ The zip is `ask-marcel-<platform>.zip` (`win-x64`, `linux-x64`, `macos-arm64`, o
 
 `ask-marcel-auto-chef/` is the old name of this skill.
 
-## Case A: copy the zip
+## Case A
 
-Do not start a program of the zip, download a file or change a setting. After a stop, say where `<new>` (step 4) is, and offer to delete it.
+Start no program of the zip, download nothing, change no setting. After a stop, say where `<new>` (step 4) is, and offer to delete it.
 
 1. Your user skills folder is the one that your own documentation or settings name. Examples:
 
@@ -33,18 +33,21 @@ After the yes of "Both cases", first as a dry run:
 - `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\get-tools.ps1" -DryRun`.
 - `bash "<skill folder>/get-tools.sh" --source "<zip folder>" --dry-run`.
 
-It goes to `%LOCALAPPDATA%\ask-marcel\<version>\` or `~/.local/share/ask-marcel/<version>/`. If it fails: show its last line, then case A.
+Target: `%LOCALAPPDATA%\ask-marcel\<version>\` or `~/.local/share/ask-marcel/<version>/`. If it fails: show its last line, then case A.
 
 ## Both cases
 
 Nothing starts the program before the yes.
 
-| Platform | Check |
+|Platform|Check|
 |:---|:---|
 | All | `signer` in `VERSION.json` is `null`: say that the program has no signature, and go on only after a yes. |
 | Windows | `Get-AuthenticodeSignature "<exe>"` must give `Valid`, with the `thumbprint` of `signer`. With `signer` `null`: `NotSigned`. Else stop. |
 | Linux, Mac | `chmod +x <bin>/ask-marcel`. |
 | Mac | Not tested. macOS can block it: after a yes, `xattr -dr com.apple.quarantine "<bin>"`. |
-| Linux | The sign-in needs a screen (same page). No Edge and no Chrome: `references/browser.md`. No screen: same page. |
+| Linux | The sign-in needs a screen (same page). No Edge and no Chrome: `references/browser.md`. No screen: section "Linux: no screen". |
 
-Say version, folder. After a new install: `references/first-steps.md` ("first Ask Marcel run"). After an update: "run Ask Marcel" in a new session. Check there that you find the skill.
+Say version, folder.
+
+- **You replaced or removed an old version:** say "run Ask Marcel" in a new session. Check there that you find the skill. Never open `first-steps.md`.
+- **Only after a new install:** `references/first-steps.md` ("first Ask Marcel run").

@@ -18,7 +18,7 @@ Ask it in the language of the owner, after the version and the folder. Use a cho
 
 ## 2. After the answer
 
-Say first: "Open a new session, because this one may not see Ask Marcel yet. If he is not there either, close the app and open it again." Then:
+Say first: "Open a new session, because this one may not find the skill Ask Marcel yet. If you cannot find it there either, close the app and open it again." Then:
 
 | Answer | Say |
 |:---|:---|
