@@ -91,12 +91,14 @@ const placesOf = async (deps: DraftDeps, name: string, file: string): Promise<Dr
 };
 
 // The agent wrote its own text for a name of the catalogue: the owner could think that he gets the one of the catalogue.
-const otherTextOf = (name: string, match: CatalogMatch | undefined): ReadonlyArray<string> =>
-  match === 'other-text'
-    ? [
-        `the catalogue has another text for "${name}". Does the owner want that one? Then delete this draft, and run "plugins --catalog ${name}". Else tell him that this text is not the one of the catalogue`,
-      ]
-    : [];
+// Only a draft may go: a file in the plugins folder is the plugin of the owner, and it stays until his yes to the new text.
+const otherTextOf = (name: string, match: CatalogMatch | undefined, file: string): ReadonlyArray<string> => {
+  if (match !== 'other-text') return [];
+  const wayTo = file.startsWith(DRAFTS)
+    ? `Then delete this draft, and run "plugins --catalog ${name}"`
+    : `Then run "plugins --catalog ${name}", and delete nothing: the one in ${ON}/ stays until his yes`;
+  return [`the catalogue has another text for "${name}". Does the owner want that one? ${wayTo}. Else tell him that this text is not the one of the catalogue`];
+};
 
 export const createPluginDraft =
   (deps: DraftDeps): PluginDraft =>
@@ -121,7 +123,7 @@ export const createPluginDraft =
       replaces: file.startsWith(DRAFTS) && live.ok && live.value,
       command,
       files: paths,
-      warnings: [...warningsOf({ text, needsProof, overLimit, program: warningOf(command, paths), places: await placesOf(deps, name, file) }), ...otherTextOf(name, match)],
+      warnings: [...warningsOf({ text, needsProof, overLimit, program: warningOf(command, paths), places: await placesOf(deps, name, file) }), ...otherTextOf(name, match, file)],
       fingerprint: fingerprintOf(files),
       ...(match !== undefined && { catalog: match }),
       text,

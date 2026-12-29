@@ -79,6 +79,17 @@ describe('plugins --catalog <name>', () => {
     expect(await createPluginDraft(deps)('first')).toMatchObject({ ok: true, value: { catalog: 'own-table', warnings: [] } });
   });
 
+  it('that warning never asks to delete the plugin of the owner, and the way that it names leaves his file as it is', async () => {
+    const own = `${RULES}- One more rule.\n`;
+    const { files, lay, deps } = open({ [at('plugins', 'week')]: own, ...approvals('week', own) });
+    const warning =
+      'the catalogue has another text for "week". Does the owner want that one? Then run "plugins --catalog week", and delete nothing: the one in .marcel/plugins/ stays until his yes. Else tell him that this text is not the one of the catalogue';
+
+    expect(await createPluginDraft(deps)('week')).toMatchObject({ ok: true, value: { file: '.marcel/plugins/week.md', warnings: [warning] } });
+    expect(await lay('week')).toMatchObject({ ok: true, value: { file: '.marcel/plugins-draft/week.md', replaces: true, text: RULES } });
+    expect(files.written).toEqual({ [at('plugins-draft', 'week')]: RULES });
+  });
+
   it('says that a plugin is on already, and changes nothing', async () => {
     for (const [name, text] of [
       ['week', RULES],
