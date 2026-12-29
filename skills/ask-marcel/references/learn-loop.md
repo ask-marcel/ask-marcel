@@ -58,7 +58,7 @@ After 3 accepted moves of one type with no correction, ask the owner one time: "
 
 ## 6. The three guards (path 2)
 
-1. **One edit is not a rule.** A candidate becomes a rule after 3 occurrences, or when the owner confirms it. Before that, it stays a candidate with its counter. **A pattern of recipients never becomes a rule by its count.** After 3 different mails, ask the owner one time: "Always put <name> in <To or Cc> for <the kind of mail>?". Only a yes makes the rule. With no yes, no draft gets a recipient because of it. After a no, keep the refusal in `decisions.md` and do not ask again.
+1. **One edit is not a rule.** A candidate becomes a rule after 3 occurrences, or when the owner confirms it. Before that, it stays a candidate with its counter. A row with the output `Request` is no edit: `offer.md`, section 7. **A pattern of recipients never becomes a rule by its count.** After 3 different mails, ask the owner one time: "Always put <name> in <To or Cc> for <the kind of mail>?". Only a yes makes the rule. With no yes, no draft gets a recipient because of it. After a no, keep the refusal in `decisions.md` and do not ask again.
 2. **The plan shows each new rule.** The section "Learned since last run" lists each rule that passed guard 1, with its cause (the edits). The owner can refuse it: then delete the rule and keep the refusal in `decisions.md`.
 3. **A rule that does not stop the same correction failed.** When the diff shows the same correction after a rule exists, report the rule as failed in "Learned since last run", with the new example. Propose a new wording or a script check.
 

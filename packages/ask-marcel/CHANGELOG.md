@@ -15,6 +15,8 @@ read is a major change.
   about words far behind empty space, about a plugin of this name that you switched off, and about a change that you did not see.
   `plugins approve <name> --shown <fingerprint>` puts this text in place and switches it on, or refuses when one letter changed.
   A plugin that is on works until the yes to its new version.
+- **Marcel notices a request that comes on a second day.** In a daily plan, he keeps a few words, two dates and a count for each extra
+  request, for 30 days, never the text of a mail. After a simple question he keeps nothing.
 
 ## 1.0.1 - not public yet
 
