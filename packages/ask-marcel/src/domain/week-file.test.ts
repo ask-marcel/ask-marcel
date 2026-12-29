@@ -84,7 +84,11 @@ describe('the first page that the program makes by date', () => {
     expect(rowIds(sectionIn(page, 'Now'))).toEqual(['#3', '#4', '#2', '#1']);
     expect(rowIds(sectionIn(page, 'Decide'))).toEqual(['#6', '#5']);
     expect(sectionIn(page, 'Decide')).toContain('| #6 | Now? |  | 2026-12-08 |');
-    expect(sectionIn(page, 'Team').split('\n').slice(2)).toEqual(['| Nina | Item 7; Item 9 | #7 #9 |', '| Not known | Item 10 | #10 |', '| Nina | Item 8 | #8 |']);
+    expect(sectionIn(page, 'Team').split('\n').slice(2)).toEqual([
+      '| Nina | Item 7; Item 9 | #7 #9 |',
+      '| Not known | Item 10 | #10 |',
+      '| Nina | Item 8 (due 2026-12-03, late) | #8 |',
+    ]);
     expect(page).not.toContain('## Notes to self');
   });
 
