@@ -200,6 +200,12 @@ describe('what the first page never hides', () => {
     expect(section).toContain('| #3 | Send that, check before the send: the date |');
   });
 
+  it('names what is due today and does not fit in Now, apart from what is only late', () => {
+    const items = [...Array.from({ length: 9 }, (_, at) => itemOf(at + 1, { due: TODAY })), itemOf(20, { due: '2026-12-01' }), ...LATER];
+
+    expect(sectionIn(pageOf({ items }), 'Now')).toEndWith('Also due today or late: **3**, 2 of them today, in the [annex](#annex), "Actions today".');
+  });
+
   it('names the decisions that are due and do not fit', () => {
     const items = [...Array.from({ length: 14 }, (_, at) => itemOf(at + 1, { kind: 'decision', due: at < 12 ? TODAY : null })), ...LATER];
 
