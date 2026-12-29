@@ -2,6 +2,7 @@ import { LAST_TRY } from '../domain/plain-reason.ts';
 import type { OffPlugin } from '../domain/off-plugins.ts';
 import { keepRunsFlags } from '../domain/problem-file.ts';
 import type { Plugin, ScriptPlugin } from '../domain/plugin.ts';
+import type { RestingPlugin } from '../domain/plugin-times.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import { splitRun } from '../domain/run-command.ts';
@@ -15,6 +16,8 @@ import type { PruneSetting } from '../domain/store-prune.ts';
 import { pruneCommand } from '../domain/store-prune.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { readPruneSetting } from './read-prune-setting.ts';
+import type { PluginRest } from './rest-plugins.ts';
+import { restPlugins } from './rest-plugins.ts';
 import { keepChangedNotes } from './changed-notes.ts';
 import { roundsToAsk, settleAsked } from './first-copy.ts';
 import { lookForLate } from './late-sources.ts';
@@ -58,6 +61,8 @@ export type CollectSummary = {
   readonly agentPlugins: ReadonlyArray<string>;
   // Only when a plugin waits for the owner's yes: this collect did not start it. It does not change `ok`.
   readonly waitingPlugins?: ReadonlyArray<OffPlugin>;
+  // Only when a plugin was not started, because its `every_hours` are not over: the plan uses its files as they are.
+  readonly restingPlugins?: ReadonlyArray<RestingPlugin>;
   // Only when the store did not get the zone of the profile, or gets another zone than it had: the line for the agent.
   readonly zoneKept?: string;
   readonly zoneChanged?: string;
@@ -110,31 +115,46 @@ const scriptOf = (plugin: ScriptPlugin): Source | SourceRun => {
   return { source: plugin.name, command: command.value, timeoutMs, done: PLUGIN_DONE };
 };
 
-const scriptsOf = (plugins: ReadonlyArray<Plugin>): ReadonlyArray<Source | SourceRun> => plugins.flatMap((plugin) => (plugin.kind === 'script' ? scriptOf(plugin) : []));
-
-type Failure = { readonly status: 'failed' | 'busy'; readonly reason: string };
+// `isStopped`: at its time limit.
+type Failure = { readonly status: 'failed' | 'busy'; readonly reason: string; readonly isStopped?: boolean };
 
 // Why a source failed, in the words of the program: its last line says more than its exit code.
 const endOf = ({ exitCode, output }: ProcessRun): string => `exit code ${exitCode}: ${output.trim().split('\n').at(-1)}`;
 const failureOf = async (deps: CollectDeps, source: Source): Promise<Failure | undefined> => {
   const run = await deps.processes.run(source.command, { cwd: deps.workspace, timeoutMs: source.timeoutMs });
-  if (!run.ok) return { status: 'failed', reason: stopWords(run.error.message, run.error.output) };
+  if (!run.ok) return { status: 'failed', reason: stopWords(run.error.message, run.error.output), isStopped: run.error.kind === 'timed-out' };
   if (source.done.has(run.value.exitCode)) return undefined;
   if (run.value.exitCode === source.heldExit) return { status: 'busy', reason: HELD_REASON };
   return { status: 'failed', reason: endOf(run.value) };
 };
 
-const runSource = async (deps: CollectDeps, source: Source): Promise<SourceRun> => {
+type Ran = { readonly row: SourceRun; readonly isStopped: boolean };
+const timedRun = async (deps: CollectDeps, source: Source): Promise<Ran> => {
   const started = deps.clock.now().getTime();
   const failure = await failureOf(deps, source);
   const seconds = Math.round((deps.clock.now().getTime() - started) / MS_IN_SECOND);
-  return failure === undefined ? { source: source.source, status: 'done', seconds } : { source: source.source, seconds, ...failure };
+  if (failure === undefined) return { row: { source: source.source, status: 'done', seconds }, isStopped: false };
+  const { status, reason, isStopped = false } = failure;
+  return { row: { source: source.source, status, seconds, reason }, isStopped };
+};
+const runSource = async (deps: CollectDeps, source: Source): Promise<SourceRun> => {
+  const { row } = await timedRun(deps, source);
+  return row;
 };
 
-// One source after the other: the sources share the network and some of them refuse parallel connections.
-const runAll = async (deps: CollectDeps, sources: ReadonlyArray<Source | SourceRun>): Promise<ReadonlyArray<SourceRun>> => {
+const runScript = async (deps: CollectDeps, plugin: ScriptPlugin, keep: PluginRest['keep']): Promise<SourceRun> => {
+  const source = scriptOf(plugin);
+  if ('status' in source) return source;
+  const { row, isStopped } = await timedRun(deps, source);
+  const ended = row.status === 'done' ? 'done' : 'failed';
+  await keep(plugin.name, isStopped ? 'stopped' : ended);
+  return row;
+};
+
+// One plugin after the other: the sources share the network and some of them refuse parallel connections.
+const runScripts = async (deps: CollectDeps, { due, keep }: PluginRest): Promise<ReadonlyArray<SourceRun>> => {
   const runs: SourceRun[] = [];
-  for (const source of sources) runs.push('status' in source ? source : await runSource(deps, source));
+  for (const plugin of due) if (plugin.kind === 'script') runs.push(await runScript(deps, plugin, keep));
   return runs;
 };
 
@@ -246,13 +266,15 @@ export const createCollect =
     const [store, ...lost] = rows;
     const storeBusy = store.status === 'busy';
     const row = store.status === 'done' ? { ...store, ...(await notCompleteOf(deps, startedAt, restAsOf)) } : store;
-    const sources = [row, ...lost, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
+    const rest = await restPlugins(deps, plugins, now);
+    const sources = [row, ...lost, ...(await pruneRun(deps, store)), ...(await runScripts(deps, rest))];
     const endedAt = await endOfCollect(deps, startedAt);
     const failed = sources.filter((source) => source.status === 'failed').length;
     const stored = store.status === 'done';
-    const rest = restAsOf === undefined ? {} : { restAsOf };
-    deps.logger.info('collect.done', { ok: stored, done: sources.length - failed, failed, ...rest });
+    const age = restAsOf === undefined ? {} : { restAsOf };
+    deps.logger.info('collect.done', { ok: stored, done: sources.length - failed, failed, ...age });
     const agentPlugins = plugins.filter((plugin) => plugin.kind === 'agent').map((plugin) => plugin.name);
     const off = deps.waiting === undefined || deps.waiting.length === 0 ? {} : { waitingPlugins: deps.waiting };
-    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins, ...off, ...zone.said, ...rest });
+    const resting = rest.resting.length === 0 ? {} : { restingPlugins: rest.resting };
+    return ok({ ok: stored, startedAt, endedAt, storeBusy, sources, agentPlugins, ...off, ...resting, ...zone.said, ...age });
   };
