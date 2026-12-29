@@ -71,7 +71,7 @@ Never promise more than "ready when the app is open and the computer is awake".
 
 ## 5. Sign in, or remove Ask Marcel
 
-**"Ask Marcel, sign in":** say "A browser window opens now. Type your password there, never here." Run `<ask-marcel> tool ask-marcel-office-auth login --renew` as a background command, and wait for its end. With `browser_missing`: `browser.md`. Then run `background`: when it gives `stopped`, run `background on`, and the next update comes within 30 minutes, inside the chosen hours.
+**"Ask Marcel, sign in":** say "A browser window opens now. Type your password there, never here." Run `<ask-marcel> tool ask-marcel-office-auth login --renew` as a background command, and wait for its end. With `browser_missing`, or on a computer with no screen: `browser.md`. Then run `background`: when it gives `stopped`, run `background on`, and the next update comes within 30 minutes, inside the chosen hours.
 
 **"Remove Ask Marcel"** or "uninstall": say what goes and what stays (the last line), and ask for one yes. Keep this order, because without the program nothing can switch off the update, and a program outside the skill folder goes on reading the mail:
 

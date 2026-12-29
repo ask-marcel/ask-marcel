@@ -202,6 +202,20 @@ describe('the items of the plan', () => {
     }
   });
 
+  it('an update that wants a different kind, or a field that no item has, refuses the whole file: nothing says updated when nothing changed', async () => {
+    const good = { op: 'update', id: 1, title: 'New title' };
+
+    for (const bad of [
+      { op: 'update', id: 1, kind: 'decision' },
+      { op: 'update', id: 1, colour: 'red' },
+    ]) {
+      const { result, files } = await apply([good, bad], seeded(2, [item(1)]));
+
+      expect(result).toMatchObject({ ok: false, error: { step: 'items', cause: 'invalid-operation', message: expect.stringMatching(/^operation 2: no field "(kind|colour)"/) } });
+      expect(files.written[BOOK]).toBeUndefined();
+    }
+  });
+
   it('an input with no list of operations, an input or an item file that cannot be read stops the command', async () => {
     const noList = await apply('{"items": []}');
     const notJson = await apply('not json');

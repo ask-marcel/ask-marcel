@@ -23,6 +23,11 @@ read is a major change.
 - **An update that was stopped by force leaves less behind.** The sync tool of the package is version 0.7.0 of
   ask-marcel-office-sync. When an update was stopped by force, the next updates repair most of what it left in your copy: an old
   note goes to `_archive/`, and a note that was moved there by mistake comes back. What a stop left before this version is not found.
+- **`items` refuses a field that it does not know.** An `update` with a new `kind`, or with a wrong name, answered "updated", and
+  nothing changed. Now the message names the field and what the operation can hold, and the item file stays as it is. For a
+  different kind, it says what to do instead. A plugin or a script of your own that writes such a field now gets this error.
+- **A Linux computer without a screen:** the skill says when the sign-in and `collect` need a virtual screen, and how you
+  answer a sign-in window there.
 
 ## 1.0.0 - 2026-12-29
 

@@ -1,6 +1,6 @@
 # No browser for the sign-in
 
-Read this file when a sign-in tool gives the error code `browser_missing`, or when `signIn` of the collect file is `needs-browser`. The sign-in to Microsoft needs a browser. This computer has no Edge and no Chrome, and Ask Marcel has no browser of its own yet.
+Read this file when a sign-in tool gives the error code `browser_missing`, or when `signIn` of the collect file is `needs-browser`. For a computer with no screen, read only the section "Linux: no screen". The sign-in to Microsoft needs a browser. This computer has no Edge and no Chrome, and Ask Marcel has no browser of its own yet.
 
 Another problem of a browser (it is there, but it does not open) has another error code. Then offer no download: show the owner the message.
 
@@ -22,7 +22,15 @@ Never download, install or sign in. `plan` writes the request with the command i
 
 When the message names `install-browser --with-deps`, the browser needs libraries of the system. `sudo` can ask for the password, so the owner runs this command himself, in his own terminal. Give him the whole line of the message.
 
-The sign-in needs a screen. A server with none needs a virtual one: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen, with `<bin>/ask-marcel tool` before `ask-marcel-office-auth`.
+## Linux: no screen
+
+The sign-in opens a window, so it needs a screen, also when it renews itself. A server without one needs a virtual screen. The steps are in the guide of the sign-in tool: https://github.com/ask-marcel/ask-marcel-office-cli/blob/main/auth/USAGE.md#a-linux-server-with-no-screen. They come from one server with Ubuntu. Write `<bin>/ask-marcel tool` before `ask-marcel-office-auth`. The owner installs `xvfb` and `x11vnc` himself: `sudo` can ask for the password.
+
+- **A person must sign in** (the first time, or `needs-owner`): the section "Sign in through VNC" of the guide. The owner sees the window on his own computer and types the password there, never in the chat. In its step 4, use `login --renew`. Never start this sign-in with `xvfb-run`: nobody can see that window.
+- **`collect`**: put `xvfb-run -a` before the whole command. It keeps `--out` as it is. When the sign-in has 2 hours or less left, `collect` renews it in a window that nobody must answer. When Microsoft asks for a person, it gives `needs-owner`.
+- **Other commands:** start them without `xvfb-run`. It mixes the log with the answer.
+- **Without a virtual screen**, `signIn` is `not-checked` when the sign-in must renew itself, and its reason names the screen. Microsoft 365 then stops about 24 hours after the last sign-in.
+- **The background update** starts with no `xvfb-run`, so it cannot renew the sign-in on such a computer. Tell the owner before he switches it on.
 
 ## The command of the message
 

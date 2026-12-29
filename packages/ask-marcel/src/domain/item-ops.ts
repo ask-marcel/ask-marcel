@@ -119,10 +119,34 @@ const addOf = (raw: Fields): Checked<ItemOperation> => {
 
 const OPERATIONS: Readonly<Record<string, (raw: Fields) => Checked<ItemOperation>>> = { add: addOf, update: updateOf, close: closeOf };
 
+// The fields of each operation, beside `op`. Each other field is refused: without that, the answer says "updated" for a field
+// that changed nothing.
+const FIELD_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
+  add: ['id', 'kind', 'title', 'due', 'who', 'keys', 'links', 'why'],
+  update: ['id', 'title', 'due', 'who', 'keys', 'links', 'why'],
+  close: ['id', 'state', 'by', 'sent', 'why'],
+};
+// What to do instead, for the two fields that an item has and an operation cannot give.
+const INSTEAD: ReadonlyArray<readonly [string, string]> = [
+  ['kind', '. The kind of an item cannot change: close the item with the state dropped and a why, and add a new one with the kind that you want and the same keys'],
+  ['state', '. Only close changes the state'],
+];
+
+const unknownFieldError = (op: string, raw: Fields): string | undefined => {
+  const names = FIELD_NAMES[op] ?? [];
+  const unknown = Object.keys(raw).filter((name) => name !== 'op' && !names.includes(name));
+  if (unknown.length === 0) return undefined;
+  const instead = INSTEAD.filter(([name]) => unknown.includes(name)).map(([, text]) => text);
+  const named = unknown.map((name) => `"${name}"`).join(', ');
+  return `no field ${named}: ${op} can hold ${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}${instead.join('')}`;
+};
+
 const operationOf = (raw: Fields): Checked<ItemOperation> => {
   const op = raw['op'];
   const read = typeof op === 'string' && Object.hasOwn(OPERATIONS, op) ? OPERATIONS[op] : undefined;
-  return read === undefined ? err('op must be add, update or close') : read(raw);
+  if (typeof op !== 'string' || read === undefined) return err('op must be add, update or close');
+  const unknown = unknownFieldError(op, raw);
+  return unknown === undefined ? read(raw) : err(unknown);
 };
 
 // The operations file of the agent: `{ "operations": [...] }`. Each operation must be valid: one bad operation

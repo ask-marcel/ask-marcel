@@ -2,7 +2,7 @@
 
 The code writes the plan file from data. Never edit the plan file, except the section "Your notes" of the owner. The judgment rules of the plan are in `plan.md`.
 
-1. Write `<run>/items-input.json` (below), and run `items --input <run>/items-input.json`. One bad operation refuses the whole file (exit 1), and nothing changes: correct the file and run it again.
+1. Write `<run>/items-input.json` (below), and run `items --input <run>/items-input.json`. One bad operation, or one field that the table does not have, refuses the whole file (exit 1), and nothing changes: correct the file and run it again.
 2. Write `<run>/plan-text.json` (below).
 3. Run `plan --collect <collect-file> --text <run>/plan-text.json`. Then read the plan file.
 
@@ -27,10 +27,10 @@ The code writes the plan file from data. Never edit the plan file, except the se
 
 | Field | Rule |
 |:---|:---|
-| `kind` | `action` and `task` (the owner does it), `decision` (the owner chooses), `waiting` (another person does it). |
+| `kind` | Only for `add`: `action` and `task` (the owner does it), `decision` (the owner chooses), `waiting` (another person does it). To change it, `close` the item with `dropped` and a `why`, and `add` a new one with the same keys. |
 | `title` | The text of the plan row. |
 | `due` | `YYYY-MM-DD` or null. For `waiting`, the chase day. For `decision`, the day the answer is needed. |
-| `who`, `why` | A text, or null. |
+| `who`, `why` | A text. `who` can be null. |
 | `keys` | The ids of the data: `thread`, `message`, `draft`, `task`, `event`, `chat` (the chat id), `chatMessage` (the `message_id` in the chat day note), `recording` (the id that its source gives). Give each key that you have. |
 | `links` | `draft` (the `webLink`) and `context` (the path of the context file). |
 | `id` | Only for `update` and `close`, and for an `add` of an id of an older plan file. |
