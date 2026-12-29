@@ -71,6 +71,11 @@ describe('the words to sign in and to remove Ask Marcel', () => {
     expect(textOf('references/update.md')).toContain('**The owner wants to remove Ask Marcel:** `background.md`, section 5.');
   });
 
+  it('an app brings the skill for them: the description has these words', () => {
+    const description = entry.split('\n').find((line) => line.startsWith('description:')) ?? '';
+    for (const words of ['"Ask Marcel, sign in"', '"remove" or "uninstall Ask Marcel"']) expect(description).toContain(words);
+  });
+
   it('the update is switched off while the program is still there, and the program goes last', () => {
     const steps = ['`background off --workspace <folder>`', 'Look if the job is gone', 'logout', 'Delete the skill folder'].map((step) => ending.indexOf(step));
 

@@ -73,12 +73,12 @@ Never promise more than "ready when the app is open and the computer is awake".
 
 **"Ask Marcel, sign in":** say "A browser window opens now. Type your password there, never here." Run `<ask-marcel> tool ask-marcel-office-auth login --renew` as a background command, and wait for its end. With `browser_missing`: `browser.md`. Then run `background`: when it gives `stopped`, run `background on`, and the next update comes within 30 minutes, inside the chosen hours.
 
-**"Remove Ask Marcel":** say what goes and what stays (the last line), and ask for one yes. Keep this order, because without the program nothing can switch off the update, and a program outside the skill folder goes on reading the mail:
+**"Remove Ask Marcel"** or "uninstall": say what goes and what stays (the last line), and ask for one yes. Keep this order, because without the program nothing can switch off the update, and a program outside the skill folder goes on reading the mail:
 
 1. The work folders are in `folders` of `background-job.json`, in `%LOCALAPPDATA%\ask-marcel` (Windows) or `~/.local/share/ask-marcel`. Run `background off --workspace <folder>` for each one that is still there. Skip a folder that was deleted: the command would make it again. Wait until `state` is `off`, not `running`.
 2. Switch off each scheduled task that says "run Ask Marcel phase 1".
 3. Look if the job is gone. Is it there? Delete it:
-   - Windows, in PowerShell: `Unregister-ScheduledTask -TaskName ("Ask Marcel background update " + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) -Confirm:$false`. The name ends with the id of the user, because another user of the computer can have a job too. "No matching" task: it is gone. In Git Bash, put the command in single quotes after `powershell -NoProfile -Command`.
+   - Windows, in PowerShell: `Unregister-ScheduledTask -TaskName ("Ask Marcel background update " + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) -Confirm:$false`. The name ends with the id of the user, because another user of the computer can have a job too. An error that finds no such task: it is gone. In Git Bash, put the command in single quotes after `powershell -NoProfile -Command`.
    - Linux: `systemctl --user disable --now ask-marcel-background.timer`, then the files `ask-marcel-background.timer` and `.service` in `~/.config/systemd/user/`.
    - Mac: `launchctl bootout gui/$(id -u)/com.ask-marcel.background`, then `~/Library/LaunchAgents/com.ask-marcel.background.plist`.
 4. `<ask-marcel> tool ask-marcel-office-auth logout` ends the sign-in on this computer.
