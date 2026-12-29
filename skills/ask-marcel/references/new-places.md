@@ -34,11 +34,11 @@ When the owner chose some places of the list from `ask`, the others that you sho
 
 After a yes, `copying` gives the names and `startedAt` the start: "I copy Budget now. It runs by itself, and the next plan knows it." A copy starts at the first day of the store. When the command fails with "a store sync runs", another update has the copy: wait for its end (`check` gives `storeSync`), then run the same command again. A no in the same command is kept already, so leave it out. Another failure of the command: say its reason in one line. Nothing is copied, and the next run asks again.
 
-**A copy that began and then stopped** (`check` gives `storeSync` with `status: failed`, for example with no network): the yes is kept, and nobody asks again. Do not run `--yes` again: it says "no new place". Each later update of the copy goes on with the place by itself. Say so, and never say that it is in the copy while `check` names it in `notCopied`.
+**A copy that began and then stopped** (`check` gives `storeSync` with `status: failed`, for example with no network): the yes is kept, and nobody asks again. Do not run `--yes` again: it says "no new place". The next complete updates go on with the place by themselves: say so. When a plan says that the first copy of the place failed, nothing tries again: say that too. If he still wants it, use the row "Copy the team Budget" of section 3. The place is in the copy only when its files are there, not because `check` is silent.
 
 ## 3. The words of the owner
 
-These also count in a conversation with one question only (`one-question.md`). They need a work folder with a copy: with none, say so. Here `new-places` and `store-setup` are permitted, because the owner asked for it. `new-places` alone tells `firstLook`, `sitesToTell` and `parts` one time only, so say them now.
+These also count in a conversation with one question only (`one-question.md`). They need a work folder with a copy: with none, say so. Here `new-places`, `store-setup` and `check` are permitted, because the owner asked for it. `new-places` alone tells `firstLook`, `sitesToTell` and `parts` one time only, so say them now.
 
 | The owner says | Do |
 |:---|:---|
