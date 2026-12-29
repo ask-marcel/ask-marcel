@@ -65,6 +65,14 @@ describe('the way to a plugin', () => {
     expect(build.indexOf('**Show it and ask.**')).toBeLessThan(build.indexOf('plugins approve <name>'));
   });
 
+  it('the yes goes to the program with the fingerprint of the text that was shown, and the agent moves no file', () => {
+    expect(build).toContain('`<ask-marcel> plugins --draft <name> --workspace <workspace>`');
+    expect(build).toContain('`<ask-marcel> plugins approve <name> --shown <fingerprint> --workspace <workspace>`, with the `fingerprint` that came with the text that he saw');
+    expect(build).toContain('Move no file yourself.');
+    expect(build).toContain('On a "no" here, delete the draft.');
+    expect(textOf('references/plugins.md')).toContain('Run `plugins --draft <name>`.');
+  });
+
   // `always: true` makes each refresh go on, also with nothing new.
   it('has a sample that the program takes, with its steps and its proof, and with no `always`', () => {
     const sample = /```markdown\n(---\n[\s\S]*?)\n```/.exec(offer)?.[1] ?? '';

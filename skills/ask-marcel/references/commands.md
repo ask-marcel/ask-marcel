@@ -4,7 +4,7 @@ Read this file before the first command of a run. `INSTRUCTIONS.md` ("Paths and 
 
 | Command | What it does |
 |:---|:---|
-| `plugins` | Lists the plugins: `plugins`, `invalid`, `waiting` (no yes yet), `research` (with a `## Research` section) and `rules` (`steps`, `rules`, `map`). |
+| `plugins` | Lists the plugins: `plugins`, `invalid`, `waiting` (no yes yet), `research` (with a `## Research` section) and `rules` (`steps`, `rules`, `map`). `--draft <name>` checks the text in `plugins-off/`, else in `plugins/`, and changes nothing: `text`, `warnings`, `replaces`, `files`, `fingerprint`. `plugins approve <name> --shown <fingerprint>` switches on exactly this text, or refuses. |
 | `check [--store <folder>]` | Tells if the workspace is ready: tools, memory files, plugin files, research tools, and the store (`storeSetUp`, `storeSync`, `store`). Exit 3 = not ready. Also prints `overLimit`, `staleFollowUps` and `noProof` (`references/receipt.md`). These do not change `ready`. `--accept <file>`: the owner keeps the size of this file (`references/memory.md`, section 6). |
 | `store-setup --days <n> \| --since <YYYY-MM-DD\|all> <ask-marcel-office-sync source flags>` | Starts an `ask-marcel-office-sync` sync, with a time limit of 4 hours. `--background` returns at once (`references/store-setup.md`). Prints `ok`, `since`, `sources`, `lastLine`. Exit 1 = failed. |
 | `store-prune --days <n> --keep-folder <folder> [--apply] \| --off` | A size limit for the store: a dry run, or a prune with `--apply` (`references/store-setup.md`, section 5). |
