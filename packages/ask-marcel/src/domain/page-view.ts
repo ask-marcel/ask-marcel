@@ -24,8 +24,9 @@ const WORDS = { summary: 60, fact: 40, note: 25 };
 
 type Page = { readonly view: PlanView; readonly local: LocalTime; readonly rows: FirstPage; readonly items: ReadonlyMap<number, Item>; readonly rest: ReadonlyArray<Item> };
 
-// The summary stands at the start of a line, where the words of a mail could make a heading: with one sign, or with some.
-const HEADING_SIGN = /^(?:#+ )+/;
+// The summary stands at the start of a line, where the words of a mail could make a heading, or open a block of code that
+// takes in the rest of the page. "#12" is the number of an item, so only a "#" with a space after it goes.
+const OPENING_SIGNS = /^(?:(?:#+ |`{3,}|~{3,}) *)+/;
 const oneLine = (text: string): string => text.trim().replaceAll(/\s+/g, ' ');
 const blocksOf = (blocks: ReadonlyArray<string>): string => blocks.filter((block) => block !== '').join('\n\n');
 
@@ -52,7 +53,7 @@ const headOf = ({ view, local, rows, items }: Page): string =>
     ...stoppedLines(view.stopped),
     `Updated **${local.time}** · **${items.size} open items**: ${idsOf(rows).length} here, all ${items.size} in the ${ANNEX}`,
     [...copyAgeLines(view.copyAge, view.zone.zone), ...notUpdatedLine(view), ...messagesLine(view)].join('\n'),
-    cutWords(oneLine(view.text.summary).replace(HEADING_SIGN, ''), WORDS.summary),
+    cutWords(oneLine(view.text.summary).replace(OPENING_SIGNS, ''), WORDS.summary),
     factsOf(view.text),
   ]);
 
