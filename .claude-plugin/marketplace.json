@@ -1,6 +1,6 @@
 {
   "name": "ask-marcel",
-  "description": "Skills for coding agents that work with Microsoft 365. In test.",
+  "description": "Skills for coding agents that work with Microsoft 365.",
   "owner": {
     "name": "ask-marcel"
   },
@@ -8,7 +8,7 @@
     {
       "name": "ask-marcel",
       "source": "./",
-      "description": "In test. Answers to questions, a daily action plan and unsent reply drafts from Microsoft 365. This installs the text of the skill. Its program comes at the first start, after the first release.",
+      "description": "In test. Answers to questions, a daily action plan and unsent reply drafts from Microsoft 365. This installs the text of the skill. Its program comes at the first start, after the first signed release.",
       "license": "MIT",
       "repository": "https://github.com/ask-marcel/ask-marcel",
       "skills": ["./skills/ask-marcel"]

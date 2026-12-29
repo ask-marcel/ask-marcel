@@ -66,7 +66,7 @@ say "version $version"
 say "source $source/$zip_name"
 say "destination $destination"
 case "$source" in
-  http://* | https://*) fail 'these zips have no signature that this script can check, so it downloads nothing from a release. Get the zip from the release page, and give its folder with --source (INSTALL.md).' ;;
+  http://* | https://*) fail 'these zips have no signature that this script can check, so it downloads nothing from a release. Get the zip from https://github.com/ask-marcel/ask-marcel/releases/latest, and give its folder with --source (INSTALL.md).' ;;
 esac
 if [ "$dry_run" = 1 ]; then
   say 'dry run, nothing is read and nothing is written.'
