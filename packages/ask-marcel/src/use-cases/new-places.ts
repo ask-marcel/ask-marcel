@@ -7,7 +7,7 @@ import type { StepError } from './ports/step-error.ts';
 import type { StoreSetup } from './store-setup.ts';
 import type { StoreZone } from './store-zone.ts';
 import { windowOfStore } from './store-settings.ts';
-import { syncedSources } from './synced-sources.ts';
+import { heldPlaces } from './synced-sources.ts';
 
 export type NewPlacesDeps = { readonly files: Files; readonly home: string; readonly store: string; readonly copy: StoreSetup['background'] };
 
@@ -39,9 +39,7 @@ const nowOf = async ({ files, home, store }: NewPlacesDeps): Promise<Result<Now,
   const kept = await files.readText(`${home}/${ANSWERS_FILE}`);
   if (!kept.ok && kept.error.kind !== 'not-found') return failed(kept.error.kind, `cannot read ${home}/${ANSWERS_FILE}: ${kept.error.message}`);
   const answers = parseAnswers(kept.ok ? kept.value : '');
-  const sources = await syncedSources(files, store);
-  const kinds = new Set(sources.map(({ kind }) => kind));
-  return ok({ found, answers, open: openPlaces(found, answers, kinds) });
+  return ok({ found, answers, open: openPlaces(found, answers, await heldPlaces(files, store)) });
 };
 
 const keep = async ({ files, home }: NewPlacesDeps, answers: Answers): Promise<Result<void, StepError>> => {
@@ -72,7 +70,8 @@ export const showNewPlaces = async (deps: NewPlacesDeps): Promise<Result<NewPlac
 
 const withAnswer = (answers: Answers, places: ReadonlyArray<Place>, answer: Answer): Answers => ({
   ...answers,
-  answers: new Map([...answers.answers, ...places.flatMap(({ ids }) => ids.map((id) => [id, answer] as const))]),
+  answers: new Map([...answers.answers, ...places.flatMap(({ keys }) => keys.map((key) => [key, answer] as const))]),
+  ...(answer === 'yes' && { names: new Map([...answers.names, ...places.flatMap(({ names }) => names)]) }),
 });
 
 const NO_WINDOW = 'the store keeps no first day: run store-setup with the sources that the owner named';
