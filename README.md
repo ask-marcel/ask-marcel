@@ -63,7 +63,7 @@ Ask Marcel can keep the copy up to date while you work. It asks you first, and w
 
 About once a day, a browser window for the Microsoft sign-in can open by itself, and it should close again by itself. When it does not work, it comes again at most two times a day, or three on the first day or with very long hours. Each work folder counts for itself. Do not type in it, and do not approve a sign-in request on your phone that you did not expect. When Ask Marcel says that you must sign in, say "Ask Marcel, sign in".
 
-**This part is new.** On one Windows computer, the set-up and the first updates worked. Nobody has tried it on a normal computer over a whole day yet, nobody has watched the window that opens by itself, and Linux and Mac were not tried.
+**This part is new.** On one Windows computer, the set-up and a first update worked. Nobody has tried it on a normal computer over a whole day yet, nobody has watched the window that opens by itself, and Linux and Mac were not tried.
 
 To stop it, say "Ask Marcel, switch off the background update". For some days only: "Ask Marcel, pause the background update".
 

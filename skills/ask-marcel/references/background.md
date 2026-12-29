@@ -12,7 +12,7 @@ Never ask in phase 1, after one question, or two times in a conversation. In a r
 
 The hours: from one hour before the working hours of `memory/profile.md` until their end, on the working days. With none there: Monday to Friday, 7:00 to 17:00. They never go over midnight.
 
-Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? This puts a job in the scheduler of your computer. The job stays when your AI app is closed. It asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00, while the computer is on and you are signed in to it. It uses no AI and changes nothing in Microsoft 365. About once a day a browser window for the Microsoft sign-in can open by itself. It should close again by itself. It can ask for your password, and your phone can get a sign-in request. Do not type in a window and do not approve a request that you did not expect. You can stop at any time: say "Ask Marcel, pause the background update" or "Ask Marcel, switch off the background update"." Options: "Yes (Recommended)", "No".
+Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? This is new, and few people have tried it. It puts a job in the scheduler of your computer. The job stays when your AI app is closed. It asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00, while the computer is on and you are signed in to it. It uses no AI and changes nothing in Microsoft 365. About once a day a browser window for the Microsoft sign-in can open by itself. It should close again by itself. It can ask for your password, and your phone can get a sign-in request. Do not type in a window and do not approve a request that you did not expect. You can stop at any time: say "Ask Marcel, pause the background update" or "Ask Marcel, switch off the background update"." Options: "Yes (Recommended)", "No".
 
 | Answer | Do |
 |:---|:---|
@@ -71,14 +71,14 @@ Never promise more than "ready when the app is open and the computer is awake".
 
 ## 5. Sign in, or remove Ask Marcel
 
-**"Ask Marcel, sign in":** say "A browser window opens now. Type your password there, never here." Run `<ask-marcel> tool ask-marcel-office-auth login --renew` as a background command, and wait for its end. With `browser_missing`: `browser.md`. Then run `background`: when it gives `stopped`, run `background on`, and the next update comes within 30 minutes.
+**"Ask Marcel, sign in":** say "A browser window opens now. Type your password there, never here." Run `<ask-marcel> tool ask-marcel-office-auth login --renew` as a background command, and wait for its end. With `browser_missing`: `browser.md`. Then run `background`: when it gives `stopped`, run `background on`, and the next update comes within 30 minutes, inside the chosen hours.
 
 **"Remove Ask Marcel":** say what goes and what stays (the last line), and ask for one yes. Keep this order, because without the program nothing can switch off the update, and a program outside the skill folder goes on reading the mail:
 
-1. The work folders are in `folders` of `background-job.json`, in `%LOCALAPPDATA%\ask-marcel` (Windows) or `~/.local/share/ask-marcel`. Run `background off --workspace <folder>` for each one. Wait until `state` is `off`, not `running`.
+1. The work folders are in `folders` of `background-job.json`, in `%LOCALAPPDATA%\ask-marcel` (Windows) or `~/.local/share/ask-marcel`. Run `background off --workspace <folder>` for each one that is still there. Skip a folder that was deleted: the command would make it again. Wait until `state` is `off`, not `running`.
 2. Switch off each scheduled task that says "run Ask Marcel phase 1".
 3. Look if the job is gone. Is it there? Delete it:
-   - Windows: the task whose name begins with "Ask Marcel background update": `schtasks /Delete /TN "<its name>"`.
+   - Windows, in PowerShell: `Unregister-ScheduledTask -TaskName ("Ask Marcel background update " + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) -Confirm:$false`. The name ends with the id of the user, because another user of the computer can have a job too. "No matching" task: it is gone. In Git Bash, put the command in single quotes after `powershell -NoProfile -Command`.
    - Linux: `systemctl --user disable --now ask-marcel-background.timer`, then the files `ask-marcel-background.timer` and `.service` in `~/.config/systemd/user/`.
    - Mac: `launchctl bootout gui/$(id -u)/com.ask-marcel.background`, then `~/Library/LaunchAgents/com.ask-marcel.background.plist`.
 4. `<ask-marcel> tool ask-marcel-office-auth logout` ends the sign-in on this computer.

@@ -32,7 +32,12 @@ describe('the words on the background update', () => {
 
   it('before the yes, the question warns of the sign-in window and says how to stop', () => {
     const asked = partOf(question, 'Ask, with the hours of the owner:', 'Options:');
-    const job = ['a job in the scheduler of your computer', 'The job stays when your AI app is closed.', 'while the computer is on and you are signed in to it'];
+    const job = [
+      'This is new, and few people have tried it.',
+      'a job in the scheduler of your computer',
+      'The job stays when your AI app is closed.',
+      'while the computer is on and you are signed in to it',
+    ];
     const signIn = ['a browser window for the Microsoft sign-in can open by itself', 'It can ask for your password', 'your phone can get a sign-in request'];
     const advice = ['Do not type in a window and do not approve a request that you did not expect.', 'pause the background update', 'switch off the background update'];
     for (const said of [...job, ...signIn, ...advice]) expect(asked).toContain(said);
@@ -71,6 +76,12 @@ describe('the words to sign in and to remove Ask Marcel', () => {
 
     expect(steps.every((at) => at > 0)).toBe(true);
     expect(steps).toEqual(steps.toSorted((a, b) => a - b));
+  });
+
+  it('a deleted work folder is not made again, and no command waits for an answer that nobody gives', () => {
+    expect(ending).toContain('Skip a folder that was deleted');
+    expect(ending).toContain('-Confirm:$false');
+    expect(ending).not.toContain('schtasks');
   });
 
   it('a person finds the job of each system by the name that the program gives it', () => {
