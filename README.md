@@ -69,6 +69,7 @@ Say **"Remove Ask Marcel"** to your AI agent, before you delete a folder. Did yo
 | [What stays on your computer](docs/your-data.md) | [Other ways to install](docs/other-installs.md), not ready yet |
 | [The background update](docs/background-update.md) | [Releases, and how to verify a zip](docs/releases.md) |
 | [New versions](docs/new-versions.md) | [Build from the source](docs/build.md) |
+| | [Run it with Bun](docs/run-with-bun.md), with no compiled program |
 
 ## The family
 

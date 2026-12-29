@@ -22,7 +22,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## 3. Start
 
-1. Find the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, say so, and obey `INSTALL.md`. After the install, answer the question, or give it to the owner to say again in the new session.
+1. Find the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. Windows, with only `bin/ask-marcel.js`: `bun.md`. If you find none, say so, and obey `INSTALL.md`. Then answer the question, or give it to the owner for the new session.
 2. Run its command `paths` one time. It prints the `command` array of each tool. A command in this text, such as `search-mail-messages`, means the array of `ask-marcel-office-read`, then the command.
 3. Run `my-quick-context` one time in the conversation. It gives the owner's name and job, `tenantTimeZone` (`question-routes.md`, section 6), and the ids of the Inbox, the calendar and the drive.
 4. When the current folder has `.marcel/memory/`, read `profile.md` and `feedback.md` there. Their rules win over this file, except sections 1 and 2.

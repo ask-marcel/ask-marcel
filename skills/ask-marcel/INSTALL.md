@@ -1,6 +1,6 @@
 # Install the skill ask-marcel
 
-The zip is `ask-marcel-<platform>.zip` (`win-x64`, `linux-x64` or `macos-arm64`). Its program is `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel`.
+The zip is `ask-marcel-<platform>.zip` (`win-x64`, `linux-x64`, `macos-arm64`, or `bun`: read `references/bun.md` too). Its program is `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel`.
 
 - Case A: the user gave the zip.
 - Case B: `npx skills add` or a marketplace copied the skill text, with no `bin/`.
@@ -32,7 +32,7 @@ After the yes of "Both cases", first as a dry run:
 - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<skill folder>\get-tools.ps1" -DryRun`.
 - Linux, Mac: `bash "<skill folder>/get-tools.sh" --source "<zip folder>" --dry-run`.
 
-It goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.local/share/ask-marcel/<version>/` (Linux, Mac). If it stops or is blocked: show its last line, then case A.
+It goes to `%LOCALAPPDATA%\ask-marcel\<version>\` (Windows) or `~/.local/share/ask-marcel/<version>/` (Linux, Mac). If it fails: show its last line, then case A.
 
 ## Both cases
 
