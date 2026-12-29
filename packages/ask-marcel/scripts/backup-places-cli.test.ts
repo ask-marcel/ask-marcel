@@ -11,11 +11,11 @@ afterAll(() => {
 });
 
 const DAY = '2026-12-02T08:00:00.000Z';
-const FOUND = { kind: 'group', id: 'g1', name: 'Travel', firstSeen: DAY, copy: ['--group-id', 'g1'] };
+const groupOf = (id: string, name: string): object => ({ kind: 'group', id, name, firstSeen: DAY, copy: ['--group-id', id] });
 const workFolder = (name: string): string => {
   const work = path.join(root, name, 'work');
   const texts = {
-    '.marcel/store/.new-sources.json': { version: 1, firstLook: { at: DAY, notCopied: 0 }, new: [FOUND] },
+    '.marcel/store/.new-sources.json': { version: 1, firstLook: { at: DAY, notCopied: 0 }, new: [groupOf('g1', 'Travel'), groupOf('g2', 'Garden')] },
     '.marcel/store/Teams/.sync-state.json': { source: { kind: 'team', name: 'Sales' } },
   };
   for (const [file, value] of Object.entries(texts)) {
@@ -32,13 +32,17 @@ const start = async (work: string, ...args: ReadonlyArray<string>): Promise<Read
   return JSON.parse(out) as Readonly<Record<string, unknown>>;
 };
 
-it('a place with a "no" is not asked again after a backup is put back on a new computer', async () => {
+it('a place with a "no" is not asked again after a backup is put back, on a new computer or here', async () => {
   const [old, fresh] = [workFolder('old'), workFolder('fresh')];
 
-  expect(await start(old, 'new-places')).toMatchObject({ ask: [{ id: 'g1' }] });
+  expect(await start(old, 'new-places')).toMatchObject({ ask: [{ id: 'g1' }, { id: 'g2' }] });
   await start(old, 'new-places', '--no', 'g1');
   const { file } = await start(old, 'backup');
-  expect(await start(fresh, 'new-places')).toMatchObject({ ask: [{ id: 'g1' }] });
   expect(await start(fresh, 'backup', 'restore', String(file), '--apply')).toMatchObject({ applied: true });
-  expect(await start(fresh, 'new-places')).toMatchObject({ ask: [] });
+  expect(await start(fresh, 'new-places')).toMatchObject({ ask: [{ id: 'g2' }] });
+
+  // A "no" after the backup stays too.
+  await start(old, 'new-places', '--no', 'g2');
+  expect(await start(old, 'backup', 'restore', String(file), '--apply')).toMatchObject({ applied: true });
+  expect(await start(old, 'new-places')).toMatchObject({ ask: [] });
 }, 60_000);

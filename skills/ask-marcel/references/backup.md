@@ -36,7 +36,7 @@ The items and the memory of the backup take the place of the ones that are there
 1. Run `<ask-marcel> backup restore <zip> --workspace <workspace>`. It changes nothing. When it refuses the zip, say the reason and stop: never open the zip and copy files out of it.
 2. Say what the answer shows:
    - `backup`: from when (`at`, `days` days ago), and what is in it. `now`: what is here now.
-   - What goes away from the work folder: the items and rows that are newer than the backup, and each file in `memoryOnlyHere`. They go to an archive folder, and nothing is deleted. The program gives only the numbers of items: say that it has no list of the newer ones.
+   - What goes away from the work folder: the items and rows that are newer than the backup, and each file in `memoryOnlyHere`. They go to an archive folder, and nothing is deleted. The program gives only the numbers of items: say that it has no list of the newer ones. Only his answers on new teams and sites stay: the ones of now and the ones of the backup, together.
    - `pluginsToApprove`: these plugins come back, and stay off until a yes for each.
    - `pluginsReplaced`: these plugins are here with another text, often a newer one. Name each: "Your present text of <name> goes to the archive, and the older text of the backup takes its place." One of `plugins/` is off after that, also when it is on now.
    - `rowsOfOwner`: the zip has no good record for these tables. After the restore, the program takes each text in them as one that the owner wrote: it changes no such text any more, for example a job title, and a person whom the owner deleted can come back.
