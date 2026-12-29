@@ -268,6 +268,16 @@ describe('what the first page never hides', () => {
     expect(section).not.toContain('Bob | Item 3. **');
   });
 
+  it('a summary that starts as a heading makes no heading: not a second annex, and not a second place for the notes', () => {
+    for (const summary of ['# Annex', '## Your notes', '  ###### Your notes\nPlease read.']) {
+      const page = pageOf({ items: LATER, text: textWith({}, { summary }) });
+
+      expect([summary, page.split('\n').filter((line) => /^#+ (?:Annex|Your notes)/.test(line))]).toEqual([summary, []]);
+      expect(page).toMatch(/\n(?:Annex|Your notes)/);
+    }
+    expect(pageOf({ items: LATER, text: textWith({}, { summary: '#12 goes first' }) })).toContain('\n#12 goes first\n');
+  });
+
   it('three facts have no line on more facts, and a full stop inside a text is no end of it', () => {
     const items = [itemOf(1, { title: 'Read v. 2 (attachment not read)' }), ...LATER];
     const page = pageOf({ items, text: textWith({ now: [{ id: 1, text: 'Read v. 2' }] }, { needToKnow: ['A', 'B', 'C'] }) });
