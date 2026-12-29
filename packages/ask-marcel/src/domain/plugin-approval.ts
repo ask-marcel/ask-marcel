@@ -70,7 +70,7 @@ export const warningOf = (command: string | null, files: ReadonlyArray<string>):
 // package for Bun of each file that starts it. The owner installed it, and it is the one that looks here: a new yes for it
 // protects from nothing. So a program that the yes covers, and that is now this program, did not change: else each update of
 // Ask Marcel turns off each plugin that starts it.
-const changedSince = (approval: Approval, files: ReadonlyArray<ApprovedFile>, own: string | ReadonlyArray<string>): ReadonlyArray<string> => {
+const changedSince = (approval: Approval, files: ReadonlyArray<ApprovedFile>, own: string | ReadonlyArray<string> | undefined): ReadonlyArray<string> => {
   const [then, now] = [approval.files, files].map((list) => new Map(list.map(({ path, hash }) => [path, hash])));
   const owns = new Set<string | undefined>([own].flat());
   const isOwn = (path: string): boolean => then.has(path) && now.has(path) && owns.has(now.get(path));
@@ -82,7 +82,7 @@ export const waitingOf = (
   plugin: Plugin,
   files: ReadonlyArray<ApprovedFile>,
   approvals: ReadonlyArray<Approval>,
-  own: string | ReadonlyArray<string> = []
+  own?: string | ReadonlyArray<string>
 ): WaitingPlugin | undefined => {
   const approval = approvals.find((one) => one.name === plugin.name);
   const command = commandOfPlugin(plugin);

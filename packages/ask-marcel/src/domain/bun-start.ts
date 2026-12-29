@@ -18,17 +18,12 @@ export const bunCommand = (bun: string, fileOf: (name: string) => string): Reado
 ];
 
 // `1.4.5`, and the same with more text after it: `1.5.0-canary.12`.
-const numbersOf = (version: string): ReadonlyArray<number> =>
-  version
-    .split(/[^\d.]/, 1)
-    .join('')
-    .split('.')
-    .map(Number);
+const numbersOf = (version: string): ReadonlyArray<number> => version.split(/[^\d.]/, 1).flatMap((numbers) => numbers.split('.').map(Number));
 
 export const isOldBun = (version: string, needed: string): boolean => {
   const [ours, wanted] = [numbersOf(version), numbersOf(needed)];
   const at = wanted.findIndex((value, index) => value !== ours[index]);
-  const isMore = (ours[at] ?? 0) > (wanted[at] ?? 0);
+  const isMore = (ours[at] ?? 0) >= (wanted[at] ?? 0);
   return at !== -1 && !isMore;
 };
 
