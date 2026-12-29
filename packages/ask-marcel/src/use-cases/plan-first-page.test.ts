@@ -45,6 +45,8 @@ const run = async ({ now = '2026-12-08T02:00:00.000Z', items = manyItems(240), t
 };
 const planOf = ({ files }: Ran): string => files.written[PLAN] ?? '';
 
+const block = (day: string): unknown => ({ start: `${day}T02:00:00Z`, end: `${day}T03:00:00Z`, type: 'Prep', text: 'read the offer' });
+
 describe('the plan command with many items', () => {
   it('writes the first page, and says in its answer who chose the rows', async () => {
     const byDate = await run();
@@ -70,6 +72,18 @@ describe('the plan command with many items', () => {
     expect(result).toMatchObject({ ok: false, error: { step: 'plan', cause: 'invalid-text' } });
     expect(JSON.stringify(result)).toContain(`cannot read the plan text in ${RUN}/plan-text.json: firstPage: #5555 is no item`);
     expect(files.written).toEqual({});
+  });
+
+  it('a block of another week is refused also with a chosen page, and a block of a later day stands in the annex', async () => {
+    const items = [itemOf(1), ...manyItems(60).map((item): Item => ({ ...item, id: item.id + 100, kind: 'task', due: null }))];
+    const firstPage = { now: [{ id: 1, text: 'Call the bank' }] };
+    const refused = await run({ items, text: { firstPage, rows: [block('2026-12-15')] } });
+    const taken = await run({ items, text: { firstPage, rows: [block('2026-12-09')] } });
+
+    expect(refused.result).toMatchObject({ ok: false, error: { cause: 'invalid-text' } });
+    expect(refused.files.written).toEqual({});
+    expect(taken.result).toMatchObject({ value: { firstPage: 'chosen' } });
+    expect(planOf(taken).split('\n# Annex\n', 2)[1]).toContain('read the offer');
   });
 
   it('links the texts for Teams of today only when that file is there', async () => {
