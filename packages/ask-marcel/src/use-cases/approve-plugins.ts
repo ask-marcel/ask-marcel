@@ -38,15 +38,27 @@ export type ApprovePlugins = (names: ReadonlyArray<string>) => Promise<Result<Ap
 
 const refuse = (cause: string, message: string): Result<never, StepError> => err({ step: 'approvePlugins', cause, message });
 
-// The plugin file first, then the files that its command names. A path that is not a file has no hash: it is left out.
-const filesOf = async (deps: ApprovalDeps, plugin: Plugin): Promise<ReadonlyArray<ApprovedFile>> => {
-  const command = commandOfPlugin(plugin);
-  const paths = [`.marcel/plugins/${plugin.name}.md`, ...(command === null ? [] : candidatesOf(command))];
+type Hashing = Pick<ApprovalDeps, 'hashes' | 'workspace'>;
+
+// A path that is not a file has no hash: it is left out.
+const hashesOf = async (deps: Hashing, paths: ReadonlyArray<string>): Promise<ReadonlyArray<ApprovedFile>> => {
   const hashed = await Promise.all(paths.map(async (path) => ({ path, hash: await deps.hashes.hashOf(fromWorkspace(path, deps.workspace)) })));
   return hashed.flatMap(({ path, hash }) => (hash.ok ? { path, hash: hash.value } : []));
 };
 
-const readApprovals = async (deps: ApprovalDeps): Promise<ReadonlyArray<Approval>> => {
+// The files that the command of a plugin names.
+export const programsOf = async (deps: Hashing, plugin: Plugin): Promise<ReadonlyArray<ApprovedFile>> => {
+  const command = commandOfPlugin(plugin);
+  return command === null ? [] : hashesOf(deps, candidatesOf(command));
+};
+
+// The plugin file first, then the files that its command names.
+const filesOf = async (deps: ApprovalDeps, plugin: Plugin): Promise<ReadonlyArray<ApprovedFile>> => [
+  ...(await hashesOf(deps, [`.marcel/plugins/${plugin.name}.md`])),
+  ...(await programsOf(deps, plugin)),
+];
+
+export const readApprovals = async (deps: Pick<ApprovalDeps, 'files' | 'approvalsFile'>): Promise<ReadonlyArray<Approval>> => {
   const text = await deps.files.readText(deps.approvalsFile);
   return parseApprovals(text.ok ? text.value : '');
 };
