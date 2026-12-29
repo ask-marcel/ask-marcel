@@ -53,14 +53,14 @@ The line "Morning plan:" under "Tool notes" of `memory/profile.md` keeps the ans
 
 **Offer it** right after a yes of section 2, only when this line is not there and your harness can start a local scheduled task (`references/harnesses.md`). Never in phase 1. The time: 30 minutes after the first background update, on the same days. Ask, with this time: "Shall your plan be ready in the morning? At <time> your AI app then prepares the plan and unsent mail drafts by itself. It sends nothing and asks nothing: your questions wait for you. It uses your AI subscription, also on a day when you don't read the plan. The app must be open and the computer awake." Options: "Yes (Recommended)", "No".
 
-**When the owner asks for it**, his order counts, also after a "no" and with no background update. When he gave no time, ask for one. The days: those of the background update, else the working days. First say what the question above says about the subscription and the app, then make the task. When your harness cannot start a local task, say so.
+**When the owner asks for it**, his order counts, also after a "no" and with no background update. When he gave no time, ask for one. The days: those of the background update, else the working days, and tell him which. First say what the question above says about the subscription and the app, then make the task. When your harness cannot start a local task, say so.
 
 | The owner says | Do |
 |:---|:---|
-| Yes, or "a plan each morning" | Look for a local task of this work folder first, also one that is switched off. One is there: make no second one, but give it the time that the owner wants, and switch it on. None: make it with section 1 of `references/harnesses.md`, and what that file says of your app. Then write "Morning plan: <time>, <date>" and say: "When you come, say "continue Ask Marcel"." |
+| Yes, or "a plan each morning" | Look for a local task of this work folder first, also one that is switched off. One is there: make no second one, but give it the time that the owner wants, and switch it on. Ask if he did the two steps of `references/harnesses.md`, section 2 ("Accept edits", "Run now"): without them it can stop at its first file. None: make it with section 1 of `references/harnesses.md`, and what that file says of your app. Then write "Morning plan: <time>, <date>" and say: "When you come, say "continue Ask Marcel"." |
 | No | Write "Morning plan: no, <date>". Only the owner brings it up again. |
 | "Make it at 8" | The same row: with no task, make one. |
-| "Stop the morning plan" | Switch this task off, and write "Morning plan: no, <date>". |
+| "Stop the morning plan" | Switch this task off, and write "Morning plan: no, <date>". When the background update is on, say that it stays on. |
 
 One line only: a new answer replaces the old one, and only after the task is really made, changed or off. When you cannot change the task or switch it on, tell the owner where he does it in his AI app, and write the line when he says that it is done.
 

@@ -62,6 +62,7 @@ describe('the words on the morning plan', () => {
     for (const said of ['"Make it at 8"', '"Stop the morning plan"']) expect(morning).toContain(`| ${said} |`);
     expect(morning).toContain('also one that is switched off');
     expect(morning).toContain('give it the time that the owner wants, and switch it on');
+    expect(morning).toContain('Ask if he did the two steps of `references/harnesses.md`, section 2');
     expect(textOf('references/harnesses.md')).toContain('only when no run is open in `<workspace>`');
   });
 });
