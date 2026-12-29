@@ -37,7 +37,9 @@ export const CONFIG_TEXT = 'env = false\n\n[install]\nauto = "disable"\n';
 // Where Bun is with Homebrew and other installers, beside its own folder.
 const USUAL_PLACES = ['/opt/homebrew/bin', '/usr/local/bin', '/home/linuxbrew/.linuxbrew/bin'];
 
-// The program finds Bun as a terminal does. An app with windows can have a short PATH, so it looks at the usual places too.
+// The start file finds Bun as a terminal does, and at the usual places too: an app with windows can have a short PATH. An entry of
+// the PATH that is not a full path (`.`, or nothing) means the folder where a person starts it, so a `bun` there never counts.
+// Bun takes options and code to run first from its environment too: the start file gives it none.
 export const launcherText = (needed: string): string => `#!/bin/sh
 # Starts Ask Marcel with the Bun of this computer. The two options keep Bun away from settings files in the folder where you are.
 file=$0
@@ -46,10 +48,17 @@ while [ -L "$file" ]; do
   case $link in /*) file=$link ;; *) file=$(dirname "$file")/$link ;; esac
 done
 here=$(CDPATH='' cd -- "$(dirname -- "$file")" && pwd -P) || exit 1
-bun=$(command -v bun)
-for place in "\${BUN_INSTALL:-$HOME/.bun}/bin/bun" ${USUAL_PLACES.map((place) => `${place}/bun`).join(' ')}; do
-  if [ -z "$bun" ] && [ -x "$place" ]; then bun=$place; fi
+case $here in *\\?* | *\\\\*)
+  printf '%s\\n' "Ask Marcel did not start: Bun cannot run a file in a folder with ? or \\\\ in its name. Move the skill to another folder, or change that name: $here"
+  exit 1 ;;
+esac
+bun=
+set -f
+IFS=:
+for place in $PATH "\${BUN_INSTALL:-$HOME/.bun}/bin" ${USUAL_PLACES.join(' ')}; do
+  case $place in /*) if [ -z "$bun" ] && [ -f "$place/bun" ] && [ -x "$place/bun" ]; then bun=$place/bun; fi ;; esac
 done
+unset IFS BUN_OPTIONS BUN_INSPECT_PRELOAD
 if [ -z "$bun" ]; then
   echo "Ask Marcel did not start: this zip needs Bun ${needed} or newer, and there is no Bun on this computer. Install it from https://bun.sh, or use the normal zip of Ask Marcel, which needs no Bun."
   exit 1
@@ -62,9 +71,9 @@ const slashes = (file: string): string => JSON.stringify(file.replaceAll('\\', '
 // `Bun` is not there when another program runs the file, for example Node. The file must run in an older Bun too.
 const startText = (needed: string): string =>
   [
-    `import { startBun } from ${slashes(START_CODE)};`,
+    `import { startBun, wholePlaces } from ${slashes(START_CODE)};`,
     'const bun = globalThis.Bun;',
-    `const onPath = bun?.which('bun') ?? bun?.which('bun', { PATH: ${JSON.stringify(USUAL_PLACES.join(':'))} }) ?? undefined;`,
+    `const onPath = bun?.which('bun', { PATH: wholePlaces(process.env.PATH) }) ?? bun?.which('bun', { PATH: ${JSON.stringify(USUAL_PLACES.join(':'))} }) ?? undefined;`,
     'const runtime = { version: bun?.version, execPath: process.execPath, options: process.execArgv, platform: process.platform, onPath };',
     `const started = startBun(runtime, import.meta.dirname, ${JSON.stringify(needed)});`,
     "if ('problem' in started) {",

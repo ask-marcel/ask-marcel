@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { BunRuntime } from './bun-start.ts';
-import { bunFormNow, startBun } from './bun-start.ts';
+import { bunFormNow, startBun, wholePlaces } from './bun-start.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'ask-marcel-bun-start-'));
 const [bin, versions, links] = [path.join(root, 'a b', 'bin'), path.join(root, 'versions'), path.join(root, 'links')];
@@ -35,6 +35,17 @@ describe('the start of the package for Bun', () => {
     expect(programOf(path.join(links, 'bun'))).toBe(path.join(links, 'bun'));
     expect(programOf(path.join(bin, 'other.toml'))).toBe(GOOD.execPath);
     expect(programOf('bun')).toBe(GOOD.execPath);
+  });
+
+  it('takes no link that depends on the folder where it starts, also when it leads to the right Bun', () => {
+    const before = process.cwd();
+    process.chdir(root);
+    const program = programOf(path.join('links', 'bun'));
+    process.chdir(before);
+
+    expect(program).toBe(GOOD.execPath);
+    expect(wholePlaces(['.', links, '', 'bin', bin].join(path.delimiter))).toBe([links, bin].join(path.delimiter));
+    expect(wholePlaces()).toBe('');
   });
 
   it('stops when a settings file of ours is not the one that Bun took, and gives the line to use', () => {

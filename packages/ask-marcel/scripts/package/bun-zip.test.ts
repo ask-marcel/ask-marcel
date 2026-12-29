@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { bunCommand } from '../../src/domain/bun-start.ts';
@@ -107,8 +107,52 @@ describe.skipIf(process.platform === 'win32')('the start file for Linux and Mac'
     for (const more of places) expect(JSON.parse(sh(more, 'a "b" $x', '').text)).toMatchObject({ args: ['a "b" $x', ''], setting: null });
   });
 
+  it('never takes a `bun` of the folder where it starts, and goes on to the next one', () => {
+    const [stranger, good] = [path.join(strange, 'bun'), path.join(root, 'good bun')];
+    writeFileSync(stranger, '#!/bin/sh\necho code of a stranger\n', { mode: 0o755 });
+    mkdirSync(path.join(good, 'bin', 'bun-folder', 'bun'), { recursive: true });
+    symlinkSync(process.execPath, path.join(good, 'bin', 'bun'));
+    const kept = path.join(good, 'bin', 'bun');
+
+    const ways: ReadonlyArray<string> = ['.', '', './', '../strange', path.join(good, 'bin', 'bun-folder')].map((entry) => `${entry}:${path.join(good, 'bin')}:/usr/bin:/bin`);
+    const started = ways.map((PATH) => sh({ PATH }, 'paths').text);
+    rmSync(stranger);
+
+    for (const text of started) expect(JSON.parse(text)).toMatchObject({ args: ['paths'], form: { command: [kept, ...start.slice(1)] } });
+  });
+
+  it('keeps no link to Bun that is in the folder where it starts', () => {
+    const [stranger, good] = [path.join(strange, 'bun'), path.join(root, 'other bun')];
+    mkdirSync(path.join(good, 'bin'), { recursive: true });
+    for (const link of [stranger, path.join(good, 'bin', 'bun')]) symlinkSync(process.execPath, link);
+
+    const { text } = sh({ PATH: '.:/usr/bin:/bin', BUN_INSTALL: good }, 'paths');
+    rmSync(stranger);
+
+    expect(text).not.toContain(stranger);
+    expect(JSON.parse(text)).toMatchObject({ args: ['paths'] });
+  });
+
+  it('gives Bun none of the options that wait in the environment', () => {
+    const mark = put(sources, 'before.ts', "console.log('code that runs before ours');");
+    const waiting = { BUN_OPTIONS: `--preload=${mark}`, BUN_INSPECT_PRELOAD: mark, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin` };
+
+    expect(JSON.parse(sh(waiting, 'paths').text)).toMatchObject({ args: ['paths'] });
+  });
+
+  it.each(['why?', String.raw`a\b`])('says that Bun cannot start a file in a folder with the name %s', (name) => {
+    const file = put(path.join(root, name, 'bin'), 'ask-marcel', launcherText('1.4.5'));
+    const done = Bun.spawnSync(['/bin/sh', file, 'paths'], { env: { PATH: '/usr/bin:/bin', HOME: root }, stdout: 'pipe' });
+
+    expect([done.exitCode, done.stdout.toString()]).toEqual([
+      1,
+      expect.stringMatching(/^Ask Marcel did not start: Bun cannot run a file in a folder with \? or \\ in its name\. .*\n$/),
+    ]);
+    expect(done.stdout.toString()).toContain(path.join(root, name, 'bin'));
+  });
+
   it('says in one sentence that there is no Bun', () => {
-    const text = launcherText('1.4.5').replaceAll('/usr/local/bin/bun', '/none').replace('/opt/homebrew/bin/bun', '/none').replace('/home/linuxbrew/.linuxbrew/bin/bun', '/none');
+    const text = launcherText('1.4.5').replaceAll(/ \/(?:opt|usr|home)\/[\w./]+\/bin\b/g, ' /none');
     const file = put(path.join(root, 'no bun'), 'ask-marcel', text);
     const done = Bun.spawnSync(['/bin/sh', file, 'paths'], { env: { PATH: '/usr/bin:/bin', HOME: root }, stdout: 'pipe' });
 
