@@ -21,8 +21,10 @@ For a computer where nothing may ask, set `ASKMARCEL_UPDATE_CHECK=off`.
 1. Did you make a scheduled task for Ask Marcel? Pause it. Wait until no run is in progress, and close the files of the copy.
 2. Download the new zip from [www.ask-marcel.com](https://www.ask-marcel.com/#install). Do not unzip it.
 3. Open the same folder as before in Claude (**Code** tab, **Local**), drop the zip into the message box, and write: "Install this skill."
-4. Claude finds the old version and asks if the new one may take its place. Say yes. It unpacks the new version beside the old one and checks it, and deletes the old folder `ask-marcel` last. Your copy, your plan and your sign-in are in other places: they stay.
+4. Claude asks where to install, says that the program has no signature yet, and asks if the new one may take the place of the old one. It can be more than one question: read each one. Without your yes, the old version stays. Claude checks the new version before it touches the old one, and deletes the old folder `ask-marcel` last. Your copy, your plan and your sign-in are in other places: they stay.
 5. Open a new session in the same folder, and say "run Ask Marcel". Then start your scheduled task again.
+
+**Did it stop in the middle?** The old version stays, or comes back to its place. Claude tells you where the unpacked new folder is, and offers to delete it.
 
 Do you use the folder on more than one computer? Update each of them.
 
@@ -33,8 +35,8 @@ Do you use the folder on more than one computer? Update each of them.
 Before `test-1`, this skill had another name. Do you still have that version?
 
 1. Pause each scheduled task of the old version, and wait for the end of a run in progress.
-2. Install this version. Your agent knows the old skill folder, and removes it after your yes.
-3. Change the sentence of each task to "run Ask Marcel phase 1". The old sentence starts nothing any more.
+2. Install this version. Your agent finds the old skill folder, and asks a question of its own: did you pause the tasks, and may it remove this folder? Your yes to the install does not count for it. With no yes, the folder stays.
+3. Change the sentence of each task to "run Ask Marcel phase 1", or let the agent do it: it asks for each one. The old sentence starts nothing any more.
 4. Say "run Ask Marcel" one time, and answer its questions. Then start the tasks again.
 
 A plugin of a marketplace with the old name: remove it, so that not both are there.

@@ -27,7 +27,7 @@ Ask Marcel is an add-on (a "skill") for the [Claude desktop app](https://claude.
    Install this skill.
    ```
 
-3. **Say hello to your work.** Start a new session (a new conversation) in the same folder and write the line below. A browser window opens, and you sign in to Microsoft there, never in the chat.
+3. **Say hello to your work.** Start a new session (a new conversation) in the same folder and write the line below. A browser window opens, and you sign in to Microsoft there, never in the chat. The first copy of your mail can take from some minutes to some hours: you can do other work.
 
    ```text
    first Ask Marcel run
