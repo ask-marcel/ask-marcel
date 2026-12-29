@@ -20,7 +20,7 @@ This way comes with version 1.0.1.
 
 Your agent starts Ask Marcel for you. **Do you start it yourself? Use only the full command that it gives, never `bun <file>`:** without the options in that command, Bun can run code from the folder that you are in.
 
-Did you set `BUN_OPTIONS` or `BUN_INSPECT_PRELOAD` on your computer? Bun follows them before Ask Marcel starts, and they can name code to run. On Linux and Mac, `bin/ask-marcel` removes them for its start. On Windows, and in each command that starts Bun directly, they count: remove them yourself if you do not want that.
+Did you set `BUN_OPTIONS` or `BUN_INSPECT_PRELOAD` on your computer? Bun follows them before Ask Marcel starts, and they can name code to run. On Linux and Mac, `bin/ask-marcel` removes them for its start, also a useful one such as `--use-system-ca`, which lets Bun trust the certificates of your company. For that, set `NODE_USE_SYSTEM_CA=1`: Bun follows it in each start. On Windows, and in each command that starts Bun directly, they count: remove them yourself if you do not want that.
 
 ## Update
 
