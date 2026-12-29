@@ -7,6 +7,7 @@ import { copyAgeOf } from '../domain/copy-age.ts';
 import { inboxFoldersOf } from '../domain/folder-rules.ts';
 import type { IndexedMessage } from '../domain/message-index.ts';
 import { moveListOf, moveListText } from '../domain/move-list.ts';
+import { newStartsOf } from '../domain/moved-draft.ts';
 import type { PlanParts } from '../domain/plan-file.ts';
 import { isThisWeek, leftOutOf, newNameLine, nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
 import { signInOf } from '../domain/plan-sign-in.ts';
@@ -35,6 +36,7 @@ import type { Logger } from './ports/logger.ts';
 import type { StepError } from './ports/step-error.ts';
 import type { Store } from './ports/store.ts';
 import { readCollect } from './read-collect.ts';
+import { runWrites } from './run-writes.ts';
 import { stuckNotes } from './stuck-notes.ts';
 import { writeFiles } from './write-files.ts';
 import { zoneLinesFor } from './zone-news.ts';
@@ -117,6 +119,12 @@ const textsFileOf = async ({ files, workspace }: PlanDeps, today: string): Promi
   const name = `teams-texts-${today}.md`;
   const found = await files.exists(`${workspace}/${name}`);
   return found.ok && found.value ? { textsFile: name } : {};
+};
+
+// The calendar drafts that this run proposes to move. A bad ops file is a matter of `write plan`, which names it.
+const newStartsIn = async (files: Files, run: string): Promise<ReadonlyMap<string, string>> => {
+  const writes = await runWrites(files, run);
+  return newStartsOf(writes.ok ? writes.value : []);
 };
 
 // The first run of a week: the notes of the week before come back, and that file gets one line to the new file. The file
@@ -266,7 +274,7 @@ export const createPlan =
       cleanUp: cleanUp.value.state,
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),
     };
-    const texts = await textsFileOf(deps, today);
+    const texts = { ...(await textsFileOf(deps, today)), newStarts: await newStartsIn(deps.files, place.run) };
     const data = { ...view, ...texts, items: book.value.items, meetings: agenda.rows, text: text.value, pastDays: parts.pastDays, notes: parts.notes };
     const week = renderWeek(data, carried.value.old);
     if (!week.ok) return wrongText(textFile, week.error.message);
