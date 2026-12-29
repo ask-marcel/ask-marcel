@@ -22,10 +22,8 @@ export type ApprovalDeps = {
   readonly approvalsFile: string;
   // Each plugin file of the folder, approved or not.
   readonly listAll: ListPlugins;
-  // The program that runs now, when it is the one of the package.
-  readonly ownProgram?: string;
-  // The other files that start it (the package for Bun).
-  readonly startFiles?: ReadonlyArray<string>;
+  // The program that runs now, when it is the one of the package. In the package for Bun: each file that starts it.
+  readonly ownProgram?: string | ReadonlyArray<string>;
 };
 
 export type ApprovedPlugin = {
@@ -55,11 +53,11 @@ const readApprovals = async (deps: ApprovalDeps): Promise<ReadonlyArray<Approval
 
 const waitingIn = async (deps: ApprovalDeps, list: PluginList, approvals: ReadonlyArray<Approval>): Promise<ReadonlyArray<WaitingPlugin>> => {
   const found = await Promise.all(list.plugins.map(async (plugin) => ({ plugin, files: await filesOf(deps, plugin) })));
-  const waitingWith = (own: ReadonlyArray<string>): ReadonlyArray<WaitingPlugin> => found.flatMap(({ plugin, files }) => waitingOf(plugin, files, approvals, own) ?? []);
-  const waiting = waitingWith([]);
+  const waitingWith = (own?: ReadonlyArray<string>): ReadonlyArray<WaitingPlugin> => found.flatMap(({ plugin, files }) => waitingOf(plugin, files, approvals, own) ?? []);
+  const waiting = waitingWith();
   // The program is large: it is read only when a plugin changed.
   if (deps.ownProgram === undefined || waiting.every(({ why }) => why === 'new')) return waiting;
-  const own = await Promise.all([deps.ownProgram, ...(deps.startFiles ?? [])].map(async (file) => deps.hashes.hashOf(file)));
+  const own = await Promise.all([deps.ownProgram].flat().map(async (file) => deps.hashes.hashOf(file)));
   return waitingWith(own.filter((hash) => hash.ok).map((hash) => hash.value));
 };
 

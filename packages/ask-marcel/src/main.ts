@@ -103,7 +103,8 @@ const logger = createWinstonLogger('warn');
 // In the package for Bun, the program is a file that Bun runs.
 const bun = bunFormNow();
 const ownProgram = bun === undefined ? ownProgramOf(process.execPath) : path.join(bun.folder, BUN_START);
-const startFiles = bun === undefined ? [] : [BUN_LAUNCHER, BUN_CONFIG, BUN_TSCONFIG].map((name) => path.join(bun.folder, name));
+// The files that a plugin can name to start Ask Marcel.
+const ownFiles = bun === undefined ? ownProgram : [BUN_START, BUN_LAUNCHER, BUN_CONFIG, BUN_TSCONFIG].map((name) => path.join(bun.folder, name));
 const versionFile = ownProgram === undefined ? undefined : await files.readText(path.join(path.dirname(ownProgram), '..', 'VERSION.json'));
 // The one exe of the package holds the tools too: its entry names them (scripts/package/one-exe.ts).
 const inside = (globalThis as { readonly askMarcelInsideTools?: ReadonlyArray<string> }).askMarcelInsideTools ?? [];
@@ -126,7 +127,7 @@ const approvalOf = (pluginsFolder: string): ApprovalDeps => {
     workspace: path.dirname(home),
     approvalsFile: `${home}/plugins-approved.json`,
     listAll,
-    ...(ownProgram !== undefined && { ownProgram, startFiles }),
+    ...(ownFiles !== undefined && { ownProgram: ownFiles }),
   };
 };
 const listPluginsOf = (pluginsFolder: string): ListPlugins => createApprovedPlugins(approvalOf(pluginsFolder));

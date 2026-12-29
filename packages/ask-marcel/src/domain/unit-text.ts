@@ -10,8 +10,7 @@ const quotedAfter = (word: string): string => quoted(word.replaceAll(/["\\]/g, S
 export const canServiceStart = (program: string): boolean => !/["'\\]/.test(program);
 
 export const serviceText = (command: ReadonlyArray<string>): string => {
-  const [program = '', ...words] = command;
-  const line = [quoted(program), ...words.map((word) => quotedAfter(word))].join(' ');
+  const line = command.map((word, at) => (at === 0 ? quoted(word) : quotedAfter(word))).join(' ');
   return `[Unit]
 Description=Ask Marcel keeps your copy of Microsoft 365 up to date
 

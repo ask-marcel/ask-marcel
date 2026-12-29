@@ -22,7 +22,7 @@ const onAfterUpdate = async (program: string, after: Readonly<Record<string, str
     const files = createFilesFake({ folders: { [FOLDER]: ['boards.md'] }, texts: { ...disk, ...approvals } });
     const logger = createLoggerFake();
     const listAll = createListPlugins({ files, logger, pluginsFolder: FOLDER });
-    const own = { ownProgram: START, startFiles: [LAUNCHER, '/skills/bin/not-there'] };
+    const own = { ownProgram: [START, LAUNCHER, '/skills/bin/not-there'] };
     const deps = {
       files,
       logger,
