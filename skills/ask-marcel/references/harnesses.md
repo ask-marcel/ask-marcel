@@ -1,6 +1,6 @@
 # Harnesses: scheduled runs and helper agents
 
-Read this file before you make or change a scheduled run, when the owner asks why a run did not start, and when a helper agent stops early (section 4).
+Read this file before you make or change a scheduled run, when the owner asks why a run did not start, when a helper agent stops early (section 4), and for an install in an agent that you do not know (section 5).
 
 ## 1. What a scheduled run needs
 
@@ -63,3 +63,20 @@ For a harness that is not in this table, tell the owner that nobody tried it, an
 ## 4. A helper agent stops early
 
 Read the files it wrote in `<run>` and compare the Drafts folder with its task list. Give only the missing items to a new helper agent. Do not start the same brief again on the same drafts.
+
+## 5. An install in any agent
+
+Ask Marcel works in each AI agent that can do these four things on the computer of the owner:
+
+- read a skill folder with a `SKILL.md`,
+- start a program,
+- read and write files in `<workspace>`,
+- let that program use the internet, and open a browser window for the sign-in.
+
+**When one is missing**, install nothing. Say which one, for example: "I cannot start programs on this computer, so Ask Marcel does not work here. Use an AI agent that can, or switch it on in my settings." The owner changes a setting, not you. A web chat, an agent in the cloud and one in a container cannot do it.
+
+**The user skills folder** is the one that the documentation or the settings of your agent name. Look there, not in your memory. With no answer there, ask the owner for the folder of another skill that works. `~/.agents/skills/` is right only for an agent that reads it, for example Codex, OpenCode, Goose, Amp, GitHub Copilot, Gemini CLI and Kimi Code. A folder that no agent reads gives no error: the skill is just not there.
+
+**In a project folder** that is a git repository, add `bin/` to `.gitignore` after a yes: nobody wants the program in the commits.
+
+**After the install**, the new session shows if the folder is right: the agent must name the skill `ask-marcel` when the owner asks for its skills. Some agents find it only after a restart. If it is still not there, look for the right folder again. Move the skill there after a yes, and leave no second copy.
