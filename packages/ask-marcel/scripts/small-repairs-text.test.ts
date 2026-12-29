@@ -11,7 +11,9 @@ it('a close with no plan puts the news into the items first', () => {
 
 it('a copy of a new place that stopped goes on by itself, and a site that nobody chose is not a no', () => {
   const page = textOf('new-places.md');
-  expect(page).toContain('Each later update of the copy goes on with the place by itself.');
+  expect(page).toContain('The next complete updates go on with the place by themselves');
+  expect(page).toContain('not because `check` is silent');
+  expect(page).toContain('`new-places`, `store-setup` and `check` are permitted');
   expect(page).toContain('A site that you showed and he did not choose is not a no: do nothing.');
   expect(page).toContain('When the owner speaks of new teams or sites, section 3 holds, at any time.');
   expect(textOf('one-question.md')).toContain('For new places: `new-places.md`.');
