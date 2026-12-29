@@ -7,6 +7,7 @@ import type { Files } from './ports/files.ts';
 import type { Logger } from './ports/logger.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
+import { keepChangedNotes } from './changed-notes.ts';
 import { writeKeepList } from './prune-keep.ts';
 import { pruneSettingPath, readPruneSetting } from './read-prune-setting.ts';
 import { isStoreSetUp } from './store-set-up.ts';
@@ -68,13 +69,20 @@ const refusal = async (deps: StorePruneDeps): Promise<Result<undefined, StepErro
   return ok(undefined);
 };
 
+const runPrune = async (deps: StorePruneDeps, setting: PruneSetting, keepList: string, isDryRun: boolean): ReturnType<Processes['run']> => {
+  const run = await deps.processes.run(pruneCommand(setting, keepList, deps.store, isDryRun), { cwd: deps.workspace, timeoutMs: PRUNE_LIMIT_MS });
+  // Also after a prune that failed: it can have moved some files before.
+  if (!isDryRun) await keepChangedNotes(deps, deps.clock.now());
+  return run;
+};
+
 const prune = async (deps: StorePruneDeps, request: StorePruneRequest): Promise<Result<StorePruneSummary, StepError>> => {
   const refused = await refusal(deps);
   if (!refused.ok) return refused;
   const keepList = await writeKeepList({ files: deps.files, home: deps.home, store: deps.store });
   if (!keepList.ok) return keepList;
   const setting: PruneSetting = { days: request.days, keepFolders: request.keepFolders };
-  const run = await deps.processes.run(pruneCommand(setting, keepList.value.path, deps.store, request.mode === 'dry-run'), { cwd: deps.workspace, timeoutMs: PRUNE_LIMIT_MS });
+  const run = await runPrune(deps, setting, keepList.value.path, request.mode === 'dry-run');
   if (!run.ok) return failed(run.error.kind, run.error.message);
   if (!DONE.has(run.value.exitCode)) return failed('sync-failed', `exit code ${run.value.exitCode}: ${run.value.output.trim().split('\n').at(-1)}`);
   if (request.mode === 'apply') {

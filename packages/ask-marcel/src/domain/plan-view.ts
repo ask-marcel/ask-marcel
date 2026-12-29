@@ -43,6 +43,8 @@ export type PlanView = {
   readonly failed?: Failed;
   // The line on the notes that the sync tool copied to the archive (`changed-notes.ts`), or none.
   readonly changedNotes?: ReadonlyArray<string>;
+  // The line on the old files that a clean-up of the copy did not delete (`kept-notes.ts`), or none.
+  readonly keptNotes?: ReadonlyArray<string>;
   // The notes that the disk refused in more than one run (`stuck-notes.ts`).
   readonly stuck?: ReadonlyArray<StuckNote>;
   // Teams gave a cut list of the chats (`cut-chats.ts`).
@@ -129,6 +131,8 @@ const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
 
 const stoppedLines = (stopped: PlanView['stopped']): ReadonlyArray<string> => (typeof stopped === 'string' ? [`**${stopped}**`, ''] : []);
 
+const ownWordsLines = (view: PlanView): ReadonlyArray<string> => [...(view.changedNotes ?? []), ...(view.keptNotes ?? [])];
+
 const headerOf = (view: PlanView): string => {
   const now = view.now.toISOString();
   return [
@@ -144,7 +148,7 @@ const headerOf = (view: PlanView): string => {
     ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
     ...offPluginLines(view.offPlugins ?? []),
     ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
-    ...(view.changedNotes ?? []),
+    ...ownWordsLines(view),
     ...stuckNotesLines(view.stuck ?? []),
     ...(view.hasCutChats === true ? [cutChatsLine] : []),
     ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),

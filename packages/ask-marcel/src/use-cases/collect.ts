@@ -209,7 +209,10 @@ const pruneRun = async (deps: CollectDeps, store: SourceRun): Promise<ReadonlyAr
   if (setting.value === undefined) return [];
   const keepList = await writeKeepList({ files: deps.files, home: deps.home, store: deps.store });
   if (!keepList.ok) return [notPruned(keepList.error.message)];
-  return [await runSource(deps, pruneOf(deps, setting.value, keepList.value.path))];
+  const run = await runSource(deps, pruneOf(deps, setting.value, keepList.value.path));
+  // Also after a prune that failed: it can have moved some files before.
+  await keepChangedNotes(deps, deps.clock.now());
+  return [run];
 };
 
 // Where the cursor of the next run starts. An update that another program started after the one of this collect can write a file
