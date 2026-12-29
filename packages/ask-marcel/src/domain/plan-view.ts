@@ -23,6 +23,7 @@ import type { StuckNote } from './stuck-notes.ts';
 import { stuckNotesLines } from './stuck-notes.ts';
 import type { ZoneChoice } from './zone-time.ts';
 import { localOf, spanOf, zoneLine } from './zone-time.ts';
+import { withoutLinks } from './utilities/markdown-text.ts';
 
 // The plan file is a view: the code writes it again on each run from the item file, the agenda, the collect file
 // and the text of the agent. Only the days before today and the notes of the owner come back as they were.
@@ -91,7 +92,8 @@ const reasonOf = ({ source, reason }: PlanView['sources'][number]): string => {
   return ` (${source.startsWith(LAST_TRY) ? lastTryReason(reason) : reason})`;
 };
 
-const sourcesLine = (view: PlanView): string => view.sources.map((one) => `${one.source} ${one.status}${reasonOf(one)}`).join(' · ') || 'none';
+const sourcesLine = (view: PlanView): string =>
+  view.sources.map((one) => `${one.source.startsWith(LAST_TRY) ? withoutLinks(one.source) : one.source} ${one.status}${reasonOf(one)}`).join(' · ') || 'none';
 
 // ask-marcel-office-sync keeps its run folders 30 days for ask-marcel (`--keep-runs`).
 const GAP_TEXT = '; the list can miss files: no run for more than 30 days';
