@@ -31,5 +31,6 @@ export const receiptBullets = (receipt: Receipt | null): ReadonlyArray<string> =
   if (receipt === null) return [];
   const noReceipt = receipt.noReceipt === null ? [] : [`**Plugin** the last close had no receipt: ${receipt.noReceipt}`];
   const failed = receipt.entries.filter((entry) => entry.result === 'failed').map((entry) => `**Plugin** ${entry.name} failed at the last close: ${entry.why ?? ''}`);
-  return [...noReceipt, ...failed];
+  const noPlan = receipt.noPlan === undefined ? [] : [`**No plan** an earlier run read changes and closed with no plan, as you wanted: ${receipt.noPlan}`];
+  return [...noPlan, ...noReceipt, ...failed];
 };

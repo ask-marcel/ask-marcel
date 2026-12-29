@@ -30,6 +30,8 @@ export type ReceiptEntry = {
 export type Receipt = {
   readonly at: string;
   readonly noReceipt: string | null;
+  // Why the owner wanted no plan of this run, or of one before it that no plan named since.
+  readonly noPlan?: string;
   readonly plugins: ReadonlyArray<{ readonly name: string; readonly hash: string }>;
   readonly entries: ReadonlyArray<ReceiptEntry>;
 };
@@ -151,7 +153,8 @@ export const parseReceipt = (text: string): Receipt | undefined => {
   const known = plugins.map((one: unknown) => pluginOf(one));
   const read = entries.map((one: unknown) => entryOf(one));
   if (!isComplete(known) || !isComplete(read)) return undefined;
-  return { at, noReceipt: textOrNull(fields['noReceipt']), plugins: known, entries: read };
+  const noPlan = textOrNull(fields['noPlan']);
+  return { at, noReceipt: textOrNull(fields['noReceipt']), ...(noPlan !== null && { noPlan }), plugins: known, entries: read };
 };
 
 export type PluginChange = { readonly name: string; readonly change: 'new' | 'changed' | 'removed' };
