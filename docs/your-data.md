@@ -4,7 +4,7 @@
 
 The program keeps your data on your computer. Treat that computer and its backups as you treat your mailbox.
 
-**What leaves it:** your AI app sends the parts of your mail and files that a task needs to the company that makes the app. We have no server and receive nothing.
+**What leaves it:** your AI agent sends the parts of your mail and files that a task needs to the company behind its AI model. We have no server and receive nothing.
 
 ## Where it is
 

@@ -25,6 +25,17 @@ describe('the AI agents that the texts name', () => {
     expect(install).toContain('each other skills folder, also `~/.copilot/skills/`, `~/.gemini/skills/` and `~/.kimi-code/skills/`');
   });
 
+  it('keep their questions on, and the reader names the skills folder that version 1.0.0 does not know', () => {
+    expect(guide).toContain('answer `~/.hermes/skills/` (on Windows');
+    expect(guide).toContain('For Kimi Code, answer `~/.agents/skills/`.');
+    expect(guide).toContain('Use no mode in which your agent decides without you');
+    expect(harnesses).toContain('Use no mode in which the agent decides without him, such as "Never Ask"');
+  });
+
+  it('send what a task needs to the company behind their model, and each page says so', () => {
+    for (const page of [readme, guide, textOf('docs', 'your-data.md')]) expect(page).toContain('to the company behind its AI model');
+  });
+
   it('are not called tried on the page of the harnesses', () => {
     const tried = harnesses.split('## 3. What was tried', 2)[1]?.split('\n## ', 1)[0] ?? '';
 

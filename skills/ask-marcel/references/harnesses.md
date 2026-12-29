@@ -33,7 +33,7 @@ After you make the task:
 
 **Codex blocks the network** for the programs that it starts, until the owner allows it ("Agent approvals & security", learn.chatgpt.com, read on 29 December 2026). When each source fails with no network there, say this first. The owner changes the setting, not you.
 
-**Hermes Agent and Kimi Code** read skill folders with a `SKILL.md`. Nobody tried Ask Marcel there (section 3). From their documentation (hermesagent.com/docs and www.kimi.com/code/docs, read on 29 December 2026 in their public repositories):
+**Hermes Agent and Kimi Code** read skill folders with a `SKILL.md`. Nobody tried Ask Marcel there (section 3). From their documentation (hermesagent.com/docs and www.kimi.com/code/docs/, read on 29 December 2026 in their public repositories):
 
 | Fact | Source | What the run does with it |
 |:---|:---|:---|
@@ -43,7 +43,7 @@ After you make the task:
 | A job of Hermes runs only while its gateway runs. It starts in no work folder, unless the job names one (`--workdir`). | "Scheduled Tasks (Cron)" | Name `<workspace>` as the folder, and the skill. Tell the owner about the gateway. |
 | In a job, Hermes refuses a command that it calls dangerous, because nobody can answer. | "Security" | Do one run of the job with the owner there. Never ask him to switch the check off. |
 | Kimi Code finds skills in `~/.agents/skills/` and `~/.kimi-code/skills/`, also on Windows. `KIMI_CODE_HOME` moves the second one. | "Agent Skills", "Data locations" | Install in one of them only. |
-| Kimi Code asks before it writes a file or starts a program. "Approve for this session" ends with the session. | "Interaction and input" | Tell the owner. The choice of a mode is his. |
+| Kimi Code asks before it writes a file or starts a program. "Approve for this session" ends with the session. | "Interaction and input" | Tell the owner. Use no mode in which the agent decides without him, such as "Never Ask": the questions of Ask Marcel need his answer. |
 | A scheduled task of Kimi Code belongs to one session, and ends after 7 days. After sleep it starts one time. | "Built-in tools" | Do not offer a daily plan with it. Do each run with the owner. |
 | A command of Kimi Code that takes longer than its limit (60 seconds) goes on in the background. | "Built-in tools" | Wait for its end. Do not start it again. |
 
