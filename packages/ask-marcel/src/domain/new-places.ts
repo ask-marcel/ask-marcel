@@ -107,6 +107,12 @@ export const parseFound = (text: string): FoundPlaces | undefined => {
   };
 };
 
+// A file with no list of answers is a damaged one: a backup must not put it in the place of a good one.
+export const isWholeAnswers = (text: string): boolean => {
+  const { version, answers } = jsonFieldsOf(text);
+  return version === VERSION && typeof answers === 'object' && answers !== null && !Array.isArray(answers);
+};
+
 const textsIn = (value: unknown): ReadonlyArray<readonly [string, string]> =>
   Object.entries(fieldsOf(value)).flatMap(([key, text]) => (typeof text === 'string' ? [[key, text] as const] : []));
 
