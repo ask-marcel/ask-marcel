@@ -14,7 +14,7 @@ export type RestingPlugin = { readonly name: string; readonly dataOf: string | n
 
 const MS_IN_HOUR = 3_600_000;
 // A run at a fixed hour starts some seconds earlier or later each time. Without this, a plugin with 6 hours would wait 8 in runs that
-// come each 2 hours.
+// come each 2 hours. It is no help for a run that starts much earlier, or for the day of 23 hours: the guide says 20 for once a day.
 const EARLY_MS = 600_000;
 
 // Undefined: the plugin is due. A run that failed is tried again at once. One that was stopped at its time limit rests as a good one:
@@ -61,7 +61,7 @@ export const restingLines = (resting: ReadonlyArray<RestingPlugin> | undefined, 
   };
   return (resting ?? []).map(({ name, dataOf, next, isStopped }) => {
     const stopped = isStopped ? 'its last run was stopped at its time limit, ' : '';
-    const data = dataOf === null ? 'no data yet' : `data as of ${timeOf(dataOf)}`;
+    const data = dataOf === null ? 'no complete run known' : `data as of ${timeOf(dataOf)}`;
     return `- Not asked again: **${name}** (${stopped}${data}, next after ${timeOf(next)})`;
   });
 };

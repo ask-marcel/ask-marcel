@@ -68,12 +68,12 @@ describe('the line of the plan on a plugin that was not asked', () => {
     expect(restingLines([old], now, 'UTC')).toEqual(['- Not asked again: **sales-report** (data as of 2026-12-28 08:00, next after 2026-12-30 08:00)']);
   });
 
-  it('says that it was stopped at its time limit, also when it has no data yet', () => {
+  it('says that it was stopped at its time limit, also when no complete run is known: its files can be there all the same', () => {
     expect(restingLines([{ ...rest, isStopped: true }], now, 'UTC')).toEqual([
       '- Not asked again: **sales-report** (its last run was stopped at its time limit, data as of 08:00, next after 14:00)',
     ]);
     expect(restingLines([{ ...rest, dataOf: null, isStopped: true }], now, 'UTC')).toEqual([
-      '- Not asked again: **sales-report** (its last run was stopped at its time limit, no data yet, next after 14:00)',
+      '- Not asked again: **sales-report** (its last run was stopped at its time limit, no complete run known, next after 14:00)',
     ]);
     expect(restingLines([], now, 'UTC')).toEqual([]);
   });
