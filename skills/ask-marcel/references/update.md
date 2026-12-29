@@ -43,5 +43,11 @@ When the owner asks what the check sends: at most once a day it reads one public
 
 ## 5. Before the old program goes
 
-- **An agent puts a new version in the place of the old one** (`INSTALL.md`, case A): first run `background-job --hold` with the old program. It stops the background update of the copy, because Windows does not replace a program that runs. On `busy`, an update still runs: run the command again. On "cannot have a job", go on. If the folder cannot be removed, wait one minute and try again. The first `paths` of the new version starts the background update again.
+- **An agent puts a new version in its place** (`INSTALL.md`, case A, step 7). `<new>` holds the new folder, checked. With no old folder, do only steps 3 and 4.
+  1. Run `background-job --hold` with the old program. It stops the background update of the copy, because Windows does not replace a program that runs. On `busy`, an update still runs: run the command again. On "cannot have a job", or when an older program does not know the command, go on.
+  2. Make `<new>/old/`, and move the old folder into it. If it cannot be moved, wait one minute and try again. If it still cannot, move back what was moved, and stop: the old version stays.
+  3. Move `<new>/ask-marcel` into the skills folder. If this fails, remove only what this step put there, move the old folder back, and stop. Tell the owner that the old version is there again.
+  4. Look that `SKILL.md`, `VERSION.json` and the program are in the new place. If not, do as when step 3 fails. If they are, delete `<new>` with the old folder in it, and each old `ask-marcel/` in another skills folder that has a yes.
+  - After a stop, run `paths` with the old program. The first `paths` of the version that stays starts the background update again.
+- **`ask-marcel-auto-chef/`, the old name of this skill,** in any skills folder: the owner pauses its scheduled tasks, and you remove the folder after a yes. Each task must then say "run Ask Marcel phase 1".
 - **The owner wants to remove Ask Marcel:** `background.md`, section 5. The background update goes first: then no job of it stays on the computer.
