@@ -1,8 +1,6 @@
 # The background update and the morning plan
 
-Read this file at step 11 of a run with the owner, and when the owner speaks of the background update or of a plan that is ready in the morning.
-
-With the background update, the computer of the owner keeps the copy of Microsoft 365 up to date by itself: mail, calendar, chats and tasks each 30 minutes, everything each 2 hours. It uses no AI, starts no plugin, changes nothing in Microsoft 365 and makes no plan. Each work folder has its own answer.
+With the background update, the computer of the owner keeps the copy of Microsoft 365 up to date by itself: mail, calendar, chats and tasks each 30 minutes, everything each 2 hours. It uses no AI, starts no plugin, changes nothing in Microsoft 365 and makes no plan. Each work folder has its own answer. The morning plan (section 4) is a second thing: it uses AI.
 
 ## 1. When to ask
 
@@ -12,7 +10,7 @@ Never ask in phase 1, after one question, or two times in a conversation. In a r
 
 ## 2. The question
 
-The hours: from one hour before the working hours of `memory/profile.md` until their end, on the working days. With no working hours there, take Monday to Friday, 7:00 to 17:00. Both times are of one day, `00:00` to `23:59`.
+The hours: from one hour before the working hours of `memory/profile.md` until their end, on the working days. With none there: Monday to Friday, 7:00 to 17:00. They never go over midnight.
 
 Ask, with the hours of the owner: "Shall I keep your copy up to date in the background? Your computer then asks Microsoft every 30 minutes, Monday to Friday from 7:00 to 17:00. It uses no AI and changes nothing in Microsoft 365. About once a day a browser window opens and closes by itself." Options: "Yes (Recommended)", "No".
 
@@ -22,7 +20,10 @@ Ask, with the hours of the owner: "Shall I keep your copy up to date in the back
 | No | `background off`: it keeps the no, so that nobody asks again. Say that "Ask Marcel, switch on the background update" works later. |
 | No answer | Nothing. The question comes back in the next run. |
 
-When `on` fails, say its reason in one line, and that all works as before. When the computer refused the job, run `background off` too: else each run asks again.
+When `on` fails, run the same line one more time. When it fails again:
+
+- Its message says "Your company can forbid such a job": the computer refused. Say so, and that all works as before. Run `background off`, so that no run asks again. "Ask Marcel, switch on the background update" tries it again later.
+- Another reason: say it in one line. Never run `background off`: the question comes back in the next run.
 
 ## 3. The words of the owner
 
@@ -42,15 +43,25 @@ After each command, say in one or two sentences what its answer shows, with each
 - `lastGood`: the last update that worked. When `stopped` is there, give this sentence: it says why, and what the owner can do.
 - `job` is `missing`: nothing starts the update. Offer to switch it on again. `not-possible`: this computer cannot have it.
 
-The scheduled task of section 4 is separate: after "switch it off" or "pause it", say that the morning plan still comes, when there is one.
+When a command fails, say its reason. Never run `background off` for a failed "switch it on" here.
+
+The morning plan is separate: after "switch it off" or "pause it", say that it still comes, when `memory/profile.md` has its time.
 
 ## 4. The morning plan
 
-Offer it right after a yes of section 2, and when the owner asks for it. Only when your harness can start a local scheduled task (`references/harnesses.md`), and `memory/profile.md` has no line "Morning plan:". Never in phase 1.
+The line "Morning plan:" under "Tool notes" of `memory/profile.md` keeps the answer of the owner.
 
-Its time: 30 minutes after the first background update, on the same days. Ask, with this time: "Shall your plan be ready in the morning? At 7:30 your AI app then prepares the plan and unsent mail drafts by itself. It sends nothing and asks nothing: your questions wait for you. It uses your AI subscription, also on a day when you don't read the plan. The app must be open and the computer awake." Options: "Yes (Recommended)", "No".
+**Offer it** right after a yes of section 2, only when this line is not there and your harness can start a local scheduled task (`references/harnesses.md`). Never in phase 1. The time: 30 minutes after the first background update, on the same days. Ask, with this time: "Shall your plan be ready in the morning? At 7:30 your AI app then prepares the plan and unsent mail drafts by itself. It sends nothing and asks nothing: your questions wait for you. It uses your AI subscription, also on a day when you don't read the plan. The app must be open and the computer awake." Options: "Yes (Recommended)", "No".
 
-- **Yes:** make the task with sections 1 and 2 of `references/harnesses.md`. When a task for this work folder is there already, show it and make no second one. Write "Morning plan: 7:30, <date>" under "Tool notes" of `memory/profile.md`. Say: "When you come, say "continue Ask Marcel"."
-- **No:** write "Morning plan: no, <date>" there. Only the owner brings it up again.
+**When the owner asks for it**, his order counts, also after a "no" and with no background update. When he gave no time, ask for one. Say what the question above says about the subscription and the app. When your harness cannot start a local task, say so.
+
+| The owner says | Do |
+|:---|:---|
+| Yes, or "a plan each morning" | Look for a local task of this work folder first. One is there: show it, make no second one, and write its time. None: make it with sections 1 and 2 of `references/harnesses.md`. Then write "Morning plan: 7:30, <date>" and say: "When you come, say "continue Ask Marcel"." |
+| No | Write "Morning plan: no, <date>". Only the owner brings it up again. |
+| "Make it at 8" | Change the time of this task, and write the new time. |
+| "Stop the morning plan" | Switch this task off, and write "Morning plan: no, <date>". |
+
+One line only: a new answer replaces the old one, and only after the task is really made, changed or off. When you cannot change the task, tell the owner where he does it in his AI app.
 
 Never promise more than "ready when the app is open and the computer is awake".

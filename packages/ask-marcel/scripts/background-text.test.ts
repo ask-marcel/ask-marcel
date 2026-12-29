@@ -23,6 +23,8 @@ describe('the words on the background update', () => {
   it('the question says what the owner will notice, and a no is kept', () => {
     for (const said of ['every 30 minutes', 'uses no AI', 'changes nothing in Microsoft 365', 'a browser window opens and closes by itself']) expect(question).toContain(said);
     expect(question).toContain('`background off`: it keeps the no, so that nobody asks again.');
+    expect(question).toContain('Another reason: say it in one line. Never run `background off`');
+    expect(readFileSync(path.join(import.meta.dir, '..', 'src', 'use-cases', 'background.ts'), 'utf8')).toContain('Your company can forbid such a job');
     expect(question).toContain('from one hour before the working hours of `memory/profile.md` until their end');
   });
 
@@ -49,7 +51,13 @@ describe('the words on the morning plan', () => {
   });
 
   it('both answers are kept in one line of the profile, and with it nobody asks again', () => {
-    expect(morning).toContain('has no line "Morning plan:"');
-    expect(morning.match(/write "Morning plan: /gi)).toHaveLength(2);
+    expect(morning).toContain('only when this line is not there');
+    expect(morning.match(/write "Morning plan: /gi)).toHaveLength(3);
+  });
+
+  it('a no stops only the offer: the owner can ask for it, change it and stop it', () => {
+    expect(morning).toContain('his order counts, also after a "no" and with no background update');
+    for (const said of ['"Make it at 8"', '"Stop the morning plan"']) expect(morning).toContain(`| ${said} |`);
+    expect(morning).toContain('write its time');
   });
 });
