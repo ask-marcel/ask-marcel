@@ -42,6 +42,8 @@ describe('the field firstPage of the plan text', () => {
       { who: 'Ann', ids: [1], chat: '' },
     ];
     for (const row of team) expect([row, read({ team: [row] })]).toEqual([row, FORM]);
+    expect(read({ now: [{ id: 1 }, { id: 'two' }] })).toBe(FORM);
+    expect(read({ team: [{ who: 'Ann', ids: [1, 'two'] }] })).toBe(FORM);
     for (const page of [null, 'x', [], { now: {} }, { today: [] }, { decide: [{ id: 1, advice: '' }] }]) expect([page, read(page)]).toEqual([page, FORM]);
   });
 });
@@ -130,6 +132,8 @@ describe('the check of the first page against the items', () => {
     expect(two({ chat: 'c1' }, { chat: 'c1', who: 'Group Release' })).toBe(refused('Group Release'));
     expect(two({}, { who: ' ann ' })).toBe(refused(' ann '));
     expect(two({ chat: 'c1' }, {})).toBe(refused('Ann'));
+    expect(two({}, { chat: 'c1' })).toBe(refused('Ann'));
+    expect(two({ who: ' ANN' }, {})).toBe(refused('Ann'));
     expect(two({ chat: 'c1' }, { chat: 'c2' })).toHaveProperty('team.length', 2);
     expect(two({}, { who: 'Bob' })).toHaveProperty('team.length', 2);
   });

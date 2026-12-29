@@ -18,6 +18,7 @@ describe('the words that the owner reads', () => {
     expect(readerWords('明日までに見積もりを送る')).toBeGreaterThan(3);
     expect(readerWords('ส่งใบเสนอราคาวันนี้')).toBeGreaterThan(2);
     expect(readerWords('Contoso 请发送报价')).toBe(4);
+    expect(readerWords('[紧急]请今天发送(附件)')).toBe(5);
   });
 });
 
@@ -37,6 +38,17 @@ describe('a text that is cut to a number of words', () => {
   it('never cuts inside a link: the link is whole, or it is not there', () => {
     expect(cutWords('Read [the new offer](https://example.test/a) today', 3)).toBe('Read…');
     expect(cutWords('Read [the offer](https://example.test/a) today', 3)).toBe('Read [the offer](https://example.test/a)…');
+  });
+
+  it('keeps a link whole also when its name has no spaces between its words, and cuts text in brackets as any other', () => {
+    expect(cutWords('[发送报价](https://example.test/a) 今天', 2)).toBe('[发送报价](https://example.test/a)…');
+    expect(cutWords('[发送报价](https://example.test/a) 今天', 1)).toBe('…');
+    expect(cutWords('(发送报价)', 1)).toBe('(发送…');
+    expect(cutWords('[发送报价', 1)).toBe('[发送…');
+  });
+
+  it('keeps the spaces between the words that stay', () => {
+    expect(cutWords('Send  the\noffer today', 3)).toBe('Send  the\noffer…');
   });
 
   it('cuts a text with no spaces between two words', () => {
