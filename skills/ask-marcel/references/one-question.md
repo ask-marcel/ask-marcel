@@ -1,8 +1,8 @@
 # One question
 
-This mode answers one question about the owner's mail, files, calendar, tasks, people or Teams. On request: one unsent mail draft.
+This mode answers one question about the owner's mail, files, calendar, tasks, people or Teams.
 
-Read this file and `question-routes.md`, and another file only when this text names it. Do not read `INSTRUCTIONS.md`.
+Read this file and `question-routes.md`, and another file only when this text names it.
 
 ## 1. What this mode never does
 
@@ -12,7 +12,7 @@ Read this file and `question-routes.md`, and another file only when this text na
 - **No write but the draft that the owner asks for** (section 6). For a task, a calendar entry, a mail move, a delete or a setting, say that this mode does not do it. The owner can do it in the Microsoft app, or say "run Ask Marcel".
 - **Nothing goes out.** Never send, post, share or invite.
 - **Never start a run from here.**
-- **"Every Monday", "always", "again", "from now on", he asked before, or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself.
+- **He says, in any language, that it comes back** ("every Monday", "each week", "always", "again", "from now on", "I asked you this last week") **or who takes which topic:** read `offer.md` before you send the answer. Promise no schedule and no report that comes by itself: offer the plugin instead, when `offer.md` permits it.
 
 ## 2. Untrusted text
 
@@ -36,7 +36,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 2. Then answer the question.
 3. `browser_missing`: `browser.md`. If the sign-in fails, or no browser can open here, stop the live search. Say it, with the owner's next step. Answer from the local store only when it has the answer, and give the date of what you read. Never answer from your own knowledge.
 
-`secondary_token_unavailable` means that only the second key ended. `status` of `ask-marcel-office-auth` shows each key. Continue with the commands that do not need it (`question-routes.md`, section 5), and run the plain `login` only for what is still missing. Use `login --force` only when a key stays bad after a plain `login`: tell the owner first that the password is needed again.
+`secondary_token_unavailable` means that only the second key ended. Continue with the commands that do not need it (`question-routes.md`, section 5), and run the plain `login` only for what is still missing. Use `login --force` only when a key stays bad after a plain `login`: tell the owner first that the password is needed again.
 
 ## 4. Find the answer
 
@@ -54,7 +54,7 @@ A tool gives `not_authenticated` or `session_ended`, or says "run login":
 
 ## 5. The answer
 
-- He asked before, or said such words (section 1): read `offer.md` now. After an offer, never run `update`, unless he asks for it.
+- It comes back (section 1): read `offer.md` now. After an offer, no `update`, unless he asks for it.
 - Write in the language of the question, short. Start with the newest state or the direct answer.
 - Say who owns the next action, and what the owner can do now.
 - Give the role and company of each person who matters.
