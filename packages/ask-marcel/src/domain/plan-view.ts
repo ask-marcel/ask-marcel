@@ -73,6 +73,8 @@ export type PlanView = {
   readonly pastDays: ReadonlyArray<string>;
   // The body of "Your notes", or null when the file has none yet.
   readonly notes: string | null;
+  // The file with the texts for Teams of today, from the plan file, when it is there: the first page links it.
+  readonly textsFile?: string;
 };
 
 export const NOTES_TITLE = 'Your notes';
@@ -131,9 +133,21 @@ const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
   return [sectionOf(`Mail clean-up (proposed ${time})`, tableOf(['Where', 'Threads', 'Why'], rows))];
 };
 
-const stoppedLines = (stopped: PlanView['stopped']): ReadonlyArray<string> => (typeof stopped === 'string' ? [`**${stopped}**`, ''] : []);
+export const stoppedLines = (stopped: PlanView['stopped']): ReadonlyArray<string> => (typeof stopped === 'string' ? [`**${stopped}**`, ''] : []);
 
 const ownWordsLines = (view: PlanView): ReadonlyArray<string> => [...(view.changedNotes ?? []), ...(view.keptNotes ?? [])];
+
+// The messages on the copy and the plugins that only some plans have. The first page gives their count.
+export const messagesOf = (view: PlanView): ReadonlyArray<string> => [
+  ...(view.slowPlugins === undefined ? [] : [`- ${view.slowPlugins}`]),
+  ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
+  ...offPluginLines(view.offPlugins ?? []),
+  ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
+  ...ownWordsLines(view),
+  ...stuckNotesLines(view.stuck ?? []),
+  ...(view.hasCutChats === true ? [cutChatsLine] : []),
+  ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),
+];
 
 const headerOf = (view: PlanView): string => {
   const now = view.now.toISOString();
@@ -147,14 +161,7 @@ const headerOf = (view: PlanView): string => {
     `- Time zone: ${zoneLine(view.zone)}`,
     ...(view.storeZone ?? []).map((line) => `- Time zone of your copy: ${line}`),
     `- Sources: ${sourcesLine(view)}`,
-    ...(view.slowPlugins === undefined ? [] : [`- ${view.slowPlugins}`]),
-    ...(view.firstCopy === undefined ? [] : firstCopyLines(view.firstCopy)),
-    ...offPluginLines(view.offPlugins ?? []),
-    ...failedLines(view.failed ?? { sources: [] }, view.zone.zone),
-    ...ownWordsLines(view),
-    ...stuckNotesLines(view.stuck ?? []),
-    ...(view.hasCutChats === true ? [cutChatsLine] : []),
-    ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),
+    ...messagesOf(view),
     ...signInLine(view.signIn, view.zone.zone),
     `- No access: ${noAccessLine(view)}`,
     `- Mail clean-up: ${cleanUpLine(view)}`,
@@ -184,7 +191,7 @@ const oneOfEach = (rows: ReadonlyArray<AgendaRow>, notes: PlanText['meetingNotes
   return kept.values().toArray();
 };
 
-const meetingsOn = (view: PlanView, keep: (day: string) => boolean): ReadonlyArray<AgendaRow> => {
+export const meetingsOn = (view: PlanView, keep: (day: string) => boolean): ReadonlyArray<AgendaRow> => {
   const shown = view.meetings.filter((row) => isShown(row) && keep(localOf(row.start, view.zone.zone).day));
   return oneOfEach(shown, view.text.meetingNotes).toSorted((a, b) => Date.parse(a.start) - Date.parse(b.start));
 };
