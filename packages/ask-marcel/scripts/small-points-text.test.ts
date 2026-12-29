@@ -14,6 +14,7 @@ describe('the words that a play showed to be wrong', () => {
   it('"Remove Ask Marcel" asks as step 1, before the background update is switched off', () => {
     expect(lineOf('references/background.md', '1. **Ask first.**')).toContain('ask for one yes. Until then, only read');
     expect(lineOf('references/background.md', '2. The work folders')).toContain('`background off --workspace <folder>`');
+    expect(textOf('references/background.md')).toContain('`<ask-marcel>` is the program of this skill: `one-question.md`, section 3, item 1');
     expect(lineOf('references/background.md', '6. Delete the skill folder')).toContain('the folder of step 2 with the programs');
   });
 
