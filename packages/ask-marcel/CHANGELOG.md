@@ -6,7 +6,9 @@ read is a major change.
 
 ## 1.1.0 - not public yet
 
-No change yet.
+- **The right weekday in an answer.** `paths` gives `ownerNow`: the day, the weekday and the hour of the owner, with the time zone and where
+  it comes from. `paths --tz <zone>` gives it for a zone that the agent knows. Before, a small model calculated the weekday, and
+  it was wrong.
 
 ## 1.0.1 - 2026-12-29
 

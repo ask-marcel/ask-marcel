@@ -88,5 +88,6 @@ A date word (`today`, `tomorrow`, `monday`, `start-of-week`) means the day of th
 - **The zone**, as in the plan: the "Time zone:" line of `profile.md` when it is an IANA name. Else `tenantTimeZone`, as an IANA name: "China Standard Time" is `Asia/Shanghai`. With none of them, take the zone of this computer, and say so in the answer.
 - **Give `--tz <zone>` to each command with a date word.**
 - **Another day** (30 December): give its start and its end in UTC. In `Asia/Shanghai` that is `2026-12-29T16:00:00Z` to `2026-12-30T16:00:00Z`. A date alone (2026-12-30) starts at midnight UTC: never use it for a day of the owner.
-- **Your own "today"** can be the day of this computer too. Take the time in UTC, and change it to the zone.
+- **Your own "today"** and its weekday come from `ownerNow` of `paths`, never from this computer or your own calculation. Its `zoneSource` is `computer`? Then run `paths --tz <zone>` with the zone from above, and take that `ownerNow`.
+- **The weekday of another day** comes from a command or a source, else leave it out: "on 6 January", with no weekday.
 - **An entry for the whole day** (`isAllDay`) keeps its date: never change it to the zone. Its end is the day after its last day. Keep it when the day that the owner asks for is on or after its start, and before its end. Else leave it out.
