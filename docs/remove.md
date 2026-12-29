@@ -2,7 +2,7 @@
 
 [Ask Marcel](../README.md) · [Guide](guide.md)
 
-1. In your Ask Marcel folder in Claude, say **"Remove Ask Marcel"**, before you delete a folder. It says what goes and what stays, and asks for one yes. It switches off the background update and ends the sign-in, then removes the skill and the program.
+1. In your Ask Marcel folder, in your AI agent, say **"Remove Ask Marcel"**, before you delete a folder. It says what goes and what stays, and asks for one yes. It switches off the background update and ends the sign-in, then removes the skill and the program.
 2. Your work folder stays: it has your plans and the copy of your mail in `.marcel/`. Delete it yourself when you do not need it.
 3. The folder `.ask-marcel` in your user folder stays too. It holds what Ask Marcel changed in the last 30 days, for an undo. Delete it when you do not need it. A folder that starts with a dot can be hidden: on a Mac, press Command, Shift and the full stop key to see it.
 4. Delete the zip.

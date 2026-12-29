@@ -25,7 +25,7 @@ gh release download v1.0.0 --repo ask-marcel/ask-marcel
 
 ## Verify a release zip
 
-Step 1 is enough. The other steps are for experts, with a second, unzipped copy: the zip that you give to Claude stays as it is.
+Step 1 is enough. The other steps are for experts, with a second, unzipped copy: the zip that you give to your AI agent stays as it is.
 
 ### 1. Compare the fingerprint
 
