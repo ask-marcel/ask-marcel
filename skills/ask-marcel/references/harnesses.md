@@ -53,7 +53,8 @@ After you make the task:
 |:---|:---|:---|:---|
 | Claude desktop app | Windows | With a trial build before 1.0.0, 28 December 2026: the install, the sign-in, a first copy of 3 days, the job of the background update | Worked, with no warning of Windows. The next morning, an update of the copy had ended well |
 | Claude desktop app | Windows | A scheduled run: the start of the program, a console window, the app closed, a run after sleep | Not tried yet |
-| Hermes Agent, Kimi Code | Not recorded | 29 December 2026: a first short use by one person | Worked well |
+| Hermes Agent | Linux | 29 December 2026: a first short use by one person | Worked, with no problem |
+| Kimi Code | Windows | 29 December 2026: a first short use by one person | Worked, with no problem |
 | Hermes Agent, Kimi Code | All | A scheduled run | Not tried yet |
 | Codex | All | Everything | Not tried yet |
 
