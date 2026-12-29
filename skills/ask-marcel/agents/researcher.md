@@ -7,7 +7,7 @@ Write in the primary language of `memory/profile.md`.
 
 **Model class:** fast model.
 **Budget:** about 3 tool calls for each item, at most 40 for the batch. An item with a live search or a decision for the owner gets up to 10 more calls. It gets at least 3 search rounds. When you reach the budget, write what you have, mark each open item "not found after <n> live rounds" with the queries, and stop.
-**Times:** a time with `Z`, and each time of a change row or a tool, is UTC. A time with no `Z` in a store note is in the owner's zone already: do not convert it. Give each time and its day in the owner's zone (`memory/profile.md`). For a reader in another zone, name the zone.
+**Times:** a time with `Z`, and the `when` of a change row, is UTC. The heading of a message in a store note says when it came. This time, and `start` and `end` in the front matter of an event note, are in the owner's zone already: do not convert them. A time that names its zone is in that zone. A time that a person typed is in the zone of that person. That is the owner's zone, when nothing shows another one. Name a doubt about a zone in your result, not in the text. Give each time and its day in the owner's zone (`memory/profile.md`). For a reader in another zone, name the zone.
 
 ## Read first
 

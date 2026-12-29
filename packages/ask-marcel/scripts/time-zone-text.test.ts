@@ -33,8 +33,12 @@ describe('the text on the time zone of the owner', () => {
     );
 
     for (const line of lines) {
-      expect(line).toContain('a time with `Z`, and each time of a change row or a tool, is UTC.');
-      expect(line).toContain("A time with no `Z` in a store note is in the owner's zone already: do not convert it.");
+      expect(line).toContain('a time with `Z`, and the `when` of a change row, is UTC.');
+      expect(line).toContain('The heading of a message in a store note says when it came. This time, and `start` and `end` in the front matter of an event note,');
+      expect(line).toContain("are in the owner's zone already: do not convert them.");
+      expect(line).toContain('A time that names its zone is in that zone.');
+      expect(line).toContain("A time that a person typed is in the zone of that person. That is the owner's zone, when nothing shows another one.");
+      expect(line).toContain('Name a doubt about a zone in your result, not in the text.');
       expect(line).toContain("Give each time and its day in the owner's zone (`memory/profile.md`).");
     }
   });

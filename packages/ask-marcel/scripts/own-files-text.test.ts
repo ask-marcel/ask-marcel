@@ -84,6 +84,7 @@ describe('the main run', () => {
 
     expect(saved).toBeGreaterThan(-1);
     expect(step.indexOf('Start one drafter for each topic group')).toBeGreaterThan(saved);
+    expect(drafter).toContain('When this file is not there or is empty, write the draft with no signature, and say so in your result.');
   });
 });
 
