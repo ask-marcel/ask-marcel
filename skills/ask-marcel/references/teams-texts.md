@@ -4,7 +4,7 @@ The run never posts. The owner copies a text from `<workspace>/teams-texts-<date
 
 ## 1. One open text for each chat
 
-An open text is one that the owner did not post yet. Put all points for one chat in one text, but for the list below: one greeting, then numbered points, the most urgent first, each with its ask and its date. Keep the facts of each drafter. At most 5 points and 120 words: the other points stay items, and you say how many wait. With one point, write a normal short text with no number.
+An open text is one that the owner did not post yet. Put all points for one chat in one text, except those of the list below: one greeting, then numbered points, the most urgent first, each with its ask and its date. Keep the facts of each drafter. At most 5 points and 120 words: the other points stay items, and you say how many wait. With one point, write a normal short text with no number.
 
 The unit is the chat (its id), not the name of the person: a private chat and a group chat with the same person get two texts.
 
