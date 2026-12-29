@@ -1,14 +1,17 @@
 // The job of the background update for Linux (two unit files of systemd) and for Mac (one property list of launchd): each 30 minutes, one
 // late start after a sleep, for the own user with no admin rights.
 
-// In a unit file, `%` has a meaning of its own, also between quotes. A `$` has none in the path of the program, and our other words have no `$`.
+// In a unit file, `%` has a meaning of its own, also between quotes. A `$` has none in the path of the program.
 const quoted = (word: string): string => `"${word.replaceAll('%', '%%')}"`;
+// In each word after the program, systemd also reads a `$`, a quote and a backslash. The package for Bun has paths there.
+const quotedAfter = (word: string): string => quoted(word.replaceAll(/["\\]/g, String.raw`\$&`).replaceAll('$', '$$$$'));
 
 // systemd starts no program whose path has one of these signs, and says so only when the timer is due.
 export const canServiceStart = (program: string): boolean => !/["'\\]/.test(program);
 
 export const serviceText = (command: ReadonlyArray<string>): string => {
-  const line = command.map((word) => quoted(word)).join(' ');
+  const [program = '', ...words] = command;
+  const line = [quoted(program), ...words.map((word) => quotedAfter(word))].join(' ');
   return `[Unit]
 Description=Ask Marcel keeps your copy of Microsoft 365 up to date
 

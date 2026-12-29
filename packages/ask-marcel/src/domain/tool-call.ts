@@ -1,7 +1,9 @@
 // How a person starts a tool that is inside the program of the package, as one line for a terminal. On Windows it is for
 // PowerShell: no line with a space in its path works there and in `cmd` too.
 
-type Call = { readonly program: string; readonly tool: string; readonly platform: NodeJS.Platform };
+// `words`: what stands between the program and its command. The package for Bun has some there.
+type Program = { readonly program: string; readonly words?: ReadonlyArray<string>; readonly platform: NodeJS.Platform };
+type Call = Program & { readonly tool: string };
 
 // Each of these signs changes a text between double quotes.
 const POSIX_SIGNS = /["$`\\!]/;
@@ -9,12 +11,17 @@ const POSIX_SIGNS = /["$`\\!]/;
 const POWERSHELL_SIGNS = /[$`\u{201C}-\u{201E}]/u;
 const POWERSHELL_SINGLE = /['\u{2018}-\u{201B}]/gu;
 
-const forPowerShell = (program: string): string => (POWERSHELL_SIGNS.test(program) ? `& '${program.replaceAll(POWERSHELL_SINGLE, (quote) => quote + quote)}'` : `& "${program}"`);
+const forPowerShell = (word: string): string => (POWERSHELL_SIGNS.test(word) ? `'${word.replaceAll(POWERSHELL_SINGLE, (quote) => quote + quote)}'` : `"${word}"`);
 
-const forShell = (program: string): string => {
-  if (!POSIX_SIGNS.test(program)) return `"${program}"`;
-  const inside = program.replaceAll("'", String.raw`'\''`);
+const forShell = (word: string): string => {
+  if (!POSIX_SIGNS.test(word)) return `"${word}"`;
+  const inside = word.replaceAll("'", String.raw`'\''`);
   return `'${inside}'`;
 };
 
-export const toolCallOf = ({ program, tool, platform }: Call): string => `${platform === 'win32' ? forPowerShell(program) : forShell(program)} tool ${tool}`;
+export const programCallOf = ({ program, words = [], platform }: Program): string => {
+  const line = [program, ...words].map((word) => (platform === 'win32' ? forPowerShell(word) : forShell(word))).join(' ');
+  return platform === 'win32' ? `& ${line}` : line;
+};
+
+export const toolCallOf = ({ tool, ...program }: Call): string => `${programCallOf(program)} tool ${tool}`;

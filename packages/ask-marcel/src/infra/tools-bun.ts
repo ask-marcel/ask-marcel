@@ -32,15 +32,16 @@ export const toolVersionsOf = (text: string): Readonly<Record<string, string>> =
 };
 
 // Where the tools of the package are: `inside` names the tools that the program of the package holds; a tool that
-// is not inside can be its own program in the same folder.
-export type ToolPlaces = { readonly ownProgram: string | undefined; readonly inside: ReadonlyArray<string> };
+// is not inside can be its own program in the same folder. `start`: the words that start the package, when they are more than
+// its program (the zip for Bun).
+export type ToolPlaces = { readonly ownProgram: string | undefined; readonly inside: ReadonlyArray<string>; readonly start?: ReadonlyArray<string> };
 
 export type BunToolsOptions = ToolPlaces & { readonly versions: Readonly<Record<string, string>> };
 
 // The command that starts a tool: ask-marcel.exe tool <name> for a tool inside it, the exe of the tool in its
 // folder, else the bare name, which the PATH resolves.
 export const commandOf = (places: ToolPlaces, tool: string): ReadonlyArray<string> => {
-  if (places.ownProgram !== undefined && places.inside.includes(tool)) return [places.ownProgram, 'tool', tool];
+  if (places.ownProgram !== undefined && places.inside.includes(tool)) return [...(places.start ?? [places.ownProgram]), 'tool', tool];
   return [packagedPathOf(places.ownProgram, tool) ?? tool];
 };
 
@@ -49,7 +50,10 @@ export const commandOf = (places: ToolPlaces, tool: string): ReadonlyArray<strin
 export const createBunTools = (options: BunToolsOptions): Tools => ({
   find: async (tool) => {
     const [program = tool, ...rest] = commandOf(options, tool);
-    if (program !== tool) return ok({ tool, path: program, place: 'package', version: options.versions[tool] ?? 'unknown', command: [program, ...rest] });
+    if (program !== tool) {
+      const file = options.start?.[0] === program ? (options.ownProgram ?? program) : program;
+      return ok({ tool, path: file, place: 'package', version: options.versions[tool] ?? 'unknown', command: [program, ...rest] });
+    }
     const onPath = Bun.which(tool);
     return ok(onPath === null ? undefined : { tool, path: onPath, place: 'path', version: 'unknown', command: [onPath] });
   },
