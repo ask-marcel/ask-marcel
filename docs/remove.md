@@ -13,7 +13,7 @@ The old test versions `test-1` and `test-2` do not know these words, and have no
 
 ## Stop the background update by hand
 
-**Did you delete the skill folder already?** The program can be in another folder (after `npx skills` or a marketplace), and then the background update goes on. Delete its job by hand:
+**Did you delete the skill folder already?** If you said yes to the background update, its job is still on your computer, also after an install with the zip. When the program was in that folder, the job can do nothing any more. When the program is in another folder (after `npx skills` or a marketplace), the background update goes on. In both cases, delete the job by hand:
 
 | System | The job | How to delete it |
 |:---|:---|:---|

@@ -25,9 +25,13 @@ gh release download v1.0.0 --repo ask-marcel/ask-marcel
 
 ## Verify a release zip
 
+Step 1 is enough. The other steps are for experts, with a second, unzipped copy: the zip that you give to Claude stays as it is.
+
 ### 1. Compare the fingerprint
 
-It shows that your file is the same as the file on the release page. Open the program, type the line and press Enter:
+It shows that your file is the same as the file on the release page. Is an older zip still in your Downloads folder? Delete it before you download: else the new file gets another name, such as `ask-marcel-win-x64 (1).zip`, and the line below looks at the old one. The line must name the file that you just downloaded.
+
+Open PowerShell or Terminal, type the line and press Enter:
 
 | Computer | Open | Type |
 |:---|:---|:---|
@@ -37,11 +41,11 @@ It shows that your file is the same as the file on the release page. Open the pr
 
 Compare it with the fingerprint on the release page. Capital and small letters do not matter. **If one character is different, stop**: delete the file and download it again. If it is still different, do not install it, and [tell us](../SECURITY.md).
 
-### 2. Look at the version
+### 2. For experts: look at the version
 
 Read `ask-marcel/VERSION.json`: it names the version of the skill, the signer of the program (none today), and the version and the commit of each tool inside it.
 
-### 3. Know that there is no signature yet
+### 3. For experts: there is no signature yet
 
 The programs for Windows, Mac and Linux are not signed. So your computer cannot say who made them, and on Windows this line gives `NotSigned`:
 
@@ -49,9 +53,11 @@ The programs for Windows, Mac and Linux are not signed. So your computer cannot 
 Get-AuthenticodeSignature .\ask-marcel\bin\ask-marcel.exe
 ```
 
-That is the expected answer while `VERSION.json` names no signer. It proves nothing about the file: only the fingerprint of step 1 does. Any other answer is a reason to stop and [tell us](../SECURITY.md).
+That is the expected answer while `VERSION.json` names no signer. It proves nothing about the file: only the fingerprint of step 1 does. Any other status, such as `HashMismatch`, is a reason to stop and [tell us](../SECURITY.md).
 
-### 4. Look at the program
+### 4. For experts: look at the program
+
+Use the folder where you unzipped the second copy. "File not found" only means that you are in another folder.
 
 ```powershell
 .\ask-marcel\bin\ask-marcel.exe --version
