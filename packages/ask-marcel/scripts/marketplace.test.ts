@@ -40,11 +40,11 @@ describe('the marketplace file', () => {
     expect(textOf('skills', 'ask-marcel', 'SKILL.md')).toContain(`version: "${version}"`);
   });
 
-  it('says to its user that it is in test, and that the program comes only after the first release', () => {
+  it('says to its user that it is in test, and that the program comes only after the first signed release', () => {
     const readme = textOf('README.md');
 
-    expect(entry).toMatchObject({ description: expect.stringMatching(/^In test\..*after the first release\.$/) });
-    expect(readme).toContain('Do not use it before the first release: `get-tools.ps1` downloads nothing before then.');
+    expect(entry).toMatchObject({ description: expect.stringMatching(/^In test\..*after the first signed release\.$/) });
+    expect(readme).toContain('Do not use it before the first signed release: `get-tools.ps1` downloads nothing before then.');
     expect(readme).toContain('copies this whole repository into its cache, and loads only the one skill of it');
   });
 

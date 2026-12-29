@@ -62,7 +62,7 @@ Write-Output "get-tools: version $version"
 Write-Output "get-tools: source $Source/$zipName"
 Write-Output "get-tools: destination $Destination"
 if ($Source -match '^https?://' -and $SignerSubjectSha256 -eq '') {
-  throw 'get-tools: no signer is pinned in this script, so it downloads nothing from a release. Get the zip from the release page and install it by copy (INSTALL.md).'
+  throw "get-tools: the program has no signature yet: no signer is pinned in this script, so it downloads nothing from a release. Download $zipName from https://github.com/ask-marcel/ask-marcel/releases/latest and install it by copy (INSTALL.md, case A)."
 }
 if ($DryRun) {
   Write-Output 'get-tools: dry run, nothing is downloaded and nothing is written.'

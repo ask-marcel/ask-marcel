@@ -36,12 +36,12 @@ const ZIPS: Readonly<Record<string, string>> = {
 // The zip for a computer, or null when there is none for it.
 export const zipOf = ({ platform, arch }: Computer): string | null => ZIPS[`${platform} ${arch}`] ?? null;
 
-// What the user does to get a version. The words for the install say when the zip has no signature.
+// What the user does to get a version. This program cannot know if a later version has a signature: the agent reads that in the zip.
 export const stepsFor = (release: Release, computer: Computer): ReadonlyArray<string> => {
   const zip = zipOf(computer);
   const open = `Open ${pageOf(release)}`;
   if (zip === null) return [open, 'There is no zip for this computer.'];
   const browser = computer.platform === 'darwin' ? ' Use Chrome or Edge: Safari can unzip the file by itself.' : '';
-  const words = isTest(release) ? 'Install this skill. It is a test zip with no signature.' : 'Install this skill.';
+  const words = isTest(release) ? 'Install this skill. It is a test zip with no signature.' : 'Install this skill. If it has no signature, tell me before you go on.';
   return [open, `Download ${zip}, and do not unzip it.${browser}`, `Drop the zip into a new message here, and write: "${words}"`];
 };

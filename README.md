@@ -15,7 +15,9 @@ There are two ways. Both put the folder `ask-marcel` into the user skills folder
 | Way | What you do |
 |:---|:---|
 | The zip | Download `ask-marcel-win-x64.zip` from the release, drop it into your agent, and ask it to install this skill locally. The agent follows `INSTALL.md` of the zip: it copies the folder, and starts no program. The zip has one exe, `bin/ask-marcel.exe`, which also holds ask-marcel-office-sync and the three office tools, so the machine needs nothing else: no Bun, no Node, no npm. |
-| `npx skills` | `npx skills add ask-marcel/ask-marcel` copies the text of the skill, with no exes. At the first run, the agent asks you, then runs `get-tools.ps1` of the skill: it gets the zip of the same version from the release, checks its SHA-256 and the signature, and puts the exe in `%LOCALAPPDATA%\ask-marcel\<version>`. |
+| `npx skills` | `npx skills add ask-marcel/ask-marcel` copies the text of the skill, with no exes. At the first run, the agent asks you, then runs `get-tools.ps1` of the skill: it gets the zip of the same version from the release, checks its SHA-256 and the signature, and puts the exe in `%LOCALAPPDATA%\ask-marcel\<version>`. **This does not work yet:** the programs have no signature, so the script downloads nothing. Use the zip. |
+
+**The programs are not signed yet.** Windows can show a warning. Your agent compares the SHA-256 of the zip with the one on the release page, tells you that there is no signature, and goes on only after your yes.
 
 If you have the version with the old name, auto-chef:
 
@@ -24,7 +26,7 @@ If you have the version with the old name, auto-chef:
 3. Change the sentence of each task to "run Ask Marcel phase 1". The old sentence, "run auto-chef phase 1", starts nothing any more.
 4. Say "run Ask Marcel" one time, and answer its questions. Then start the tasks again.
 
-A third way is in test: `.claude-plugin/marketplace.json` offers the skill as a plugin, so an app that reads marketplaces installs and updates it. The app copies this whole repository into its cache, and loads only the one skill of it. The program comes as with `npx skills`. If your app has the plugin `ask-marcel-auto-chef` from it, that is the old name of this skill: remove it, so that not both are there. Do not use it before the first release: `get-tools.ps1` downloads nothing before then.
+A third way is in test: `.claude-plugin/marketplace.json` offers the skill as a plugin, so an app that reads marketplaces installs and updates it. The app copies this whole repository into its cache, and loads only the one skill of it. The program comes as with `npx skills`. If your app has the plugin `ask-marcel-auto-chef` from it, that is the old name of this skill: remove it, so that not both are there. Do not use it before the first signed release: `get-tools.ps1` downloads nothing before then.
 
 To update, replace the folder `ask-marcel` with the one of the new version. Ask Marcel tells you when there is one, from `test-2` on: see the next section.
 
@@ -95,7 +97,7 @@ A rule plugin (`kind: rule`, planned) gives rules and a map to the helper agents
 
 ## Releases
 
-Each release has the tag `v<version>`, for example `v0.1.0`, and holds six files: three zips, each with its checksum.
+Each release has the tag `v<version>`, for example `v1.0.0`, and holds six files: three zips, each with its checksum.
 
 | File | Content |
 |:---|:---|
@@ -107,7 +109,7 @@ Each release has the tag `v<version>`, for example `v0.1.0`, and holds six files
 The license files are `LICENSE`, for Ask Marcel, and `THIRD-PARTY-NOTICES.txt`, for the libraries and Bun in the program.
 
 ```bash
-gh release download v0.1.0 --repo ask-marcel/ask-marcel
+gh release download v1.0.0 --repo ask-marcel/ask-marcel
 ```
 
 ## Verify a release zip
@@ -119,7 +121,7 @@ gh release download v0.1.0 --repo ask-marcel/ask-marcel
    ```
 
 2. Read `ask-marcel/VERSION.json`: it names the version of the skill, the signer of the exe, and the version and the commit of each tool inside it.
-3. Check the signature of the exe, then run it:
+3. Check the signature of the exe, then run it. `signer` is `null` in `VERSION.json`: the program is not signed, and `NotSigned` is the right answer. Any other status than `Valid` or this one is wrong:
 
    ```powershell
    Get-AuthenticodeSignature .\ask-marcel\bin\ask-marcel.exe

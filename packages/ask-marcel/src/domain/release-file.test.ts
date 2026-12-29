@@ -43,13 +43,13 @@ describe('what the user needs for the new version', () => {
     expect([zipOf({ ...MAC, arch: 'x64' }), zipOf({ ...LINUX, arch: 'arm64' }), zipOf({ ...LINUX, platform: 'freebsd' })]).toEqual([null, null, null]);
   });
 
-  it('three steps, and only for a test version the words say that it has no signature', () => {
+  it('three steps, and the words for a normal version fit a zip with a signature and one without', () => {
     expect(stepsFor(TEST_2, WINDOWS)).toEqual([
       'Open https://github.com/ask-marcel/ask-marcel/releases/tag/test-2',
       'Download ask-marcel-win-x64.zip, and do not unzip it.',
       'Drop the zip into a new message here, and write: "Install this skill. It is a test zip with no signature."',
     ]);
-    expect(stepsFor(NORMAL, LINUX)[2]).toBe('Drop the zip into a new message here, and write: "Install this skill."');
+    expect(stepsFor(NORMAL, LINUX)[2]).toBe('Drop the zip into a new message here, and write: "Install this skill. If it has no signature, tell me before you go on."');
   });
 
   it('on a Mac, the step says which browser to use, and a computer with no zip hears that', () => {
