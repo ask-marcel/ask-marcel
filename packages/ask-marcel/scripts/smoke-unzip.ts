@@ -13,7 +13,7 @@ import path from 'node:path';
 const system32 = path.join(process.env['SystemRoot'] ?? String.raw`C:\Windows`, 'System32');
 const powershell = path.join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const install = readFileSync(path.join(import.meta.dir, '..', '..', '..', 'skills', 'ask-marcel', 'INSTALL.md'), 'utf8');
-const told = /^4\. .*?`([^`]+)` \(Windows/m.exec(install)?.[1];
+const told = /^4\. .*?`([^`]+)` \(PowerShell\)/m.exec(install)?.[1];
 if (told === undefined) throw new Error('step 4 of INSTALL.md names no command for Windows');
 
 // `<zip>` and `<new>`: the two paths of INSTALL.md.
