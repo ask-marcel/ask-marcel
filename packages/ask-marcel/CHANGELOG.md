@@ -10,6 +10,9 @@ read is a major change.
   He answers first, offers one time in a conversation, and remembers a "no". He tries the rule on your real data with no change, shows
   the full text, and saves it only after your yes. He writes rules only: they start no program. In a scheduled run, or in a mode
   of the AI agent that skips questions, there is no offer and no yes.
+- **Your yes counts for exactly the text that you saw.** `plugins --draft <name>` checks a plugin text in `plugins-off/`, warns about
+  passwords, keys and signs that nobody can see, and gives a fingerprint. `plugins approve <name> --shown <fingerprint>` puts this text in
+  place and switches it on, or refuses when one letter changed. A plugin that is on works until the yes to its new version.
 
 ## 1.0.1 - not public yet
 

@@ -48,7 +48,7 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `paths` | Prints `version`, `tools` (one for each tool, with its `command`) and `missing`. With a newer version of Ask Marcel, also `update` (step 11). |
 | `update` | The newer version, and the owner's answer on it (`references/update.md`). |
 | `plugins` | Lists the plugins. |
-| `plugins approve <name>` | Keeps the owner's yes for a plugin. |
+| `plugins --draft <name>`, `plugins approve <name> --shown <fingerprint>` | The text to show the owner, and his yes to exactly this text. |
 | `check` | Tells if the workspace is ready. Exit 3 = not ready. |
 | `background` | The update of the copy with no plan: its state, `on`, `pause` and `off`, only on the owner's word (`references/background.md`). |
 | `store-setup` | Starts an `ask-marcel-office-sync` sync. |

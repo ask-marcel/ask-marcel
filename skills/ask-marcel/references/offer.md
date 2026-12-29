@@ -53,7 +53,7 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
 
 1. **Ask what is missing.** At most three questions, one at a time: what exactly, when, and where he wants to see it.
 2. **Look for a rule that says the same or the opposite,** in the plugins and in `memory/feedback.md`. The same: propose a change of that plugin. The opposite: memory wins over a plugin, so show him the line, and ask if it goes.
-3. **Write the text**, in the language of the owner. Do not save it yet. A table of who owns which topic is always `delegate`: the helpers look for this name.
+3. **Write the text**, in the language of the owner, into `<workspace>/.marcel/plugins-off/<name>.md`: a short name with lower-case letters, digits and hyphens, a letter first. A table of who owns which topic is always `delegate`: the helpers look for this name. Nothing reads this folder, so nothing is on. A plugin of this name that is on stays as it is.
    - Only the kind `rule`: it starts no program. `steps` names the steps that obey it: `triage`, `research`, `decisions`, `write`, `plan`.
    - Leave `always` out. With `always: true`, each refresh goes on, also with nothing new: use it only when the rule must work without news, and tell the owner.
    - A plugin has no clock: it works when the owner makes a plan. So write "in the first plan of each week", not "on Monday".
@@ -61,16 +61,18 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
    - Never write a rule that sends, posts, invites or deletes, or that takes away a yes of the owner. Say that Marcel does not do this, and what he can do, for example an unsent draft.
    - No password, token or key.
    - One line "Proof": what the plan or the closing answer shows when the rule was used (`plugins.md`, section 3).
-4. **A trial.** Do what the rule says one time, on the real data. Only read. No draft, no task, no change of the plan. Say: "With this rule, today's plan would say: ...". With no example today, say so.
-5. **Show it and ask.** In one message:
+4. **Let the program check it:** `<ask-marcel> plugins --draft <name> --workspace <workspace>`. It changes nothing. Repair a refusal and each line of `warnings`, then run it again.
+5. **A trial.** Do what the rule says one time, on the real data. Only read. No draft, no task, no change of the plan. Say: "With this rule, today's plan would say: ...". With no example today, say so.
+6. **Show it and ask.** In one message:
    - one sentence on what it does, and one on when. The lines at the top "tell the program when to use the rule";
    - what it reads, and that it never sends or deletes;
-   - the full text of the file in a code block, word for word, also when it is long;
+   - when `replaces` is true: it takes the place of the plugin that he has now;
+   - the full text of the file in a code block, word for word, also when it is long: `text` of the last `--draft`;
    - the question: "Shall I switch it on?" Options: "Yes (Recommended)", "No", "Change something".
-6. **After the yes** (section 5), write exactly this text to `<workspace>/.marcel/plugins/<name>.md`: a short name with lower-case letters, digits and hyphens, a letter first. Run `<ask-marcel> plugins approve <name> --workspace <workspace>`, then `plugins`: the name must be in its list, not in `waiting` or `invalid`.
-7. Say: "It is on, from your next plan. Say "change", "switch off" or "remove <name>" at any time."
+7. **After the yes** (section 5), run `<ask-marcel> plugins approve <name> --shown <fingerprint> --workspace <workspace>`, with the `fingerprint` that came with the text that he saw. The program puts exactly this text in `plugins/`, switches it on and deletes the draft. Move no file yourself. Is it refused? Then the text is another one now: go back to step 4.
+8. Say: "It is on, from your next plan. Say "change", "switch off" or "remove <name>" at any time."
 
-When he changes one word, show the full text again and ask again. On a "no" here, save nothing. It is no line in `feedback.md`, unless he wants no such offer.
+When he changes one word, go back to step 4, show the full text again and ask again. On a "no" here, delete the draft. It is no line in `feedback.md`, unless he wants no such offer.
 
 ```markdown
 ---
@@ -96,8 +98,8 @@ steps: research, plan
 | The owner says | Do |
 |:---|:---|
 | "Make a plugin for this" | He asks, so make no offer: start with section 4. When one line of memory is enough, say so first. |
-| "Which plugins do I have?" | `plugins`: one plain line for each, also for those in `waiting` and in the folder `plugins-off/`. |
-| "Change late orders" | Section 4, steps 3 to 7, with the new text. The old file stays as it is until the yes. |
+| "Which plugins do I have?" | `plugins`: one plain line for each, also for those in `waiting` and in the folder `plugins-off/`: these are off. |
+| "Change late orders" | Section 4, steps 3 to 8, with the new text. The old one works until the yes. |
 | "Switch it off" | Move the file to `.marcel/plugins-off/`. His word is the yes. |
 | "Switch it on" again | Move it back, and run `plugins`. With no change since the yes, it is on. In `waiting`: `plugins.md`, section 1. |
 | "Remove it" | Ask one yes, then delete the file. |
