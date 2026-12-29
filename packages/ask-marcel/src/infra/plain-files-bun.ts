@@ -61,11 +61,16 @@ const writeNew = async (target: string, data: Uint8Array): Promise<Result<true, 
   return written;
 };
 
+const makeFolderAt: PlainFiles['makeFolder'] = async (folder) => {
+  const made = await attempt('write-failed', async () => ok(await mkdir(folder, { recursive: true })));
+  if (made.ok) return ok(true);
+  // A file in the place of the folder is no file of the caller that is `taken`.
+  return failure(made.error.kind === 'disk-full' ? 'disk-full' : 'write-failed', made.error.message);
+};
+
 const createAt: PlainFiles['create'] = async (target, data) => {
-  const folder = await attempt('write-failed', async () => ok(await mkdir(path.dirname(target), { recursive: true })));
-  // `taken` is only for the file itself.
-  if (!folder.ok) return failure(folder.error.kind === 'disk-full' ? 'disk-full' : 'write-failed', folder.error.message);
-  return attempt('write-failed', async () => writeNew(target, data));
+  const folder = await makeFolderAt(path.dirname(target));
+  return folder.ok ? attempt('write-failed', async () => writeNew(target, data)) : folder;
 };
 
 // Windows has `\\`: the paths of the program have `/`.
@@ -85,5 +90,6 @@ export const createBunPlainFiles = (): PlainFiles => ({
       return ok(await Promise.all(names.map(async (name) => entryAt(folder, name))));
     }),
   read: readAt,
+  makeFolder: makeFolderAt,
   create: createAt,
 });
