@@ -43,7 +43,7 @@ When the owner asks what the check sends: at most once a day it reads one public
 
 ## 5. Before the old program goes
 
-- **An agent puts a new version in its place** (`INSTALL.md`, case A, step 7). `<new>` holds the new folder, checked. With no old folder, do only steps 3 and 4. With one: did the owner say yes to replace this version (`INSTALL.md`, step 6)? If not, ask now, with both versions, and wait. A yes to another question does not count.
+- **An agent puts a new version in its place** (`INSTALL.md`, case A, step 7). `<new>` holds the new folder, checked. With no old folder, do only steps 3 and 4. When no other old one was there, the install is new and ends with `first-steps.md`. With one: did the owner say yes to replace this version (`INSTALL.md`, step 6)? If not, ask now, with both versions, and wait. A yes to another question does not count.
   1. Run `background-job --hold` with the old program. It stops the background update of the copy, because Windows does not replace a program that runs. On `busy`, an update still runs: run the command again. On "cannot have a job", or when an older program does not know the command, go on.
   2. Make `<new>/old/`, and move the old folder into it. If it cannot be moved, wait one minute and try again. If it still cannot, move back what was moved, and stop: the old version stays.
   3. Move `<new>/ask-marcel` into the skills folder. If this fails, remove only what this step put there, move the old folder back, and stop. Tell the owner that the old version is there again.
