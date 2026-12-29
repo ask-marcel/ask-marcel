@@ -41,6 +41,12 @@ read is a major change.
   not name them. The program refuses that now. When you want no plan, say so: the next plan gives your reason.
 - **Clearer words.** A sign-in no longer promises a browser window on a computer that has none. An answer that belongs to another
   question is no yes. The line above the quoted mail in a reply is the one of the tool, and never comes twice.
+## 1.2.0 - not public yet
+
+- **Ask Marcel notices a new team, group, plan or notebook, and asks one time if it shall go into your copy.** Without your yes, nothing of it is
+  copied. After a no, nobody asks again. New sites that belong to no team of yours are only a number, because some are open to the whole company:
+  "show the new sites" gives the names. It asks only about the kinds that you copy already. New command: `new-places`. It needs the look of
+  ask-marcel-office-sync for new places: with an older one, it finds nothing.
 
 ## 1.1.0 - 2026-12-30
 
