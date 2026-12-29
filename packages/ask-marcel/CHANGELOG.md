@@ -6,6 +6,9 @@ read is a major change.
 
 ## 1.1.0 - not public yet
 
+- **A catalogue of ten small plugins, in `catalog/` of the repository.** Each is a rule for the daily plan, with a card for the
+  website, and `index.json` is the list of all. No command reads it yet, and nothing changes in a run. A check refuses a text
+  that could start a program, that has an address, or that has no Proof line.
 - **The right weekday in an answer.** `paths` gives `ownerNow`: the day, the weekday and the hour of the owner, with the time zone and
   where it comes from. `paths --tz <zone>` gives it for a zone that the agent knows. `weekdays` lists the days of the last week and of
   the next two. Before, a small model calculated the weekday, and it was wrong.
