@@ -13,6 +13,11 @@ describe('the words that the owner reads', () => {
     expect(readerWords('[the old offer](https://example.test) and [this](x)')).toBe(5);
   });
 
+  it('takes an address with a pair of brackets as a part of its link', () => {
+    expect(readerWords('[the signed offer](https://example.test/a(1).pdf) today')).toBe(4);
+    expect(readerWords('(see [offer](https://example.test/a(1)b(2).pdf)) today')).toBe(3);
+  });
+
   it('counts the words of a text with no spaces between them', () => {
     expect(readerWords('请在下午五点之前发送报价')).toBe(7);
     expect(readerWords('明日までに見積もりを送る')).toBeGreaterThan(3);
@@ -38,6 +43,14 @@ describe('a text that is cut to a number of words', () => {
   it('never cuts inside a link: the link is whole, or it is not there', () => {
     expect(cutWords('Read [the new offer](https://example.test/a) today', 3)).toBe('Read…');
     expect(cutWords('Read [the offer](https://example.test/a) today', 3)).toBe('Read [the offer](https://example.test/a)…');
+  });
+
+  it('never cuts inside a link whose address has a pair of brackets', () => {
+    const link = '[the signed offer of the year](https://example.test/a(1).pdf)';
+
+    expect(cutWords(`one two ${link} three four five`, 5)).toBe('one two…');
+    expect(cutWords(`one two ${link} three four five`, 8)).toBe(`one two ${link}…`);
+    expect(cutWords('[发送报价](https://example.test/a(1).pdf) 今天', 1)).toBe('…');
   });
 
   it('keeps a link whole also when its name has no spaces between its words, and cuts text in brackets as any other', () => {
