@@ -48,4 +48,4 @@ You need the three repositories next to each other. The [build page](build.md) n
 bun run scripts/build-package.ts --unsigned --platform bun
 ```
 
-The zip is in `dist/`. Your fingerprint is not the one of the release, because a zip holds its time. Compare the files in `bin/program/`.
+The zip is in `dist/`. Your fingerprint is not the one of the release, because a zip holds its time. So compare the files in `bin/program/`. A few lines that start with `init_`, which the bundler of Bun writes, can still differ from build to build.
