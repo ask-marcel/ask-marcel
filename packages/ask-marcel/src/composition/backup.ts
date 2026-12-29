@@ -20,8 +20,8 @@ export type BackupPlace = Pick<BackupDeps, 'workspace' | 'home' | 'store' | 'log
 const ONE_DRIVES = ['OneDrive', 'OneDriveCommercial', 'OneDriveConsumer'];
 export const oneDrivesOf = (environment: Environment): ReadonlyArray<string> => ONE_DRIVES.flatMap((name) => environment[name] ?? []);
 
-// Each command that changes the items or the memory has one of these locks. `restore` comes first: `settleRestore` asks for it alone.
-const LOCKS = ['restore', 'items', 'people', 'words', 'write-plan'];
+// Each command that changes the items, the memory or the answers on new places has one of these locks. `restore` comes first: `settleRestore` asks for it alone.
+const LOCKS = ['restore', 'items', 'people', 'words', 'new-places', 'write-plan'];
 
 export type Backups = { readonly make: MakeBackup; readonly restore: Restore };
 
