@@ -48,8 +48,7 @@ describe('a new text of the catalogue never loses the rows of the owner', () => 
   });
 
   it('gives the text of the catalogue when he has no row of his own', () => {
-    for (const text of ['', OLD, WITH_TABLE.text, `${OLD}\n## Map\n`, `${OLD}\n## Map\n| Topic | Person |\n|---|---|\n`])
-      expect(withOwnRows(WITH_TABLE, text)).toBe(WITH_TABLE.text);
+    for (const text of ['', OLD, WITH_TABLE.text, `${OLD}\n## Map\n`, `${OLD}\n## Map\n${TABLE}`]) expect(withOwnRows(WITH_TABLE, text)).toBe(WITH_TABLE.text);
     expect(withOwnRows(PLAIN, OLD)).toBe(TOP);
   });
 
@@ -58,6 +57,36 @@ describe('a new text of the catalogue never loses the rows of the owner', () => 
     for (const map of maps) expect(withOwnRows(WITH_TABLE, `${OLD}\n## Map\n${map}\n`)).toBeUndefined();
     expect(withOwnRows(WITH_TABLE, `${OLD}\n## Map\n| Customer | Days |\nmy list\n| Northwind | 1 |\n`)).toBeUndefined();
     expect(withOwnRows(PLAIN, filled('| Northwind | 1 |'))).toBeUndefined();
+  });
+
+  it('keeps his rows when the line below the columns is missing, or the heading has another form', () => {
+    const wanted = filled('| Northwind | 1 |', '| Contoso | 2 |');
+    const rows = '| Northwind | 1 |\n| Contoso | 2 |\n';
+
+    expect(withOwnRows(WITH_TABLE, `${OLD}\n## Map\n| Customer | Days |\n${rows}`)).toBe(wanted);
+    for (const heading of ['## map', '### Map', '## Map:', '#MAP']) expect(withOwnRows(WITH_TABLE, `${OLD}\n${heading}\n${TABLE}${rows}`)).toBe(wanted);
+    expect(withOwnRows(WITH_TABLE, `${OLD}\n## Map\n| Customer | Days |\n| Northwind | 1 |\n`)).toBe(filled('| Northwind | 1 |'));
+    expect(withOwnRows(WITH_TABLE, `${OLD}\n## Map\n${TABLE}| <customer> | <number> |\n| Northwind | 1 |\n`)).toBe(filled('| <customer> | <number> |', '| Northwind | 1 |'));
+  });
+
+  it('gives nothing when a row of his stands where the new text has no place for it', () => {
+    const texts = [
+      `${OLD}\n## Map\n| Northwind | 1 |\n`,
+      `${OLD}\n## Map\n| Northwind | 1 |\n| Contoso | 2 |\n`,
+      `${OLD}\n## Map\n|---|---|\n| Northwind | 1 |\n`,
+      `${OLD}\n## Map\n| Northwind | 1 |\n|---|---|\n`,
+      `${OLD}\n## Map\n| Topic | Person |\n|---|---|\n`,
+      `${OLD}\n${TABLE}| Northwind | 1 |\n`,
+      `${OLD}\n## My customers\n${TABLE}| Northwind | 1 |\n`,
+      `${OLD}\n## My customers\nCustomer | Days\n--- | ---\nNorthwind | 1\n`,
+      `${TABLE}| Contoso | 2 |\n${OLD}\n## Map\n${TABLE}| Northwind | 1 |\n`,
+      filled('| Northwind | 1 |').replace('## Map', '## map\nAsk Kim first.'),
+    ];
+    for (const text of texts) expect(withOwnRows(WITH_TABLE, text)).toBeUndefined();
+  });
+
+  it('a "|" in the words of an old rule is no row', () => {
+    expect(withOwnRows(WITH_TABLE, `${OLD}- Give customer | who | due.\n`)).toBe(WITH_TABLE.text);
   });
 
   it('knows a row that is still open', () => {
