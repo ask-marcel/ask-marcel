@@ -52,8 +52,8 @@ The test: can you say it in one line, and does it only change something that you
 In a run, build after `done`: a plugin that comes during a run has no receipt.
 
 1. **Ask what is missing.** At most three questions, one at a time: what exactly, when, and where he wants to see it.
-2. **Look for a rule that says the same or the opposite,** in the plugins and in `memory/feedback.md`. The same: propose a change of that plugin. The opposite: memory wins over a plugin, so show him the line, and ask if it goes.
-3. **Write the text**, in the language of the owner, into `<workspace>/.marcel/plugins-off/<name>.md`: a short name with lower-case letters, digits and hyphens, a letter first. A table of who owns which topic is always `delegate`: the helpers look for this name. Nothing reads this folder, so nothing is on. A plugin of this name that is on stays as it is.
+2. **Look for a rule that says the same or the opposite,** in the plugins, in `.marcel/plugins-off/` and in `memory/feedback.md`. The same: propose a change of that plugin. Switched off: ask if he wants that one again. A new one beside it gets another name, only `delegate` keeps its name. The opposite: memory wins over a plugin, so show him the line, and ask if it goes.
+3. **Write the text**, in the language of the owner, into `<workspace>/.marcel/plugins-draft/<name>.md`: a short name with lower-case letters, digits and hyphens, a letter first. Nothing reads this folder, so nothing is on. A table of who owns which topic is always `delegate`: the helpers look for this name. A plugin of this name that is on stays as it is. Write and delete nothing in `plugins-off/`.
    - Only the kind `rule`: it starts no program. `steps` names the steps that obey it: `triage`, `research`, `decisions`, `write`, `plan`.
    - Leave `always` out. With `always: true`, each refresh goes on, also with nothing new: use it only when the rule must work without news, and tell the owner.
    - A plugin has no clock: it works when the owner makes a plan. So write "in the first plan of each week", not "on Monday".
@@ -66,10 +66,10 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
 6. **Show it and ask.** In one message:
    - one sentence on what it does, and one on when. The lines at the top "tell the program when to use the rule";
    - what it reads, and that it never sends or deletes;
-   - when `replaces` is true: it takes the place of the plugin that he has now;
+   - when `replaces` is true, always: it takes the place of the plugin that he has now;
    - the full text of the file in a code block, word for word, also when it is long: `text` of the last `--draft`;
    - the question: "Shall I switch it on?" Options: "Yes (Recommended)", "No", "Change something".
-7. **After the yes** (section 5), run `<ask-marcel> plugins approve <name> --shown <fingerprint> --workspace <workspace>`, with the `fingerprint` that came with the text that he saw. The program puts exactly this text in `plugins/`, switches it on and deletes the draft. Move no file yourself. Is it refused? Then the text is another one now: go back to step 4.
+7. **After the yes** (section 5), run `<ask-marcel> plugins approve <name> --shown <fingerprint> --workspace <workspace>`, with the `fingerprint` that came with the text that he saw. The program puts exactly this text in `plugins/`, switches it on and deletes the draft. Move no file yourself. One plugin at a time. Then run `plugins`: the name must be in its list, not in `waiting`. Is it refused? Then the text is another one now: go back to step 4.
 8. Say: "It is on, from your next plan. Say "change", "switch off" or "remove <name>" at any time."
 
 When he changes one word, go back to step 4, show the full text again and ask again. On a "no" here, delete the draft. It is no line in `feedback.md`, unless he wants no such offer.
@@ -100,7 +100,7 @@ steps: research, plan
 | "Make a plugin for this" | He asks, so make no offer: start with section 4. When one line of memory is enough, say so first. |
 | "Which plugins do I have?" | `plugins`: one plain line for each, also for those in `waiting` and in the folder `plugins-off/`: these are off. |
 | "Change late orders" | Section 4, steps 3 to 8, with the new text. The old one works until the yes. |
-| "Switch it off" | Move the file to `.marcel/plugins-off/`. His word is the yes. |
+| "Switch it off" | Move the file to `.marcel/plugins-off/`. His word is the yes. Never over a file that is there: ask. |
 | "Switch it on" again | Move it back, and run `plugins`. With no change since the yes, it is on. In `waiting`: `plugins.md`, section 1. |
 | "Remove it" | Ask one yes, then delete the file. |
 
