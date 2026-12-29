@@ -21,11 +21,26 @@ describe('the words on the background update', () => {
   });
 
   it('the question says what the owner will notice, and a no is kept', () => {
-    for (const said of ['every 30 minutes', 'uses no AI', 'changes nothing in Microsoft 365', 'a browser window opens and closes by itself']) expect(question).toContain(said);
+    for (const said of ['every 30 minutes', 'uses no AI', 'changes nothing in Microsoft 365', 'It should close again by itself.']) expect(question).toContain(said);
     expect(question).toContain('`background off`: it keeps the no, so that nobody asks again.');
     expect(question).toContain('Another reason: say it in one line. Never run `background off`');
     expect(readFileSync(path.join(import.meta.dir, '..', 'src', 'use-cases', 'background.ts'), 'utf8')).toContain('Your company can forbid such a job');
     expect(question).toContain('from one hour before the working hours of `memory/profile.md` until their end');
+  });
+
+  it('before the yes, the question warns of the sign-in window and says how to stop', () => {
+    const asked = partOf(question, 'Ask, with the hours of the owner:', 'Options:');
+    for (const said of [
+      'a browser window for the Microsoft sign-in can open by itself',
+      'Do not type in a window that you did not expect.',
+      'pause the background update',
+      'switch off the background update',
+    ])
+      expect(asked).toContain(said);
+  });
+
+  it('nothing says that it was tested on each system', () => {
+    expect(orders).toContain('Nobody has watched the window that opens by itself on a real desktop yet, and Linux and Mac were not tried.');
   });
 
   it('the owner can say it with no run: the entry of the skill sends to this page', () => {
