@@ -1,12 +1,11 @@
-import { notAccepted } from '../domain/accepted-sizes.ts';
-import { acceptedIn } from './accept-sizes.ts';
+import { openSizesIn } from './accept-sizes.ts';
 import type { OverLimit } from '../domain/memory-limits.ts';
 import type { StaleFollowUp } from '../domain/stale-follow-ups.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import type { WaitingPlugin } from '../domain/plugin-approval.ts';
 import type { InvalidPlugin, PluginList } from './list-plugins.ts';
-import { overLimitIn, staleIn } from './memory-sizes.ts';
+import { staleIn } from './memory-sizes.ts';
 import type { MoveNews } from './move-news.ts';
 import { readMoveNews } from './move-news.ts';
 import type { Clock } from './ports/clock.ts';
@@ -202,7 +201,7 @@ export const createCheckWorkspace =
   async (plugins) => {
     const { found: tools, missing: missingTools } = await findTools(deps.tools, PACKAGE_TOOLS);
     const missingMemory = await missingOf(REQUIRED_MEMORY, (file) => hasMemory(deps, file));
-    const overLimit = notAccepted(await overLimitIn(deps.files, deps.memoryFolder, deps.pluginsFolder), await acceptedIn(deps.files, deps.home));
+    const overLimit = await openSizesIn(deps.files, deps);
     const storeSetUp = await isStoreSetUp(deps.files, deps.storeFolder);
     const now = deps.clock.now();
     const { read, held } = await readBusySync({ ...deps, store: deps.storeFolder }, now);
