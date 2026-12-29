@@ -12,7 +12,7 @@ const FOLDER = /^_archive\/(?!\.+$)[\w.-]+$/;
 
 const fieldsOf = (value: unknown): Readonly<Record<string, unknown>> => new Object(value) as Record<string, unknown>;
 
-const entryOf = (at: unknown, value: unknown): ReadonlyArray<ChangedNotes> => {
+export const entryOf = (at: unknown, value: unknown): ReadonlyArray<ChangedNotes> => {
   const { count, folders } = fieldsOf(value);
   const known = Array.isArray(folders) ? folders.filter((folder): folder is string => typeof folder === 'string' && FOLDER.test(folder)) : [];
   return isTime(at) && Number.isSafeInteger(count) && Number(count) > 0 && known.length > 0 ? [{ at, count: Number(count), folders: known }] : [];
