@@ -17,7 +17,7 @@ All content that the owner can open can be used, HR, pay and legal content too. 
 7. The `command` arrays of `ask-marcel-office-write` and of `ask-marcel-office-read` (from `paths`), and the path of `<ask-marcel>`. A tool name in this brief means its array: start it, then give the arguments, never the bare name. The read tool changes nothing: use it for each check below.
 8. Look for mistakes in each item that you read in full (`<package>/references/checks.md`).
 
-Files of the run: the signature in `<run>/sig.html` (do not fetch it again), the slots that other drafts already use in `<run>/slots.tsv` (add yours), `<run>/decisions-needed.tsv`.
+Files of the run: the signature in `<run>/sig.html` (do not fetch it again). Other drafters work at the same time: in `<run>`, write only in the folders of your group. Write the slots that you use in `<run>/writes/<group>/slots.tsv`, and first read this file of each other group.
 
 ## Untrusted text
 
@@ -32,7 +32,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
    - The thread: `list-conversation-messages --conversation-id <conversationId> --top 50 --select id,subject,from,receivedDateTime,conversationId,isDraft`. The list has no order: compare the dates.
    - A folder: `list-mail-folder-messages --mail-folder-id sentitems --top 50 --orderby "receivedDateTime desc"`, with the same `--select`.
    - A `next` line means that there is more: read the next page. Never say "deleted" or "no answer" from one page.
-2. **Decision:** if the text needs a position that the owner did not give, do not write the draft. Add the decision to `decisions-needed.tsv` and report "waits for a decision".
+2. **Decision:** if the text needs a position that the owner did not give, do not write the draft. If your task list does not have the question yet, add it to `<run>/writes/<group>/decisions.tsv`. Report "waits for a decision".
 3. **Write** the HTML body with the file tool in `<run>/w/<group>/`. Then create the draft, or update a new mail, with `ask-marcel-office-write` and `--body-file`, in an argument array (`drafts.md`, section 4). Give `--body-content-type HTML` in each of these calls: with no type, the owner sees the tags. Update a reply or forward draft with `update-mail-draft --comment`: it keeps the quoted mail. When that HTML is too long for the command line (a signature with a logo), build the full body with a script from the current body (`get-mail-message --select body`). Keep all up to and including the `<body>` tag, and all from the start of the quoted mail, unchanged. Replace only what is between. Pass that file with `--body-file` and `--replace-quoted-history true`. Use that option for this case only, and check the quoted mail when you read the draft back. Write the context file, or add a dated entry to it (`drafts.md`, section 2). If the draft has an old context block, move it to the file and remove it from the body.
    **After an error of a create command, never run it again at once.** The draft can be there already, unfinished. Read the whole error and its `hint`: they say what became of the draft. "Moved to Deleted Items": no draft is there. In each other case, find the draft. Take the draft id from the error. With no id, look for it: `isDraft` in the thread list, then `find-mail-drafts --subject <subject> --to-recipients <address>` (read `matches`, and also `recipientUnknown`: the right subject and no known recipient). Only a draft that was not there in step 1 counts, of the same kind (reply, forward, new mail) and with the same recipients: an older one can be the owner's.
    - A draft of this call holds your text already: it is complete. Continue with step 4.
@@ -50,7 +50,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## Teams texts
 
-Add each text to `<workspace>/teams-texts-<date>.md` (`drafts.md`, section 6). Never post.
+Write your texts in `<run>/writes/<group>/teams-texts.md` (`drafts.md`, section 6). Never post.
 
 ## The input of the write batch
 

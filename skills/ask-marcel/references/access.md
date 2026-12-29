@@ -41,7 +41,7 @@ The key of a file is its name and its place (the chat, or the mail thread). Befo
 Make one request for each person, for all the new files of that person. The main run gives the requests to one drafter as a topic group of their own (step 9).
 
 - One or more files came by mail: one reply draft under the newest of these mails, to that person only. Obey the draft rules (`drafts.md`): no context in the body. The text names each file and asks for read access.
-- All the files came in chats: one Teams text in `teams-texts-<date>.md` (`drafts.md`, section 6).
+- All the files came in chats: one Teams text (`drafts.md`, section 6).
 - Who is "not found": no request. The row says so.
 
 Then write one row in `memory/follow-ups.md` for each file:
