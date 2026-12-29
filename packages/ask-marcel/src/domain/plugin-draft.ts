@@ -44,9 +44,11 @@ const inLines = (lines: ReadonlyArray<number>, message: string): ReadonlyArray<s
 
 const isSecret = (line: string): boolean => [...SECRETS, TOLD_SECRET].some((secret) => secret.test(line.replaceAll(QUOTES, ''))) || KEYS.some((key) => key.test(line));
 const isHidden = (line: string): boolean => LONE_RETURN.test(line) || INVISIBLE.test(line.replaceAll(JOINERS, '').replaceAll(PICTURE_COLOURS, '$1'));
-const isEmpty = (line: string): boolean => line.trim() === '';
+// A line with nothing but joiners looks empty too.
+const withoutJoiners = (line: string): string => line.replaceAll(JOINERS, '').trimEnd();
+const isEmpty = (line: string): boolean => withoutJoiners(line) === '';
 const isFar = (line: string, at: number, lines: ReadonlyArray<string>): boolean =>
-  LONG_SPACE.test(line.trimEnd()) || (!isEmpty(line) && at >= EMPTY_LINES && lines.slice(at - EMPTY_LINES, at).every((one) => isEmpty(one)));
+  LONG_SPACE.test(withoutJoiners(line)) || (!isEmpty(line) && at >= EMPTY_LINES && lines.slice(at - EMPTY_LINES, at).every((one) => isEmpty(one)));
 
 // What no plugin text may hold, for the draft of the owner and for a catalogue: a password, and what a reader does not see.
 export const faultsOf = (text: string): ReadonlyArray<string> => [
