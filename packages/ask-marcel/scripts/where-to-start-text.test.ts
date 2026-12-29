@@ -18,6 +18,12 @@ describe('a page on plugins that the agent reads alone', () => {
     }
   });
 
+  it('names the fingerprint that the yes takes when the text comes from the catalogue', () => {
+    expect(page('catalog.md')).toContain(
+      'Use the `fingerprint` that `--catalog <name>` gave you. After a change to the copy (his rows, his wishes), run `plugins --draft <name>` and use the new one.'
+    );
+  });
+
   it('shows the name of each plugin of the catalogue in the list, because the owner must type it', () => {
     expect(page('catalog.md')).toContain('always with its `name`, because the owner must type it: "**week-ahead** (Week ahead): <`gets`>"');
   });

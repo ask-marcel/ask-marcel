@@ -176,7 +176,7 @@ Read the Inbox, Sent Items and the drafts one more time right before the last wr
 
 ## Two phases
 
-A scheduled run starts with no owner, in two phases. Phase 1 asks nothing.
+A scheduled run starts with no owner. Phase 1 asks nothing.
 
 **Phase 1** ("run Ask Marcel phase 1"):
 
@@ -189,21 +189,21 @@ A scheduled run starts with no owner, in two phases. Phase 1 asks nothing.
 
 **Phase 2** ("continue Ask Marcel", or the owner opens the session of phase 1):
 
-1. Read `<pending-file>` to find the run folder of phase 1. With no such file, no phase 1 is open: do a full run.
-2. If phase 1 ended more than 4 hours ago, do step 2 (collect), step 3 (change gate) and the Inbox sort of step 8 again before the questions. Give the triage only the new changes, and add them to the same plan. Remove each question that a new message answered.
+1. Read `<pending-file>`: the run folder of phase 1. With no such file, no phase 1 is open: do a full run. A phase 1 that stopped half-way leaves no such file: run `items` first, and add no item that is there already.
+2. If phase 1 ended more than 4 hours ago, do step 2, step 3 and the Inbox sort of step 8 again before the questions. Give the triage only the new changes, and add them to the same plan. Remove each question that a new message answered.
 3. Ask the clean-up of the files over their limit first. Then ask the owner the questions of `questions.md`, the most urgent first. Record each answer (step 7). After the owner saw the `moved` news, delete `.marcel/moved.json`.
 4. Do step 9 for the items that waited: the last drafts. After a new collect, copy each `<run>/writes/<group>/ops.json` of phase 1 to the same place in the new `<run>`.
-5. Do steps 10 and 11. Step 11 makes a new batch and asks its question for the first time. Delete `<pending-file>` at the end.
+5. Do steps 10 and 11. Step 11 makes a new batch and asks its question. Delete `<pending-file>` at the end.
 
 ## Modes
 
 - **Full run** (first run of the day or "make the plan"): all steps in one session. Ask each question as soon as it is ready.
-- **Morning run** (a scheduled run, then the owner): the two phases above.
-- **Refresh** ("update the plan", same day): a run on the new things only. Do the steps of `references/checks.md`, section 6.
+- **Morning run** (a scheduled run, then the owner): the two phases.
+- **Refresh** ("update the plan", same day): the new things only: `references/checks.md`, section 6.
 - **One mail** ("answer this mail"): no collect and no plan. Research, decision, one drafter, snapshot. No plugin receipt. No write batch: `write plan` needs a `plan`. Give its tasks and moves to the owner as text.
 - **A question in a run**: answer it by `references/one-question.md`, sections 4 and 5, then continue the run.
 - **A helper agent stops early**: `references/harnesses.md`, section 4.
-- **The owner says a mail is sent**: check Sent Items, then the three actions of `references/plan.md` ("After a send").
+- **The owner says a mail is sent**: check Sent Items, then the actions of `references/plan.md` ("After a send").
 
 ## References
 
