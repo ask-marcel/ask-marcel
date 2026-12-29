@@ -487,7 +487,7 @@ Before it changes a file, `plan` keeps a copy of it in `runs/<stamp>/plan-before
 
 The header of the plan has a `Sign-in` line from the field `signIn` of the collect summary: `Sign-in: ends <day> <time> at the latest; a run in its last 2 hours renews it`, `Sign-in: good, end not known`, or `Sign-in: not checked in this run`. When only the owner can sign in (Microsoft can ask for the password or the second factor), the first line under the title is `Ask Marcel needs you to sign in.` With no browser for the sign-in, it says so, with the command that installs one. This line takes no other line away. A collect with no such field gives no line.
 
-The header of the plan also has a `Plugins` line from the receipt of the last close (`.marcel/plugins-applied.json`; `plan` runs before `done`): `Plugins (last close <day> <time>): 3 applied · 2 not due · 1 failed`, `closed with no receipt (<reason>)`, or `Plugins: no receipt yet`. Each plugin that failed at the last close, and a close with no receipt, gets one bullet at the top of "Need to know".
+The header of the plan also has a `Plugins` line from the receipt of the last close (`.marcel/plugins-applied.json`; `plan` runs before `done`): `Plugins (last close <day> <time>): 3 applied · 2 not due · 1 failed`, `closed with no receipt (<reason>)`, `Plugins: no receipt yet`, or `Plugins: none` for an owner with no plugin. Each plugin that failed at the last close, and a close with no receipt, gets one bullet at the top of "Need to know".
 
 ### A backup of the workspace: `backup` and `backup restore`
 
