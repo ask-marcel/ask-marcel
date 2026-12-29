@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { rename, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createBunPlainFiles } from './plain-files-bun.ts';
@@ -36,6 +37,26 @@ describe('the plain files of a folder', () => {
 
     expect(await plain.list(at('linked'))).toMatchObject({ ok: false, error: { kind: 'not-plain' } });
     expect(await plain.list(at('nothing'))).toMatchObject({ ok: false, error: { kind: 'not-found' } });
+  });
+
+  // A list that fails on a name that just went away looked like a folder that is not there: a backup then had no memory at all.
+  it.skipIf(isWindows)('are all listed while a program saves one of them again and again', async () => {
+    mkdirSync(at('busy'));
+    for (const name of ['a.md', 'b.md', 'saved.md']) writeFileSync(at('busy', name), 'x');
+    const save = async (times: number): Promise<void> => {
+      for (let time = 0; time < times; time += 1) {
+        await writeFile(at('busy', 'saved.md.7.tmp'), 'y');
+        await rename(at('busy', 'saved.md.7.tmp'), at('busy', 'saved.md'));
+      }
+    };
+    const saving = save(1500);
+    const lists = [];
+    for (let time = 0; time < 500; time += 1) lists.push(await plain.list(at('busy')));
+    await saving;
+
+    expect(lists.filter((listed) => !listed.ok)).toEqual([]);
+    const names = lists.map((listed) => (listed.ok ? listed.value.map(({ name }) => name) : []));
+    expect(names.filter((seen) => !seen.includes('a.md') || !seen.includes('b.md'))).toEqual([]);
   });
 
   it('have a full path with no link in it', async () => {
