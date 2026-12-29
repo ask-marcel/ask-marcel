@@ -16,7 +16,7 @@ import { bunFormNow } from './composition/bun-start.ts';
 import { CATALOG } from './composition/catalog.ts';
 import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
-import { backupFor } from './composition/backup.ts';
+import { backupFor, settleIn } from './composition/backup.ts';
 import { jobFor } from './composition/job.ts';
 import { updatesFor } from './composition/updates.ts';
 import { setUpCommandOf } from './composition/set-up-command.ts';
@@ -290,6 +290,13 @@ const runWrite = async (options: WriteOptions): Promise<number> => {
   return answer(await writeApply(options.batch, options.without), renderWriteApply, exitCodeOfWriteApply);
 };
 
+const runBackup = async ({ order, ...options }: Extract<Options, { readonly command: 'backup' }>): Promise<number> => {
+  const places = { workspace: absolute(options.workspace), home: absolute(options.home), store: absolute(options.store) };
+  const own = { processes, pid: process.pid, program: packageJson.version, environment: process.env };
+  const backups = backupFor({ ...places, ...own, logger, computerZone: computerZoneNow() });
+  return answer(order.kind === 'restore' ? await backups.restore(order) : await backups.make(order), renderBackup, exitCodeOfBackup);
+};
+
 const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   if (options.command === 'context-file') {
     // The agent gets an absolute path, with the same separator as the other paths of the program.
@@ -329,11 +336,7 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     });
     return answer(await plan(options.collectFile, options.textFile), renderPlan, () => EXIT_DONE);
   }
-  if (options.command === 'backup') {
-    const places = { workspace: absolute(options.workspace), home: absolute(options.home), store: absolute(options.store) };
-    const backup = backupFor({ ...places, logger, program: packageJson.version, computerZone: computerZoneNow(), environment: process.env });
-    return answer(await backup.make(options.order), renderBackup, exitCodeOfBackup);
-  }
+  if (options.command === 'backup') return runBackup(options);
   const places = { store: options.store, workspace: options.workspace, home: options.home, marker: options.marker };
   const storePrune = createStorePrune({ files, processes, clock: createSystemClock(), logger, ...places });
   return answer(await storePrune({ mode: options.mode, days: options.days, keepFolders: options.keepFolders }), renderStorePrune, () => EXIT_DONE);
@@ -402,8 +405,9 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
 };
 
 // A workspace with the folder name from before the first release gets the new name before a command reads it.
+const workspaceNow = (): string => workspaceOf(process.argv.slice(2), process.cwd());
 const moveWorkspace = async (): Promise<Result<MovedWorkspace, StepError>> => {
-  const workspace = workspaceOf(process.argv.slice(2), process.cwd());
+  const workspace = workspaceNow();
   const move = createMoveWorkspace({
     files,
     folders: createBunFolderMove(),
@@ -437,6 +441,8 @@ const runInWorkspace = async (chosen: InWorkspace, workspace: MovedWorkspace): P
 const runAfterMove = async (chosen: InWorkspace): Promise<number> => {
   const moved = await moveWorkspace();
   if (!moved.ok) return answer(moved, String, () => EXIT_STOPPED);
+  const settled = await settleIn({ processes, pid: process.pid, logger, home: `${workspaceNow()}/${NEW_HOME}` });
+  if (!settled.ok) return answer(settled, String, () => EXIT_STOPPED);
   const { leftBehind } = moved.value;
   if (leftBehind === null || chosen.command === 'check') return runInWorkspace(chosen, moved.value);
   print(`failed at moveWorkspace: ${leftBehind} is there beside ${NEW_HOME}. Only check runs until the owner compared the two folders and moved one of them out of the workspace.`);
