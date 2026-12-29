@@ -10,6 +10,13 @@ const reference = (name: string): string => textOf('skills', 'ask-marcel', 'refe
 const page = reference('catalog.md');
 
 describe('the page of the agent on the catalogue', () => {
+  it('his rows go into the copy, never into the plugin that is on', () => {
+    const step = reference('catalog.md').split('4. **`toFill: true`:**', 2)[1]?.split('\n', 1)[0] ?? '';
+
+    expect(step).toContain('The program laid a copy in `plugins-draft/`, also when the plugin is on.');
+    expect(step).toContain('never change a file in `plugins/`');
+  });
+
   it('a request of the owner leads to it', () => {
     expect(textOf('skills', 'ask-marcel', 'SKILL.md').split('\n---\n', 1)[0]).toContain('(3) Its PLUGINS, BACKGROUND UPDATE or MORNING PLAN');
     expect(reference('offer.md')).toContain('| "Add the plugin week-ahead", "Which plugins can I add?" | Read `catalog.md` now. |');
