@@ -20,12 +20,12 @@ describe('a version with no signature', () => {
     expect(install).toContain('must give `Valid`, with the `thumbprint` of `signer`. With `signer` `null`: `NotSigned`. Else stop. |');
   });
 
-  it('has no download by the script of npx: script and README send the user to the zip', () => {
+  it('has no download by the script of npx: the script and the docs send the user to the zip', () => {
     const script = textOf('skills', 'ask-marcel', 'get-tools.ps1');
 
     expect(script).toContain("$SignerSubjectSha256 = ''");
     expect(script).toContain('Download $zipName from https://github.com/ask-marcel/ask-marcel/releases/latest and install it by copy (INSTALL.md, case A).');
-    expect(textOf('README.md')).toContain('**This does not work yet:** the programs have no signature, so the script downloads nothing. Use the zip.');
+    expect(textOf('docs', 'other-installs.md')).toContain('**This does not work yet:** the programs have no signature, so the script downloads nothing. Use the zip.');
   });
 });
 

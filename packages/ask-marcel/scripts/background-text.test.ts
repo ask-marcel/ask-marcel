@@ -10,7 +10,7 @@ const partOf = (text: string, from: string, to: string): string => text.split(fr
 const [words, run, entry] = [textOf('references/background.md'), textOf('INSTRUCTIONS.md'), textOf('SKILL.md')];
 const [when, question, orders, morning] = [partOf(words, '## 1.', '## 2.'), partOf(words, '## 2.', '## 3.'), partOf(words, '## 3.', '## 4.'), partOf(words, '## 4.', '## 5.')];
 const ending = partOf(words, '## 5.', '## 6.');
-const project = readFileSync(path.join(SKILL, '..', '..', 'README.md'), 'utf8');
+const project = ['background-update.md', 'remove.md'].map((file) => readFileSync(path.join(SKILL, '..', '..', 'docs', file), 'utf8')).join('\n');
 
 describe('the words on the background update', () => {
   it('a run with the owner asks one time, after the offers of the first run, and a scheduled run never does', () => {
