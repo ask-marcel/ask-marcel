@@ -24,8 +24,8 @@ const WORDS = { summary: 60, fact: 40, note: 25 };
 
 type Page = { readonly view: PlanView; readonly local: LocalTime; readonly rows: FirstPage; readonly items: ReadonlyMap<number, Item>; readonly rest: ReadonlyArray<Item> };
 
-// The summary stands at the start of a line, where the words of a mail could make a heading.
-const HEADING_SIGN = /^#+ /;
+// The summary stands at the start of a line, where the words of a mail could make a heading: with one sign, or with some.
+const HEADING_SIGN = /^(?:#+ )+/;
 const oneLine = (text: string): string => text.trim().replaceAll(/\s+/g, ' ');
 const blocksOf = (blocks: ReadonlyArray<string>): string => blocks.filter((block) => block !== '').join('\n\n');
 
