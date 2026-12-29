@@ -39,6 +39,7 @@ describe('a restore with no yes yet', () => {
       runOpen: false,
       memoryOnlyHere: ['memory/archive/2026-11/decisions.md', 'memory/new.md'],
       pluginsToApprove: ['tickets'],
+      pluginsReplaced: [],
     });
     expect(pathsOn(world.disk)).toEqual(files);
   });
@@ -158,6 +159,24 @@ describe('a plugin of a restore', () => {
     expect(await restore(world)).toMatchObject({ pluginsToApprove: ['orders', 'tickets'] });
     expect(world.disk.text(`${ARCHIVE}/old/plugins/orders.md`)).toBe('my own');
     expect(dataOn(world.disk)).toMatchObject({ 'plugins/orders.md': PLUGIN, 'plugins/mine.md': PLUGIN });
+  });
+
+  it('that is here with another text is named before the yes and after it, on or off, and the same text is not', async () => {
+    const texts = { [`${HOME}/plugins/orders.md`]: 'my newer rule', [`${HOME}/plugins-off/boards.md`]: 'my newer text' };
+    const zip = zipOf({ ...IN_ZIP, 'plugins/same.md': PLUGIN, 'plugins-off/boards.md': PLUGIN });
+    const world = restoreWorld({ texts: { ...texts, [`${HOME}/plugins/same.md`]: PLUGIN } }, {}, zip);
+    const said = { pluginsReplaced: ['plugins/orders.md', 'plugins-off/boards.md'], pluginsToApprove: ['orders', 'tickets'] };
+
+    expect(await restore(world, { apply: false })).toMatchObject({ applied: false, ...said });
+    expect(await restore(world)).toMatchObject({ applied: true, ...said });
+    expect(world.disk.text(`${ARCHIVE}/old/plugins/orders.md`)).toBe('my newer rule');
+    expect(world.disk.text(`${ARCHIVE}/old/plugins-off/boards.md`)).toBe('my newer text');
+  });
+
+  it('that is a link here, or cannot be read, counts as replaced', async () => {
+    const links = { [`${HOME}/plugins/tickets.md`]: '/home/kim/other.md' };
+
+    expect(await restore(restoreWorld({ links }), { apply: false })).toMatchObject({ pluginsReplaced: ['plugins/tickets.md'] });
   });
 
   it('that was off in the zip waits for no yes', async () => {
