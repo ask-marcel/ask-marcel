@@ -57,7 +57,7 @@ The roles, what the run does with each, and how to ask them: `folder-roles.md`.
 
 ## 4. First start
 
-`check` reports each missing file in `missingMemory`. Ask the owner for each one before the run continues, `folder-rules.md` first.
+`check` names only `folder-rules.md` in `missingMemory`. Look yourself which other files are not in `<workspace>/.marcel/memory/`. Do each missing one before the run continues, `folder-rules.md` first.
 
 **Folder roles** (`folder-rules.md`): do `folder-roles.md`, section 2.
 
