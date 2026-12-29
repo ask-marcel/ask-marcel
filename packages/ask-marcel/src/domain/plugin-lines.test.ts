@@ -29,8 +29,21 @@ describe('which plugins may run at the same time', () => {
     expect(named(script('d', 'crm'), script('c'), script('b', 'crm'), script('a'))).toEqual(['c a', 'b d']);
   });
 
-  it('puts two plugins with one output folder into the line with no word, whatever their words are', () => {
-    expect(named(script('a', 'crm', 'out/x'), script('b', 'web', 'out/x'), script('c', 'web', 'out/y'))).toEqual(['a b', 'c']);
+  it('makes one line of two words that share an output folder, with every other plugin of the two words', () => {
+    expect(named(script('a', 'crm', 'out/x'), script('b', 'web', 'out/x'), script('c', 'web', 'out/y'))).toEqual(['a b c']);
+    expect(named(script('crm-a', 'crm', 'out/x'), script('hr-b', 'hr', 'out/x'), script('crm-c', 'crm', 'out/c'))).toEqual(['crm-a crm-c hr-b']);
+  });
+
+  it('ties two plugins through a third one that comes last', () => {
+    expect(named(script('d', 'crm', 'out/x'), script('c', 'web', 'out/y'), script('b', 'hr'), script('a', 'own', 'out'))).toEqual(['a c d', 'b']);
+  });
+
+  it('puts a whole word into the line with no word when one of its plugins shares a folder with a plugin there', () => {
+    expect(named(script('d', 'crm'), script('c', undefined, 'out/x'), script('b', 'crm', 'out/x'), script('a'), script('e', 'web'))).toEqual(['c a b d', 'e']);
+  });
+
+  it('leaves the plugins of one word and one folder in their own line beside a plugin with no word', () => {
+    expect(named(script('crm-2', 'crm', 'out/x/day'), script('aa'), script('crm-1', 'crm', 'out/x'))).toEqual(['aa', 'crm-1 crm-2']);
   });
 
   it('sees one folder in its other spellings, and a folder inside the other one', () => {
