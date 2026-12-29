@@ -81,7 +81,8 @@ const strangeFilesIn = (folder: string): void => {
 };
 
 const unzipped = isWindows
-  ? run([path.join(windows, 'System32', 'tar.exe'), '-x', '-f', zip, '-C', skills])
+  ? // This tar takes no folder with a letter that the code page of Windows lacks, but it works in such a folder.
+    run([path.join(windows, 'System32', 'tar.exe'), '-x', '-f', zip], { cwd: skills })
   : run(['/bin/sh', '-c', 'unzip -q "$1" -d "$2"', 'sh', zip, skills], { cwd: root });
 const FILES = ['SKILL.md', 'INSTRUCTIONS.md', 'INSTALL.md', 'VERSION.json', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'bin/ask-marcel', 'bin/ask-marcel.js', 'bin/node_modules'];
 const absent = FILES.filter((file) => !existsSync(path.join(skill, file)));
