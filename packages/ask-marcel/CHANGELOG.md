@@ -4,6 +4,10 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.0.1 - not public yet
+
+No change yet.
+
 ## 1.0.0 - 2026-12-29
 
 The input of `items` and of `done` changed: an older skill text does not work with this program.
