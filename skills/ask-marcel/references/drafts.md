@@ -43,7 +43,7 @@ A draft has two parts, in this order:
 - Lists are real `<ul><li>` items. Never "- " or "**" as plain text.
 - Links have a short name. Never a raw URL.
 - "Thanks" (or the sign-off of `mail-style.md`) and the signature are separate from the last paragraph.
-- A reply has the divider `<hr align="center" size="2" style="margin-right:0cm; margin-left:0cm; width:98%">` before the quoted mail.
+- `create-reply-draft` and `create-forward-draft` put a divider line (`<hr>`) before the quoted mail. Keep it as it is, and add none.
 - `update-mail-draft` with HTML needs `--body-content-type HTML`, else the owner sees the tags.
 - When a draft fails the layout check, rebuild only the layout: the same words, figures and recipients.
 
