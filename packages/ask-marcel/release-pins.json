@@ -2,7 +2,7 @@
   "bun": "1.4.5",
   "sync": {
     "repository": "ask-marcel/ask-marcel-office-sync",
-    "commit": "73f52ad50a4842d4f84960533f81658294a8349b"
+    "commit": "ddffd50262a414466fb8836112f4da2461ec5387"
   },
   "office": {
     "repository": "ask-marcel/ask-marcel-office-cli",
