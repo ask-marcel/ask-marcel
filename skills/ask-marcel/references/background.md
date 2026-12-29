@@ -2,6 +2,8 @@
 
 With the background update, the computer of the owner keeps the copy of Microsoft 365 up to date by itself: mail, calendar, chats and To Do tasks each 30 minutes, everything, with Planner, each 2 hours. It uses no AI, starts no plugin, changes no mail, no event and no task, and makes no plan. For slides or an `.rtf` file in a new mail or group post, it puts a copy in the folder `.ask-marcel-temp` of the owner's OneDrive to make a PDF, then deletes it. When that delete fails, the copy can stay there. Each work folder has its own answer. The morning plan (section 4) is a second thing: it uses AI.
 
+`<ask-marcel>` is the program of this skill: `one-question.md`, section 3, item 1, says where it is.
+
 ## 1. When to ask
 
 At step 11, after the offers of the first run, when `collect` gave `ok: true`: run `background`. Ask the question of section 2 only when `state` is `never-asked` and `job` is not `not-possible`. Else say nothing.
