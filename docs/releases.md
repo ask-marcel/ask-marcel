@@ -11,9 +11,10 @@ All versions are on the [release page](https://github.com/ask-marcel/ask-marcel/
 | `ask-marcel-win-x64.zip` | The skill for Windows x64: the text, `VERSION.json`, the license files and `bin/ask-marcel.exe` |
 | `ask-marcel-linux-x64.zip` | The same for Linux x64, with the program `bin/ask-marcel` |
 | `ask-marcel-macos-arm64.zip` | The same for a Mac with Apple silicon, with the program `bin/ask-marcel` |
+| `ask-marcel-bun.zip` | From version 1.0.1: the same for people who [have Bun](run-with-bun.md), on Windows, Linux and Mac, with no compiled program |
 | `<zip>.sha256` | The SHA-256 checksum (the fingerprint) of each zip |
 
-So a release has six files: the three zips, each with its checksum. The release page also shows the checksums.
+So a release has eight files: the four zips, each with its checksum. Version 1.0.0 has six, with no zip for Bun. The release page also shows the checksums.
 
 The license files in a zip are `LICENSE`, for Ask Marcel, and `THIRD-PARTY-NOTICES.txt`, for the libraries and Bun in the program.
 

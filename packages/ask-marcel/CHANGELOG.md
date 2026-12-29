@@ -15,6 +15,9 @@ read is a major change.
   Claude, Hermes and Kimi Code; in the last two, a first short use by one person. The install knows the skills folders of Hermes and
   Kimi Code, and looks there for an old version too. The page on scheduled runs says what the documentation of these two promises,
   and that nobody has tried a scheduled run there.
+- **A second zip for people who have Bun**, `ask-marcel-bun.zip`: one for Windows, Linux and Mac, with files that a person can read
+  in place of the compiled program. It needs Bun 1.4.5 or newer. It has no signature, and the same code as the other zips. The normal zip
+  stays the main download. See `docs/run-with-bun.md` of the repository.
 
 ## 1.0.0 - 2026-12-29
 

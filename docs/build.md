@@ -15,4 +15,6 @@ The hooks of the repository are in `.githooks/`. Switch them on one time in each
 git config core.hooksPath .githooks
 ```
 
+To build the zip for Bun, with no compiled program: [Run it with Bun](run-with-bun.md#build-it-yourself).
+
 What changed in each version: [`packages/ask-marcel/CHANGELOG.md`](../packages/ask-marcel/CHANGELOG.md).
