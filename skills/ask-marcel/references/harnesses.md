@@ -31,11 +31,29 @@ After you make the task:
 
 **The Codex app** has automations. By its documentation, the app must run and the computer must be on. The automation must be allowed to write files and to use the network. What happens after a missed start is not documented: tell the owner. Nobody tried it yet (section 3).
 
+**Codex blocks the network** for the programs that it starts, until the owner allows it ("Agent approvals & security", learn.chatgpt.com, read on 29 December 2026). When each source fails with no network there, say this first. The owner changes the setting, not you.
+
+**Hermes Agent and Kimi Code** read skill folders with a `SKILL.md`. Nobody tried Ask Marcel there (section 3). From their documentation (hermesagent.com/docs and www.kimi.com/code/docs, read on 29 December 2026 in their public repositories):
+
+| Fact | Source | What the run does with it |
+|:---|:---|:---|
+| Hermes finds skills in `~/.hermes/skills/`, on Windows in `%LOCALAPPDATA%\hermes\skills\`. `HERMES_HOME` can move it. It reads `~/.agents/skills/` only when `external_dirs` names it, and the skills of a project only after the owner trusts that project. | "Skills System", "Windows (Native) Guide" | Install in its own folder. A new skill works in a new session. |
+| Hermes can run its commands on this computer (`terminal.backend: local`), in a container or on another computer. | "Configuration" | Only `local` works: the sign-in needs the screen, and the store is on this computer. |
+| Hermes ends a command after 180 seconds, when no other time is set. | "Configuration" | Start `collect` and `store-setup` as background commands. |
+| A job of Hermes runs only while its gateway runs. It starts in no work folder, unless the job names one (`--workdir`). | "Scheduled Tasks (Cron)" | Name `<workspace>` as the folder, and the skill. Tell the owner about the gateway. |
+| In a job, Hermes refuses a command that it calls dangerous, because nobody can answer. | "Security" | Do one run of the job with the owner there. Never ask him to switch the check off. |
+| Kimi Code finds skills in `~/.agents/skills/` and `~/.kimi-code/skills/`, also on Windows. `KIMI_CODE_HOME` moves the second one. | "Agent Skills", "Data locations" | Install in one of them only. |
+| Kimi Code asks before it writes a file or starts a program. "Approve for this session" ends with the session. | "Interaction and input" | Tell the owner. The choice of a mode is his. |
+| A scheduled task of Kimi Code belongs to one session, and ends after 7 days. After sleep it starts one time. | "Built-in tools" | Do not offer a daily plan with it. Do each run with the owner. |
+| A command of Kimi Code that takes longer than its limit (60 seconds) goes on in the background. | "Built-in tools" | Wait for its end. Do not start it again. |
+
 ## 3. What was tried
 
-| Harness | System | A scheduled run | Result |
+| Harness | System | What | Result |
 |:---|:---|:---|:---|
-| Claude desktop app | Windows 11 | The start of the program, a console window, the app closed, a run after sleep | Not tried yet |
+| Claude desktop app | Windows | With a trial build before 1.0.0, 28 December 2026: the install, the sign-in, a first copy of 3 days, the job of the background update | Worked, with no warning of Windows. The next morning, an update of the copy had ended well |
+| Claude desktop app | Windows | A scheduled run: the start of the program, a console window, the app closed, a run after sleep | Not tried yet |
+| Hermes Agent, Kimi Code, Codex | All | Everything | Not tried yet |
 
 For a harness that is not in this table, tell the owner that nobody tried it, and do one interactive run first.
 
