@@ -83,6 +83,7 @@ import { createJobCheckedCollect } from './use-cases/start-job-check.ts';
 import { JOB } from './use-cases/background-job.ts';
 import { renderBackup } from './presenter/render-backup.ts';
 import { renderBackground, renderTick } from './presenter/render-background.ts';
+import { createPlannedDone } from './use-cases/plan-before-close.ts';
 import { createClosingDone, createOpeningCollect } from './use-cases/open-plan.ts';
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
@@ -257,8 +258,9 @@ const runStep = async (options: StepOptions): Promise<number> => {
     const places = { home: options.home, workspace: options.workspace, storeFolder: options.store };
     const waiting = (list.value.waiting ?? []).map((plugin) => plugin.name);
     const closing = createDone({ files, logger, ...places, plugins: accountedOf(list.value.plugins), agentPlugins, waiting });
-    const done = createClosingDone({ files, home: options.home }, closing);
-    return answer(await done(options.collectFile, { pluginsFile: options.pluginsFile, noReceipt: options.noReceipt }), renderDone, () => EXIT_DONE);
+    const own = { files, home: options.home };
+    const done = createClosingDone(own, createPlannedDone(own, closing));
+    return answer(await done(options.collectFile, options), renderDone, () => EXIT_DONE);
   }
   if (options.command === 'snapshot') {
     const snapshot = createSnapshot({ files, clock: createSystemClock(), logger, home: options.home });
