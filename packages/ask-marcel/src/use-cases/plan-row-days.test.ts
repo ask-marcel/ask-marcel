@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import type { FilesFake } from '../test-helpers/files-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
@@ -70,6 +72,13 @@ describe('a block of the agent on another day than today', () => {
       `cannot use the plan text in ${TEXT}: this plan shows blocks from 2027-01-11 to 2027-01-17 (Asia/Shanghai). On another day: "Next" on Monday 2027-01-18 00:00, "Old" on Sunday 2027-01-10 23:59. Correct the time, or take the row out and keep the work as an item with a due day`
     );
     expect(files.written).toEqual({});
+  });
+
+  it('needs no owner: the page says how a run with nobody there still gets a plan', () => {
+    const page = readFileSync(path.join(import.meta.dir, '..', '..', '..', '..', 'skills', 'ask-marcel', 'references', 'plan-commands.md'), 'utf8');
+
+    expect(page).toContain('take it out of `rows` and add an item with a `due`');
+    expect(page).toContain('do not run `done`, and write no `<pending-file>`');
   });
 
   it('on a Sunday, only today is left', async () => {
