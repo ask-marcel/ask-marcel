@@ -226,6 +226,12 @@ const slowIn = (collectText: string): Pick<PlanSummary, 'slowPlugins'> => {
   return slowPlugins === undefined ? {} : { slowPlugins };
 };
 
+// For `done`, the move list says that the run has a plan. With no week file, the owner has none.
+const withNoList = async <T>(files: Files, { run }: Place, failed: T): Promise<T> => {
+  await files.remove(`${run}/moves.json`);
+  return failed;
+};
+
 const leftOutIn = (old: string, plan: string): Pick<PlanSummary, 'leftOut'> => {
   const titles = leftOutOf(old, plan);
   return titles.length === 0 ? {} : { leftOut: titles };
@@ -287,7 +293,7 @@ export const createPlan =
     if (!week.ok) return wrongText(textFile, week.error.message);
     const { plan, ...form } = week.value;
     const written = await writeFiles(deps.files, STEP, [[`${place.run}/moves.json`, cleanUp.value.moveList], ...carried.value.writes, [place.file, plan]]);
-    if (!written.ok) return written;
+    if (!written.ok) return withNoList(deps.files, place, written);
     await storeZone.markShown();
     await keepTold(deps.files, deps.home, failed, now);
     await keepPlacesShown(deps.files, deps.home, `${place.run}/no-access.json`, collected.value.record.startedAt);
