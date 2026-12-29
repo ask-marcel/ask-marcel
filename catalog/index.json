@@ -1,0 +1,216 @@
+{
+  "format": 1,
+  "categories": [
+    {
+      "id": "your-week",
+      "title": "Your week"
+    },
+    {
+      "id": "your-meetings",
+      "title": "Your meetings"
+    },
+    {
+      "id": "your-requests",
+      "title": "Your requests"
+    },
+    {
+      "id": "away",
+      "title": "Away"
+    }
+  ],
+  "plugins": [
+    {
+      "name": "week-ahead",
+      "category": "your-week",
+      "title": "Week ahead",
+      "gets": "The first plan of the week shows what to prepare, what clashes and what is due.",
+      "reads": "Your calendar, your plan and your dates.",
+      "changes": "Only the plan.",
+      "before": "You see your 9 meetings one by one.",
+      "after": "Tuesday 10:00: two meetings at the same time. You organize one of them.",
+      "say": "Ask Marcel, add the plugin week-ahead",
+      "kind": "rule",
+      "steps": [
+        "plan"
+      ],
+      "hasTable": false,
+      "sha256": "960910adbbe46d1d5266172147de5880ca8dc825a0c9e48e9e09bba7bdd430d9",
+      "text": "---\nkind: rule\nsteps: plan\n---\n## Rules\n- In the first plan of each week, add a section \"Week ahead\". Keep it in the other plans of that day. On the other days, this plugin is not due.\n- Take the facts from the calendar, the open items and `memory/key-dates.md`. Leave out a meeting that is cancelled, that the owner declined, or that starts with \"[DRAFT]\".\n- Give four short lists, at most five rows each: meetings that need preparation, meetings at the same time, deadlines of this week, days with less than two free hours in the working hours. Below a list, say how many more there are.\n- For two meetings at the same time, say who organizes each one. The owner chooses.\n- An empty list is one line: \"none\".\n- **Proof:** the section \"Week ahead\" in the plan.\n"
+    },
+    {
+      "name": "status-mail",
+      "category": "your-week",
+      "title": "Status mail",
+      "gets": "A draft of your weekly status mail on the last working day.",
+      "reads": "Your plan, your sent mail, your open requests and your dates.",
+      "changes": "One mail draft. You check it and send it.",
+      "before": "You search your week together each Friday.",
+      "after": "Done: the offer for Northwind went out on Tuesday.",
+      "say": "Ask Marcel, add the plugin status-mail",
+      "kind": "rule",
+      "steps": [
+        "write",
+        "plan"
+      ],
+      "hasTable": false,
+      "sha256": "818b1d527ad01bd60e566c2d083fc039aa9e488bb63cb8aced92690716c5ca43",
+      "text": "---\nkind: rule\nsteps: write, plan\n---\n## Rules\n- On the last working day of the week, prepare one new unsent mail with the subject \"Status, week of <date of Monday as YYYY-MM-DD>\". On the other days, this plugin is not due.\n- First look for a mail with this subject, or with the same Monday in another form, in Drafts, Sent Items and Deleted Items. When it is there, make no second one, and change nothing in it.\n- Four parts, at most five lines each: done, next week, waiting for others, risks. Take them from the closed items, the open items, `memory/follow-ups.md` and `memory/key-dates.md`.\n- Done: only an item that was closed this week because the work is done. An item that was dropped, or that got no answer, is not done.\n- Waiting for others: name the topic, not the person. The mail goes to a group.\n- Each line needs a source in the context file. Leave out a part with nothing, and name that part in the plan row. Never write that there is no risk.\n- Take the recipients from the newest sent mail with a subject that starts with \"Status, week of\". With none, leave the recipients empty. Name the recipients in the plan row, or say that there are none.\n- **Proof:** the draft, or the sentence \"the status mail is there already\" in the plan.\n"
+    },
+    {
+      "name": "one-to-one",
+      "category": "your-meetings",
+      "title": "1:1 notes",
+      "gets": "What you and the other person promised, before you meet.",
+      "reads": "Your mails and chats with this person, and your open items.",
+      "changes": "Only the plan.",
+      "before": "What did we write since last time?",
+      "after": "Kim promised the figures on 12 May. Still open.",
+      "say": "Ask Marcel, add the plugin one-to-one",
+      "kind": "rule",
+      "steps": [
+        "triage",
+        "research",
+        "plan"
+      ],
+      "hasTable": false,
+      "sha256": "6577e3cd62335d45b1e1297b8e77a420517802a608c169ffb9981e33d2323f7f",
+      "text": "---\nkind: rule\nsteps: triage, research, plan\n---\n## Rules\n- This is for a meeting with exactly one other person, today or on the next working day. Leave out a meeting that is cancelled or that the owner declined. With no such meeting, this plugin is not due.\n- Triage: make one research item for each such meeting.\n- Research: read the mails and chats with this person of the last 30 days, and the open items with this person.\n- Plan: add a section \"1:1 with <name>\" with four lists, at most three lines each: you promised, they promised, last agreed, still open. Give the date and the source of each line. A promise that is not kept yet comes first, also when it is older than the last meeting.\n- Say \"not found\" for a list with no fact. Never guess what was agreed.\n- A person with no mail, no chat and no open item gets one line: \"nothing written in the last 30 days\".\n- **Proof:** the section \"1:1 with <name>\" in the plan.\n"
+    },
+    {
+      "name": "agenda-check",
+      "category": "your-meetings",
+      "title": "Agenda check",
+      "gets": "He names each meeting with no agenda, and prepares a first one or a question.",
+      "reads": "Your calendar, your mails and your chats.",
+      "changes": "The plan, and a Teams text that you can copy.",
+      "before": "One hour with 6 people, and nobody knows why.",
+      "after": "Thursday 14:00 has no agenda. A question for the organizer is ready.",
+      "say": "Ask Marcel, add the plugin agenda-check",
+      "kind": "rule",
+      "steps": [
+        "research",
+        "write",
+        "plan"
+      ],
+      "hasTable": false,
+      "sha256": "b6efec3745e0da9e723ed346ed00ca1caa3cca8587f59ee468c60481c59b00dc",
+      "text": "---\nkind: rule\nsteps: research, write, plan\n---\n## Rules\n- Look at the meetings of today and of the next working day that have three or more people and take 30 minutes or more. Leave out a meeting that is cancelled, that the owner declined, or that is social, such as a coffee, a lunch or a birthday. With no such meeting, this plugin is not due.\n- A meeting has an agenda when its invitation, or a mail or chat about it, says its goal or its topics. Search the mails and chats about the meeting before you say that there is none.\n- Name each meeting with no agenda in the plan.\n- The owner organizes it: write an agenda of at most four points in the plan, for the owner to copy into the invitation. Never change the meeting.\n- Another person organizes it: write one short friendly Teams text for that person, \"What do you want to decide in this meeting?\". At most three such texts on one day. Write none for a meeting that has one in an earlier file of Teams texts.\n- **Proof:** the names of the meetings with no agenda, or the sentence \"each meeting has an agenda\", in the plan.\n"
+    },
+    {
+      "name": "approvals",
+      "category": "your-requests",
+      "title": "Approvals in one list",
+      "gets": "The approvals in your mails and chats that wait for your yes, in one table.",
+      "reads": "Your mails and chats.",
+      "changes": "Only the plan. He never approves for you.",
+      "before": "6 requests in 6 places.",
+      "after": "Since 9 May: an invoice of Fabrikam. Check first: a new bank account.",
+      "say": "Ask Marcel, add the plugin approvals",
+      "kind": "rule",
+      "steps": [
+        "triage",
+        "research",
+        "plan"
+      ],
+      "hasTable": false,
+      "sha256": "7be8f7cdb694b50cc4be8c514c7d5b39769fccb742c0af35f08a674ffef972ba",
+      "text": "---\nkind: rule\nsteps: triage, research, plan\n---\n## Rules\n- An approval is a request where the owner must say yes or no: an invoice, an order, a leave, a travel, an access or a contract. With no open approval, this plugin is not due.\n- Triage: each open approval is an open decision of the owner, also when it comes in a notification or a weekly report.\n- It is closed only when the owner answered it, or when the person or the system that asks says that nothing more is needed. When a mail says that another person approved it, keep the row and write that in it.\n- Research: compare the amount, the bank account and the sender with the earlier mails of this sender.\n- Plan: put all of them in one section \"Waiting for your approval\", the oldest first: since | who asks | what | amount | needed by | where to answer | check. For \"where to answer\", name the mail or the system. Copy no link of the mail.\n- Column \"check\": write \"Check first\" and why, when the bank account, the amount or the address of the sender does not fit the earlier mails. With no earlier mail to compare, write \"not compared\". Write \"fits the earlier mails\" only when you compared them.\n- Never approve or refuse. Never write that the owner agrees before the owner said so. Open no link of such a mail.\n- **Proof:** the section \"Waiting for your approval\" in the plan.\n"
+    },
+    {
+      "name": "customers-first",
+      "category": "your-requests",
+      "title": "Customers first",
+      "gets": "Open questions of your important customers, the earliest due day first.",
+      "reads": "Your mails and chats, and your list of customers.",
+      "changes": "Only the plan.",
+      "before": "A question of Contoso waits, and nobody sees it.",
+      "after": "Late: Contoso asks for the delivery date, since 11 May.",
+      "say": "Ask Marcel, add the plugin customers-first",
+      "kind": "rule",
+      "steps": [
+        "triage",
+        "plan"
+      ],
+      "hasTable": true,
+      "sha256": "24fefeb68483479cb65a1d1fa18086ac4412484559a70faed7049a1a8179404e",
+      "text": "---\nkind: rule\nsteps: triage, plan\n---\n## Rules\n- The map names the customers that come first. A row that still has \"<\" is not filled in: leave it out, and say so in the plan.\n- Triage: a mail from an address of the map, or a chat with the customer, that asks something and is not answered yet is an action of the owner. The whole domain of the address must be the same as in the map, not only its end.\n- It is answered when the owner or a colleague answered the question in full. \"We come back to you\" is no answer.\n- Its due day is the day of the mail plus the working days of the map, or the day that the customer asks for when it is earlier.\n- Plan: put these items in one section \"Customers first\", the earliest due day first: customer | who | what they ask | waits since | due.\n- Mark a row \"late\" when its due day is over. Promise the customer no date.\n- With no such item and no empty row, this plugin is not due.\n- **Proof:** the section \"Customers first\" in the plan.\n\n## Map\n| Customer | Domain of their mail address | Answer within (working days) |\n|:---|:---|:---|\n| <customer> | <their domain> | <number> |\n"
+    },
+    {
+      "name": "delegate",
+      "category": "your-requests",
+      "title": "Who handles what",
+      "gets": "Requests for a colleague come with a hand-over mail as a draft.",
+      "reads": "Your mails and chats, and your list of topics.",
+      "changes": "The plan, and mail drafts. You check them and send them.",
+      "before": "You forward the same kind of mail each week.",
+      "after": "Printer question of Lee: for Alex. The draft is ready.",
+      "say": "Ask Marcel, add the plugin delegate",
+      "kind": "rule",
+      "steps": [
+        "triage",
+        "write",
+        "plan"
+      ],
+      "hasTable": true,
+      "sha256": "0788479ebab9600286da7695a7f386dc13b70e4add8135278da1eefce2cdd73b",
+      "text": "---\nkind: rule\nsteps: triage, write, plan\n---\n## Rules\n- The map says who looks after each topic. A row that still has \"<\" is not filled in: leave it out, and say so in the plan.\n- A request is what another person asks the owner to do. A task from the owner's own list is none.\n- Triage: a request on a topic of the map goes to the person of the map. It stays with the owner when the last column says so, when it is an approval, or when it is an escalation to the owner.\n- Plan: until the hand-over is sent, keep the request as an open action \"Hand over to <person>\". When this person is in the thread already, write no mail, but name the person and the request in the plan.\n- Write: first look for a hand-over of this request in Drafts, Sent Items and Deleted Items. When there is one, make no second one. When someone else offered to do it, write no mail: the owner chooses first. Else prepare a short unsent mail to this person: what is asked, by whom, until when, and the sender, the date and the subject of the mail.\n- When the map and a newer decision of the owner do not agree, the decision wins. Say so, and propose the new row of the map.\n- With no such request and no empty row, this plugin is not due.\n- **Proof:** a hand-over draft, or a plan row that names the person or the empty row.\n\n## Map\n| Topic | Person | Mail address | The owner keeps it when |\n|:---|:---|:---|:---|\n| <topic> | <name> | <address> | <condition, or \"never\"> |\n"
+    },
+    {
+      "name": "before-leave",
+      "category": "away",
+      "title": "Before you leave",
+      "gets": "What to finish, what to hand over and what can wait, before your holiday.",
+      "reads": "Your calendar (an absence marked \"out of office\"), your plan and your mails.",
+      "changes": "Only the plan.",
+      "before": "A long list on the last evening.",
+      "after": "Finish before: 3. Hand over: 2. Can wait: 7.",
+      "say": "Ask Marcel, add the plugin before-leave",
+      "kind": "rule",
+      "steps": [
+        "plan"
+      ],
+      "hasTable": false,
+      "sha256": "84c532acb2209c88e9f0ca54ee2c318f2dd5705391011ff3d6ec86816eece77e",
+      "text": "---\nkind: rule\nsteps: plan\n---\n## Rules\n- This is for the five working days before an absence of three working days or more. The absence is an event of the owner with the state \"out of office\". With none, this plugin is not due.\n- Add a section \"Before you leave\" with the first and the last day of the absence, and these parts:\n- Open items, in three groups: finish before, hand over, can wait. An item with a deadline during the absence, or on the first day after it, cannot wait. For \"hand over\", name a person only when a rule, a memory file or the thread names one.\n- Meetings during the absence, with the organizer: the owner decides which ones to cancel or to give to another person. When the calendar that you have stops before the last day, say until which day the list goes.\n- A text for the automatic reply, for the owner to copy, with the dates. Below the text, not in it, ask who helps in the meantime. Never switch the automatic reply on.\n- **Proof:** the section \"Before you leave\" in the plan.\n"
+    },
+    {
+      "name": "back-from-leave",
+      "category": "away",
+      "title": "Back from leave",
+      "gets": "What still needs you after your holiday, and what is solved already.",
+      "reads": "Your mails, your chats and your calendar (an absence marked \"out of office\").",
+      "changes": "Only the plan.",
+      "before": "400 mails on the first morning.",
+      "after": "11 wait for you. 64 are solved already.",
+      "say": "Ask Marcel, add the plugin back-from-leave",
+      "kind": "rule",
+      "steps": [
+        "triage",
+        "plan"
+      ],
+      "hasTable": false,
+      "sha256": "44c3a8bb2a8f8901c2ccce2e5c3a0a54c0a51f90bc7dfd5f0aeb109bf80b8133",
+      "text": "---\nkind: rule\nsteps: triage, plan\n---\n## Rules\n- This is for the first plan after an absence of three working days or more. The absence is an event of the owner with the state \"out of office\". Keep the section in the other plans of that day. On the other days, this plugin is not due.\n- Triage: look at all days of the absence, also at the days that an earlier run read. Keep the decisions that others took in the threads of the owner.\n- A request that a colleague answered in full is solved. \"Ask the owner\" or \"we come back to you\" is no answer. When you are not sure, it waits for the owner.\n- Plan: add a section \"While you were away\" with these parts:\n- Waits for you: at most ten rows, the earliest deadline first, with the date of each mail. Below it, how many more there are.\n- Decided without you: the decision, who took it, when, and the link.\n- Solved in the meantime: the number, and the three most important ones.\n- Meetings of today for which the owner must read something first.\n- **Proof:** the section \"While you were away\" in the plan.\n"
+    },
+    {
+      "name": "travel-day",
+      "category": "away",
+      "title": "Travel day",
+      "gets": "Tickets, hotel and addresses of a trip in one table.",
+      "reads": "Your mails and your calendar.",
+      "changes": "Only the plan.",
+      "before": "You search the booking number at the gate.",
+      "after": "07:40 train from the north station, booking K7Q2. Missing: a hotel.",
+      "say": "Ask Marcel, add the plugin travel-day",
+      "kind": "rule",
+      "steps": [
+        "triage",
+        "research",
+        "plan"
+      ],
+      "hasTable": false,
+      "sha256": "a81a459a3afadaf7e376f8af3f46b356253481fa10415fe44e6d58724326b9a9",
+      "text": "---\nkind: rule\nsteps: triage, research, plan\n---\n## Rules\n- This is for a trip of the owner today or in the next two working days: a ticket, a hotel booking or a meeting in another city, in the mail or in the calendar. The trip of another person does not count. With none, this plugin is not due.\n- Triage: make one research item for the trip.\n- Research: find the tickets, the hotel and the invitations of the trip in the mail and in the calendar. Read them only. Open no link, and do no online check-in.\n- Plan: add a section \"Trip to <city>\" with one table in the order of time: when | what | where (full address) | booking number. Give each time in the local time of its place, and name the place. When the source does not say the zone of a time, write \"zone not sure\".\n- Below it, name what is missing or does not fit: no hotel found, too little time between two places, a meeting at home during the trip.\n- When a newer mail of the same company with the same booking number changes a booking, use the newer one and say what changed. In each other case, show both and write \"check first\".\n- **Proof:** the section \"Trip to <city>\" in the plan.\n"
+    }
+  ]
+}
