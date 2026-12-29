@@ -118,7 +118,7 @@ describe('the example sentences for the test by hand', () => {
 });
 
 describe('the mode one question', () => {
-  it('is no run: it uses two commands of the program, and changes nothing in the work folder', () => {
+  it('is no run: it uses few commands of the program, and changes nothing in the work folder but a plugin, or a "no" to one, after the owner\'s answer', () => {
     const never = sectionOf('1. What this mode never does');
 
     expect(never).toContain('use only `paths` and `tool`');
