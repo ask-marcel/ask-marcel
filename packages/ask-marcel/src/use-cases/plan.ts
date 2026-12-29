@@ -60,6 +60,8 @@ export type PlanDeps = {
   readonly computerZone: string;
   // The words that start a set-up of this workspace, or null with an older sync tool (`old-lists.ts`).
   readonly setUpCommand?: CommandStart | null;
+  // Is there a plugin, on, waiting or with a fault? Not given: the plan does not know.
+  readonly hasPlugins?: () => Promise<boolean>;
   // The plugins that wait for the owner's yes when the plan is written: a yes in the run takes one away.
   readonly offPlugins?: () => Promise<ReadonlyArray<OffPlugin>>;
 };
@@ -214,6 +216,11 @@ const checkedText = async (
   return checkedCleanUp(deps, text, place.run, mail);
 };
 
+const pluginsNow = async (deps: PlanDeps): Promise<{ readonly offPlugins: ReadonlyArray<OffPlugin>; readonly hasPlugins: boolean }> => ({
+  offPlugins: (await deps.offPlugins?.()) ?? [],
+  hasPlugins: (await deps.hasPlugins?.()) ?? true,
+});
+
 const slowIn = (collectText: string): Pick<PlanSummary, 'slowPlugins'> => {
   const slowPlugins = slowPluginsLine(timedSourcesOf(collectText));
   return slowPlugins === undefined ? {} : { slowPlugins };
@@ -263,7 +270,7 @@ export const createPlan =
       failed,
       changedNotes: changedNotesLines(await changedNotesFor(deps.files, deps.home, now), deps.store, copiesKept),
       keptNotes: keptNotesLines(await keptNotesFor(deps.files, deps.home, now), deps.store),
-      offPlugins: (await deps.offPlugins?.()) ?? [],
+      ...(await pluginsNow(deps)),
       stuck: await stuckNotes(deps.files, deps.store),
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
