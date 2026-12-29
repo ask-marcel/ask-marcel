@@ -13,7 +13,9 @@ import { readRunState } from './read-run-state.ts';
 // Only the owner can want such a close, and then its reason is in the next plan.
 
 const NO_PLAN =
-  'this run read changes and made no plan, so the owner would never hear of them: run `plan`, then `done`. Only when the owner says that he wants no plan: --no-plan "<his reason>"';
+  'this run read changes and made no plan, so the owner would never hear of them: run `plan`, then `done`. When your run has a plan, close it with the `collect.json` in its own folder. Only when the owner says that he wants no plan: --no-plan "<his reason>"';
+
+const REFUSED: Result<never, StepError> = err({ step: 'done', cause: 'no-plan', message: NO_PLAN });
 
 type Deps = { readonly files: Files; readonly home: string };
 
@@ -24,7 +26,7 @@ const needsPlan = async (files: Files, home: string, stamp: string): Promise<boo
 };
 
 // All that `done` refuses or keeps for another reason goes to `done`: a store that was not updated or is busy, a collect that is
-// closed already (phase 2 brings only its receipt), and one that can be the collect of another run.
+// closed already (phase 2 brings only its receipt), and one that can be the collect of another open run.
 const lacksPlan = async ({ files, home }: Deps, collectFile: string): Promise<boolean> => {
   const text = await files.readText(collectFile);
   const parsed = parseCollectRecord(text.ok ? text.value : '');
@@ -33,12 +35,13 @@ const lacksPlan = async ({ files, home }: Deps, collectFile: string): Promise<bo
   const { ok: isUpdated, storeBusy, startedAt, endedAt } = parsed.value;
   if (!isUpdated || storeBusy || (state.value !== undefined && Date.parse(state.value.cursor) === Date.parse(endedAt))) return false;
   const stamp = runStamp(new Date(startedAt));
-  return (await needsPlan(files, home, stamp)) && !(await isOtherRun(files, home, state.value, stamp));
+  return (await needsPlan(files, home, stamp)) && !(await isOtherRun(files, home, state.value, stamp, 'open'));
 };
 
+// The reason counts only for a run that needs a plan and has none: else the next plan would tell of a close that never was.
 export const createPlannedDone =
   (deps: Deps, done: Done): Done =>
-  async (collectFile, close): ReturnType<Done> => {
-    const refused: Result<never, StepError> = err({ step: 'done', cause: 'no-plan', message: NO_PLAN });
-    return close?.noPlan === undefined && (await lacksPlan(deps, collectFile)) ? refused : done(collectFile, close);
+  async (collectFile, close) => {
+    if (await lacksPlan(deps, collectFile)) return close?.noPlan === undefined ? REFUSED : done(collectFile, close);
+    return done(collectFile, close === undefined ? undefined : { pluginsFile: close.pluginsFile, noReceipt: close.noReceipt });
   };
