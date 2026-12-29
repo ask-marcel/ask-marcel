@@ -25,6 +25,11 @@ read is a major change.
   number for each point. A private and a group chat, a point on a person, on pay, health or a conflict, and a text for a person
   outside the company stay apart. A text of yesterday that you did not post comes back in the file of today with your words.
 - **If you made a short first page yourself,** with a rule plugin for example, switch that plugin off: you would get two pages.
+- **Your own notes in the plan are safe from the text of a mail.** When Marcel put a line "## Your notes" of a mail into the plan, the
+  next run took it for the start of your notes: they moved down under a copy of the old plan, and that copy grew each day. In two rare
+  cases, notes were lost from the plan: after you changed the heading of the section and put a mail with that line into it, or
+  below a block of code with no end. The file `plan-before.md` of that run still has them. Now the notes start below "Later this
+  week", whatever stands above. If your notes already hold a copy of an old plan, delete it there one time.
 
 ## 1.1.0 - 2026-12-30
 
