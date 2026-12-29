@@ -13,6 +13,8 @@ export type PlainFiles = {
   readonly list: (folder: string) => Promise<Result<ReadonlyArray<PlainEntry>, PlainFilesError>>;
   // `most`: a larger file is not read.
   readonly read: (path: string, most: number) => Promise<Result<Uint8Array, PlainFilesError>>;
+  // With the folders above it. One that is there stays as it is.
+  readonly makeFolder: (folder: string) => Promise<Result<true, PlainFilesError>>;
   // Makes a new file for this user only, with its folders. Never writes over one, and a failed write leaves no part of it.
   readonly create: (path: string, data: Uint8Array) => Promise<Result<true, PlainFilesError>>;
 };
