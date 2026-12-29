@@ -30,9 +30,13 @@ const kindOf = (info: Stats): PlainEntry['kind'] => {
   return info.isDirectory() ? 'folder' : 'other';
 };
 
-const entryAt = async (folder: string, name: string): Promise<PlainEntry> => {
-  const info = await lstat(path.join(folder, name));
-  return { name, kind: kindOf(info), size: info.size };
+// None for a name that went away after the list, as a half-written file does when it gets its own name. That is no reason to
+// say that the folder is not there.
+const entryAt = async (folder: string, name: string): Promise<ReadonlyArray<PlainEntry>> => {
+  const looked = await attempt('read-failed', async () => ok(await lstat(path.join(folder, name))));
+  if (looked.ok) return [{ name, kind: kindOf(looked.value), size: looked.value.size }];
+  if (looked.error.kind === 'not-found') return [];
+  throw new Error(looked.error.message);
 };
 
 // Windows has no such mark: there the look before the read is all.
@@ -87,7 +91,8 @@ export const createBunPlainFiles = (): PlainFiles => ({
       const info = await lstat(folder);
       if (!info.isDirectory()) return failure('not-plain', `${folder} is not a plain folder`);
       const names = await readdir(folder);
-      return ok(await Promise.all(names.map(async (name) => entryAt(folder, name))));
+      const entries = await Promise.all(names.map(async (name) => entryAt(folder, name)));
+      return ok(entries.flat());
     }),
   read: readAt,
   makeFolder: makeFolderAt,
