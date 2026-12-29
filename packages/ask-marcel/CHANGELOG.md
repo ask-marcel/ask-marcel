@@ -10,6 +10,10 @@ read is a major change.
   He answers first, offers one time in a conversation, and remembers a "no". He tries the rule on your real data with no change, shows
   the full text, and saves it only after your yes. He writes rules only: they start no program. In a scheduled run, or in a mode
   of the AI agent that skips questions, there is no offer and no yes.
+- **Ten plugins that everybody can add,** for the week, meetings, requests and holidays. "Ask Marcel, add the plugin week-ahead"
+  shows the whole text and asks for one yes. The texts are inside the program: nothing is downloaded. `plugins --catalog` lists them,
+  and `plugins --catalog <name>` lays one ready. The rows that you filled in stay when a new version has a new text, and a plugin
+  that you have is never changed without your yes.
 - **Your yes counts for exactly the text that you saw.** `plugins --draft <name>` checks a plugin text in the new folder
   `plugins-draft/` and gives a fingerprint. It warns about the usual forms of a password or a key, about signs that nobody can see,
   about words far behind empty space, about a plugin of this name that you switched off, and about a change that you did not see.

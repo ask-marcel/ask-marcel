@@ -65,10 +65,11 @@ Say **"Remove Ask Marcel"** to your AI agent, before you delete a folder. Did yo
 
 | For you | Only for developers |
 |:---|:---|
-| [Guide](docs/guide.md): install, first day, problems | [Plugins](docs/plugins.md): teach him a new source or rule |
-| [What stays on your computer](docs/your-data.md) | [Other ways to install](docs/other-installs.md), not ready yet |
-| [The background update](docs/background-update.md) | [Releases, and how to verify a zip](docs/releases.md) |
-| [New versions](docs/new-versions.md) | [Build from the source](docs/build.md) |
+| [Guide](docs/guide.md): install, first day, problems | [Other ways to install](docs/other-installs.md), not ready yet |
+| [Plugins](docs/plugins.md): teach him one more habit | [Releases, and how to verify a zip](docs/releases.md) |
+| [What stays on your computer](docs/your-data.md) | [Build from the source](docs/build.md) |
+| [The background update](docs/background-update.md) | [The catalogue of plugins](catalog/README.md) |
+| [New versions](docs/new-versions.md) | |
 
 ## The family
 

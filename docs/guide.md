@@ -94,6 +94,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 | To go on with a plan | "continue Ask Marcel" |
 | An answer | Just ask: "Did we decide on the launch date?" |
 | A reply | "Reply to Anna that I agree" |
+| A new habit in your plan | "Ask Marcel, which plugins can I add?" ([Plugins](plugins.md), from version 1.1.0 on) |
 | To sign in again | "Ask Marcel, sign in" |
 
 - After about one day, Marcel can ask you to sign in again. Sometimes a window opens for a moment and closes by itself: type nothing in it.
