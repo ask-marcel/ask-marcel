@@ -7,7 +7,8 @@ read is a major change.
 ## 1.3.0 - not public yet
 
 - **A `collect` that is stopped stops its plugins too.** Before, a plugin went on after Ctrl+C or a stop by the AI app, and the next run
-  started it a second time beside the first one. `kill -9`, and a hard end on Windows, can still leave a program.
+  started it a second time beside the first one. A sign-in or an update of the copy that runs is not cut: it goes on to its
+  end. `kill -9`, and a hard end on Windows, can still leave a program.
 
 ## 1.1.0 - not public yet
 

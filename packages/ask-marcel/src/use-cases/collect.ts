@@ -64,6 +64,8 @@ export type CollectSummary = {
 export type CollectDeps = {
   readonly files: Files;
   readonly processes: Processes;
+  // What starts the plugins, when it is another one: a plugin is stopped with Ask Marcel, and the sync tool goes on to its end.
+  readonly pluginProcesses?: Processes;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly store: string;
@@ -129,7 +131,7 @@ const runSource = async (deps: CollectDeps, source: Source): Promise<SourceRun> 
 // One source after the other: the sources share the network and some of them refuse parallel connections.
 const runAll = async (deps: CollectDeps, sources: ReadonlyArray<Source | SourceRun>): Promise<ReadonlyArray<SourceRun>> => {
   const runs: SourceRun[] = [];
-  for (const source of sources) runs.push('status' in source ? source : await runSource(deps, source));
+  for (const source of sources) runs.push('status' in source ? source : await runSource({ ...deps, processes: deps.pluginProcesses ?? deps.processes }, source));
   return runs;
 };
 

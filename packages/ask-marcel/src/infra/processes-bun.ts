@@ -92,8 +92,8 @@ const stopTree = async (pid: number): Promise<void> => {
   for (const one of tree) signal(one, 'SIGKILL');
 };
 
-// The programs that `run` started and that did not end so far. After `stopAll` no `run` gives an answer and none starts a program: this
-// program ends, and it must not take the stop for a failure of a source, or go on with the next one.
+// The programs that did not end so far. After `stopAll` no `run` gives an answer and none starts a program: this program ends, and it
+// must not take the stop for a failure of a source, or go on with the next one.
 type Running = { readonly pids: Set<number>; readonly isStopped: () => boolean };
 const never = async (): Promise<never> => Promise.withResolvers<never>().promise;
 
@@ -143,19 +143,23 @@ const startProcess = (command: ReadonlyArray<string>, cwd: string): Result<numbe
   }
 };
 
-// `stopAll`: stops what `run` started, as at the time limit, for a program that is asked to end. What `start` started goes on.
-export type BunProcesses = Processes & { readonly stopAll: () => Promise<void> };
+// `plugins`: starts a program that is stopped by `stopAll`, as at the time limit, when Ask Marcel is asked to end. What the others
+// start goes on to its own end: a sign-in that is cut can cost the owner a new one, and the sync tool has no clean stop.
+export type BunProcesses = Processes & { readonly plugins: Processes; readonly stopAll: () => Promise<void> };
 
 export const createBunProcesses = (resolve: Resolve = (program) => [program]): BunProcesses => {
   const pids = new Set<number>();
   let isStopped = false;
-  const running: Running = { pids, isStopped: () => isStopped };
-  return {
-    run: async (command, options) => runProcess(resolve, running, command, options),
+  const startedIn = (own: Set<number>): Processes => ({
+    run: async (command, options) => runProcess(resolve, { pids: own, isStopped: () => isStopped }, command, options),
     start: (command, options) => startProcess(command, options.cwd),
     isRunning,
     startOf: startOfProcess,
     placeHere: async () => placeHere(),
+  });
+  return {
+    ...startedIn(new Set()),
+    plugins: startedIn(pids),
     stopAll: async () => {
       isStopped = true;
       await Promise.all([...pids].map(async (pid) => stopTree(pid)));
