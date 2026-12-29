@@ -20,10 +20,13 @@ describe('the end of an install', () => {
   });
 
   it('asks it only after a new install, never after an update', () => {
-    const last = lineOf(textOf('INSTALL.md'), 'Say version, folder.');
+    const install = textOf('INSTALL.md');
+    const updated = lineOf(install, '- **You replaced or removed an old version:**');
 
-    expect(last).toContain('After a new install: `references/first-steps.md`');
-    expect(last).toContain('After an update: "run Ask Marcel" in a new session.');
+    expect(updated).toContain('say "run Ask Marcel" in a new session.');
+    expect(updated).toContain('Never open `first-steps.md`.');
+    expect(install.indexOf(updated)).toBeLessThan(install.indexOf('- **Only after a new install:** `references/first-steps.md`'));
+    expect(textOf('references', 'update.md')).toContain('this was an update: say "run Ask Marcel" in a new session, and never open `first-steps.md`.');
     expect(page).toContain('Then do not ask the question of section 1:');
     expect(lineOf(page, '- **It was an update.**')).toContain(
       'in any folder, also under its old name `ask-marcel-auto-chef`. It counts also when you removed or replaced it a moment ago.'

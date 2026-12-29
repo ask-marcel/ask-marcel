@@ -63,7 +63,7 @@ describe('no browser for the sign-in', () => {
   it('is the page for a computer with no screen at each place that starts a sign-in or a collect', () => {
     expect(lineOf(main, '- Sign-in: run')).toContain('Linux with no screen: the same page, before `login` and `collect`.');
     expect(lineOf(textOf('references', 'one-question.md'), '3. `browser_missing`')).toContain('Linux, no screen: the same page first.');
-    expect(lineOf(textOf('INSTALL.md'), '| Linux | The sign-in')).toContain('No screen: same page.');
+    expect(lineOf(textOf('INSTALL.md'), '| Linux | The sign-in')).toContain('No screen: section "Linux: no screen".');
     expect(sectionOf('Linux: no screen')).toContain('Then no new window opens for 15 minutes, and up to 1 hour after more failures, also under `xvfb-run -a`.');
   });
 });
