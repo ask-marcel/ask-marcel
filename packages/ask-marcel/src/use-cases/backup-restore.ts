@@ -1,6 +1,6 @@
 import type { Backup, BackupFile, LeftOut } from '../domain/backup-file.ts';
-import { MOST_BACKUP_BYTES, readBackup, textIn } from '../domain/backup-file.ts';
-import { partOf } from '../domain/backup-list.ts';
+import { isWholeRecord, MOST_BACKUP_BYTES, readBackup, textIn } from '../domain/backup-file.ts';
+import { partOf, TABLE_RECORDS } from '../domain/backup-list.ts';
 import { parseItemBook } from '../domain/items.ts';
 import { approvalsText, parseApprovals } from '../domain/plugin-approval.ts';
 import type { Result } from '../domain/result.ts';
@@ -47,6 +47,8 @@ type Changes = {
   readonly pluginsToApprove: ReadonlyArray<string>;
   // Plugin files that are here with another text, on or off: this text goes to the archive.
   readonly pluginsReplaced: ReadonlyArray<string>;
+  // Tables of the zip with no record of the program: each text in them counts as written by the owner from now on.
+  readonly rowsOfOwner: ReadonlyArray<string>;
 };
 export type RestoreShown = { readonly applied: false; readonly backup: BackupSeen; readonly now: BackupContent; readonly runOpen: boolean; readonly cloud?: string } & Changes;
 export type RestoreDone = {
@@ -58,8 +60,6 @@ export type RestoreDone = {
   readonly archive: string | null;
   // The week plan of the zip, for "Your notes".
   readonly plan: string | null;
-  // The rows of these tables count as written by the owner from now on: the program adds rows, and does not change these.
-  readonly rowsOfOwner: ReadonlyArray<string>;
 } & Changes;
 export type Restore = (options: RestoreOptions) => Promise<Result<RestoreShown | RestoreDone | BackupAsks, StepError>>;
 
@@ -70,8 +70,8 @@ const MOST_ZIP_BYTES = MOST_BACKUP_BYTES * 1.2;
 const APPROVALS = 'plugins-approved.json';
 // What belongs to the items and the memory from before: the cursor, the open runs, and what the program remembers of two tables.
 const OLD_STATE = ['state.json', 'runs', 'collect-last.json', 'open-plan.json', 'pending-run.json'];
-const OLD_TABLE_STATE = ['people-state.json', 'glossary-state.json'];
-const TABLES = ['memory/people.md', 'memory/glossary.md'];
+// The record that is here now never stays beside a table of the zip: each person who came in since would count as taken out by the owner.
+const OLD_TABLE_STATE = TABLE_RECORDS.map(({ record }) => record);
 
 const readZipAt = async ({ plain }: RestoreDeps, zip: string): Promise<Result<Backup, StepError>> => {
   const bytes = await plain.read(zip, MOST_ZIP_BYTES);
@@ -118,6 +118,12 @@ const memoryOnlyHere = ({ files, leftOut }: BackupParts, backup: Backup): Readon
   return [...files, ...leftOut].map(({ path }) => path).filter((path) => isMemory(path) && !inZip.has(path));
 };
 
+const recordsIn = ({ files }: Backup): ReadonlyArray<BackupFile> => files.filter((file) => partOf(file.path) === 'record' && isWholeRecord(file));
+const rowsOfOwner = (backup: Backup): ReadonlyArray<string> => {
+  const [paths, records] = [backup.files.map(({ path }) => path), recordsIn(backup).map(({ path }) => path)];
+  return TABLE_RECORDS.filter(({ table, record }) => paths.includes(table) && !records.includes(record)).map(({ table }) => table);
+};
+
 // A yes covers a text that the owner has here now. A plugin that comes from the zip loses it, also when the owner said yes to
 // the same text long ago: he can have switched it off since then.
 const approvalsAfter = async ({ files, home }: RestoreDeps, names: ReadonlyArray<string>): Promise<Result<ReadonlyArray<BackupFile>, StepError>> => {
@@ -153,11 +159,12 @@ const backupBefore = async (deps: RestoreDeps): Promise<Result<RestoreDone['befo
 
 type Change = { readonly coming: ReadonlyArray<BackupFile>; readonly swaps: ReadonlyArray<Swap>; readonly news: Omit<PluginNews, 'plugins'> };
 
-const changeOf = async (deps: RestoreDeps, { files }: Backup): Promise<Result<Change, StepError>> => {
+const changeOf = async (deps: RestoreDeps, backup: Backup): Promise<Result<Change, StepError>> => {
+  const { files } = backup;
   const { plugins, ...news } = await pluginNews(deps, files);
   const approvals = await approvalsAfter(deps, news.pluginsToApprove);
   if (!approvals.ok) return approvals;
-  const coming = [...files.filter(({ path }) => path === 'items.json' || isMemory(path)), ...plugins, ...approvals.value];
+  const coming = [...files.filter(({ path }) => path === 'items.json' || isMemory(path)), ...recordsIn(backup), ...plugins, ...approvals.value];
   const swaps = await swapsOf(deps, coming);
   return swaps.ok ? ok({ coming, swaps: swaps.value, news }) : swaps;
 };
@@ -197,7 +204,7 @@ const applyBackup = async (deps: RestoreDeps, backup: Backup): Promise<Result<Re
     before: before.value,
     archive: archive.value,
     plan: plan.value,
-    rowsOfOwner: TABLES.filter((table) => files.some(({ path }) => path === table)),
+    rowsOfOwner: rowsOfOwner(backup),
     memoryOnlyHere: memoryOnlyHere(present.value, backup),
     ...change.value.news,
   });
@@ -226,5 +233,6 @@ export const createRestore =
       memoryOnlyHere: memoryOnlyHere(present.value, backup.value),
       pluginsToApprove,
       pluginsReplaced,
+      rowsOfOwner: rowsOfOwner(backup.value),
     });
   };

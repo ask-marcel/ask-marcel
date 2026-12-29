@@ -1,25 +1,31 @@
 import { describe, expect, it } from 'bun:test';
 import { HOME, PLUGIN, WORK } from '../test-helpers/backup-world.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
+import { recordTexts } from '../test-helpers/record-world.ts';
 import type { RestoreWorld } from '../test-helpers/restore-world.ts';
-import { ARCHIVE, dataOn, restore, restoreWorld, settle } from '../test-helpers/restore-world.ts';
+import { ARCHIVE, dataOn, IN_ZIP, restore, restoreWorld, settle, zipOf } from '../test-helpers/restore-world.ts';
 
 const TEXTS = { [`${HOME}/plugins/tickets.md`]: 'my own', [`${HOME}/people-state.json`]: '{}', [`${HOME}/runs/a/b.json`]: '{}' };
+const RECORDS = await recordTexts();
 const MARK = `${HOME}/restore-pending.json`;
 const before = dataOn(restoreWorld({ texts: TEXTS }).disk);
 
 const CHANGES = new Set(['create', 'rename', 'remove', 'write']);
 // A world that is killed at its change number `at`, before the change or right after it. `calls` counts the changes.
-const killedAt = (at: number, texts: Readonly<Record<string, string>> = TEXTS): RestoreWorld & { readonly wake: () => void; readonly calls: () => number } => {
+const killedAt = (at: number, texts: Readonly<Record<string, string>> = TEXTS, zip = zipOf(IN_ZIP)): RestoreWorld & { readonly wake: () => void; readonly calls: () => number } => {
   let [calls, isAwake] = [0, false];
-  const world = restoreWorld({
-    texts,
-    fault: ({ act }) => {
-      if (isAwake || !CHANGES.has(act)) return;
-      calls += 1;
-      if (calls === at) throw new Error('killed');
+  const world = restoreWorld(
+    {
+      texts,
+      fault: ({ act }) => {
+        if (isAwake || !CHANGES.has(act)) return;
+        calls += 1;
+        if (calls === at) throw new Error('killed');
+      },
     },
-  });
+    {},
+    zip
+  );
   return {
     ...world,
     calls: () => calls,
@@ -51,16 +57,18 @@ const heldFor = (times: number): RestoreWorld => {
 
 describe('a restore that is stopped in the middle', () => {
   it.each([
-    ['in place of a file', TEXTS],
-    ['with a plugin that was not here', {}],
-  ])('at any change, %s, leaves the old data whole, or the new data whole, after the next command starts', async (_name, texts) => {
-    const whole = killedAt(0, texts);
+    ['in place of a file', TEXTS, IN_ZIP],
+    ['with a plugin that was not here', {}, IN_ZIP],
+    ['with the records of the tables', { ...TEXTS, [`${HOME}/people-apart.json`]: '{}' }, { ...IN_ZIP, ...RECORDS }],
+  ])('at any change, %s, leaves the old data whole, or the new data whole, after the next command starts', async (_name, texts, inZip) => {
+    const zip = zipOf(inZip);
+    const whole = killedAt(0, texts, zip);
     const old = dataOn(whole.disk);
     await restore(whole);
     const after = dataOn(whole.disk);
     const ends: string[] = [];
     for (let at = 1; at <= whole.calls(); at += 1) {
-      const world = killedAt(at, texts);
+      const world = killedAt(at, texts, zip);
       expect(await killed(restore(world))).toBe('killed');
       world.wake();
       expect(await settle(world)).toBe(true);
