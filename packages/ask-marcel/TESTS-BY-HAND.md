@@ -348,3 +348,16 @@ Then do these:
 | 10.4 | Ask for a reply to an old mail that has only plain text (no bold, no pictures). | One draft with your text is in Outlook, not two, and no empty one. |
 
 Write down each sentence that started the wrong thing: the description of the skill is then changed.
+
+## 11. A backup and the way back
+
+Use a work folder with invented data, or a copy that you can lose.
+
+| No | Do | It passes when |
+|:---|:---|:---|
+| 11.1 | On Windows, say: "Ask Marcel, make a backup". Open the zip in the Explorer. | Each file opens, also one whose name has a letter such as ß or 漢. |
+| 11.2 | The same on a Mac, in the Finder. | The same. |
+| 11.3 | Do 11.1 in a work folder below OneDrive, also when "Documents" is in OneDrive. | The agent names OneDrive and asks. After "no", there is no zip. |
+| 11.4 | Change an item, then say: "Ask Marcel, put my backup back". | You see what is in the zip and what gets lost before the question. After "yes", the old item is back, and the answer names the archive folder. |
+| 11.5 | Copy the zip from Windows to a Mac, and put it back in an empty work folder. Then say: "first Ask Marcel run". | The items and the memory are there, each plugin asks for a yes, and the run reads the last 14 days. |
+| 11.6 | Make a backup on a USB disk that is nearly full. | The answer says that the disk is full, and the disk has no new file. |
