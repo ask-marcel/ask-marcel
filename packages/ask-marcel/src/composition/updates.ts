@@ -34,10 +34,17 @@ const act = async (notice: UpdateNotice, wanted: UpdateAct): Promise<Result<Upda
   return wanted.kind === 'check' ? notice.check() : notice.tell();
 };
 
-export type UpdatesOptions = { readonly processes: Processes; readonly self: ReadonlyArray<string>; readonly isPackage: boolean; readonly release: string };
+export type UpdatesOptions = {
+  readonly processes: Processes;
+  readonly self: ReadonlyArray<string>;
+  readonly isPackage: boolean;
+  readonly release: string;
+  // The package is the zip for Bun: its next version is a zip for Bun too.
+  readonly isBun?: boolean;
+};
 export type Updates = NonNullable<PathsDeps['updates']> & { readonly run: (wanted: UpdateAct) => Promise<Result<UpdateAnswer, StepError>> };
 
-export const updatesFor = ({ processes, self, isPackage, release }: UpdatesOptions): Updates => {
+export const updatesFor = ({ processes, self, isPackage, release, isBun = false }: UpdatesOptions): Updates => {
   const folder = userFolderOf(process.platform, process.env);
   if (folder === undefined) {
     const message = 'this computer names no folder for the user, so Ask Marcel cannot keep the answer';
@@ -52,7 +59,7 @@ export const updatesFor = ({ processes, self, isPackage, release }: UpdatesOptio
     feed: createReleaseFeed(),
     stateFile: `${folder}/update.json`,
     installed: releaseOf(release) as Release,
-    computer: { platform: process.platform, arch: process.arch },
+    computer: { platform: process.platform, arch: process.arch, isBun },
     mayAsk: mayAskOf(isPackage, process.env),
   });
   // Not from the folder of the skill or of the work: Windows does not let anybody move or replace a folder that a program runs in.
