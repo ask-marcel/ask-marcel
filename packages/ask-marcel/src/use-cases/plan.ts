@@ -12,7 +12,7 @@ import { isThisWeek, leftOutOf, newNameLine, nextWeekLine, planFileName, planPar
 import { signInOf } from '../domain/plan-sign-in.ts';
 import type { PlanText } from '../domain/plan-text.ts';
 import { parsePlanText } from '../domain/plan-text.ts';
-import { renderPlan } from '../domain/plan-view.ts';
+import { blocksOutside, renderPlan } from '../domain/plan-view.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { runStamp } from '../domain/run-stamp.ts';
@@ -182,6 +182,18 @@ const placeOf = (deps: PlanDeps, now: Date, zone: string, startedAt: string): Pl
   return { run, file: `${deps.workspace}/${planFileName(weekStart)}`, before: `${run}/plan-before.md`, weekStart, today: localOf(now.toISOString(), zone).day };
 };
 
+// The text of the agent against the days that the plan shows, then its clean-up.
+const checkedText = async (
+  deps: PlanDeps,
+  { text, textFile, zone }: { readonly text: PlanText; readonly textFile: string; readonly zone: string },
+  place: Place,
+  mail: { readonly now: Date; readonly hasMail: boolean }
+): Promise<Result<Checked, StepError>> => {
+  const outside = blocksOutside(text.rows, place, zone);
+  if (outside !== undefined) return err({ step: STEP, cause: 'invalid-text', message: `cannot use the plan text in ${textFile}: ${outside}` });
+  return checkedCleanUp(deps, text, place.run, mail);
+};
+
 const slowIn = (collectText: string): Pick<PlanSummary, 'slowPlugins'> => {
   const slowPlugins = slowPluginsLine(timedSourcesOf(collectText));
   return slowPlugins === undefined ? {} : { slowPlugins };
@@ -201,7 +213,7 @@ export const createPlan =
     const zone = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig }, deps.computerZone);
     const place = placeOf(deps, now, zone.zone, collected.value.record.startedAt);
     const firstCopy = await firstCopyForPlan(deps, collected.value.record.startedAt);
-    const cleanUp = await checkedCleanUp(deps, text.value, place.run, { now, hasMail: firstCopy.news.noMail === undefined });
+    const cleanUp = await checkedText(deps, { text: text.value, textFile, zone: zone.zone }, place, { now, hasMail: firstCopy.news.noMail === undefined });
     if (!cleanUp.ok) return cleanUp;
     const carried = await carriedOf(deps, place);
     if (!carried.ok) return carried;
