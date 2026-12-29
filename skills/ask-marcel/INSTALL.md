@@ -45,6 +45,6 @@ Nothing starts the program before the yes.
 | Windows | `Get-AuthenticodeSignature "<exe>"` must give `Valid`, with the `thumbprint` of `signer`. With `signer` `null`: `NotSigned`. Else stop. |
 | Linux, Mac | `chmod +x <bin>/ask-marcel`. |
 | Mac | Not tested. macOS can block it: after a yes, `xattr -dr com.apple.quarantine "<bin>"`. |
-| Linux | The sign-in needs a screen (same page). No Edge and no Chrome: `references/browser.md`. |
+| Linux | The sign-in needs a screen (same page). No Edge and no Chrome: `references/browser.md`. No screen: same page. |
 
-Say version, folder, and what to write in a new session of the work folder: "first Ask Marcel run" (after an update: "run Ask Marcel"). Check there that you find the skill.
+Say version, folder, and for a new session of the work folder: "first Ask Marcel run" (after an update: "run Ask Marcel"). Check there that you find the skill.
