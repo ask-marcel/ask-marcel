@@ -120,6 +120,15 @@ export const roundsOf = (sources: ReadonlyArray<AskedSource>): ReadonlyArray<Ask
 };
 export const hasOwnName = ({ folder }: AskedSource): boolean => folder === undefined;
 
+// `names`: the names of the places that the owner said yes to, by the value of their flag. The command has their id, which is no word for him.
+type PlaceNames = ReadonlyMap<string, string>;
+export const asNamed = (source: AskedSource, names: PlaceNames): AskedSource => ({ ...source, name: names.get(source.flags[1] ?? '') ?? source.name });
+// The same for a source of the list of the sync tool, which has the id as its name until Microsoft gave the real one.
+export const awaitedAsNamed = (awaited: Awaited, names: PlaceNames): Awaited => {
+  const name = names.get(awaited.source);
+  return name === undefined ? awaited : { ...awaited, source: name, name: `${name}${awaited.name.slice(awaited.source.length)}` };
+};
+
 export const asAwaited = ({ kind, name, isAll, since, reason = '' }: AskedSource): Awaited => ({
   kind,
   name,
