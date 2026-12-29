@@ -90,6 +90,14 @@ const placesOf = async (deps: DraftDeps, name: string, file: string): Promise<Dr
   return { isSwitchedOff: off.ok || off.error.kind !== 'not-found', hidesChange: file !== path && live.ok && !hasYes(live.value) };
 };
 
+// The agent wrote its own text for a name of the catalogue: the owner could think that he gets the one of the catalogue.
+const otherTextOf = (name: string, match: CatalogMatch | undefined): ReadonlyArray<string> =>
+  match === 'other-text'
+    ? [
+        `the catalogue has another text for "${name}". Does the owner want that one? Then delete this draft, and run "plugins --catalog ${name}". Else tell him that this text is not the one of the catalogue`,
+      ]
+    : [];
+
 export const createPluginDraft =
   (deps: DraftDeps): PluginDraft =>
   async (name) => {
@@ -102,6 +110,7 @@ export const createPluginDraft =
     const paths = files.map(({ path }) => path);
     const command = commandOfPlugin(plugin);
     const known = deps.catalog?.find((one) => one.name === name);
+    const match = known && matchOf(text, known);
     const needsProof = (plugin.kind === 'rule' || plugin.kind === 'agent') && proofOf(plugin.rules) === null;
     return ok({
       name,
@@ -112,9 +121,9 @@ export const createPluginDraft =
       replaces: file.startsWith(DRAFTS) && live.ok && live.value,
       command,
       files: paths,
-      warnings: warningsOf({ text, needsProof, overLimit, program: warningOf(command, paths), places: await placesOf(deps, name, file) }),
+      warnings: [...warningsOf({ text, needsProof, overLimit, program: warningOf(command, paths), places: await placesOf(deps, name, file) }), ...otherTextOf(name, match)],
       fingerprint: fingerprintOf(files),
-      ...(known !== undefined && { catalog: matchOf(text, known) }),
+      ...(match !== undefined && { catalog: match }),
       text,
     });
   };
