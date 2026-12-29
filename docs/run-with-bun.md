@@ -10,6 +10,7 @@ This way comes with version 1.0.1.
 
 - Bun 1.4.5 or newer: `bun --version` shows yours.
 - All that the [guide](guide.md#what-you-need) says: a Microsoft 365 work account, an AI agent, and Edge or Chrome.
+- On Linux and Mac, a skills folder with no `?` and no `\` in its path. Bun cannot start a file there.
 
 ## Install
 
@@ -18,6 +19,8 @@ This way comes with version 1.0.1.
 3. Drop it into your AI agent, and write: "Install this skill." From here, the [guide](guide.md#install) counts.
 
 Your agent starts Ask Marcel for you. **Do you start it yourself? Use only the full command that it gives, never `bun <file>`:** without the options in that command, Bun can run code from the folder that you are in.
+
+Did you set `BUN_OPTIONS` or `BUN_INSPECT_PRELOAD` on your computer? Bun follows them before Ask Marcel starts, and they can name code to run. On Linux and Mac, `bin/ask-marcel` removes them for its start. On Windows, and in each command that starts Bun directly, they count: remove them yourself if you do not want that.
 
 ## Update
 
@@ -42,10 +45,43 @@ Unzip a second copy, and open `ask-marcel/bin/program/`. Each part is one file: 
 
 ## Build it yourself
 
-You need the three repositories next to each other. The [build page](build.md) names the folders. Then, in `packages/ask-marcel`:
+You need Git, a network, and the Bun version that `release-pins.json` names: another Bun writes other files. The build uses three repositories, next to each other in one folder:
 
-```bash
-bun run scripts/build-package.ts --unsigned --platform bun
-```
+| Repository | What it holds |
+|:---|:---|
+| [ask-marcel](https://github.com/ask-marcel/ask-marcel) | Ask Marcel and the build |
+| [ask-marcel-office-sync](https://github.com/ask-marcel/ask-marcel-office-sync) | The tool that makes your copy |
+| [ask-marcel-office-cli](https://github.com/ask-marcel/ask-marcel-office-cli) | The tools to sign in, read and write |
 
-The zip is in `dist/`. Your fingerprint is not the one of the release, because a zip holds its time. So compare the files in `bin/program/`. A few lines that start with `init_`, which the bundler of Bun writes, can still differ from build to build.
+1. Get the three, and take the tag of your version. The build refuses a later commit with the same version.
+
+   ```bash
+   git clone https://github.com/ask-marcel/ask-marcel
+   git clone https://github.com/ask-marcel/ask-marcel-office-sync
+   git clone https://github.com/ask-marcel/ask-marcel-office-cli
+   git -C ask-marcel checkout v1.0.1
+   ```
+
+2. Open `ask-marcel/packages/ask-marcel/release-pins.json`. Take the `commit` of `sync` and the one of `office`.
+
+   ```bash
+   git -C ask-marcel-office-sync checkout <commit of sync>
+   git -C ask-marcel-office-cli checkout <commit of office>
+   ```
+
+3. Install the libraries of each one. No script of a library runs.
+
+   ```bash
+   (cd ask-marcel-office-sync && bun install --frozen-lockfile --ignore-scripts)
+   (cd ask-marcel-office-cli && bun install --frozen-lockfile --ignore-scripts)
+   cd ask-marcel/packages/ask-marcel
+   bun install --frozen-lockfile --ignore-scripts
+   ```
+
+4. Build the zip. It is then in `dist/`.
+
+   ```bash
+   bun run scripts/build-package.ts --unsigned --platform bun
+   ```
+
+Your fingerprint is not the one of the release, because a zip holds its time. So compare the files in `bin/program/`. In the files of the three office tools (`ask-marcel-office-auth.js`, `-read.js` and `-write.js`), some hundred lines can still differ from build to build: the bundler of Bun writes them, in small blocks whose names start with `init_`. The other five files are the same.

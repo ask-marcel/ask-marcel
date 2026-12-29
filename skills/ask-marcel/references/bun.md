@@ -14,6 +14,7 @@ This zip holds no compiled program. Bun (https://bun.sh), a program that the own
 - `<bun>` is the full path of `bun.exe`: from the PATH, else `%USERPROFILE%\.bun\bin\bun.exe`. In PowerShell, put `&` before the line.
 - **Always use the whole command, also in a brief for a helper agent, in a scheduled run and in a line for the owner.** Without the two options, Bun can run code from the folder where you start it, before Ask Marcel can stop it. Never write `bun <file>`, `bunx` or `bun run`.
 - For the tools, use the `command` arrays of `paths`, complete, as always.
+- `BUN_OPTIONS` and `BUN_INSPECT_PRELOAD` in the environment of the owner can make Bun run other code first. `bin/ask-marcel` removes them. A command that starts Bun directly, so each one on Windows, does not. Never set them yourself.
 - On Windows, write no `.cmd` or `.bat` file for it: `cmd` can read a part of an address as a second command.
 
 ## 2. The install
@@ -33,6 +34,7 @@ An install can change from one form to the other: section 5 of `update.md` is th
 |:---|:---|
 | "there is no Bun on this computer", or Windows finds no `bun` | Bun was removed or moved. The owner installs it again, or takes the normal zip. |
 | "it needs Bun ... or newer" | The owner updates Bun. |
+| "Bun cannot run a file in a folder with ? or \ in its name" | Linux, Mac: the skill must go to another folder. Ask the owner which one. |
 | "Bun must get the two settings files" | The command was not complete. Use the line of the message. |
 
 The background update needs Bun too. When Bun moved, the next `paths` corrects the job. When Bun is gone, the job starts nothing and says nothing: the owner sees it at the next run or question, because then nothing of Ask Marcel starts.
