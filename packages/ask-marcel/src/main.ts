@@ -11,11 +11,13 @@ import {
   exitCodeOfWritePlan,
   exitCodeOfWriteUndo,
 } from './composition/exit-code.ts';
+import { bunFormNow } from './composition/bun-start.ts';
 import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
 import { jobFor } from './composition/job.ts';
 import { updatesFor } from './composition/updates.ts';
 import { setUpCommandOf } from './composition/set-up-command.ts';
+import { BUN_CONFIG, BUN_LAUNCHER, BUN_START, BUN_TSCONFIG } from './domain/bun-start.ts';
 import { NEW_HOME } from './domain/old-names.ts';
 import type { OffPlugin } from './domain/off-plugins.ts';
 import { offPluginsOf } from './domain/off-plugins.ts';
@@ -98,14 +100,18 @@ const logger = createWinstonLogger('warn');
 
 // The tools of the package are in the program of the package (ask-marcel.exe, or ask-marcel on Linux and Mac) or in
 // its folder, and VERSION.json is one folder up. A run starts these tools before the ones on the PATH.
-const ownProgram = ownProgramOf(process.execPath);
+// In the package for Bun, the program is a file that Bun runs.
+const bun = bunFormNow();
+const ownProgram = bun === undefined ? ownProgramOf(process.execPath) : path.join(bun.folder, BUN_START);
+const startFiles = bun === undefined ? [] : [BUN_LAUNCHER, BUN_CONFIG, BUN_TSCONFIG].map((name) => path.join(bun.folder, name));
 const versionFile = ownProgram === undefined ? undefined : await files.readText(path.join(path.dirname(ownProgram), '..', 'VERSION.json'));
 // The one exe of the package holds the tools too: its entry names them (scripts/package/one-exe.ts).
 const inside = (globalThis as { readonly askMarcelInsideTools?: ReadonlyArray<string> }).askMarcelInsideTools ?? [];
-const tools = createBunTools({ ownProgram, inside, versions: versionFile?.ok === true ? toolVersionsOf(versionFile.value) : {} });
-const processes = createBunProcesses((program) => commandOf({ ownProgram, inside }, program));
+const places = { ownProgram, inside, ...(bun !== undefined && { start: bun.command }) };
+const tools = createBunTools({ ...places, versions: versionFile?.ok === true ? toolVersionsOf(versionFile.value) : {} });
+const processes = createBunProcesses((program) => commandOf(places, program));
 // The command that starts ask-marcel again (store-setup --background): the exe, or bun with the main module.
-const self = ownProgram === undefined ? [process.execPath, Bun.main] : [process.execPath];
+const self = bun?.command ?? (ownProgram === undefined ? [process.execPath, Bun.main] : [process.execPath]);
 const job = jobFor({ processes, logger, self, isPackage: ownProgram !== undefined, platform: process.platform, environment: process.env });
 
 // Each command gets only the plugins that the owner said yes to. The plugins folder is `<workspace>/.marcel/plugins`.
@@ -120,7 +126,7 @@ const approvalOf = (pluginsFolder: string): ApprovalDeps => {
     workspace: path.dirname(home),
     approvalsFile: `${home}/plugins-approved.json`,
     listAll,
-    ...(ownProgram !== undefined && { ownProgram }),
+    ...(ownProgram !== undefined && { ownProgram, startFiles }),
   };
 };
 const listPluginsOf = (pluginsFolder: string): ListPlugins => createApprovedPlugins(approvalOf(pluginsFolder));
@@ -178,7 +184,7 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
     print(packageJson.version);
     return EXIT_DONE;
   }
-  const updates = updatesFor({ processes, self, isPackage: ownProgram !== undefined, release: packageJson.release });
+  const updates = updatesFor({ processes, self, isPackage: ownProgram !== undefined, release: packageJson.release, isBun: bun !== undefined });
   if (options.command === 'update') return answer(await updates.run(options.act), renderUpdate, () => EXIT_DONE);
   if (options.command === 'plugins-approve') return answer(await createApprovePlugins(approvalOf(options.pluginsFolder))(options.names), renderApproval, () => EXIT_DONE);
   return answer(await createPaths({ tools, version: packageJson.version, ...(job !== undefined && { correctJob: job.correct }), updates })(), renderPaths, () => EXIT_DONE);
