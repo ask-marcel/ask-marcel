@@ -32,7 +32,7 @@ In this text, "ask the owner" means a choice question, and "a helper agent" mean
 
 ## Paths and commands
 
-- `<package>`: the folder of this file. Give absolute paths in each brief.
+- `<package>`: the folder of this file. Give each helper the absolute `<workspace>`, `<run>` and `<package>`.
 - `<ask-marcel>`: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac). Find it in this order: in `<package>`, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, read `INSTALL.md`. With only `bin/ask-marcel.js` on Windows, `<ask-marcel>` is the whole command of `references/bun.md`: never shorten it.
 - A tool as a command (`ask-marcel-office-sync get <address>`, `ask-marcel-office-read <command>`): start the `command` array of that tool in the output of `paths`, then the arguments. That is `<ask-marcel> tool <tool> <arguments>`. Give the array in each brief that uses a tool.
 - `<workspace>`: the folder where the owner starts the run. Its data is in `<workspace>/.marcel/`.
