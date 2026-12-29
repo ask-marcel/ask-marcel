@@ -16,7 +16,7 @@ export const pageOf = (fields: Partial<PlanView>): string => weekOf(fields, SHOR
 export const sectionIn = (page: string, title: string): string =>
   page
     .split(`\n## ${title}\n`, 2)[1]
-    ?.split(/\n## |\n\nLater, nothing/, 1)[0]
+    ?.split(/\n## |\n\nLater: |\n\nWith no date: |\n\nWrite your own remarks/, 1)[0]
     ?.trim() ?? 'none';
 export const textWith = (firstPage: Partial<FirstPage>, text: Partial<PlanText> = {}): PlanText => ({
   ...NO_TEXT,
@@ -33,6 +33,4 @@ export const rowIds = (page: string): ReadonlyArray<string> => {
   return [...own, ...cells.flatMap((ids) => ids.split(' '))];
 };
 export const countsIn = (page: string): number =>
-  page
-    .matchAll(/^(?:Also due today or late|Other decisions|Also to chase today or late|Later, nothing to do today): \*\*(\d+)\*\*/gm)
-    .reduce((sum, [, count]) => sum + Number(count), 0);
+  page.matchAll(/^(?:Also due today or late|Other decisions|Also to chase today or late|Later|With no date): \*\*(\d+)\*\*/gm).reduce((sum, [, count]) => sum + Number(count), 0);
