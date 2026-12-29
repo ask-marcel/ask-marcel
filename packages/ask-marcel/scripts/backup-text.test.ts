@@ -33,6 +33,9 @@ describe('the words on a backup', () => {
   it('show the answer of the program before the yes to a restore, and give no yes for a plugin', () => {
     expect(back.indexOf('It changes nothing.')).toBeLessThan(back.indexOf('Shall I put this backup back?'));
     expect(back).toContain('The request for a restore is not this yes');
+    expect(back.split('3. Ask:', 2)[0]).toContain('`pluginsReplaced`: these plugins are here with another text');
+    expect(back).toContain('When `pluginsReplaced` is not empty, the question also says');
+    expect(back).toContain('it has no list of the newer ones');
     expect(back).toContain('The backup never says yes for the owner.');
     expect(back).toContain('It can hold a file with a key');
   });
