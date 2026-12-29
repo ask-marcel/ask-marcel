@@ -585,7 +585,7 @@ Any plugin can have a `## Research` section: the commands or the MCP tools that 
 bun run scripts/build-package.ts
 ```
 
-The build makes one zip for each platform, each with its checksum file, in `dist/` (git-ignored). `--platform <name>` makes one zip, for a local test. A release build makes the three zips from the same commit and the same code.
+The build makes one zip for each platform, each with its checksum file, in `dist/` (git-ignored). `--platform <name>` makes one zip, for a local test. A release build makes the four zips from the same commit and the same code.
 
 | File | Content |
 |:---|:---|
@@ -597,6 +597,8 @@ The build makes one zip for each platform, each with its checksum file, in `dist
 | `win-x64` | `bun-windows-x64` | `bin/ask-marcel.exe` | `published only after the smoke test on Windows x64 in this release run` |
 | `linux-x64` | `bun-linux-x64` | `bin/ask-marcel` | `published only after the smoke test on Linux x64 in this release run` |
 | `macos-arm64` | `bun-darwin-arm64` | `bin/ask-marcel` | `published only after the smoke test on macOS arm64 in this release run` |
+
+The fourth zip, `ask-marcel-bun.zip` (`--platform bun`), is for people who have Bun. It is one for the three systems, because nothing in it is compiled: `bin/program/` has one readable file for Ask Marcel and for each tool, made by the same bundler with the same patches (`scripts/package/bun-zip.ts`). `bin/ask-marcel` starts it on Linux and Mac, and on Windows an agent starts Bun with `bin/ask-marcel.js`. Both give Bun two settings files of ours as options, since Bun else runs code that a settings file of the start folder names. The start file refuses to go on without them. In `VERSION.json`, `platform` is `bun`, `exe` is `null`, `start` names the start file, and `needsBun` is the version of the build, the oldest one that starts it. `scripts/smoke-bun.ts` tests it on each system, and `scripts/smoke-forms.ts` the change from one form to the other on Linux.
 
 The zip holds `VERSION.json`, so `tested` cannot change after the test: it names the rule of the release, and `run` gives the address of the release run. In a zip of another build, `tested` is `not by the build`, and there is no `run`.
 
