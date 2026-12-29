@@ -221,8 +221,8 @@ describe('a sign-in that needs the owner', () => {
   it('is named with words of its own, for the sign-in and for a missing browser', async () => {
     const [person, browser] = [await tickWith(failedWith('no sign-in', signIn)), await tickWith(failedWith('no sign-in', { status: 'needs-browser', reason: 'x' }))];
 
-    expect(person.log?.runs).toEqual([{ at: NOW, result: 'failed', cause: 'sign-in', reason: 'Microsoft wants you to sign in again. Say "sign in".', seconds: 20 }]);
-    expect(browser.log?.runs).toMatchObject([{ cause: 'browser', reason: 'Ask Marcel finds no browser to sign in. Say "sign in".' }]);
+    expect(person.log?.runs).toEqual([{ at: NOW, result: 'failed', cause: 'sign-in', reason: 'Microsoft wants you to sign in again. Say "Ask Marcel, sign in".', seconds: 20 }]);
+    expect(browser.log?.runs).toMatchObject([{ cause: 'browser', reason: 'Ask Marcel finds no browser to sign in. Say "Ask Marcel, sign in".' }]);
   });
 
   it('is no failure while the old sign-in still works', async () => {

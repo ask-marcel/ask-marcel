@@ -8,7 +8,7 @@ import { createPlan } from './plan.ts';
 const AT = '2026-12-07T09:05:00.000Z';
 const HOME = 'work/.marcel';
 const ON = { isOn: true, since: '2026-12-01T08:00:00.000Z', days: ['mon'], from: '07:00', to: '17:00', pausedUntil: null };
-const FAILED = { at: '2026-12-07T09:00:00.000Z', result: 'failed', cause: 'sign-in', reason: 'Microsoft wants you to sign in again. Say "sign in".' };
+const FAILED = { at: '2026-12-07T09:00:00.000Z', result: 'failed', cause: 'sign-in', reason: 'Microsoft wants you to sign in again. Say "Ask Marcel, sign in".' };
 
 const headWith = async (texts: Readonly<Record<string, string>>, signIn?: object): Promise<ReadonlyArray<string>> => {
   const summary = { ok: true, startedAt: AT, endedAt: AT, sources: [], agentPlugins: [], signIn };
@@ -23,7 +23,7 @@ it('the plan says under its title that the background update stopped working, an
   const on = { [`${HOME}/background.json`]: JSON.stringify(ON) };
 
   const head = await headWith({ ...on, ...log });
-  expect(head.slice(1, 4)).toEqual(['', '**The background update has not worked since Friday 14:30: Microsoft wants you to sign in again. Say "sign in".**', '']);
+  expect(head.slice(1, 4)).toEqual(['', '**The background update has not worked since Friday 14:30: Microsoft wants you to sign in again. Say "Ask Marcel, sign in".**', '']);
   expect(head[4]).toStartWith('- Made: ');
   for (const other of [await headWith(log), await headWith(on), await headWith({ ...on, ...log }, { status: 'ok', endsAt: null })]) {
     expect(other[2]).toStartWith('- Made: ');
