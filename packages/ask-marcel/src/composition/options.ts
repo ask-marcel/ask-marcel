@@ -30,6 +30,8 @@ export type Options =
       // The workspace folder, and the folder with the name from before the first release (`check` names it).
       readonly home: string;
       readonly oldHome: string;
+      // The files over their limit whose size the owner accepts.
+      readonly accept?: ReadonlyArray<string>;
     }
   // `outFile`: the file that gets the summary too (`--out`). `isComplete`: each source is updated, also when the copy is fresh.
   | {
@@ -137,7 +139,7 @@ export const USAGE = [
   '       ask-marcel update [--skip <version> | --off | --on]',
   '       ask-marcel plugins [--workspace <folder>]',
   '       ask-marcel plugins approve <name> [<name>]... [--workspace <folder>]',
-  '       ask-marcel check [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel check [--workspace <folder>] [--store <folder>] [--accept <file>]...',
   '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete]',
   '       ask-marcel changes --collect <file> [--workspace <folder>] [--store <folder>]',
   '       ask-marcel done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>]',
@@ -315,10 +317,12 @@ const contextFileOptions = (context: Context): Result<Options, OptionsError> => 
     : ok({ command: 'context-file', contextFolder: `${context.home}/context`, thread });
 };
 
-// The name after each --keep-folder: a mail folder whose threads stay. The flag can come more than one time.
+// The word after each place of a flag that can come more than one time.
+const valuesOf = (flags: ReadonlyArray<string>, name: string): ReadonlyArray<string> => flags.flatMap((flag, at) => (flag === name ? (flags[at + 1] ?? '') : []));
+
+// The name after each --keep-folder: a mail folder whose threads stay.
 const keepFoldersOf = (flags: ReadonlyArray<string>): ReadonlyArray<string> | undefined => {
-  const names: string[] = [];
-  for (const [at, flag] of flags.entries()) if (flag === '--keep-folder') names.push(flags[at + 1] ?? '');
+  const names = valuesOf(flags, '--keep-folder');
   return names.some((name) => name.trim() === '' || name.startsWith('--')) ? undefined : names;
 };
 
@@ -396,6 +400,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
       marker: context.marker,
       home: context.home,
       oldHome: `${context.workspace}/${OLD_HOME}`,
+      ...(context.flags.includes('--accept') && { accept: valuesOf(context.flags, '--accept') }),
     }),
   // The archive months older than 12 months go only with this flag: the owner's yes.
   tidy: (context) => ok({ command: 'tidy', pluginsFolder: context.pluginsFolder, home: context.home, deleteArchives: context.flags.includes('--delete-archives') }),

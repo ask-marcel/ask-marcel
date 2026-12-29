@@ -52,6 +52,7 @@ import { renderWriteApply } from './presenter/render-write-apply.ts';
 import { renderWritePlan } from './presenter/render-write-plan.ts';
 import { renderWriteUndo } from './presenter/render-write-undo.ts';
 import type { ApprovalDeps } from './use-cases/approve-plugins.ts';
+import { createAcceptSizes } from './use-cases/accept-sizes.ts';
 import { createApprovedPlugins, createApprovePlugins } from './use-cases/approve-plugins.ts';
 import { createChanges } from './use-cases/changes.ts';
 import { createCheckWorkspace } from './use-cases/check-workspace.ts';
@@ -346,6 +347,10 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
       ...workspace,
       computerZone: computerZoneNow(),
     };
+    if (options.accept !== undefined) {
+      const accepted = await createAcceptSizes({ files, clock: createSystemClock(), ...folders })(options.accept);
+      if (!accepted.ok) return answer(accepted, String, () => EXIT_DONE);
+    }
     const check = createCheckWorkspace({ files, tools, processes, logger, clock: createSystemClock(), ...folders });
     return answer(await check(list), renderReadiness, (readiness) => (readiness.ready ? EXIT_DONE : EXIT_DONE_WITH_FAILURES));
   }
