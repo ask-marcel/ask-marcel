@@ -24,7 +24,7 @@ Did you set `BUN_OPTIONS` or `BUN_INSPECT_PRELOAD` on your computer? Bun follows
 
 ## Update
 
-Ask Marcel tells you about a new version and names this zip again. Install it the same way. You can also change to the normal zip, or back: your copy, your plan and your sign-in stay. After such a change, a [plugin](plugins.md) that starts Ask Marcel is off until you say yes to it again.
+Ask Marcel tells you about a new version and names this zip again. Install it the same way. You can also change to the normal zip, or back: your copy, your plan and your sign-in stay. On Windows, a [plugin](plugins.md) that starts Ask Marcel is then off: its command must change, and you say yes to it again.
 
 ## What is different
 
