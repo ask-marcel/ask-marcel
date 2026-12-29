@@ -31,10 +31,10 @@ read is a major change.
   below a block of code with no end. The file `plan-before.md` of that run still has them. In a plan that this version writes, a
   line of a mail no longer moves your notes. An older plan with such a line can get one last copy of the old plan in your notes at
   the first run: delete it there one time.
-- **A preparation stands one time in the plan.** From the second day on, it came twice: as a preparation, and as its draft in your
-  calendar.
-- **A block that moves says where it goes.** The plan is written before your yes to the changes, so a moved block stood at its old
-  time with no word.
+- **A preparation can stand one time in the plan.** From the second day on, it came twice: as a preparation, and as its draft in your
+  calendar. Marcel now names the draft that a preparation belongs to. When he names none, both stay: no draft disappears.
+- **A block that moves says so.** The plan is written before your yes to the changes, so a moved block stood at its old time with no
+  word. Now its row says that this run asks to change its time. The new time is in the list of changes.
 - **"Remove Ask Marcel" asks before it changes anything.** Marcel could switch off the background update first, and ask then.
 - **The plan says "Plugins: none"** when you have no plugin, and no longer speaks of a receipt.
 - **No news gets lost without a plan.** When Marcel read your new mails and made no plan, he could close the run, and the next plan did
