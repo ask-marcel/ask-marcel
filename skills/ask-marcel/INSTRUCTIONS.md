@@ -185,7 +185,7 @@ A scheduled run starts with no owner. Phase 1 asks nothing.
 3. Do step 8, and step 9 for the items that wait for no decision: the mail drafts and the Teams texts. Write the `ops.json` files too.
 4. Write the plan (step 10). Each open question is a `decision` item. Then run `write plan` to find the refused lines, and correct them. Never run `write apply` or a separate write. Write no question on them in `questions.md`: step 11 of phase 2 asks.
 5. Run `snapshot` (step 11), then run `done --collect <collect-file>`.
-6. Write `<pending-file>`: the run folder, the end time of phase 1, the count of questions, and the separate writes that wait.
+6. Write `<pending-file>`: the run folder, the end time, the count of questions, the separate writes that wait.
 
 **Phase 2** ("continue Ask Marcel", or the owner opens the session of phase 1):
 
@@ -193,7 +193,7 @@ A scheduled run starts with no owner. Phase 1 asks nothing.
 2. If phase 1 ended more than 4 hours ago, do step 2, step 3 and the Inbox sort of step 8 again before the questions. Give the triage only the new changes, and add them to the same plan. Remove each question that a new message answered.
 3. Ask the clean-up of the files over their limit first. Then ask the owner the questions of `questions.md`, the most urgent first. Record each answer (step 7). After the owner saw the `moved` news, delete `.marcel/moved.json`.
 4. Do step 9 for the items that waited: the last drafts. After a new collect, copy each `<run>/writes/<group>/ops.json` of phase 1 to the same place in the new `<run>`.
-5. Do steps 10 and 11. Step 11 makes a new batch and asks its question. Delete `<pending-file>` at the end.
+5. Do steps 10 and 11. Step 11 makes a new batch and asks its question for the first time. Delete `<pending-file>` at the end.
 
 ## Modes
 
