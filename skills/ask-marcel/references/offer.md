@@ -1,6 +1,8 @@
 # Offer and build a plugin
 
-A plugin is a short text with a rule that Marcel obeys each time he makes a plan.
+A plugin is a rule that Marcel obeys in each plan.
+
+`<ask-marcel>` is the program: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac), first in the folder of this skill, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. Windows, with only `bin/ask-marcel.js`: the whole command of `bun.md`. `<workspace>` is the folder that has `.marcel/`.
 
 ## 1. When to offer
 
@@ -28,7 +30,7 @@ When you are not sure, offer nothing.
 
 One question, the last one of the answer or of the run, in the language of the owner. Say what he gets: "Shall I put this in your plan every Monday from now on? I can build a small plugin for it: a short text with your rule."
 
-With an offer, do not run `update` in this conversation, unless he asks for it, also when `paths` gave `update`: it starts seven quiet days, and he would not hear of the version.
+With an offer, do not run `update` in this conversation, unless he asks for it, also when `paths` gave `update`.
 
 - **Yes:** section 4. It switches nothing on.
 - **No:** write one line in `memory/feedback.md`: "No plugin offer: <topic> (<YYYY-MM-DD>, the owner said no), last used: <YYYY-MM-DD>". Say: "Fine. I will not offer this again." When he wants no offers at all, the line is "Never offer plugins". In a run, set "last used" to today when such a line stops an offer.
@@ -47,11 +49,11 @@ The test: can you say it in one line, and does it only change something that you
 
 ## 4. Build it
 
-In a run, build after `done`: a plugin that comes during a run has no receipt.
+In a run, build after `done`.
 
 1. **Ask what is missing.** At most three questions, one at a time: what exactly, when, and where he wants to see it.
 2. **Look for a rule that says the same or the opposite,** in the plugins, in `.marcel/plugins-off/` and in `memory/feedback.md`. The same: propose a change of that plugin. Switched off: ask if he wants that one again. A new one beside it gets another name, only `delegate` keeps its name. Does one of `plugins --catalog` do it? Offer that one (`catalog.md`). The opposite: memory wins over a plugin, so show him the line, and ask if it goes.
-3. **Write the text**, in the language of the owner, into `<workspace>/.marcel/plugins-draft/<name>.md`: a short name with lower-case letters, digits and hyphens, a letter first. Nothing reads this folder, so nothing is on. A table of who owns which topic is always `delegate`: the helpers look for this name. Write and delete nothing in `plugins-off/`.
+3. **Write the text**, in the language of the owner, into `<workspace>/.marcel/plugins-draft/<name>.md`: a short name with lower-case letters, digits and hyphens, a letter first. A table of who owns which topic is always `delegate`: the helpers look for this name. Write and delete nothing in `plugins-off/`.
    - Only the kind `rule`: it starts no program. `steps` names the steps that obey it: `triage`, `research`, `decisions`, `write`, `plan`.
    - Leave `always` out. With `always: true`, each refresh goes on, also with nothing new: only for a rule that must work without news. Tell the owner.
    - A plugin has no clock: it works when the owner makes a plan. So write "in the first plan of each week", not "on Monday".
@@ -59,7 +61,7 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
    - Never write a rule that sends, posts, invites or deletes, or that takes away a yes of the owner. Say that Marcel does not do this, and what he can do.
    - No password, token or key.
    - One line "Proof": what the plan or the closing answer shows when the rule was used (`plugins.md`, section 3).
-4. **Let the program check it:** `<ask-marcel> plugins --draft <name> --workspace <workspace>`. It changes nothing. Repair a refusal and each line of `warnings`, then run it again. A warning on a switched-off plugin, or on a change with no yes, is no repair: ask him.
+4. **Let the program check it:** `<ask-marcel> plugins --draft <name> --workspace <workspace>`. Repair a refusal and each line of `warnings`, then run it again. A warning on a switched-off plugin, or on a change with no yes, is no repair: ask him.
 5. **A trial.** Do what the rule says one time, on the real data, with the commands of `question-routes.md`: read it first. Only read. No draft, no task, no change of the plan. Say: "With this rule, today's plan would say: ...". With no example, say so. A search that failed or that you did not make is no "nothing found": say "not tried".
 6. **Show it and ask.** Only after `--draft` gave you its `fingerprint`, in one message:
    - one sentence on what it does, and one on when. The lines at the top "tell the program when to use the rule";
@@ -68,7 +70,7 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
    - the full text of the file in a code block, word for word: `text` of the last `--draft`;
    - the question: "Shall I switch it on?" Options: "Yes (Recommended)", "No", "Change something".
 7. **After the yes** (section 5), run `<ask-marcel> plugins approve <name> --shown <fingerprint> --workspace <workspace>`, with the `fingerprint` that came with the text that he saw. The program puts exactly this text in `plugins/`, switches it on and deletes the draft. Move no file yourself. Then run `plugins`: the name must be in its list, not in `waiting`. Refused: the text is another one now, go back to step 4.
-8. Say: "It is on, from your next plan. Say "change", "switch off" or "remove <name>" at any time."
+8. Say: "It is on, from your next plan. Say "change", "switch off" or "remove <name>"."
 
 When he changes one word, go back to step 4, show the full text again and ask again. On a "no" here, delete the draft. It is no line in `feedback.md`, unless he wants no such offer.
 
@@ -109,7 +111,7 @@ Never publish a plugin, and never send one to anybody.
 
 ## 7. The same request on another day
 
-Only in a run with the owner, at step 11, before you look at section 1. After one question, keep no list: his words are enough there (section 1).
+Only in a run with the owner, at step 11, before you look at section 1. After one question, keep no list: his words are enough there.
 
 Take each thing that the owner asked for in this conversation beside the plan itself: a question on his data, a list, a check. Not a correction (`learn-loop.md`), not an answer to your question, not a plugin that he asks for. Each one is a row of `learn/candidates.md`:
 
