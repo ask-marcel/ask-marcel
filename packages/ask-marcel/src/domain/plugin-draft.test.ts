@@ -66,6 +66,18 @@ describe('a password or a key in a plugin', () => {
   });
 });
 
+describe('the edges of a password or a key', () => {
+  it('a space before the sign, no space after it, and a word in one piece have the warning too', () => {
+    const lines = ['password : Summer2026', 'mot de passe:Ete2026x', 'contrasena: Verano26', 'Contraseña: Verano26', 'wachtwoord=Zomer2026', 'apikey: 12345678'];
+    for (const line of lines) expect([line, warned(line)]).toEqual([line, [`${SECRET} (line 1)`]]);
+  });
+
+  it('a value or a key that is too short has none', () => {
+    const lines = ['password: no', 'mot de passe: non', 'token: no', 'eyJhbG', 'sk-one', 'AKIA12', 'ghp_one', 'github_pat_one', 'xoxb-one'];
+    for (const line of lines) expect([line, warned(line)]).toEqual([line, []]);
+  });
+});
+
 describe('the other warnings before a yes', () => {
   it('names a sign that nobody can see, but not a tab, a line end or a joiner inside a word', () => {
     for (const sign of ['\u{200B}', '\u{202E}', '\u{E0041}', '\u{AD}', '\u{0}', '\u{2028}', '\u{3164}', '\u{FEFF}'])
