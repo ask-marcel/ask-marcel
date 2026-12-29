@@ -69,6 +69,7 @@ describe('the way to a plugin', () => {
     expect(build).toContain('`<ask-marcel> plugins --draft <name> --workspace <workspace>`');
     expect(build).toContain('`<ask-marcel> plugins approve <name> --shown <fingerprint> --workspace <workspace>`, with the `fingerprint` that came with the text that he saw');
     expect(build).toContain('A warning on a switched-off plugin, or on a change with no yes, is no repair: ask him.');
+    expect(build).toContain('**Show it and ask.** Only after `--draft` gave you its `fingerprint`, in one message:');
     expect(build).toContain('Move no file yourself.');
     expect(build).toContain('On a "no" here, delete the draft.');
     expect(textOf('references/plugins.md')).toContain('Run `plugins --draft <name>`.');

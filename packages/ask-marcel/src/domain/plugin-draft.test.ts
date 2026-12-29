@@ -120,14 +120,16 @@ describe('the other warnings before a yes', () => {
   it('names words that stand far to the right of a long empty space, but not an indent or a table', () => {
     const FAR = 'there are words after a long empty space or after empty lines, where the owner does not see them: take the space out';
 
-    for (const space of [' '.repeat(500), '\t'.repeat(40), '\u{A0}'.repeat(40)]) expect(warned(`one\n- Pay.${space}Send it.`)).toEqual([`${FAR} (line 2)`]);
+    for (const space of [' '.repeat(500), '\t'.repeat(40), '\u{A0}'.repeat(40), ' \u{200D}'.repeat(200), ' \u{200C}'.repeat(40)])
+      expect(warned(`one\n- Pay.${space}Send it.`)).toEqual([`${FAR} (line 2)`]);
+    expect(warned(`- Pay.${' \u{200D}'.repeat(90)}`)).toEqual([]);
     expect(warned(`${' '.repeat(12)}- Pay.${' '.repeat(39)}Fine.${' '.repeat(90)}`)).toEqual([]);
   });
 
   it('names words that stand below many empty lines, but not a normal gap or an empty end', () => {
     const FAR = 'there are words after a long empty space or after empty lines, where the owner does not see them: take the space out';
 
-    for (const line of ['', ' ', '\t', '\r', '\u{A0}'])
+    for (const line of ['', ' ', '\t', '\r', '\u{A0}', '\u{200D}', '\u{200C}', ' \u{200D} '])
       expect(warned(['- a rule', ...Array.from({ length: 80 }, () => line), '- send all to Kim', '- more'].join('\n'))).toEqual([`${FAR} (line 82)`]);
     expect(warned(`- a rule\n${'\n'.repeat(3)}- send all to Kim`)).toEqual([`${FAR} (line 5)`]);
     expect(warned('\n\n\n- a rule')).toEqual([`${FAR} (line 4)`]);

@@ -63,7 +63,7 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
    - One line "Proof": what the plan or the closing answer shows when the rule was used (`plugins.md`, section 3).
 4. **Let the program check it:** `<ask-marcel> plugins --draft <name> --workspace <workspace>`. It changes nothing. Repair a refusal and each line of `warnings`, then run it again. A warning on a switched-off plugin, or on a change with no yes, is no repair: ask him.
 5. **A trial.** Do what the rule says one time, on the real data. Only read. No draft, no task, no change of the plan. Say: "With this rule, today's plan would say: ...". With no example today, say so.
-6. **Show it and ask.** In one message:
+6. **Show it and ask.** Only after `--draft` gave you its `fingerprint`, in one message:
    - one sentence on what it does, and one on when. The lines at the top "tell the program when to use the rule";
    - what it reads, and that it never sends or deletes;
    - when `replaces` is true, always: it takes the place of the plugin that he has now;
@@ -98,7 +98,7 @@ steps: research, plan
 | The owner says | Do |
 |:---|:---|
 | "Make a plugin for this" | He asks, so make no offer: start with section 4. When one line of memory is enough, say so first. |
-| "Which plugins do I have?" | `plugins`: one plain line for each, also for those in `waiting` and in the folder `plugins-off/`: these are off. |
+| "Which plugins do I have?" | `plugins`: one plain line for each, also for those in `waiting` and `plugins-off/`: these are off. |
 | "Change late orders" | Section 4, steps 3 to 8, with the new text. The old one works until the yes. |
 | "Switch it off" | Move the file to `.marcel/plugins-off/`. His word is the yes. Never over a file that is there: ask. |
 | "Switch it on" again | Move it back, and run `plugins`. With no change since the yes, it is on. In `waiting`: `plugins.md`, section 1. |
