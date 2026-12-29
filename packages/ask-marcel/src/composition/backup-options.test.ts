@@ -31,6 +31,23 @@ describe('the command line of a backup', () => {
 
     expect(refused.ok ? '' : refused.error.message).toEndWith(BACKUP_USAGE);
     expect(BACKUP_USAGE).toContain('ask-marcel backup [--to <folder>] [--cloud-ok]');
+    expect(BACKUP_USAGE).toContain('ask-marcel backup restore <zip> [--apply] [--cloud-ok]');
+  });
+
+  it('takes the zip to put back, and changes nothing with no --apply', () => {
+    expect(read('backup', 'restore', 'a.zip')).toMatchObject({ order: { kind: 'restore', zip: full('a.zip'), apply: false, cloudOk: false } });
+    expect(read('backup', 'restore', 'a.zip', '--apply', '--cloud-ok', '--workspace', '/other')).toMatchObject({
+      workspace: '/other',
+      order: { kind: 'restore', zip: full('a.zip'), apply: true, cloudOk: true },
+    });
+  });
+
+  it('refuses a restore with no zip, with two, and with a flag of the other command', () => {
+    expect(read('backup', 'restore')).toBe('backup restore needs the path of a backup, a zip');
+    expect(read('backup', 'restore', '--apply')).toBe('backup restore needs the path of a backup, a zip');
+    expect(read('backup', 'restore', 'a.zip', 'b.zip')).toBe('backup restore does not know "b.zip"');
+    expect(read('backup', 'restore', 'a.zip', '--to', 'x')).toBe('backup restore does not know "--to"');
+    expect(read('backup', '--apply')).toBe('backup does not know "--apply"');
   });
 });
 
@@ -40,6 +57,6 @@ describe('a backup', () => {
   });
 
   it('ends with another code while it waits for the yes of the owner', () => {
-    expect([exitCodeOfBackup({ made: true }), exitCodeOfBackup({ made: false })]).toEqual([0, 3]);
+    expect([exitCodeOfBackup({ made: true }), exitCodeOfBackup({ made: false, ask: 'cloud' })]).toEqual([0, 3]);
   });
 });

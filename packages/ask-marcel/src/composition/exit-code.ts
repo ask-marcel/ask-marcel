@@ -26,5 +26,5 @@ export const exitCodeOfWriteApply = (summary: { readonly notDone: ReadonlyArray<
 export const exitCodeOfWriteUndo = (summary: { readonly lines: ReadonlyArray<{ readonly complete: boolean }>; readonly noUndo: ReadonlyArray<unknown> }): number =>
   summary.noUndo.length === 0 && summary.lines.every((line) => line.complete) ? EXIT_DONE : EXIT_DONE_WITH_FAILURES;
 
-// Nothing was written yet: the zip has no password, and the folder is in a cloud.
-export const exitCodeOfBackup = (summary: { readonly made: boolean }): number => (summary.made ? EXIT_DONE : EXIT_DONE_WITH_FAILURES);
+// Nothing was written yet: the zip has no password, and the folder is in a cloud. Only this answer has `ask`.
+export const exitCodeOfBackup = (summary: object): number => ('ask' in summary ? EXIT_DONE_WITH_FAILURES : EXIT_DONE);
