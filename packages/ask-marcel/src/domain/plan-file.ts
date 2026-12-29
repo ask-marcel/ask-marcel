@@ -103,6 +103,8 @@ export const planFileName = (weekStart: string): string => `ask-marcel-plan-${we
 // The file of this week with the old name: the run has written no file with the new name yet.
 export const isThisWeek = (name: string, weekStart: string): boolean => name === `${OLD_PLAN}${weekStart}.md`;
 
+export const isPlanName = (name: string): boolean => PLAN_NAME.test(name);
+
 const dayOfPlan = (name: string): string => PLAN_NAME.exec(name)?.[1] ?? '';
 // The day decides. At the same day the new name is the later one, though its letters sort before the old one.
 const planKey = (name: string): string => `${dayOfPlan(name)} ${name.startsWith(OLD_PLAN) ? 0 : 1}`;
