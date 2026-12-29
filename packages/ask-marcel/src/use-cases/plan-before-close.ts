@@ -12,7 +12,7 @@ import { readRunState } from './read-run-state.ts';
 // Only the owner can want such a close, and then its reason is in the next plan.
 
 const NO_PLAN =
-  'this run read changes and made no plan, so the owner would never hear of them: run `plan`, then `done`. When your run has a plan, close it with the `collect.json` in its own folder. Only when the owner says that he wants no plan: --no-plan "<his reason>"';
+  'this run read changes and made no plan, so the owner would never hear of them: run `plan`, then `done`. When your run has a plan, close it with the `collect.json` in its own folder. Only when the owner says that he wants no plan: --no-plan "<his reason>". Put the news into `items` before that: no later run gives them again';
 
 // The collect can then be the one of the other run, so the word of the owner does not count.
 const OTHER_RUN =

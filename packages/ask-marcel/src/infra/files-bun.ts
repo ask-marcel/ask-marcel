@@ -41,15 +41,26 @@ const existsAt = async (path: string): Promise<Result<boolean, FilesError>> => {
   }
 };
 
+const removeAt = async (target: string): Promise<Result<true, FilesError>> => {
+  try {
+    await rm(target, { recursive: true, force: true });
+    return ok(true);
+  } catch (error) {
+    return err({ kind: 'remove-failed', path: target, message: formatError(error) });
+  }
+};
+
 // The text goes to a file next to the target, then a rename puts it in place: a stop never leaves half a file.
 const writeTextAt = async (target: string, text: string): Promise<Result<true, FilesError>> => {
+  const temporary = `${target}.${process.pid}.tmp`;
   try {
     await mkdir(path.dirname(target), { recursive: true });
-    const temporary = `${target}.${process.pid}.tmp`;
     await Bun.write(temporary, text);
     await rename(temporary, target);
     return ok(true);
   } catch (error) {
+    // The owner sees the folder of the plan: no rest of a write stays in it.
+    await removeAt(temporary);
     return err({ kind: 'write-failed', path: target, message: formatError(error) });
   }
 };
@@ -76,15 +87,6 @@ const folderBytesAt = async (folder: string): Promise<Result<number, FilesError>
     return ok(sizes.reduce((total, info) => (info.isFile() ? total + info.size : total), 0));
   } catch (error) {
     return err(failureAt(folder, error));
-  }
-};
-
-const removeAt = async (target: string): Promise<Result<true, FilesError>> => {
-  try {
-    await rm(target, { recursive: true, force: true });
-    return ok(true);
-  } catch (error) {
-    return err({ kind: 'remove-failed', path: target, message: formatError(error) });
   }
 };
 
