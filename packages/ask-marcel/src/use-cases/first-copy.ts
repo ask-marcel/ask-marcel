@@ -1,7 +1,9 @@
 import type { AskedFlags, AskedSource, Waiting } from '../domain/asked-source.ts';
 import {
   asAwaited,
+  asNamed,
   askedSourcesOf,
+  awaitedAsNamed,
   flagsOf,
   hasOwnName,
   holesOf,
@@ -15,6 +17,7 @@ import {
 } from '../domain/asked-source.ts';
 import type { Awaited, FirstCopy, NoMail } from '../domain/first-copy.ts';
 import { CHOSEN_FILE, COMPLETE, parseFirstCopy, SET_UP_STOPPED, whyMissing } from '../domain/first-copy.ts';
+import { ANSWERS_FILE, parseAnswers } from '../domain/new-places.ts';
 import { isWrongName } from '../domain/plain-reason.ts';
 import { hasSource, isSourceFolder } from '../domain/store-sources.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
@@ -46,6 +49,12 @@ type AskedSources = ReadonlyArray<AskedSource>;
 const listText = async ({ files, store }: Omit<Places, 'home'>): Promise<string | undefined> => {
   const text = await files.readText(`${store}/${CHOSEN_FILE}`);
   return text.ok && parseFirstCopy(text.value) !== undefined ? text.value : undefined;
+};
+
+// The names that the owner saw in the question on his new places.
+const placeNames = async ({ files, home }: Places): Promise<ReadonlyMap<string, string>> => {
+  const text = await files.readText(`${home}/${ANSWERS_FILE}`);
+  return parseAnswers(text.ok ? text.value : '').names;
 };
 
 // The top folders of the store that hold a source, or nothing when the program cannot tell.
@@ -137,7 +146,8 @@ export const settleAsked = async (places: Places, { runs, startedAt, isLast }: S
   );
   await keepWaiting(places, { sources: heard, settled: startedAt });
   const list = (await listText(places)) ?? '';
-  return taken.filter((one) => hasOwnName(one) && !isInList(list, one));
+  const names = await placeNames(places);
+  return taken.filter((one) => hasOwnName(one) && !isInList(list, one)).map((one) => asNamed(one, names));
 };
 
 // Does the store have a calendar? Undefined: the program cannot tell.
@@ -158,10 +168,14 @@ export const firstCopyNow = async (places: Places, sync: StoreSync | undefined):
   const waiting = await stillWaiting(places, (await askedBefore(places, sync)) ?? []);
   // A set-up that ended and brought nothing: no update goes on with it.
   const isStopped = sync?.end !== null && !(await hasAnySource(places, chosen));
+  const names = await placeNames(places);
   return {
-    ...chosen,
+    refused: chosen.refused.map((one) => awaitedAsNamed(one, names)),
     ...(unsure !== undefined && { unsure }),
-    missing: [...chosen.missing, ...waiting.map((one) => asAwaited(one)).map((one) => (isStopped && !isWrongName(whyMissing(one)) ? { ...one, reason: SET_UP_STOPPED } : one))],
+    missing: [
+      ...chosen.missing.map((one) => awaitedAsNamed(one, names)),
+      ...waiting.map((one) => asAwaited(asNamed(one, names))).map((one) => (isStopped && !isWrongName(whyMissing(one)) ? { ...one, reason: SET_UP_STOPPED } : one)),
+    ],
   };
 };
 
