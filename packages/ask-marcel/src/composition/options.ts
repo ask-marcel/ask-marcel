@@ -70,6 +70,8 @@ export type Options =
       readonly pluginsFolder: string;
       readonly pluginsFile: string | null;
       readonly noReceipt: string | null;
+      // The reason of the owner for a close with no plan.
+      readonly noPlan?: string;
     }
   // `background-job`: what the job of the scheduler starts, for each work folder. `isHold`: the job goes away before an update of Ask Marcel.
   | { readonly command: 'background-job'; readonly isHold: boolean }
@@ -151,7 +153,7 @@ export const USAGE = [
   '       ask-marcel check [--workspace <folder>] [--store <folder>] [--accept <file>]...',
   '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete]',
   '       ask-marcel changes --collect <file> [--workspace <folder>] [--store <folder>]',
-  '       ask-marcel done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>] [--no-plan <reason>]',
   '       ask-marcel background [on [--days <mon-fri> --from <07:00> --to <17:00>] | pause --until <YYYY-MM-DD> | off] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel tidy [--workspace <folder>] [--delete-archives]',
   '       ask-marcel snapshot --collect <file> --input <file> [--workspace <folder>]',
@@ -198,6 +200,7 @@ const doneOptions = (context: Context): Result<Options, OptionsError> => {
   const [pluginsFile, noReceipt] = [flagOf(context.flags, '--plugins', ''), flagOf(context.flags, '--no-receipt', '')];
   if (pluginsFile !== '' && noReceipt !== '') return refuse('done takes --plugins or --no-receipt, not both');
   const receipt = { pluginsFile: pluginsFile === '' ? null : pluginsFile, noReceipt: noReceipt === '' ? null : noReceipt };
+  const noPlan = flagOf(context.flags, '--no-plan', '').trim();
   return withCollect('done', context, {
     command: 'done',
     workspace: context.workspace,
@@ -206,6 +209,7 @@ const doneOptions = (context: Context): Result<Options, OptionsError> => {
     collectFile: context.collectFile,
     pluginsFolder: context.pluginsFolder,
     ...receipt,
+    ...(noPlan !== '' && { noPlan }),
   });
 };
 

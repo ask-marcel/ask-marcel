@@ -259,6 +259,8 @@ const withAge = async (
   return `${digest.trimEnd()}\n\n${nothingNewWords({ ...times, restAsOf }, zone)}`;
 };
 
+const summaryText = (summary: ChangesSummary): string => `${JSON.stringify({ ...summary, ...(!summary.nothingNew && { needsPlan: true }) }, null, 2)}\n`;
+
 // `at`: the end time of the collect of the run. `restAsOf`: only after a small fetch.
 const report = async (
   deps: ChangesDeps,
@@ -316,7 +318,8 @@ const report = async (
     ...failed.names,
     ...copy.names,
   };
-  // `done` reads `nothingNew` in the summary: with nothing new, only the `always` plugins need a receipt entry.
+  // `done` reads `nothingNew` in the summary: with nothing new, only the `always` plugins need a receipt entry. With
+  // `needsPlan`, it closes only after a plan (`plan-before-close.ts`).
   const written = await writeFiles(deps.files, 'writeChanges', [
     [full.changesFile, rows],
     [full.digestFile, digest],
@@ -324,7 +327,7 @@ const report = async (
     [full.noAccessFile, `${JSON.stringify(list, null, 2)}\n`],
     ...writes,
     [full.inboxFile, inboxListText(inbox)],
-    [summaryPath(deps.home, stamp), `${JSON.stringify(full, null, 2)}\n`],
+    [summaryPath(deps.home, stamp), summaryText(full)],
   ]);
   return written.ok ? ok(full) : written;
 };
