@@ -11,6 +11,8 @@ read is a major change.
   it was wrong.
 - **A file over its limit can stay as it is.** You say yes one time, and `check --accept <file>` remembers it. The file is in the list again
   only when it is more than a quarter larger. For one file over 48 KB, no yes counts: an agent can miss its end.
+- **On Linux and Mac, a plugin that starts Ask Marcel stays on after a change between the normal zip and the zip for Bun.** The program
+  compares the files, not only their names. On Windows, the command in the plugin must change, so it needs a new yes.
 
 ## 1.0.1 - 2026-12-29
 

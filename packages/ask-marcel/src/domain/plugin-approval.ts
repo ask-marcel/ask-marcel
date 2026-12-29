@@ -66,6 +66,8 @@ const NO_PROGRAM = 'no program file of this command was found: a later change of
 export const warningOf = (command: string | null, files: ReadonlyArray<string>): string | undefined =>
   command === null || files.some((file) => isProgram(file)) ? undefined : NO_PROGRAM;
 
+const START_END = '.js';
+
 // The files that are new, changed or gone since the yes. `own`: the hash of the program that runs now, or in the
 // package for Bun of each file that starts it. The owner installed it, and it is the one that looks here: a new yes for it
 // protects from nothing. So a program that the yes covers, and that is now this program, did not change: else each update of
@@ -74,7 +76,11 @@ const changedSince = (approval: Approval, files: ReadonlyArray<ApprovedFile>, ow
   const [then, now] = [approval.files, files].map((list) => new Map(list.map(({ path, hash }) => [path, hash])));
   const owns = new Set<string | undefined>([own].flat());
   const isOwn = (path: string): boolean => then.has(path) && now.has(path) && owns.has(now.get(path));
-  return [...new Set([...now.keys(), ...then.keys()])].filter((path) => now.get(path) !== then.get(path) && !isOwn(path));
+  // The package for Bun has `ask-marcel.js` beside `ask-marcel`, and the normal one has not. So after a change between the two,
+  // this file is new or gone. It counts as no change only when the file that the yes covers, `ask-marcel`, is this program
+  // now, and a new `ask-marcel.js` is a file of this program too: by the hash, never by the name.
+  const isPart = (path: string): boolean => path.endsWith(START_END) && isOwn(path.slice(0, -START_END.length)) && (!now.has(path) || owns.has(now.get(path)));
+  return [...new Set([...now.keys(), ...then.keys()])].filter((path) => now.get(path) !== then.get(path) && !isOwn(path) && !isPart(path));
 };
 
 // Why a plugin waits for the owner's yes, or undefined when the yes still holds for each file.
