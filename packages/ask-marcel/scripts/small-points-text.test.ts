@@ -45,3 +45,13 @@ describe('the words that a play showed to be wrong', () => {
     expect(textOf('references/offer.md')).toContain('| "Switch it off" |');
   });
 });
+
+describe('a close with no plan', () => {
+  it('needs the word of the owner, and is never used when nobody is there', () => {
+    const receipt = textOf('references/receipt.md');
+
+    expect(receipt).toContain('the owner must say in this conversation that he wants no plan');
+    expect(receipt).toContain('With nobody there (phase 1, a scheduled task), never use it');
+    expect(receipt).toContain('| "this run read changes and made no plan ..." |');
+  });
+});
