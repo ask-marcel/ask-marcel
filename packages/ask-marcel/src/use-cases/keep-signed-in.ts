@@ -18,6 +18,12 @@ const FOR_THE_OWNER: ReadonlyMap<unknown, 'needs-owner' | 'needs-browser'> = new
   ['browser_missing', 'needs-browser'],
 ]);
 
+// A window opened, and nobody and nothing answered it: an empty or slow page, or somebody closed it. The other failures of this check open
+// none (no network, a try a short time ago), and only the text of the auth tool tells the two apart.
+const WINDOW_WITH_NO_ANSWER = 'The sign-in could not renew itself this time';
+const BROWSER_TOO_SLOW = 'browser_launch_timeout';
+const HELD_REASON = 'the last windows of the sign-in brought nothing, so the next one waits some hours';
+
 export type SignInCheck =
   | { readonly status: 'ok'; readonly renewed: boolean; readonly endsAt: string | null }
   // Microsoft asks for the password or the second factor: only the owner can sign in.
@@ -25,7 +31,7 @@ export type SignInCheck =
   // The computer has no browser that can open the sign-in. The reason names the command that installs one.
   | { readonly status: 'needs-browser'; readonly reason: string }
   // This check renewed nothing (no network, an older auth tool): a later run checks again.
-  | { readonly status: 'not-checked'; readonly reason: string };
+  | { readonly status: 'not-checked'; readonly reason: string; readonly hadWindow?: true };
 
 export type SignedInSummary = CollectSummary & { readonly signIn: SignInCheck };
 
@@ -35,6 +41,8 @@ export type SignedInCollectDeps = {
   readonly workspace: string;
   readonly collect: Collect;
   readonly isStoreBusy: () => Promise<boolean>;
+  // False: this run opens no window. It goes on with the sign-in that is there.
+  readonly mayOpenWindow?: boolean;
 };
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -42,7 +50,10 @@ const fieldsOf = (value: unknown): Fields => new Object(value) as Fields;
 
 const readCheck = ({ exitCode, output }: ProcessRun): SignInCheck => {
   const { data, error, errorCode } = jsonFieldsOf(output);
-  if (typeof error === 'string') return { status: FOR_THE_OWNER.get(errorCode) ?? 'not-checked', reason: error };
+  if (typeof error === 'string') {
+    const hadWindow = errorCode === BROWSER_TOO_SLOW || error.startsWith(WINDOW_WITH_NO_ANSWER);
+    return { status: FOR_THE_OWNER.get(errorCode) ?? 'not-checked', reason: error, ...(hadWindow && { hadWindow }) };
+  }
   const { renewed, session } = fieldsOf(data);
   if (typeof renewed !== 'boolean') return { status: 'not-checked', reason: `exit code ${exitCode}, with no answer that the program can read` };
   const { endsAt } = fieldsOf(session);
@@ -50,6 +61,7 @@ const readCheck = ({ exitCode, output }: ProcessRun): SignInCheck => {
 };
 
 const checkSignIn = async (deps: SignedInCollectDeps): Promise<SignInCheck> => {
+  if (deps.mayOpenWindow === false) return { status: 'not-checked', reason: HELD_REASON };
   if (await deps.isStoreBusy()) return { status: 'not-checked', reason: 'a store sync runs and uses the sign-in' };
   const run = await deps.processes.run(CHECK, { cwd: deps.workspace, timeoutMs: CHECK_LIMIT_MS, wholeStdout: true });
   return run.ok ? readCheck(run.value) : { status: 'not-checked', reason: run.error.message };
