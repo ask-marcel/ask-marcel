@@ -85,6 +85,16 @@ describe('a new text of the catalogue never loses the rows of the owner', () => 
     for (const text of texts) expect(withOwnRows(WITH_TABLE, text)).toBeUndefined();
   });
 
+  it('a row that only looks like the line below the columns is a row of his', () => {
+    for (const row of ['|Team---|3---|', '|---Team|---3|', '| - | 1 |', '| Northwind | - |'])
+      expect(withOwnRows(WITH_TABLE, `${OLD}\n## Map\n| Customer | Days |\n${row}\n`)).toBe(filled(row));
+  });
+
+  it('takes no other heading and no other columns for the ones of the catalogue', () => {
+    for (const heading of ['## Map of people', '## Maps', 'Look at ## Map']) expect(withOwnRows(WITH_TABLE, `${OLD}\n${heading}\n${TABLE}| Northwind | 1 |\n`)).toBeUndefined();
+    expect(withOwnRows(WITH_TABLE, `${OLD}\n## Map\n| CustomerDays |\n|---|\n| Northwind |\n`)).toBeUndefined();
+  });
+
   it('a "|" in the words of an old rule is no row', () => {
     expect(withOwnRows(WITH_TABLE, `${OLD}- Give customer | who | due.\n`)).toBe(WITH_TABLE.text);
   });
