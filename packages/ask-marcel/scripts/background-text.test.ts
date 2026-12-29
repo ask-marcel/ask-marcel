@@ -35,7 +35,9 @@ describe('the words on the background update', () => {
   });
 
   it('each command of the page is one that the program takes', () => {
-    const commands = Array.from(words.matchAll(/`(background(?: [^`]+)?)`/g), ([, command = '']) => command.replace('<YYYY-MM-DD>', '2026-12-31'));
+    const commands = Array.from(words.matchAll(/`(background(?: [^`]+)?)`/g), ([, command = '']) =>
+      command.replace('<YYYY-MM-DD>', '2026-12-31').replace('<days>', 'mon-fri').replace('<from>', '07:00').replace('<to>', '17:00')
+    );
 
     expect(new Set(commands).size).toBeGreaterThan(5);
     for (const command of commands) expect([command, parseOptions(command.split(' '), 'C:/work').ok]).toEqual([command, true]);
@@ -58,6 +60,8 @@ describe('the words on the morning plan', () => {
   it('a no stops only the offer: the owner can ask for it, change it and stop it', () => {
     expect(morning).toContain('his order counts, also after a "no" and with no background update');
     for (const said of ['"Make it at 8"', '"Stop the morning plan"']) expect(morning).toContain(`| ${said} |`);
-    expect(morning).toContain('write its time');
+    expect(morning).toContain('also one that is switched off');
+    expect(morning).toContain('give it the time that the owner wants, and switch it on');
+    expect(textOf('references/harnesses.md')).toContain('only when no run is open in `<workspace>`');
   });
 });
