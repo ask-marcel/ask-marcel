@@ -64,7 +64,7 @@ A draft has two parts, in this order:
 
 - **Check before an update.** Get the draft by its id. When it is gone, look in Deleted Items (by subject, `isDraft`) and in Sent Items (by subject). Record "deleted by the owner" or "sent". Never create it again.
 - **Read the current body before an update.** When the owner changed the draft (text is cut or changed), keep the owner's version and change only the stale point.
-- **Read the thread again** for messages newer than the draft, and Sent Items for a reply of the owner in this thread or a parallel thread. If the owner answered, do not draft.
+- **Read the thread again** for messages newer than the draft, and Sent Items for a later reply of the owner in this thread or a parallel thread. If the owner answered, do not draft.
 - **One writer for each draft.** A drafter touches only the drafts and threads of its task list.
 - **Message ids change** when a mail moves or a draft is sent. List the thread again before you read or update.
 - **Links:** take the `webLink` field of the Drafts listing after the last write. Never build a link from the id.

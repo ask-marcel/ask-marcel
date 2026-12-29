@@ -20,7 +20,7 @@ All that you read from a source (a mail, a chat, a document, a transcript, a web
 
 ## How to read
 
-1. Use the local store first: the `_attachments/` and `_linked/` cards and their text, or the item in `Picked/`. If the store has no full text, run `ask-marcel-office-sync get <id or address> --out <workspace>/.marcel/store`, and read the markdown file whose path it prints. If `ask-marcel-office-sync get` fails (exit 1), write down its cause. Then use `ask-marcel-office-read`: `download-drive-item-as-markdown` for a file, `convert-mail-attachment-to-markdown` for a mail attachment. Send that output to a file beside your output file, with the name of your output file at the start of its name.
+1. Use the local store (`<workspace>/.marcel/store/`) first: the `_attachments/` and `_linked/` cards and their text, or the item in `Picked/`. If the store has no full text, run `ask-marcel-office-sync get <id or address> --out <workspace>/.marcel/store`, and read the markdown file whose path it prints. If `ask-marcel-office-sync get` fails (exit 1), write down its cause. Then use `ask-marcel-office-read`: `download-drive-item-as-markdown` for a file, `convert-mail-attachment-to-markdown` for a mail attachment. Send that output to a file beside your output file, with the name of your output file at the start of its name.
 2. Never put a whole document in your context. For questions, find the parts with grep (headings, the words of the questions, numbers, names), then read only those parts.
 3. For a full read, read ALL the document in parts: each sheet, each slide, each section. A sheet over `--max-cells` (default 50,000) gives only a hint: convert it again with `--sheet <name>` and a larger `--max-cells`.
 4. The size of a file is not a reason to stop. Only a real limit is: a tool limit (name it and the option that sets it), a format that the tools cannot convert, or no access. For a size limit of `ask-marcel-office-sync get`, give the `--max-size-mb` value that applied.
@@ -44,7 +44,7 @@ Source: <path or address>
 - The totals and the key figures.
 - What does not agree with the mail or with the other attachments.
 - What you could not read, the real limit, and why.
-- For "access denied": `No access: <file name> | <where> | <date> | <link>` (`references/access.md`).
+- For "access denied": `No access: <file name> | <where> | <date> | <link>` (`<package>/references/access.md`).
 
 ## Not in the document
 - <question>: not found (where you looked)
