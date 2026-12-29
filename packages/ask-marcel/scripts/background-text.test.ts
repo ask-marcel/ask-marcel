@@ -31,7 +31,7 @@ describe('the words on the background update', () => {
   it('the owner can say it with no run: the entry of the skill sends to this page', () => {
     expect(entry).toContain('| **The background update**: is it on, switch on, pause, off. Or a plan each morning: start no run. | Read `references/background.md`. |');
     expect(orders).toContain('The order of the owner is the yes');
-    expect(orders).toContain('Both: ask "The background update, the morning plan, or both?"');
+    expect(orders).toContain('Both: ask "The background update, the morning plan, or both?" None: say that both are off.');
     for (const state of ['running', 'waiting', 'outside-hours', 'paused', 'off', 'never-asked', 'missing', 'not-possible']) expect(orders).toContain(`\`${state}\``);
   });
 

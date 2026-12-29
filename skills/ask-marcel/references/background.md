@@ -35,7 +35,7 @@ Use only `paths` and `background`, with the work folder of the owner as `--works
 | Other days or hours | `background on` with all three: `--days` (`mon-fri`, `mon,wed`), `--from`, `--to`. |
 | "Pause it until Monday" | `background pause --until <YYYY-MM-DD>`: the day on which it goes on, after today. With no day, ask until when: "tomorrow (Recommended)" or "next week". |
 | "Switch off the background update" | `background off`. |
-| "Switch it off", "stop it", and nothing before says what "it" is | Look at `background` and at the line "Morning plan:" (section 4). One of the two is on: that one. Both: ask "The background update, the morning plan, or both?" |
+| "Switch it off", "stop it", and nothing before says what "it" is | Look at `background` and at the line "Morning plan:" (section 4). One of the two is on: that one. Both: ask "The background update, the morning plan, or both?" None: say that both are off. |
 | "Is it on?", "when was the last update?" | `background`. |
 
 After each command, say in one or two sentences what its answer shows, with each time in its `zone`:
