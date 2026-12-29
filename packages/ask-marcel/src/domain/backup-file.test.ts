@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { BackupFile } from './backup-file.ts';
-import { backupZipOf, readBackup } from './backup-file.ts';
+import { backupZipOf, readBackup, textIn } from './backup-file.ts';
 import { FOREIGN_ZIP } from './zip-read.ts';
 import type { ZipFile } from './zip-write.ts';
 import { zipOf } from './zip-write.ts';
@@ -42,7 +42,33 @@ const forgedZip = (list: unknown, files: ReadonlyArray<BackupFile>): Uint8Array 
 const refusalOf = (list: unknown, files: ReadonlyArray<BackupFile> = FILES): string => errorOf(forgedZip(list, files));
 const LIST = listOf(FILES);
 
+const programOf = (program: unknown): string => {
+  const read = readBackup(forgedZip({ ...LIST, program }, FILES));
+  return read.ok ? read.value.program : read.error;
+};
+
 describe('a backup file', () => {
+  it('gives the version that made it, and only when it is one', () => {
+    expect(['12.34.56', 'x1.2.0', '1.2.0x', 7].map((program) => programOf(program))).toEqual(['12.34.56', 'unknown', 'unknown', 'unknown']);
+  });
+
+  it('is refused when its list has another name or size for the same bytes, an older form, or no list first', () => {
+    const [first, ...others] = FILES.map(({ path, data }) => ({ path, size: data.length, sha256: new Bun.CryptoHasher('sha256').update(data).digest('hex') }));
+    const reason = 'the files in the zip are not the ones of its list';
+    const empty = zipOf([], AT);
+    const misnamed = zipOf([{ name: 'other.json', data: bytes(JSON.stringify(LIST)) }, ...FILES.map(({ path, data }) => ({ name: path, data }))], AT);
+
+    expect(refusalOf({ ...LIST, files: [{ ...first, path: 'memory/a.md' }, ...others] })).toBe(reason);
+    expect(refusalOf({ ...LIST, files: [{ ...first, size: 1 }, ...others] })).toBe(reason);
+    expect(refusalOf({ ...LIST, version: 0 })).toBe(FOREIGN_ZIP);
+    expect(errorOf(empty.ok ? empty.value : bytes('x'))).toBe(FOREIGN_ZIP);
+    expect(errorOf(misnamed.ok ? misnamed.value : bytes('x'))).toBe(FOREIGN_ZIP);
+  });
+
+  it('keeps the mark at the start of a file that some Windows programs write', () => {
+    expect(textIn(new Uint8Array([0xef, 0xbb, 0xbf, 0x41]))).toBe('\u{FEFF}A');
+  });
+
   it('gives back each file with the same bytes, and what was left out', () => {
     expect(readBackup(zipWith(FILES))).toEqual({ ok: true, value: { at: AT.toISOString(), program: '1.2.0', files: FILES, leftOut: LEFT } });
     expect(refusalOf(LIST)).toBe('taken');
