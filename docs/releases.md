@@ -48,7 +48,7 @@ The programs for Windows, Mac and Linux are not signed. So your computer cannot 
 Get-AuthenticodeSignature .\ask-marcel\bin\ask-marcel.exe
 ```
 
-That is the expected answer today. It proves nothing about the file: only the fingerprint of step 1 does. Any other answer is a reason to stop and [tell us](../SECURITY.md).
+That is the expected answer while `VERSION.json` names no signer. It proves nothing about the file: only the fingerprint of step 1 does. Any other answer is a reason to stop and [tell us](../SECURITY.md).
 
 ### 4. Look at the program
 
