@@ -38,6 +38,15 @@ The input of `items` and of `done` changed: an older skill text does not work wi
 
 ### New
 
+- **The background update.** After your yes, a job in the scheduler of the computer updates the copy in the hours that you
+  chose, also when the AI app is closed: mail, calendar, chats and tasks each 30 minutes, everything each 2 hours. It uses no
+  AI and changes nothing in Microsoft 365. When the copy is fresh, a plan asks only for mail, calendar, chats and tasks. The
+  plan says it when the update stopped working. "Ask Marcel, pause the background update" and "Ask Marcel, switch off the
+  background update" stop it. Before you delete the program, say "Remove Ask Marcel": else the job can go on.
+- What was seen of it: the set-up and a first update, on one Windows computer. Not yet: a whole day, Linux and Mac, and the window
+  for the sign-in, which can open by itself about once a day.
+- Ask Marcel offers to make the plan each morning by itself, in an app that has scheduled tasks.
+- "Ask Marcel, sign in" and "Remove Ask Marcel" are words that the skill knows.
 - `update`: tells when there is a newer version of Ask Marcel, with its page and the zip for this computer. It installs
   nothing. At most once a day, `paths` starts a check of one small file on GitHub in the background. The request says
   nothing about the user. `--skip`, `--off` and `--on` keep the owner's answer. `VERSION.json` has the new field `release`.
