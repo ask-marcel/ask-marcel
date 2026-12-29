@@ -6,7 +6,8 @@ read is a major change.
 
 ## 1.3.0 - not public yet
 
-No change yet.
+- **A slow plugin can rest.** With `every_hours: 6` in its file, `collect` starts it only when its last run began 6 hours ago or more. The
+  plan then uses its last files, and says from when they are. A failed run is tried again at once. Without the line, nothing changes.
 
 ## 1.2.1 - 2026-12-31
 

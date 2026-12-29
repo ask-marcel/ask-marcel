@@ -69,9 +69,10 @@ The file starts with a line `---` and the front matter ends at the next line `--
 | Field | Kinds | Value | Default |
 |:---|:---|:---|:---|
 | `kind` | all | `script`, `agent`, `tool` or `rule` | none: needed |
-| `run` | `script` | The command of `collect`. Put double quotes around an argument with spaces. | none: needed |
+| `run` | `script` | The command of `collect`. | none: needed |
 | `output` | `script` | The folder of the data, from the workspace or a full path | no news from the plugin |
 | `timeout_minutes` | `script` | A whole number from 1 to 120 | 15 |
+| `every_hours` | `script` | 1 to 168: a slow source rests between its runs (`slow-plugins.md`) | in each run |
 | `keep_days` | all | A whole number of 1 or more. `tidy` deletes the files and folders in `.marcel/data/<name>/` that are older. Another value is ignored. | the data stays |
 | `command` | `tool` | The program of `## Research` | a connector |
 | `steps` | `rule` | The steps that obey the rule, with commas | none: needed |
@@ -106,15 +107,15 @@ To use `keep_days`, set `output` to `.marcel/data/<name>`.
 | A file is in `overLimit` | Over 5 KB, or all files over 50 KB | Make the rules shorter. |
 | A plugin is in `noProof` | A rule or agent plugin with no `- **Proof:**` line | Add the line (section 3). |
 | A program is in `missingResearchTools` | It is not in the package or on the PATH | Install it, or give its full path. |
-| "stopped after <n> seconds" | The time limit | Set `timeout_minutes`, or export less. |
+| "stopped after <n> seconds" | The time limit | Set `timeout_minutes`, or see `slow-plugins.md`. |
 | "exit code <n>: ..." | The program failed | Run the same command in the workspace, and read its output. |
 | The output folder stays empty | A wrong path in the script or in `output` | Use the same folder in both. |
 | Old data is news again | The program wrote the file again | Write a file only when its content changed. |
 
 ## 8. Limits and safety
 
-- Each plugin file has a limit of 5 KB. All the plugin files together have a limit of 50 KB.
-- A plugin can need its own runtime or tool. The package does not hold it. Write in the file what it needs.
+- Limits: 5 KB for each plugin file, 50 KB for all together.
+- When a plugin needs its own runtime or tool, say so in the file.
 - Never write a password, a token or a connection string in a plugin file. Keep them in the configuration of the tool.
 - A plugin cannot add a write or remove a safety rule. It starts a program only in `collect`.
 
