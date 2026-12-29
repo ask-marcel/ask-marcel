@@ -77,6 +77,8 @@ export type CollectSummary = {
 export type CollectDeps = {
   readonly files: Files;
   readonly processes: Processes;
+  // What starts the plugins, when it is another one: a plugin is stopped with Ask Marcel, and the sync tool goes on to its end.
+  readonly pluginProcesses?: Processes;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly store: string;
@@ -148,7 +150,7 @@ const runSource = async (deps: CollectDeps, source: Source): Promise<SourceRun> 
 const runScript = async (deps: CollectDeps, plugin: ScriptPlugin, keep: PluginRest['keep']): Promise<SourceRun> => {
   const source = scriptOf(plugin);
   if ('status' in source) return source;
-  const { row, isStopped } = await timedRun(deps, source);
+  const { row, isStopped } = await timedRun({ ...deps, processes: deps.pluginProcesses ?? deps.processes }, source);
   const ended = row.status === 'done' ? 'done' : 'failed';
   await keep(plugin.name, isStopped ? 'stopped' : ended);
   return row;
