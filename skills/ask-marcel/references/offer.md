@@ -1,12 +1,12 @@
 # Offer and build a plugin
 
-A plugin is a short text with a rule that Marcel obeys each time he makes a plan. The owner does not have to know the word. Read this file when a request of the owner will come back, and when he speaks of his plugins. To switch on a plugin that waits: `plugins.md`, section 1.
+A plugin is a short text with a rule that Marcel obeys each time he makes a plan. The owner does not have to know the word. Read this file when a request of the owner will come back, and when he speaks of his plugins.
 
 ## 1. When to offer
 
 First finish the request. Then offer a plugin only when all of these are true:
 
-- **It comes back.** The owner says so in his own words ("always", "every Monday", "from now on", "again", "like last week"), or he asked for the same thing before in this conversation.
+- **It comes back.** The owner says so, in any language ("always", "every Monday", "each week", "from now on", "again", "I asked you this last week"). His word is enough: you need no earlier conversation. Or he asked for the same thing before in this conversation. He wants it by itself? You have no clock: a line in his plan is what you can offer.
 - **A line of memory is not enough** (section 3).
 - **You can read it.** The answer comes from Microsoft 365 or from the work folder. When only another system has it (a ticket tool), offer nothing. Say in one sentence that you cannot read it, and what could help: an export that comes to his mailbox or his OneDrive.
 - **Nothing does it already.** Run `<ask-marcel> plugins --workspace <workspace>`, and look at "Regular documents" in `memory/profile.md`.
@@ -28,9 +28,9 @@ When you are not sure, offer nothing.
 
 One question, the last one of the answer or of the run, in the language of the owner. Say what he gets, not how it works: "Shall I put this in your plan every Monday from now on? I can build a small plugin for it: a short text with your rule."
 
-With an offer, do not run `update` in this conversation, unless he asks for it, also when `paths` gave `update`: it starts seven quiet days, and he would not hear of the version. That news comes another day.
+With an offer, do not run `update` in this conversation, unless he asks for it, also when `paths` gave `update`: it starts seven quiet days, and he would not hear of the version.
 
-- **Yes:** section 4. This yes only starts the work. It switches nothing on.
+- **Yes:** section 4. It switches nothing on.
 - **No:** write one line in `memory/feedback.md`: "No plugin offer: <topic> (<YYYY-MM-DD>, the owner said no), last used: <YYYY-MM-DD>". Say: "Fine. I will not offer this again." When he wants no offers at all, the line is "Never offer plugins". In a run, set "last used" to today when such a line stops an offer.
 - **No answer** means "not now": write nothing, and do not ask again in this conversation.
 
@@ -51,7 +51,7 @@ The test: can you say it in one line, and does it only change something that you
 
 In a run, build after `done`: a plugin that comes during a run has no receipt.
 
-1. **Ask what is missing.** At most three questions, one at a time: what exactly, when, and where he wants to see it. Skip what you know.
+1. **Ask what is missing.** At most three questions, one at a time: what exactly, when, and where he wants to see it.
 2. **Look for a rule that says the same or the opposite,** in the plugins and in `memory/feedback.md`. The same: propose a change of that plugin. The opposite: memory wins over a plugin, so show him the line, and ask if it goes.
 3. **Write the text**, in the language of the owner. Do not save it yet. A table of who owns which topic is always `delegate`: the helpers look for this name.
    - Only the kind `rule`: it starts no program. `steps` names the steps that obey it: `triage`, `research`, `decisions`, `write`, `plan`.
@@ -102,6 +102,6 @@ steps: research, plan
 | "Switch it on" again | Move it back, and run `plugins`. With no change since the yes, it is on. In `waiting`: `plugins.md`, section 1. |
 | "Remove it" | Ask one yes, then delete the file. |
 
-He wants a plugin with a program, or for another system: you do not build those. `plugins.md` says how a person writes one.
+A plugin with a program: you do not build it. `plugins.md` says how a person writes one.
 
 Plugins stay in the work folder. Never publish one, and never send one to anybody.
