@@ -13,6 +13,8 @@ read is a major change.
   only when it is more than a quarter larger. For one file over 48 KB, no yes counts: an agent can miss its end.
 - **On Linux and Mac, a plugin that starts Ask Marcel stays on after a change between the normal zip and the zip for Bun.** The program
   compares the files, not only their names. On Windows, the command in the plugin must change, so it needs a new yes.
+- **The plan names a slow plugin.** When the plugins took 5 minutes or more, the plan and the answer at the end of a run say how long, and
+  which one was the slowest. No plugin file changes.
 
 ## 1.0.1 - 2026-12-29
 
