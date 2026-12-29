@@ -35,16 +35,20 @@ Marcel is a skill: a folder with instructions and a program, which your AI agent
 
 Does your agent run its programs in a container or on another computer? Then it does not work: choose this computer in its settings. With an agent that is not Claude, you are one of the first. Start with one question, not with the daily plan.
 
+**Hermes or Kimi Code: name the skills folder yourself.** Version 1.0.0 does not know the skills folder of Hermes. When your agent asks where to install, answer `~/.hermes/skills/` (on Windows `%LOCALAPPDATA%\hermes\skills\`). For Kimi Code, answer `~/.agents/skills/`.
+
+**Keep the questions on.** Use no mode in which your agent decides without you, such as "Never Ask" in Kimi Code: Marcel's questions need your answer.
+
 ## Install
 
-The steps are the same in each AI agent. The names of the buttons are those of the Claude desktop app.
+The steps should be the same in each AI agent. The names of the buttons are those of the Claude desktop app.
 
 1. **Download** the zip for your computer from [www.ask-marcel.com](https://www.ask-marcel.com/#install). Do not unzip it. On a Mac, use Chrome or Edge, because Safari can unzip the file by itself.
 2. **Check it.** Compare its fingerprint with the one on the release page: [how to verify a zip](releases.md#verify-a-release-zip).
 3. **Make a new, empty folder**, for example "Marcel". Do not put it in OneDrive or in a shared folder: it will hold a copy of your mail. Use no folder that you got from someone else.
 4. **Open that folder in your AI agent.** In the Claude desktop app: the **Code** tab, then **Local**.
 5. **Drop the zip** into the message box, and write: "Install this skill." If the box does not take the zip, write where the file is.
-6. Your agent asks where to install it. Choose "For all my projects". It compares the fingerprint with the one on the release page. When it cannot, it asks you to compare, and it installs no zip that nobody compared. Then it tells you that the program has no signature yet, and goes on only after your yes. After a stop, it says where the unpacked folder is, and offers to delete it.
+6. Your agent asks where to install it. Choose "For all my projects". With Hermes or Kimi Code, name the folder yourself ([see above](#which-ai-agent)). It compares the fingerprint with the one on the release page. When it cannot, it asks you to compare, and it installs no zip that nobody compared. Then it tells you that the program has no signature yet, and goes on only after your yes. After a stop, it says where the unpacked folder is, and offers to delete it.
 7. When it is ready, open a **new session** in the same folder.
 
 ## Your computer shows a warning
@@ -113,7 +117,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 
 | What you see | What to do |
 |:---|:---|
-| Your agent does not know Marcel | Open a new session in your Marcel folder. In the Claude desktop app: the **Code** tab, then **Local** |
+| Your agent does not know Marcel | Open a new session in your Marcel folder. In the Claude desktop app: the **Code** tab, then **Local**. Still not? Then the skill can be in the wrong folder: ask your agent where it reads skills, drop the zip again, and [name that folder](#which-ai-agent) when it asks where to install |
 | Marcel has no internet | Your agent can block it for programs, as Codex does: allow it in the settings of the agent |
 | He says that you must sign in | Say "Ask Marcel, sign in" |
 | The sign-in page refuses you | Your company can block it: ask your IT team |
