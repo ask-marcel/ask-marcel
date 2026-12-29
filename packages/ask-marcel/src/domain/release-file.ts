@@ -25,7 +25,8 @@ export const pageOf = (release: Release | null): string => {
   return `${PAGES}/tag/${tagOf(release)}`;
 };
 
-export type Computer = { readonly platform: string; readonly arch: string };
+// `isBun`: Ask Marcel came from the zip for Bun, which is one for all computers.
+export type Computer = { readonly platform: string; readonly arch: string; readonly isBun?: boolean };
 
 const ZIPS: Readonly<Record<string, string>> = {
   'win32 x64': 'ask-marcel-win-x64.zip',
@@ -33,8 +34,10 @@ const ZIPS: Readonly<Record<string, string>> = {
   'linux x64': 'ask-marcel-linux-x64.zip',
 };
 
+const BUN_ZIP = 'ask-marcel-bun.zip';
+
 // The zip for a computer, or null when there is none for it.
-export const zipOf = ({ platform, arch }: Computer): string | null => ZIPS[`${platform} ${arch}`] ?? null;
+export const zipOf = ({ platform, arch, isBun }: Computer): string | null => (isBun === true ? BUN_ZIP : (ZIPS[`${platform} ${arch}`] ?? null));
 
 // What the user does to get a version. This program cannot know if a later version has a signature: the agent reads that in the zip.
 export const stepsFor = (release: Release, computer: Computer): ReadonlyArray<string> => {
