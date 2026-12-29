@@ -19,7 +19,7 @@ Marcel can make mistakes. Check each answer and each draft before you use it.
 
 ## Which AI agent
 
-Marcel is a skill: a folder with instructions and a program, which your AI agent reads and starts. The agent must do four things, on your computer:
+Marcel is made for any AI agent, not for one brand. He is a skill: a folder with instructions and a program, which your AI agent reads and starts. The agent must do four things, on your computer:
 
 - read skills (folders with a file `SKILL.md`),
 - start programs,
