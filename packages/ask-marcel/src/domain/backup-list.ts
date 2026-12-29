@@ -2,7 +2,20 @@ import { isPlanName } from './plan-file.ts';
 
 // What a backup holds: a fixed list, and nothing else. A path is from the `.marcel` folder with `/`; the week plan, which is in
 // the work folder, has only its name. The same list says what a restore takes out of a zip.
-export type BackupPart = 'items' | 'memory' | 'plugins' | 'plugins-off' | 'plan';
+export type BackupPart = 'items' | 'memory' | 'plugins' | 'plugins-off' | 'plan' | 'record';
+
+// What the program remembers of a memory table: which words in it are its own. Of use only beside the table of the same moment.
+export const TABLE_RECORDS = [
+  { table: 'memory/people.md', record: 'people-state.json' },
+  { table: 'memory/glossary.md', record: 'glossary-state.json' },
+] as const;
+// The word of the owner that two addresses are two persons.
+export const APART = 'people-apart.json';
+export const RECORDS: ReadonlyArray<string> = [...TABLE_RECORDS.map(({ record }) => record), APART];
+
+// The records in these paths whose table is not in them.
+export const recordsAlone = (paths: ReadonlyArray<string>): ReadonlyArray<string> =>
+  TABLE_RECORDS.filter(({ table, record }) => paths.includes(record) && !paths.includes(table)).map(({ record }) => record);
 
 const MONTH = /^\d{4}-\d{2}$/;
 const LONGEST_NAME = 200;
@@ -27,6 +40,7 @@ const folderPartOf = (folder: string): BackupPart | undefined => {
 export const partOf = (path: string): BackupPart | undefined => {
   if (path === 'items.json') return 'items';
   if (isPlanName(path)) return 'plan';
+  if (RECORDS.includes(path)) return 'record';
   const at = path.lastIndexOf('/');
   return isTextName(path.slice(at + 1)) ? folderPartOf(path.slice(0, at)) : undefined;
 };
