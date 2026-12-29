@@ -1,3 +1,5 @@
+import type { CatalogMatch, CatalogPlugin } from '../domain/catalog-text.ts';
+import { matchOf } from '../domain/catalog-text.ts';
 import { pluginsOverLimit } from '../domain/memory-limits.ts';
 import type { ApprovedFile } from '../domain/plugin-approval.ts';
 import { approvalsText, commandOfPlugin, warningOf } from '../domain/plugin-approval.ts';
@@ -16,7 +18,7 @@ import { writeFiles } from './write-files.ts';
 // draft waits in `plugins-draft/`, where no step reads it, so a plugin that is on works until the yes to its new version. The
 // folder `plugins-off/` holds the plugins that the owner switched off: no command writes or deletes there.
 
-export type DraftDeps = Omit<ApprovalDeps, 'listAll' | 'ownProgram'>;
+export type DraftDeps = Omit<ApprovalDeps, 'listAll' | 'ownProgram'> & { readonly catalog?: ReadonlyArray<CatalogPlugin> };
 
 export type DraftSummary = {
   readonly name: string;
@@ -33,6 +35,8 @@ export type DraftSummary = {
   readonly warnings: ReadonlyArray<string>;
   // It goes back in `plugins approve <name> --shown <fingerprint>`.
   readonly fingerprint: string;
+  // Only for a name of the catalogue: is this its text?
+  readonly catalog?: CatalogMatch;
   readonly text: string;
 };
 // `draftStays`: the plugin is on, but its file in `plugins-draft/` could not be deleted.
@@ -40,7 +44,7 @@ export type ShownPlugin = ApprovedPlugin & { readonly draftStays?: string };
 export type PluginDraft = (name: string) => Promise<Result<DraftSummary, StepError>>;
 export type ApproveShown = (name: string, fingerprint: string) => Promise<Result<ShownPlugin, StepError>>;
 
-const [ON, DRAFTS, OFF] = ['.marcel/plugins', '.marcel/plugins-draft', '.marcel/plugins-off'];
+export const [ON, DRAFTS, OFF] = ['.marcel/plugins', '.marcel/plugins-draft', '.marcel/plugins-off'] as const;
 const STEP = 'pluginDraft';
 const refuse = (cause: string, message: string): Result<never, StepError> => err({ step: STEP, cause, message });
 
@@ -97,6 +101,7 @@ export const createPluginDraft =
     const live = await deps.files.exists(`${deps.workspace}/${ON}/${own}`);
     const paths = files.map(({ path }) => path);
     const command = commandOfPlugin(plugin);
+    const known = deps.catalog?.find((one) => one.name === name);
     const needsProof = (plugin.kind === 'rule' || plugin.kind === 'agent') && proofOf(plugin.rules) === null;
     return ok({
       name,
@@ -109,6 +114,7 @@ export const createPluginDraft =
       files: paths,
       warnings: warningsOf({ text, needsProof, overLimit, program: warningOf(command, paths), places: await placesOf(deps, name, file) }),
       fingerprint: fingerprintOf(files),
+      ...(known !== undefined && { catalog: matchOf(text, known) }),
       text,
     });
   };
