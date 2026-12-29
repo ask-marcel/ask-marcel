@@ -58,11 +58,13 @@ const ITEMS = [
   itemOf(7, { kind: 'decision' }),
   itemOf(8, { kind: 'decision', due: '2026-12-01', state: 'dropped' }),
 ];
+const adviceFor = (id: number): PageRow => ({ id, advice: 'Yes' });
 const check = (page: Partial<FirstPage>): unknown => {
-  const checked = checkFirstPage({ ...EMPTY, decide: [{ id: 3 }], ...page }, ITEMS, TODAY);
+  const checked = checkFirstPage({ ...EMPTY, decide: [adviceFor(3)], ...page }, ITEMS, TODAY);
   return checked.ok ? checked.value : checked.error.message;
 };
 const rowsOf = (count: number, id = 100): ReadonlyArray<PageRow> => Array.from({ length: count }, (_, at) => ({ id: id + at }));
+const decisionRows = (count: number, id: number): ReadonlyArray<PageRow> => rowsOf(count, id).map((row) => adviceFor(row.id));
 const words = (count: number): string => Array.from({ length: count }, () => 'word').join(' ');
 
 const two = (one: Partial<TeamRow>, other: Partial<TeamRow>): unknown =>
@@ -76,7 +78,7 @@ const refused = (who: string): string => `firstPage: ${who} has two rows in team
 
 describe('the check of the first page against the items', () => {
   it('passes a page whose rows are open items, each one time', () => {
-    const page = { now: [{ id: 1 }], decide: [{ id: 3 }], notes: [{ id: 2 }], team: [{ who: 'Ann', ids: [4] }] };
+    const page = { now: [{ id: 1 }], decide: [adviceFor(3)], notes: [{ id: 2 }], team: [{ who: 'Ann', ids: [4] }] };
 
     expect(check(page)).toEqual(page);
   });
@@ -87,9 +89,9 @@ describe('the check of the first page against the items', () => {
       { who: 'Bob', ids: [5] },
     ];
 
-    expect(check({ now: [{ id: 5 }, { id: 1 }], notes: [{ id: 5 }], decide: [{ id: 3 }, { id: 8 }], team })).toEqual({
+    expect(check({ now: [{ id: 5 }, { id: 1 }], notes: [{ id: 5 }], decide: [adviceFor(3), adviceFor(8)], team })).toEqual({
       now: [{ id: 1 }],
-      decide: [{ id: 3 }],
+      decide: [adviceFor(3)],
       notes: [],
       team: [{ who: 'Ann', ids: [4] }],
     });
@@ -100,7 +102,7 @@ describe('the check of the first page against the items', () => {
     expect(check({ now: [{ id: 1 }, { id: 1 }], notes: [{ id: 1 }] })).toBe('firstPage: #1 is on the page two times: each item has one row');
     expect(check({ now: [{ id: 4 }], team: [{ who: 'Ann', ids: [4] }] })).toBe('firstPage: #4 is on the page two times: each item has one row');
     expect(check({ now: [{ id: 6 }] })).toBe('firstPage: #6 is a decision: its row goes in decide');
-    expect(check({ decide: [{ id: 3 }, { id: 1 }] })).toBe('firstPage: #1 is in decide, and it is no decision');
+    expect(check({ decide: [adviceFor(3), adviceFor(1)] })).toBe('firstPage: #1 is in decide, and it is no decision');
   });
 
   it('refuses a page that leaves out a decision of today or a late one, as long as Decide has room', () => {
@@ -108,9 +110,9 @@ describe('the check of the first page against the items', () => {
     const items = [...ITEMS, ...decisions];
 
     expect(check({ decide: [] })).toBe('firstPage: #3 is a decision that is due today or late, and it is not in decide');
-    expect(check({ decide: [{ id: 3 }, { id: 7 }] })).toMatchObject({ decide: [{ id: 3 }, { id: 7 }] });
-    expect(checkFirstPage({ ...EMPTY, decide: rowsOf(10, 50) }, items, TODAY).ok).toBe(true);
-    expect(checkFirstPage({ ...EMPTY, decide: rowsOf(9, 50) }, items, TODAY)).toMatchObject({
+    expect(check({ decide: [adviceFor(3), adviceFor(7)] })).toMatchObject({ decide: [adviceFor(3), adviceFor(7)] });
+    expect(checkFirstPage({ ...EMPTY, decide: decisionRows(10, 50) }, items, TODAY).ok).toBe(true);
+    expect(checkFirstPage({ ...EMPTY, decide: decisionRows(9, 50) }, items, TODAY)).toMatchObject({
       error: { message: 'firstPage: #3, #59, #60 is a decision that is due today or late, and it is not in decide' },
     });
   });
@@ -126,6 +128,12 @@ describe('the check of the first page against the items', () => {
     expect(problem({ now: rowsOf(6, 70) })).toBe('firstPage: #76, #77 is due today, and it has no row: put it in now, or in team');
     expect(problem({ now: rowsOf(7, 70) })).toBe(true);
     expect(problem({ now: rowsOf(6, 70), notes: [{ id: 76 }], team: [{ who: 'Ann', ids: [77] }] })).toBe(true);
+  });
+
+  it('refuses a decision with no advice: the agent says what he recommends, or what he does not know', () => {
+    const why = 'has no advice in decide: say what you recommend and why, or what the owner must know first';
+
+    expect(check({ decide: [{ id: 3, text: 'Accept?' }, adviceFor(6), { id: 7 }] })).toBe(`firstPage: #3, #7 ${why}`);
   });
 
   it('refuses a second row for one chat, and lets a private and a group chat with the same person stand', () => {
@@ -146,9 +154,9 @@ describe('the check of the first page against the items', () => {
     };
     const team = (count: number): ReadonlyArray<TeamRow> => rowsOf(count).map(({ id }) => ({ who: `Person ${id}`, ids: [id] }));
 
-    expect([problem({ now: rowsOf(7) }), problem({ decide: rowsOf(10, 200) }), problem({ notes: rowsOf(5) }), problem({ team: team(7) })]).toEqual([true, true, true, true]);
+    expect([problem({ now: rowsOf(7) }), problem({ decide: decisionRows(10, 200) }), problem({ notes: rowsOf(5) }), problem({ team: team(7) })]).toEqual([true, true, true, true]);
     expect(problem({ now: rowsOf(8) })).toBe('firstPage: now has 8 rows, and 7 is the most');
-    expect(problem({ decide: rowsOf(11, 200) })).toBe('firstPage: decide has 11 rows, and 10 is the most');
+    expect(problem({ decide: decisionRows(11, 200) })).toBe('firstPage: decide has 11 rows, and 10 is the most');
     expect(problem({ notes: rowsOf(6) })).toBe('firstPage: notes has 6 rows, and 5 is the most');
     expect(problem({ team: team(8) })).toBe('firstPage: team has 8 rows, and 7 is the most');
     expect(problem({ now: [{ id: 100, text: words(25) }], decide: [{ id: 200, text: words(20), advice: words(15) }] })).toBe(true);
