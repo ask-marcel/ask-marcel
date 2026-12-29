@@ -5,6 +5,7 @@ import { SWITCHED_OFF } from './plain-reason.ts';
 import type { Told } from './told.ts';
 import { asClosed, asShown, isDue, toldIn } from './told.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
+import { withoutLinks } from './utilities/markdown-text.ts';
 
 // What the owner hears of the first copy: each plan names the sources that are not there yet, and one plan names a source
 // that Microsoft refused on three days.
@@ -107,7 +108,7 @@ export const shownCopy = (copy: FirstCopy, news: CopyNews, told: ToldCopy, { sta
 
 export const closedCopy = (told: ToldCopy, startedAt: string): ToldCopy => ({ ...told, refused: told.refused.map((one) => asClosed(one, startedAt)) });
 
-const shown = (name: string): string => cut(name, MAX_NAME).replaceAll(/[\\`*_[\]<>|~]/g, String.raw`\$&`);
+const shown = (name: string): string => withoutLinks(cut(name, MAX_NAME));
 // What Microsoft refuses for good. When only the list of a team or a site is refused, some of its channels or libraries can be in the copy.
 const refusedNameOf = ({ kind, name, isRest }: Awaited): string => {
   const parts = kind === 'team' ? 'channels' : 'libraries';
