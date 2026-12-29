@@ -36,6 +36,15 @@ describe('a line that looks like a key or a password', () => {
     ['a key in JSON', `"clientSecret": "${long(16)}",`],
     ['a token in a command', `run: python tools/orders.py --token=${long(16)}`],
     ['a token after a space', `run: python tools/orders.py --token ${long(16)}`],
+    ['a password in a table, in bold and in code', `| **Password** | \`${SECRET}\` |`],
+    ['a password in a wide table', `| Password   |   ${SECRET}   |`],
+    ['a password of four signs', 'Password: a,bc'],
+    ['a password of eight signs in a text', `Password: ${long(8)} for the wifi`],
+    ['a password with a sign of a gap in it', 'Password: Sun$flower'],
+    ['a password that starts like a gap', 'Password: xenon'],
+    ['a password that starts like no', 'Password: nowhere'],
+    ['a token after two spaces', `Authorization: bearer  ${long(30)}`],
+    ['a token of a flag with a longer name', `run: a --orders-token ${long(16)}`],
     ['a key for a storage', `AccountKey=${long(40)}==`],
   ])('is %s', (_name, line) => {
     expect(keyLineOf(`first line\n\n${line}\nlast line`)).toBe(3);
@@ -61,6 +70,17 @@ describe('a line that looks like a key or a password', () => {
     'conversation AAQkADAwATM0MDAAMS1hOTQAZC1hOWM5LTAwAi0wMAoAEACq',
     'https://example.test/a:b@c',
     'The password was changed on 2026-12-01.',
+    'Password: same as the wifi',
+    'Password: day1 of the trip',
+    'Password: xxxxxx',
+    'Password: none.,',
+    'Password: "unknown".',
+    'The token page is at place: room12ab',
+    '| Token list | room12ab |',
+    'start with --file x and the token room12ab',
+    'run: a --token-file C:/keys/orders1.txt',
+    'the names glpat-1, sk-1, AIza1, abc8Q~x, 1.Abc and eyJ0eXAiOiJKV1.a',
+    'a bearer of news',
     '',
   ])('is not "%s"', (line) => {
     expect(keyLineOf(line)).toBeUndefined();

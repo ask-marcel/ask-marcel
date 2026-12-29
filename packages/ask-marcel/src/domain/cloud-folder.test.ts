@@ -3,6 +3,27 @@ import { cloudOf } from './cloud-folder.ts';
 
 describe('a folder that a cloud copies', () => {
   it.each([
+    'onedriver',
+    'my icloud drive',
+    'icloud drive old',
+    'olddropbox',
+    'dropboxes',
+    'not my drive',
+    'my drives',
+    'xbox',
+    'my-nextcloud',
+    'nextcloud-notes',
+    'mygvfs',
+    'gvfs2',
+  ])('is not each folder with a name like it: %s', (name) => {
+    expect(cloudOf([`/home/kim/${name}/x`])).toBeUndefined();
+  });
+
+  it.each(['mycloudstorage', 'cloudstorage2', '/server/share'])('is not each folder with a name like it, also %s', (name) => {
+    expect(cloudOf([`/home/kim/${name}`])).toBeUndefined();
+  });
+
+  it.each([
     ['C:/Users/kim/OneDrive/Documents/Marcel/backups', 'OneDrive'],
     [String.raw`C:\Users\kim\OneDrive - Contoso\Marcel`, 'OneDrive'],
     ['/c/Users/kim/onedrive/Marcel', 'OneDrive'],
@@ -13,6 +34,8 @@ describe('a folder that a cloud copies', () => {
     ['/home/kim/Dropbox (Fabrikam)/x', 'Dropbox'],
     ['/Users/kim/Library/CloudStorage/GoogleDrive-kim@fabrikam.example/My Drive', 'Google Drive'],
     ['G:/My Drive/x', 'Google Drive'],
+    ['/home/kim/GoogleDrive', 'Google Drive'],
+    ['/home/kim/Dropbox-Fabrikam/x', 'Dropbox'],
     ['/home/kim/Google Drive', 'Google Drive'],
     ['/Users/kim/Library/CloudStorage/Box-Box/x', 'Box'],
     ['C:/Users/kim/Box/x', 'Box'],
@@ -40,10 +63,11 @@ describe('a folder that a cloud copies', () => {
   });
 
   it('is seen by the folder that Windows names for OneDrive, whatever its name', () => {
-    const known = [String.raw`D:\Wolke`, ''];
+    const known = ['D:\\Wolke\\', ''];
 
     expect(cloudOf(['d:/wolke/Marcel'], known)).toBe('OneDrive');
     expect(cloudOf(['D:/Wolke'], known)).toBe('OneDrive');
     expect(cloudOf(['D:/Wolken/Marcel'], known)).toBeUndefined();
+    expect(cloudOf(['/home/kim'], known)).toBeUndefined();
   });
 });
