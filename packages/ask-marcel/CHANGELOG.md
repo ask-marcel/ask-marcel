@@ -31,6 +31,8 @@ read is a major change.
   below a block of code with no end. The file `plan-before.md` of that run still has them. In a plan that this version writes, a
   line of a mail no longer moves your notes. An older plan with such a line can get one last copy of the old plan in your notes at
   the first run: delete it there one time.
+- **A preparation stands one time in the plan.** From the second day on, it came twice: as a preparation, and as its draft in your
+  calendar.
 
 ## 1.1.0 - 2026-12-30
 
