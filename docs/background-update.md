@@ -1,0 +1,31 @@
+# The background update
+
+[Ask Marcel](../README.md) · [Guide](guide.md)
+
+Ask Marcel can keep the copy up to date while you work. It asks you first, and without your yes nothing runs. After a yes, a job in the scheduler of your computer starts it every 30 minutes, in the hours that you chose, also when your AI app is closed. It works while the computer is on and you are signed in to it. It uses no AI and changes nothing in Microsoft 365.
+
+| What | How often |
+|:---|:---|
+| Mail, calendar, chats and To Do | About every 30 minutes |
+| All the rest that you chose, for example files, Teams channels and Planner | About every 2 hours |
+
+## The sign-in window
+
+About once a day, a browser window for the Microsoft sign-in can open by itself, and it should close again by itself. When it does not work, it comes again at most two times a day, or three on the first day or with very long hours. Each work folder counts for itself. Do not type in it, and do not approve a sign-in request on your phone that you did not expect. When Ask Marcel says that you must sign in, say "Ask Marcel, sign in".
+
+## This part is new
+
+On one Windows computer, the set-up and a first update worked. Nobody has tried it on a normal computer over a whole day yet, nobody has watched the window that opens by itself, and Linux and Mac were not tried.
+
+## Your words for it
+
+| You want | Say |
+|:---|:---|
+| To know if it works | "Ask Marcel, is the background update on?" |
+| A pause for some days | "Ask Marcel, pause the background update until Monday" |
+| To stop it | "Ask Marcel, switch off the background update" |
+| To start it again | "Ask Marcel, switch on the background update" |
+
+**Before you delete a folder of Ask Marcel**, say "Remove Ask Marcel". Else the job can go on: [Remove Ask Marcel](remove.md).
+
+**The morning plan is a second thing.** After your yes, Ask Marcel also asks if your plan shall be ready each morning. That one uses your AI subscription, and it needs the app open and the computer awake. To stop it: "Ask Marcel, stop the morning plan".
