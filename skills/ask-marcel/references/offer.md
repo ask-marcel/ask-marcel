@@ -1,12 +1,12 @@
 # Offer and build a plugin
 
-A plugin is a short text with a rule that Marcel obeys each time he makes a plan. The owner does not have to know the word. Read this file when a request of the owner will come back, and when he speaks of his plugins.
+A plugin is a short text with a rule that Marcel obeys each time he makes a plan.
 
 ## 1. When to offer
 
 First finish the request. Then offer a plugin only when all of these are true:
 
-- **It comes back.** The owner says so, in any language ("always", "every Monday", "each week", "from now on", "again", "I asked you this last week"). His word is enough: you need no earlier conversation. Or he asked for the same thing before in this conversation. He wants it by itself? You have no clock: a line in his plan is what you can offer.
+- **It comes back.** The owner says so, in any language ("always", "every Monday", "each week", "from now on", "again", "I asked you this last week"). His word is enough: you need no earlier conversation. Or he asked for the same thing before: in this conversation, or on another day (section 7). He wants it by itself? You have no clock: a line in his plan is what you can offer.
 - **A line of memory is not enough** (section 3).
 - **You can read it.** The answer comes from Microsoft 365 or from the work folder. When only another system has it (a ticket tool), offer nothing. Say in one sentence that you cannot read it, and what could help: an export that comes to his mailbox or his OneDrive.
 - **Nothing does it already.** Run `<ask-marcel> plugins --workspace <workspace>`, and look at "Regular documents" in `memory/profile.md`.
@@ -34,7 +34,7 @@ With an offer, do not run `update` in this conversation, unless he asks for it, 
 - **No:** write one line in `memory/feedback.md`: "No plugin offer: <topic> (<YYYY-MM-DD>, the owner said no), last used: <YYYY-MM-DD>". Say: "Fine. I will not offer this again." When he wants no offers at all, the line is "Never offer plugins". In a run, set "last used" to today when such a line stops an offer.
 - **No answer** means "not now": write nothing, and do not ask again in this conversation.
 
-A "no" stops only your offers. The owner can still ask for a plugin.
+The owner can still ask for a plugin.
 
 ## 3. Memory or plugin
 
@@ -67,9 +67,9 @@ In a run, build after `done`: a plugin that comes during a run has no receipt.
    - one sentence on what it does, and one on when. The lines at the top "tell the program when to use the rule";
    - what it reads, and that it never sends or deletes;
    - when `replaces` is true, always: it takes the place of the plugin that he has now;
-   - the full text of the file in a code block, word for word, also when it is long: `text` of the last `--draft`;
+   - the full text of the file in a code block, word for word: `text` of the last `--draft`;
    - the question: "Shall I switch it on?" Options: "Yes (Recommended)", "No", "Change something".
-7. **After the yes** (section 5), run `<ask-marcel> plugins approve <name> --shown <fingerprint> --workspace <workspace>`, with the `fingerprint` that came with the text that he saw. The program puts exactly this text in `plugins/`, switches it on and deletes the draft. Move no file yourself. One plugin at a time. Then run `plugins`: the name must be in its list, not in `waiting`. Is it refused? Then the text is another one now: go back to step 4.
+7. **After the yes** (section 5), run `<ask-marcel> plugins approve <name> --shown <fingerprint> --workspace <workspace>`, with the `fingerprint` that came with the text that he saw. The program puts exactly this text in `plugins/`, switches it on and deletes the draft. Move no file yourself. One plugin at a time. Then run `plugins`: the name must be in its list, not in `waiting`. Refused: the text is another one now, go back to step 4.
 8. Say: "It is on, from your next plan. Say "change", "switch off" or "remove <name>" at any time."
 
 When he changes one word, go back to step 4, show the full text again and ask again. On a "no" here, delete the draft. It is no line in `feedback.md`, unless he wants no such offer.
@@ -106,4 +106,22 @@ steps: research, plan
 
 A plugin with a program: you do not build it. `plugins.md` says how a person writes one.
 
-Plugins stay in the work folder. Never publish one, and never send one to anybody.
+Never publish a plugin, and never send one to anybody.
+
+## 7. The same request on another day
+
+Only in a run with the owner, at step 11, before you look at section 1. After one question, keep no list: his words are enough there (section 1).
+
+Take each thing that the owner asked for in this conversation beside the plan itself: a question on his data, a list, a check. Not a correction (`learn-loop.md`), not an answer to your question, not a plugin that he asks for. Each one is a row of `learn/candidates.md`:
+
+| First seen | Last seen | Output | Pattern | Example | Count |
+|:---|:---|:---|:---|:---|:---|
+| 2026-12-22 | 2026-12-22 | Request | late customer orders | - | 1 |
+
+- `Pattern` holds a few words of your own, never the text of a mail.
+- No row for this request: add it, with today two times and `Count` 1. This is no offer yet, except when his own words say that it comes back ("every Monday"): then go to section 1.
+- A row from another day: today in `Last seen`, one more in `Count`. He asked again, so offer it now when section 1 permits it.
+- A row of today: change nothing.
+- After a "yes" with a plugin that is on, or a "no": delete the row.
+
+`tidy` deletes a row 30 days after `Last seen`. A `Request` row never becomes a rule of `memory/feedback.md` by its count.
