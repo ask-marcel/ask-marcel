@@ -1,4 +1,5 @@
 import { OLD_PLAN } from './old-names.ts';
+import { isShortForm } from './short-form.ts';
 
 // The parts of the old week file that a new run keeps: the "Made" stamp, the days before today, and the notes of
 // the owner. All else in the file is a view of the data, and the run writes it again.
@@ -86,16 +87,27 @@ const titleOf = (section: ReadonlyArray<string>): string =>
     .replace(/ \([^()]*\)$/, '')
     .trim();
 
+// The page and the annex of a file with a first page (`page-view.ts`). A file with none is all annex: the full plan.
+const PAGE_TITLES: ReadonlySet<string> = new Set(['now', 'decide', 'meetings', 'notes to self', 'team']);
+const pageAndAnnex = (lines: ReadonlyArray<string>): { readonly page: ReadonlyArray<string>; readonly annex: ReadonlyArray<string> } => {
+  const at = isShortForm(lines[0] ?? '') ? lines.indexOf('# Annex') : 0;
+  return { page: lines.slice(0, Math.max(at, 0)), annex: lines.slice(Math.max(at, 0)) };
+};
+const titlesOf = (lines: ReadonlyArray<string>): ReadonlyArray<string> =>
+  sectionsOf(lines)
+    .filter((section) => !DAY_HEADING.test(section[0] ?? ''))
+    .map((section) => titleOf(section));
+
 // The titles of the sections of the old file, before its notes, that the new file does not have: a section that the
 // owner added, or a free section that the run did not write again.
 export const leftOutOf = (old: string, plan: string): ReadonlyArray<string> => {
   const lines = old.split(/\r?\n/);
   const notesAt = notesAtOf(lines);
-  const kept = new Set(sectionsOf(plan.split('\n')).map((section) => titleOf(section).toLowerCase()));
-  return sectionsOf(notesAt === -1 ? lines : lines.slice(0, notesAt))
-    .filter((section) => !DAY_HEADING.test(section[0] ?? ''))
-    .map((section) => titleOf(section))
-    .filter((title) => !kept.has(title.toLowerCase()) && !SOMETIMES.has(title.toLowerCase()));
+  const { page, annex } = pageAndAnnex(notesAt === -1 ? lines : lines.slice(0, notesAt));
+  const written = titlesOf(pageAndAnnex(plan.split('\n')).annex);
+  const kept = new Set(written.map((title) => title.toLowerCase()));
+  const own = titlesOf(page).filter((title) => !PAGE_TITLES.has(title.toLowerCase()));
+  return [...own, ...titlesOf(annex)].filter((title) => !kept.has(title.toLowerCase()) && !SOMETIMES.has(title.toLowerCase()));
 };
 
 export const planFileName = (weekStart: string): string => `ask-marcel-plan-${weekStart}.md`;
