@@ -91,11 +91,12 @@ const isRunOpen = async (deps: RestoreDeps): Promise<boolean> => (await isPlanMa
 // The plugin files that are not here with the same bytes.
 const newPlugins = async ({ plain, home }: RestoreDeps, files: ReadonlyArray<BackupFile>): Promise<ReadonlyArray<BackupFile>> => {
   const plugins = files.filter(({ path }) => path.startsWith('plugins'));
-  const here = await Promise.all(plugins.map(async ({ path }) => plain.read(`${home}/${path}`, MOST_BACKUP_BYTES)));
-  return plugins.filter(({ data }, at) => {
-    const own = here[at];
-    return own?.ok !== true || !Bun.deepEquals(new Uint8Array(own.value), new Uint8Array(data));
-  });
+  const isNew = async ({ path, data }: BackupFile): Promise<boolean> => {
+    const own = await plain.read(`${home}/${path}`, MOST_BACKUP_BYTES);
+    return !own.ok || !Bun.deepEquals(new Uint8Array(own.value), new Uint8Array(data));
+  };
+  const areNew = await Promise.all(plugins.map(async (file) => isNew(file)));
+  return plugins.filter((_, at) => areNew[at]);
 };
 
 const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
