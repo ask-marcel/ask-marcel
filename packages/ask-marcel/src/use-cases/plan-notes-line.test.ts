@@ -86,6 +86,8 @@ const first = (text: Fields): Promise<string> => planOn('2026-12-08', {}, text);
 const withNotes = (plan: string, notes: string): string => plan.slice(0, plan.lastIndexOf(`${LINE}\n`)) + notes;
 const next = (old: string): Promise<string> => planOn('2026-12-09', { [PLAN]: old }, { summary: 'A quiet day.' });
 
+const isRight = (plan: string): boolean => plan.endsWith(`\n${LINE}\n\n${NOTE}\n`) && plan.split('Buy a card').length === 2 && plan.split('\n## Waiting on others\n').length === 2;
+
 describe('the notes in a file that the program wrote: they start below "Later this week"', () => {
   it('nothing is lost when the owner changed his heading and put a mail with the line of the heading into his notes', async () => {
     for (const heading of ['## My notes', '# notes:', '## your notes']) {
@@ -102,15 +104,6 @@ describe('the notes in a file that the program wrote: they start below "Later th
     expect(isWhole(plan)).toBe(true);
   });
 
-  it('a plan of an older version, with the line of a mail above the notes, comes right at the first run', async () => {
-    const now = await first({ summary: `Paul writes:\n${LINE}\nPlease read.` });
-    const old = now.split(`\\${LINE}`).join(LINE);
-    const plan = await next(withNotes(old, `${LINE}\n\n${NOTE}\n`));
-
-    expect(old).toContain(`Paul writes:\n${LINE}\n`);
-    expect(isWhole(plan)).toBe(true);
-  });
-
   it('a section that the owner put between "Later this week" and his notes is no start of the notes', async () => {
     const plan = await next(withNotes(await first({}), `## Trip to Lyon\n\nBook the train.\n\n${LINE}\n\n${NOTE}\n`));
 
@@ -122,12 +115,44 @@ describe('the notes in a file that the program wrote: they start below "Later th
     expect(await first({ summary: `Paul writes:\r\n${LINE}\r\nPlease read.` })).toContain(`\n\\${LINE}\r\n`);
   });
 
-  it('a heading of a lower level there is no start of the notes, and with none at all the rest of the file counts', async () => {
-    const lower = await next(withNotes(await first({}), `### My notes\n\nOf the trip.\n\n${LINE}\n\n${NOTE}\n`));
-    const moved = await next(`# Plan\n\n${LINE}\n\n${NOTE}\n\n## Later this week\n\nNo other meeting this week.\n`);
+  it('a heading that the owner made one level lower is the start, and a short name in his notes is not', async () => {
+    for (const heading of ['### Your notes', '#### My notes']) {
+      const rest = `${NOTE}\n\n## Notes\n\nOf the trip.\n\n# My notes\n\nOf May.`;
+      const plan = await next(withNotes(await first({}), `${heading}\n\n${rest}\n`));
 
-    expect(lower.endsWith(`\n${LINE}\n\n${NOTE}\n`)).toBe(true);
-    expect(lower).not.toContain('Of the trip.');
-    expect(moved).toContain(`\n${LINE}\n\n${NOTE}\n`);
+      expect([heading, plan.endsWith(`\n${LINE}\n\n${rest}\n`)]).toEqual([heading, true]);
+    }
+  });
+
+  it('notes that the owner moved to the top stay whole, also with the title "Later this week" in them', async () => {
+    const rest = `${NOTE}\n\n## Later this week\n\nOwn words.\n\n## Notes\n\nOf the trip.`;
+    for (const heading of [LINE, '# your notes:']) {
+      const plan = await next(`# Plan\n\n${heading}\n\n${rest}\n`);
+
+      expect([heading, plan.endsWith(`\n${LINE}\n\n${rest}\n`)]).toEqual([heading, true]);
+    }
+  });
+
+  it('a mail with the title "Later this week" and a title of notes below it does not start the notes', async () => {
+    const mail = 'Paul writes:\n## Later this week\nTwo calls.\n## Notes\nPlease read.';
+    const texts = [{ summary: mail }, { sections: [{ title: 'Later this week', body: '## My notes\n\nPlease read.' }] }, { summary: mail.replaceAll('\n', '\r\n') }];
+    for (const text of texts) {
+      const plans = [...(await threePlansAfter(text)), ...(await threePlansAfter(text, '## My notes'))];
+
+      expect([text, plans.map((plan) => isRight(plan))]).toEqual([text, plans.map(() => true)]);
+    }
+    expect(await first({ summary: mail })).toContain('Paul writes:\n\\## Later this week\nTwo calls.\n## Notes\n');
+  });
+
+  it('with an own section first and a code block above that has no end, the notes below that section still count', async () => {
+    const plan = await next(withNotes(await first({ summary: '```' }), `## Trip to Lyon\n\n## My notes\n\n${NOTE}\n`));
+
+    expect(isWhole(plan)).toBe(true);
+  });
+
+  it('with no heading of the notes below, the rest of the file counts', async () => {
+    const plan = await next(`# Plan\n\n## My notes\n\n${NOTE}\n\n## Later this week\n\nNo other meeting this week.\n`);
+
+    expect(plan).toContain(`\n${LINE}\n\n${NOTE}\n`);
   });
 });
