@@ -15,6 +15,9 @@ read is a major change.
   compares the files, not only their names. On Windows, the command in the plugin must change, so it needs a new yes.
 - **The plan names a slow plugin.** When the plugins took 5 minutes or more, the plan and the answer at the end of a run say how long, and
   which one was the slowest. No plugin file changes.
+- **The helpers find your files and your answers.** The brief of each helper gives the full place of your profile and of each page. A mail
+  that you sent before a question no longer counts as your answer to it. The decision files of the helpers all have the same columns.
+- **The install of the zip for Bun looks at Bun first**, before it touches an old version.
 
 ## 1.0.1 - 2026-12-29
 
