@@ -7,6 +7,7 @@
 # - The tools, Bun and the SimplySign installer are pinned in packages/ask-marcel/release-pins.json.
 # - Only the job `sign` has the secrets. It waits for an approval (environment "release"). It installs no package and
 #   builds nothing, and while the certificate is there it starts no program of the build.
+# - The zip for Bun has no program of ours, so nothing in it gets a signature. Each test job tests it after the zip of its system.
 # - The job `package` refuses a signed program that is not the program of the build plus a signature.
 # - Each job compares the SHA-256 of what it gets with the value that the job before it recorded.
 # - Only the job `publish` can write to the repository. The release is a draft until every file is on it, and a run
@@ -79,6 +80,7 @@ jobs:
       folder: ${{ steps.sums.outputs.folder }}
       linux: ${{ steps.sums.outputs.linux }}
       macos: ${{ steps.sums.outputs.macos }}
+      bun: ${{ steps.sums.outputs.bun }}
     steps:
       - name: files as they are committed, and the bash of Git before the bash of Windows
         run: |
@@ -110,7 +112,7 @@ jobs:
         working-directory: ask-marcel-office-cli
       - run: bun install --frozen-lockfile --ignore-scripts
         working-directory: skills/packages/ask-marcel
-      - name: the Linux and Mac zips, and the Windows package with no signature
+      - name: the zips for Linux, Mac and Bun, and the Windows package with no signature
         working-directory: skills/packages/ask-marcel
         run: |
           $flags = @('--for-signing')
@@ -123,7 +125,7 @@ jobs:
           tar -cf package-win-x64.tar -C to-sign ask-marcel
           if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
           Copy-Item -LiteralPath to-sign/ask-marcel/bin/ask-marcel.exe -Destination ask-marcel.exe
-          $files = @{ exe = 'ask-marcel.exe'; folder = 'package-win-x64.tar'; linux = '*-linux-x64.zip'; macos = '*-macos-arm64.zip' }
+          $files = @{ exe = 'ask-marcel.exe'; folder = 'package-win-x64.tar'; linux = '*-linux-x64.zip'; macos = '*-macos-arm64.zip'; bun = '*-bun.zip' }
           foreach ($name in $files.Keys) {
             $file = @(Get-Item -Path $files[$name])
             if ($file.Count -ne 1) { throw "$name is $($file.Count) files, not 1" }
@@ -137,6 +139,8 @@ jobs:
         with: { name: zip-linux-x64, path: 'skills/packages/ask-marcel/dist/*-linux-x64.zip*', if-no-files-found: error, retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: zip-macos-arm64, path: 'skills/packages/ask-marcel/dist/*-macos-arm64.zip*', if-no-files-found: error, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: zip-bun, path: 'skills/packages/ask-marcel/dist/*-bun.zip*', if-no-files-found: error, retention-days: 7 }
 
   sign:
     needs: [tag, build]
@@ -256,7 +260,7 @@ jobs:
         with: { name: release-notes, path: packages/ask-marcel/in/notes.md, if-no-files-found: error, retention-days: 7 }
 
   test-windows:
-    needs: [tag, sign, package]
+    needs: [tag, build, sign, package]
     # With no condition, the skipped job `sign` of a rehearsal would skip this job too.
     if: ${{ !cancelled() && needs.package.result == 'success' }}
     runs-on: windows-2025
@@ -298,6 +302,18 @@ jobs:
         run: |
           bun --no-install scripts/smoke-package.ts $env:ZIP
           if ($LASTEXITCODE -ne 0) { throw 'the smoke test failed' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zip-bun, path: packages/ask-marcel/dist }
+      - name: the zip for Bun is the one of the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.bun }}
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath dist/ask-marcel-bun.zip).Hash.ToLowerInvariant()
+          if ($hash -ne $env:EXPECTED) { throw "the zip for Bun is $hash, the build job recorded $env:EXPECTED" }
+      - name: smoke test of the zip for Bun
+        run: |
+          bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip
+          if ($LASTEXITCODE -ne 0) { throw 'the smoke test of the zip for Bun failed' }
 
   test-linux:
     needs: [tag, build]
@@ -321,6 +337,20 @@ jobs:
         run: printf '%s  %s\n' "$EXPECTED" "$ZIP" | shasum -a 256 --check
       - name: smoke test
         run: python3 -I scripts/smoke-linux.py "$ZIP"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ needs.tag.outputs.bun }}
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zip-bun, path: packages/ask-marcel/dist }
+      - name: the zip for Bun is the one of the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.bun }}
+        run: printf '%s  %s\n' "$EXPECTED" dist/ask-marcel-bun.zip | shasum -a 256 --check
+      - name: smoke test of the zip for Bun
+        run: bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip
+      - name: from one form to the other, and back
+        run: bun --no-install scripts/smoke-forms.ts dist/ask-marcel-bun.zip "$ZIP"
 
   test-macos:
     needs: [tag, build]
@@ -344,6 +374,18 @@ jobs:
         run: printf '%s  %s\n' "$EXPECTED" "$ZIP" | shasum -a 256 --check
       - name: smoke test
         run: python3 -I scripts/smoke-linux.py "$ZIP"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ needs.tag.outputs.bun }}
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: zip-bun, path: packages/ask-marcel/dist }
+      - name: the zip for Bun is the one of the build job
+        env:
+          EXPECTED: ${{ needs.build.outputs.bun }}
+        run: printf '%s  %s\n' "$EXPECTED" dist/ask-marcel-bun.zip | shasum -a 256 --check
+      - name: smoke test of the zip for Bun
+        run: bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip
 
   publish:
     needs: [tag, build, sign, package, test-windows, test-linux, test-macos]
@@ -365,16 +407,17 @@ jobs:
         with: { pattern: 'zip-*', path: release, merge-multiple: true }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: release-notes, path: notes }
-      - name: the three zips are the tested ones
+      - name: the four zips are the tested ones
         env:
           WINDOWS: ${{ needs.package.outputs.windows }}
           LINUX: ${{ needs.build.outputs.linux }}
           MACOS: ${{ needs.build.outputs.macos }}
+          BUN: ${{ needs.build.outputs.bun }}
         working-directory: release
         run: |
-          printf '%s  %s\n' "$WINDOWS" ask-marcel-win-x64.zip "$LINUX" ask-marcel-linux-x64.zip "$MACOS" ask-marcel-macos-arm64.zip | sha256sum --check --strict
+          printf '%s  %s\n' "$WINDOWS" ask-marcel-win-x64.zip "$LINUX" ask-marcel-linux-x64.zip "$MACOS" ask-marcel-macos-arm64.zip "$BUN" ask-marcel-bun.zip | sha256sum --check --strict
           sha256sum --check --strict ./*.sha256
-          [ "$(ls | wc -l)" = 6 ]
+          [ "$(ls | wc -l)" = 8 ]
       - name: the tag is still on the tested commit, and it has no public release
         run: |
           [ "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA" ] || { echo "the tag $TAG moved during the run" >&2; exit 1; }
@@ -384,7 +427,7 @@ jobs:
       - name: a draft with every file, then the public release
         run: |
           gh release create "$TAG" --verify-tag --draft --title "Ask Marcel $VERSION" --notes-file notes/notes.md release/*
-          [ "$(gh release view "$TAG" --json assets --jq '[.assets[] | select(.state == "uploaded")] | length')" = 6 ]
+          [ "$(gh release view "$TAG" --json assets --jq '[.assets[] | select(.state == "uploaded")] | length')" = 8 ]
           gh release edit "$TAG" --draft=false
       - name: a failure leaves no draft
         if: failure()

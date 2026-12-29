@@ -15,6 +15,6 @@ const sums = readdirSync(folder)
   .filter((name) => name.endsWith('.sha256'))
   .toSorted((a, b) => a.localeCompare(b))
   .map((name) => readFileSync(path.join(folder, name), 'utf8'));
-if (sums.length !== 3) throw new Error(`${folder} has ${sums.length} .sha256 files, not 3`);
+if (sums.length !== 4) throw new Error(`${folder} has ${sums.length} .sha256 files, not 4`);
 const changes = changesOf(readFileSync('CHANGELOG.md', 'utf8'), version);
 await Bun.write(Bun.stdout, notesOf(changes, sums));
