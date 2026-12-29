@@ -647,11 +647,11 @@ A pushed tag `v<version>` starts `.github/workflows/release.yml`. Its jobs, in o
 |:---|:---|
 | `tag` | `scripts/check-release-tag.sh`: the tag is `v` + the version of `package.json`, `CHANGELOG.md` has a section for that version, and the commit is on `main`. It reads the pins. |
 | `gates` | `ci.yml` itself, called as a shared workflow: the same list as for each push. |
-| `build` | Checks out ask-marcel-office-sync and ask-marcel-office-cli at the commits of `release-pins.json`, installs the locked packages with no install script, and runs `build-package.ts --for-signing`: the Linux and Mac zips, and the Windows package with a program that has no signature. |
+| `build` | Checks out ask-marcel-office-sync and ask-marcel-office-cli at the commits of `release-pins.json`, installs the locked packages with no install script, and runs `build-package.ts --for-signing`: the Linux and Mac zips, the zip for Bun, and the Windows package with a program that has no signature. |
 | `sign` | Waits for the approval of the environment `release`. It installs SimplySign Desktop (version and SHA-256 in `release-pins.json`), signs in (`scripts/simplysign/login.ps1`), signs the one program (`scripts/sign-exe.ts`, with `scripts/package/sign.ts`) and always signs out. It installs no package, builds nothing, and starts no program of the build. |
 | `package` | `scripts/package-windows.ts`: the Windows zip. It refuses a signed program that is not the program of the build plus a signature (`scripts/package/signed-copy.ts`). Then the release notes, from the section of the version in `CHANGELOG.md`. |
 | `test-windows`, `test-linux`, `test-macos` | The smoke test of each zip on its own system. On Windows also: a valid signature with a time stamp. |
-| `publish` | A draft release with the three zips and their `.sha256` files, then the public release. Only this job can write to the repository. A run that fails before that leaves no public release. |
+| `publish` | A draft release with the four zips (Windows, Linux, Mac, and the one for Bun) and their `.sha256` files, then the public release. Only this job can write to the repository. A run that fails before that leaves no public release. |
 
 Each job compares the SHA-256 of the files that it gets with the value that the job before it recorded. `scripts/release-workflow.test.ts` holds the rules of the workflow. The secrets of the environment `release` are `SIMPLYSIGN_USER` and `SIMPLYSIGN_OTPAUTH` (the full otpauth text: it names its own algorithm), and its variable is `ASK_MARCEL_SIGN_THUMBPRINT`. Only the login step gets the secrets. No script prints the subject of the certificate, because it can hold the name of a person: anyone can read it in the signature of the program.
 
