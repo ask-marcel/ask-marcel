@@ -82,14 +82,24 @@ files LICENSE, NOTICE and ThirdPartyNotices.txt. There is no browser in this
 package: the sign-in uses the browser of the computer.
 `;
 
+// The zip for Bun has no Bun in it. Its bundler writes a few helper lines of its own above our code.
+const BUN_INTRO = `The files in bin/program/ hold the code of the libraries below. Each one is under its
+own license, which follows. Ask Marcel itself is under the license in the file LICENSE.
+Bun is not in this package. Its bundler made these files, and put a few lines of Bun in them.
+
+The parts for the sign-in are in bin/node_modules/playwright and
+bin/node_modules/playwright-core, each with its files LICENSE, NOTICE and
+ThirdPartyNotices.txt. There is no browser in this package: the sign-in uses the
+browser of the computer.
+`;
+
 const problemsOf = (notices: ReadonlyArray<Notice>, allowed: ReadonlyArray<string>): ReadonlyArray<string> =>
   notices.flatMap((notice) => [
     ...(notice.text === '' ? [`no license text of ${notice.name}`] : []),
     ...(isAllowed(notice.license, allowed) || isAccepted(notice) ? [] : [`the license of ${notice.name} is not on the list: ${notice.license}`]),
   ]);
 
-// The file, with the libraries in the order of their names, then Bun with its libraries.
-export const noticesText = (libraries: ReadonlyArray<Notice>, runtime: ReadonlyArray<Notice>): string => {
+const fileText = (intro: string, libraries: ReadonlyArray<Notice>, runtime: ReadonlyArray<Notice>): string => {
   const problems = [
     ...(libraries.length === 0 ? ['the bundler names no library in the program'] : []),
     ...(runtime.length === 0 ? ['there is no text of Bun'] : []),
@@ -99,8 +109,19 @@ export const noticesText = (libraries: ReadonlyArray<Notice>, runtime: ReadonlyA
   if (problems.length > 0) throw new Error(`${NOTICES}: ${problems.join('; ')}`);
   const once = new Map(libraries.map((one) => [one.name, one])).values().toArray();
   const byName = once.toSorted((a, b) => a.name.localeCompare(b.name, 'en'));
-  return [INTRO, ...[...byName, ...runtime].map((one) => sectionOf(one))].join('\n');
+  return [intro, ...[...byName, ...runtime].map((one) => sectionOf(one))].join('\n');
 };
+
+// The file, with the libraries in the order of their names, then Bun with its libraries.
+export const noticesText = (libraries: ReadonlyArray<Notice>, runtime: ReadonlyArray<Notice>): string => fileText(INTRO, libraries, runtime);
+
+// The same for the zip for Bun. Of the runtime, only the text of Bun itself.
+export const bunNoticesText = (libraries: ReadonlyArray<Notice>, runtime: ReadonlyArray<Notice>): string =>
+  fileText(
+    BUN_INTRO,
+    libraries,
+    runtime.filter(({ name }) => name.startsWith('Bun '))
+  );
 
 const PLAYWRIGHT_FILES = ['playwright', 'playwright-core'].flatMap((name) => ['LICENSE', 'NOTICE', 'ThirdPartyNotices.txt'].map((file) => `bin/node_modules/${name}/${file}`));
 

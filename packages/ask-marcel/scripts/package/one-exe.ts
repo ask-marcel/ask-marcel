@@ -16,6 +16,8 @@
  * `ask-marcel.exe tool <name>`, and read and write start their token helper the same way (the patches `locator` and `locator-sync`).
  * A tool that starts in the work folder gets the zone of the profile there, for `today` (src/composition/tool-zone.ts).
  * `globalThis.askMarcelToolCall` gives the line that a person copies to start a tool (the patch `names`).
+ *
+ * The zip for Bun has the same entry, and no compiled program: its start file sets `globalThis.askMarcelBun` (see bun-zip.ts).
  */
 import path from 'node:path';
 import type { Patch } from './patches.ts';
@@ -38,7 +40,8 @@ export const oneExeEntryText = (main: string, syncChild: string, tools: Readonly
     ...tools.map(({ tool, entry }) => `  ${JSON.stringify(tool)}: () => import(${slashes(entry)}),`),
     '};',
     'globalThis.askMarcelInsideTools = Object.keys(TOOLS);',
-    'globalThis.askMarcelToolCall = (tool) => toolCallOf({ program: process.execPath, tool, platform: process.platform });',
+    'const [program = process.execPath, ...words] = globalThis.askMarcelBun?.person ?? [];',
+    'globalThis.askMarcelToolCall = (tool) => toolCallOf({ program, words, tool, platform: process.platform });',
     "const [runtime = '', script = '', first, name = '', ...rest] = process.argv;",
     "if (first === '--sync-convert-child') {",
     `  const { answerConversion } = await import(${slashes(syncChild)});`,
