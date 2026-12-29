@@ -32,6 +32,13 @@ export type BunStarted = { readonly form: BunForm } | { readonly problem: string
 // background update must start the link: the folder of the version goes away with the next version.
 const lastingBun = ({ execPath, onPath }: BunRuntime): string => (onPath !== undefined && path.isAbsolute(onPath) && isSameFile(onPath, execPath) ? onPath : execPath);
 
+// The PATH without the entries that depend on the folder where a person starts Ask Marcel: a job must keep no link of that folder.
+export const wholePlaces = (places = ''): string =>
+  places
+    .split(path.delimiter)
+    .filter((place) => path.isAbsolute(place))
+    .join(path.delimiter);
+
 const isGuarded = (options: ReadonlyArray<string>, folder: string): boolean =>
   Object.entries({ '--config=': BUN_CONFIG, '--tsconfig-override=': BUN_TSCONFIG }).every(([option, file]) => {
     // Of two options with one name, Bun takes the last one.
