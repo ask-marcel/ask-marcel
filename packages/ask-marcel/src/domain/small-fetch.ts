@@ -2,7 +2,6 @@ import { areAllFailing, wholeRows } from './failed-part.ts';
 import { failedRowsIn } from './failed-source.ts';
 import type { SyncedSource } from './synced-source.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
-import { itemKeyOf } from './waiting-mail.ts';
 
 // The sources that a plan asks for again when the rest of the copy is fresh: mail, calendar, chats and tasks. The kinds of
 // ask-marcel-office-sync (`--only`).
@@ -28,7 +27,7 @@ const triedIn = (problems: string): ReadonlyArray<string> =>
     if (line.trim() === '') return [];
     const { version, source_kind: kind, source, list, place, day, item } = jsonFieldsOf(line);
     if (version !== VERSION) return `unread: ${line}`;
-    return TRIED.has(list) ? JSON.stringify([kind, source, place, day, itemKeyOf(item)]) : [];
+    return TRIED.has(list) ? JSON.stringify([kind, source, place, day, item]) : [];
   });
 
 // Does one of these sources, or a whole part of it, fail since the last complete update? Only a complete update can say
@@ -43,9 +42,17 @@ export const whyNothingRead = (problems: string, kept: ReadonlyArray<SyncedSourc
   return areAllFailing(rows, asked) ? rows.map(({ reason }) => reason)[0] : undefined;
 };
 
+// ask-marcel-office-sync marks what an update had no time for: mail that waits, and the files of such mail.
+const isOnlyWaiting = (problem: string): boolean => jsonFieldsOf(problem)['waits'] === true;
+
 // Has a small fetch a problem that the last complete update did not have? The plan reads the problems of the complete update
-// only, so it would not name this one.
+// only, so it would not name this one. Mail that waits is no such problem: the plan names it after a small fetch too, and the next update
+// goes on with it. A complete one at once would only read on in the same mail.
 export const hasNewProblem = (small: string, complete: string): boolean => {
   const known = new Set(triedIn(complete));
-  return triedIn(small).some((key) => key.startsWith('unread: ') || !known.has(key));
+  const problems = small
+    .split('\n')
+    .filter((line) => !isOnlyWaiting(line))
+    .join('\n');
+  return triedIn(problems).some((key) => key.startsWith('unread: ') || !known.has(key));
 };

@@ -21,7 +21,7 @@ const NOT_REACHED = /^not read yet, because the time of its source in this run w
 const COUNTED = /^(\d+) (?:conversation|thread)s?$/;
 // The item of a row that only counts what an update did not reach. The number is another one in each update.
 const REST = 0;
-export const itemKeyOf = (item: unknown): unknown => (COUNTED.test(String(item)) ? REST : item);
+const itemKeyOf = (item: unknown): unknown => (COUNTED.test(String(item)) ? REST : item);
 
 const PLAN_LINES = 5;
 // A conversation that gets mail each day can wait, end and wait again. Within this time the owner does not hear of it a second time.
@@ -31,8 +31,7 @@ type Row = { readonly kind: string; readonly source: string; readonly item: stri
 
 const rowIn = (line: string): Row | undefined => {
   const { version, source_kind: kind, source, list, item, message } = jsonFieldsOf(line);
-  if (version !== VERSION || list !== 'failed' || !KINDS.has(kind)) return undefined;
-  if (typeof source !== 'string' || typeof item !== 'string') return undefined;
+  if (version !== VERSION || list !== 'failed' || typeof source !== 'string' || typeof item !== 'string' || !KINDS.has(kind)) return undefined;
   return { kind: String(kind), source: oneLine(source), item: oneLine(item), message: String(message) };
 };
 
@@ -101,7 +100,7 @@ export const closedWaitingMail = (before: string, startedAt: string): string => 
 
 // The lines for the plan of this run. `changes` marked them.
 export const waitingMailLines = (text: string, { startedAt }: Pick<Run, 'startedAt'>): ReadonlyArray<string> => {
-  const lines = parsed(text).flatMap(({ line, shownIn }) => (shownIn === startedAt ? [line] : []));
+  const lines = parsed(text).flatMap(({ line, shownIn }) => (shownIn === startedAt ? line : []));
   return lines.length > PLAN_LINES ? [...lines.slice(0, PLAN_LINES), `- **Not complete in your copy:** and ${lines.length - PLAN_LINES} more.`] : lines;
 };
 
