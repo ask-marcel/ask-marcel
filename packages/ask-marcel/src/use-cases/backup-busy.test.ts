@@ -53,6 +53,18 @@ describe('a backup while files are saved', () => {
     expect(await makeWith((path, list) => path === `${HOME}/${PROFILE}` && list > 1)).toEqual({ error: { step: 'backup', cause: 'busy', message: HOLE }, zips: 0 });
   });
 
+  it('takes one look when nobody saves anything: it does not read the files again', async () => {
+    const reads: string[] = [];
+    const { deps } = backupWorld({
+      fault: ({ act, path }) => {
+        if (act === 'read') reads.push(path);
+      },
+    });
+
+    expect(await createBackup(deps)({ cloudOk: false })).toMatchObject({ ok: true, value: { made: true } });
+    expect(reads.filter((path) => path === `${HOME}/plugins/orders.md`)).toHaveLength(1);
+  });
+
   it('stops when no list shows the items, which have a fixed name', async () => {
     expect(await makeWith((path) => path === `${HOME}/items.json`)).toMatchObject({ error: { cause: 'busy' }, zips: 0 });
   });
