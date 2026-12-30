@@ -3,7 +3,7 @@
 # Run Stryker mutation testing on the files that changed, plus any uncommitted
 # edits and untracked files: an optional check while iterating. The CI gate
 # (.github/workflows/ci.yml, every pull request and push) takes the changed lines
-# from here and tests only these, for a limited time (scripts/mutate-lines.ts).
+# from here and tests a fixed number of faults in them (scripts/mutate-lines.ts).
 # The full sweep is .github/workflows/mutation.yml, started by hand.
 #
 # `--lines` prints the changed lines of each file, one file a line, and runs

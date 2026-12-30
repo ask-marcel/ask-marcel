@@ -12,7 +12,9 @@ import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Changed } from './changed-lines.ts';
 import { changedOf } from './changed-lines.ts';
-import { ASKED, FOUND } from './stryker-changed-lines.mjs';
+import type { Asked, Commands } from './stryker-changed-lines.mjs';
+import { ASKED, FOUND, TIMEOUT_FACTOR } from './stryker-changed-lines.mjs';
+import { testsFor } from './test-order.ts';
 
 export type Fault = { readonly id: string; readonly path: string; readonly line: number; readonly what: string };
 
@@ -93,6 +95,28 @@ export const foundIn = (text: string): Found => {
   return { faults, results: new Map(results.map(({ id, status }) => [id, status])), startedAt: at, lastAt: results.at(-1)?.at ?? at };
 };
 
+// So many faults of each file are tried, or all when it has fewer. The number depends on nothing but the count of the changed
+// files, never on the time, so a commit has one result on a fast and on a slow machine.
+export const faultsOfEach = (files: number): number => (files === 0 ? MOST_FAULTS : Math.min(MOST_FAULTS, Math.max(LEAST_FAULTS, Math.floor(ALL_FAULTS / files))));
+
+// What stryker.conf.json names as its tests.
+const CORE = 'src/domain src/use-cases';
+
+// Without `--randomize`, Bun runs the files in the order it is given, but only when each begins with `./`. Another name is a
+// filter for it, and then the order is the one of the disk.
+export const commandsOf = (command: string, order: ReadonlyMap<string, ReadonlyArray<string>>): Commands => {
+  const whole = command.replace(' --randomize', '');
+  const files = whole.includes(CORE) ? [...order].filter(([, tests]) => tests.length > 0) : [];
+  return { whole, ordered: Object.fromEntries(files.map(([file, tests]) => [file, whole.split(CORE).join(tests.map((test) => `./${test}`).join(' '))])) };
+};
+
+// Three missed faults of 30 are the 10 % that a file may miss.
+const MOST_FAULTS = 30;
+// With fewer than ten, one missed fault alone would be red.
+const LEAST_FAULTS = 10;
+// The 45 files of 1.2.0 had 1049 faults, and a slow machine of GitHub took 12.5 minutes (2026-12-30). So many take some 18 of the 25.
+const ALL_FAULTS = 1500;
+
 type Limits = { readonly timeoutMS?: number; readonly timeoutFactor?: number };
 
 // Stryker ends each fault after timeoutFactor times its first run of the tests, plus timeoutMS. The time until it
@@ -170,29 +194,72 @@ const tell = ({ red, lines, notMeasured }: Verdict, minutes: number): void => {
   appendFileSync(summary, text.join('\n'));
 };
 
-type Order = { readonly files: ReadonlyArray<Changed>; readonly minutes: number; readonly threshold: number; readonly limits: Limits };
+const SIDE_BY_SIDE = 4;
+
+const failsTwice = async (command: string): Promise<boolean> => {
+  const passes = async (): Promise<boolean> => (await Bun.spawn(['bash', '-c', command], { stdio: ['ignore', 'ignore', 'ignore'] }).exited) === 0;
+  const isGood = await passes();
+  return !(isGood || (await passes()));
+};
+
+// The files whose order of the tests fails with no fault in the code. Each fault of such a file would look caught.
+export const badOrders = async ({ ordered }: Commands): Promise<ReadonlyArray<string>> => {
+  const left = Object.entries(ordered);
+  const bad: string[] = [];
+  const worker = async (): Promise<void> => {
+    for (let next = left.shift(); next !== undefined; next = left.shift()) if (await failsTwice(next[1])) bad.push(next[0]);
+  };
+  await Promise.all(Array.from({ length: SIDE_BY_SIDE }, () => worker()));
+  return bad.toSorted((a, b) => a.localeCompare(b));
+};
+
+type Order = { readonly files: ReadonlyArray<Changed>; readonly minutes: number; readonly threshold: number; readonly limits: Limits; readonly command: string | undefined };
 
 // `undefined`: something in it cannot be read, and then nothing may pass for measured.
 const orderOf = async (words: ReadonlyArray<string>): Promise<Order | undefined> => {
   const files = words.map((word) => changedOf(word)).filter((changed) => changed !== undefined);
   const minutes = Number(process.env['MUTATION_MINUTES'] ?? 25);
-  const config = (await Bun.file('stryker.conf.json').json()) as Limits & { readonly thresholds?: { readonly break?: number | null } };
+  const config = (await Bun.file('stryker.conf.json').json()) as Limits & {
+    readonly commandRunner?: { readonly command?: string };
+    readonly thresholds?: { readonly break?: number | null };
+  };
   const threshold = config.thresholds?.break ?? 0;
-  return files.length === words.length && minutes > 0 && threshold > 0 ? { files, minutes, threshold, limits: config } : undefined;
+  return files.length === words.length && minutes > 0 && threshold > 0
+    ? { files, minutes, threshold, limits: { ...config, timeoutFactor: TIMEOUT_FACTOR }, command: config.commandRunner?.command }
+    : undefined;
 };
 
-const measured = async ({ files, minutes, limits }: Order): Promise<Run> => {
+const sourcesNow = async (): Promise<ReadonlyMap<string, string>> => {
+  const paths = [...new Bun.Glob('src/**/*.ts').scanSync()].map((file) => file.replaceAll('\\', '/')).toSorted((a, b) => a.localeCompare(b));
+  return new Map(await Promise.all(paths.map(async (file) => [file, await Bun.file(file).text()] as const)));
+};
+
+// What the reporter and the configuration of Stryker read.
+export const askedOf = (files: ReadonlyArray<Changed>, until: number, commands: Commands | undefined): Asked => ({
+  files,
+  until,
+  most: faultsOfEach(files.length),
+  ...(commands !== undefined && { commands }),
+});
+
+const commandsNow = async ({ files, command }: Order): Promise<Commands | undefined> => {
+  if (command === undefined) return undefined;
+  const paths = files.map(({ path }) => path);
+  return commandsOf(command, testsFor(paths, await sourcesNow()));
+};
+
+const measured = async ({ files, limits }: Order, until: number, commands: Commands | undefined): Promise<Run> => {
   const start = Date.now();
-  const until = start + minutes * 60_000;
+  const paths = files.map(({ path }) => path);
   mkdirSync(path.dirname(ASKED), { recursive: true });
   rmSync(FOUND, { force: true });
-  writeFileSync(ASKED, JSON.stringify({ files, until }));
+  writeFileSync(ASKED, JSON.stringify(askedOf(files, until, commands)));
   const { exit, output, stopped } = await stryker(until);
   const file = Bun.file(FOUND);
   const found = foundIn((await file.exists()) ? await file.text() : '');
   const taken = TAKEN.exec(output)?.[1];
   return {
-    files: files.map(({ path }) => path),
+    files: paths,
     faults: found.faults,
     results: found.results,
     taken: taken === undefined ? undefined : Number(taken),
@@ -216,7 +283,17 @@ const main = async (): Promise<number> => {
   }
   console.log(`mutate-lines: ${words.length} file(s), ${order.minutes} minutes at most`);
   for (const word of words) console.log(`  ${word}`);
-  const run = await measured(order);
+  const until = Date.now() + order.minutes * 60_000;
+  const commands = await commandsNow(order);
+  const bad = commands === undefined ? [] : await badOrders(commands);
+  if (bad.length > 0) {
+    tell(
+      { red: bad.map((file) => `the tests fail with no fault in the code, in the order for ${file}: a test depends on the ones before it`), lines: [], notMeasured: [] },
+      order.minutes
+    );
+    return 1;
+  }
+  const run = await measured(order, until, commands);
   const verdict = verdictOf(run, order.threshold);
   tell(verdict, order.minutes);
   if (verdict.notMeasured.length > 0) console.log(`mutate-lines: the last result came ${minutesOf(run.silentMs)} minutes before the end`);
