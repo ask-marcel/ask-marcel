@@ -47,7 +47,7 @@ import { renderDiff } from './presenter/render-diff.ts';
 import { renderDone } from './presenter/render-done.ts';
 import { renderPaths } from './presenter/render-paths.ts';
 import { renderPlan } from './presenter/render-plan.ts';
-import { renderApproval, renderCatalog, renderDraft, renderPlugins, renderShown } from './presenter/render-plugins.ts';
+import { renderApproval, renderCatalog, renderDraft, renderPlugins, renderRefusal, renderShown } from './presenter/render-plugins.ts';
 import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
@@ -91,7 +91,7 @@ import { createClosingDone, createOpeningCollect } from './use-cases/open-plan.t
 import type { ListPlugins, PluginList } from './use-cases/list-plugins.ts';
 import { accountedOf, createListPlugins } from './use-cases/list-plugins.ts';
 import { createLayFromCatalog, createListCatalog } from './use-cases/plugin-catalog.ts';
-import { createApproveShown, createPluginDraft } from './use-cases/plugin-draft.ts';
+import { createApproveShown, createPluginDraft, createRefuseShown } from './use-cases/plugin-draft.ts';
 import type { MovedWorkspace } from './use-cases/move-workspace.ts';
 import { createMoveWorkspace } from './use-cases/move-workspace.ts';
 import type { OwnerNow } from './use-cases/owner-now.ts';
@@ -179,7 +179,7 @@ type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'sn
 type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'words' | 'new-places' | 'plan' | 'backup' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
-type PluginYes = 'plugins-approve' | 'plugins-draft' | 'plugins-catalog';
+type PluginYes = 'plugins-approve' | 'plugins-refuse' | 'plugins-draft' | 'plugins-catalog';
 type OwnOptions = Extract<Options, { readonly command: 'version' | 'paths' | 'update' | PluginYes | 'background-job' }>;
 type BackgroundOptions = Extract<Options, { readonly command: 'background' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | BackgroundOptions>;
@@ -190,7 +190,7 @@ const isStep = (options: Options): options is StepOptions => STEPS.has(options.c
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
 const isWrite = (options: Options): options is WriteOptions => WRITE_COMMANDS.has(options.command);
-const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'update', 'plugins-approve', 'plugins-draft', 'plugins-catalog', JOB]);
+const OWN_COMMANDS: ReadonlySet<string> = new Set(['version', 'paths', 'update', 'plugins-approve', 'plugins-refuse', 'plugins-draft', 'plugins-catalog', JOB]);
 const isOwn = (options: Options): options is OwnOptions => OWN_COMMANDS.has(options.command);
 
 const runJob = async (isHold: boolean): Promise<number> => {
@@ -200,7 +200,7 @@ const runJob = async (isHold: boolean): Promise<number> => {
 };
 
 type PluginYesOptions = Extract<OwnOptions, { readonly command: PluginYes }>;
-const PLUGIN_YES: ReadonlySet<string> = new Set(['plugins-approve', 'plugins-draft', 'plugins-catalog'] satisfies ReadonlyArray<PluginYes>);
+const PLUGIN_YES: ReadonlySet<string> = new Set(['plugins-approve', 'plugins-refuse', 'plugins-draft', 'plugins-catalog'] satisfies ReadonlyArray<PluginYes>);
 const isPluginYes = (options: Options): options is PluginYesOptions => PLUGIN_YES.has(options.command);
 
 const runPluginYes = async (options: PluginYesOptions): Promise<number> => {
@@ -210,6 +210,7 @@ const runPluginYes = async (options: PluginYesOptions): Promise<number> => {
     return answer(await createLayFromCatalog(deps)(options.name), renderDraft, () => EXIT_DONE);
   }
   if (options.command === 'plugins-draft') return answer(await createPluginDraft(deps)(options.name), renderDraft, () => EXIT_DONE);
+  if (options.command === 'plugins-refuse') return answer(await createRefuseShown(deps)(options.name, options.shown), renderRefusal, () => EXIT_DONE);
   const [name = ''] = options.names;
   if (options.shown !== undefined) return answer(await createApproveShown(deps)(name, options.shown), renderShown, () => EXIT_DONE);
   return answer(await createApprovePlugins(deps)(options.names), renderApproval, () => EXIT_DONE);
