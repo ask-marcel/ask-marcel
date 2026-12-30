@@ -4,9 +4,11 @@ import { startText } from '../domain/background-start.ts';
 import { hasFolder, isJobOld, jobStateText, NO_JOB, parseJobState, withFolder, withoutFolder } from '../domain/job-state.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
+import { lastUseText } from '../domain/unused.ts';
 import type { Alone } from './alone.ts';
 import { isAtWork } from './alone.ts';
 import { startPath } from './background.ts';
+import { lastUsePath, restIfUnused } from './background-rest.ts';
 import type { HolderDeps } from './lock-holder.ts';
 import type { Files } from './ports/files.ts';
 import type { FolderMove } from './ports/folder-move.ts';
@@ -55,6 +57,8 @@ export type BackgroundJob = {
   // What the job does at each start.
   readonly run: () => Promise<Result<JobRun, StepError>>;
   readonly startNow: () => Promise<void>;
+  // Somebody uses Ask Marcel now.
+  readonly noteUse: () => Promise<void>;
   // The work folders that it serves.
   readonly folders: () => Promise<ReadonlyArray<string>>;
 };
@@ -95,6 +99,12 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
     const answers = await Promise.all(state.folders.map(async (folder) => ({ folder, isOn: await isOn(folder) })));
     return answers.filter((answer) => answer.isOn).map(({ folder }) => folder);
   };
+  const isResting = async (): Promise<boolean> => {
+    const { folders } = await stateNow();
+    const rest = await restIfUnused(deps, folders);
+    if (rest === 'gone') await keep(NO_JOB);
+    return rest !== 'works';
+  };
   const updateEach = async (): Promise<number> => {
     let count = 0;
     const folders = await foldersOn(await stateNow());
@@ -113,6 +123,9 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
   return {
     isThere: async (folder) => hasFolder(await stateNow(), folder) && scheduler.isThere(),
     startNow: scheduler.startNow,
+    noteUse: async () => {
+      await files.writeText(lastUsePath(userFolder), lastUseText(deps.clock.now().toISOString()));
+    },
     folders: async () => {
       const { folders } = await stateNow();
       return folders;
@@ -159,6 +172,10 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
       }
       return ok({ result: 'busy' });
     },
-    run: async () => deps.aloneRunning(async () => ok({ folders: await updateEach() })),
+    run: async () =>
+      deps.aloneRunning(async () => {
+        const rest = await deps.alone(async () => ok(await isResting()));
+        return ok({ folders: rest.ok && rest.value ? 0 : await updateEach() });
+      }),
   };
 };
