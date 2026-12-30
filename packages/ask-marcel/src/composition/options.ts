@@ -180,6 +180,8 @@ export const USAGE = [
   '         (with --apply: --lines <numbers> for some lines, or --all for the whole batch)',
   '       ask-marcel store-prune --days <n> [--keep-folder <name>]... [--apply] | --off [--workspace <folder>] [--store <folder>]',
   '       ask-marcel store-setup --since <YYYY-MM-DD|all> | --days <n> | --since-days <n> <ask-marcel-office-sync source flags> [--background] [--workspace <folder>] [--store <folder>]',
+  '       ask-marcel backup [--to <folder>] [--cloud-ok] [--workspace <folder>] [--store <folder>]',
+  '         (the way back: backup restore <zip> [--apply] [--cloud-ok])',
 ].join('\n');
 
 type Context = {
