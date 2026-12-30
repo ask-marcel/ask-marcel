@@ -14,11 +14,20 @@ import { PluginKind, declareFactoryPlugin } from '@stryker-mutator/api/plugin';
 export const ASKED = 'reports/mutation/changed-lines.json';
 export const FOUND = 'reports/mutation/changed-lines.jsonl';
 
+// A fault may take so many times the first run of the tests before Stryker ends it and counts it as caught. The first run
+// is alone on the machine, and the faults run side by side, each up to two times. With Stryker's 1.5, a slow machine
+// could end tests that were about to pass.
+export const TIMEOUT_FACTOR = 6;
+
 /**
 @typedef {{ readonly path: string, readonly spans: ReadonlyArray<readonly [number, number]>, readonly gaps: ReadonlyArray<number> }} Changed
 */
 /**
-@typedef {{ readonly files: ReadonlyArray<Changed>, readonly until: number }} Asked `until`: in milliseconds; a later result does not count
+The command that runs all tests, and for each changed file the one that runs them in the order of this file.
+@typedef {{ readonly whole: string, readonly ordered: Readonly<Record<string, string>> }} Commands
+*/
+/**
+@typedef {{ readonly files: ReadonlyArray<Changed>, readonly until: number, readonly most?: number, readonly commands?: Commands }} Asked `until`: in milliseconds; a later result does not count. `most`: the faults to try of each file
 */
 /**
 @typedef {{ readonly start: { readonly line: number }, readonly end: { readonly line: number } }} Place its first line is 0
@@ -41,22 +50,24 @@ export const touches = (changed, place) => {
 };
 
 // Multiples of the golden section, each without its whole part, fall evenly between 0 and 1. In the order of
-// these, the first faults of a file are spread over the whole file, for however many there is time.
+// these, the first faults of a file are spread over the whole file, for however many are asked for.
 const GOLDEN = 0.618033988749895;
 
 /**
-One fault of each file in turn, so that a run which ends too early has measured something of each file: the
-small ones whole, and of the largest one what the others left it.
+One fault of each file in turn, and of no file more than `most`. Nothing here depends on the time or on chance: the same
+files give the same faults in the same order.
 @template T
 @param {ReadonlyArray<ReadonlyArray<T>>} files
+@param {number} [most]
 @returns {ReadonlyArray<T>}
 */
-export const inTurn = (files) =>
+export const inTurn = (files, most = Infinity) =>
   files
     .flatMap((faults) =>
       faults
         .map((fault, at) => ({ fault, spread: (at * GOLDEN) % 1 }))
         .toSorted((a, b) => a.spread - b.spread)
+        .slice(0, most)
         .map(({ fault }, turn) => ({ fault, turn }))
     )
     .toSorted((a, b) => a.turn - b.turn)
@@ -78,8 +89,9 @@ export const changedLinesReporter = (asked = ASKED, found = FOUND) => {
     @param {{ readonly mutantPlans: Plan[] }} event
     */
     onMutationTestingPlanReady: ({ mutantPlans }) => {
-      const kept = read().files.map((changed) => mutantPlans.filter(({ mutant }) => path.relative(cwd(), mutant.fileName) === changed.path && touches(changed, mutant.location)));
-      const plans = inTurn(kept);
+      const { files, most } = read();
+      const kept = files.map((changed) => mutantPlans.filter(({ mutant }) => path.relative(cwd(), mutant.fileName) === changed.path && touches(changed, mutant.location)));
+      const plans = inTurn(kept, most);
       mutantPlans.splice(0, mutantPlans.length, ...plans);
       // GitHub ends an error at the end of its line, so a fault over more lines becomes one.
       const faults = plans.map(({ mutant }) => ({
