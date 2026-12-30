@@ -19,6 +19,8 @@ When `ask` and `parts` are empty, `sitesToTell` is 0 and there is no `firstLook`
 | `sitesToTell` | One line, no question: "<number> new sites that belong to none of your teams. Some can be open to the whole company. Say "show the new sites" to see their names." In the same message as the question on `ask`, this line comes first. A site is never an option of that question. |
 | `parts` | One line, no question: "New inside places that you copy, but not in your copy: <the names>." |
 
+With the number 1, write "1 place is not in your copy" and "1 new site that belongs to none of your teams".
+
 Ask one choice question, with more than one answer permitted. For one place: "You have a new team in Microsoft 365: Budget. Shall I put it into your copy, with its files and the plan Launch?" Options: "Yes (Recommended)", "No". For more places: "These are new in Microsoft 365. Which ones shall I put into your copy?" Give each place one option, with its kind and what comes with it, and also "None". With no choice tool, or with more places than the tool can show: a numbered list, and the owner gives the numbers, "all" or "none". With more than 10 places, show the first 10 and "and <number> more": the next run asks about the rest.
 
 An `id` that ends in `/files`: the team or the group is in the copy, and Microsoft made its files later. Ask: "Your team Budget has files now, and they are not in your copy. Shall I add them?"
@@ -43,6 +45,7 @@ These also count in a conversation with one question only (`one-question.md`). T
 | The owner says | Do |
 |:---|:---|
 | "Show the new sites" | `new-places`, then the names in `sites` as a numbered list. On a yes to one: `--yes <id>`. `--no <id>` only when he says that he does not want this site. A site that you showed and he did not choose is not a no: do nothing. No run asks about it, and it stays in this list |
+| "Are there new teams?" | `new-places`, then the question of section 2 on `ask`. When `ask` is empty: "No new one." The answer never lists a place that he said no to, so say: "I leave out the ones that you said no to. Name one, and I copy it." |
 | "Copy the team Budget" | `new-places`. When it is in `ask`: `--yes <id>`. Else `references/store-setup.md`, section 2, item 3, with `--team "Budget"` |
 | "Do not ask about new places" | Say no to each place in `ask`. There is no switch yet that stops the question for later places: say so |
 
