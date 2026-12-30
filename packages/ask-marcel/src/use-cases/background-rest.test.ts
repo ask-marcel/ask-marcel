@@ -45,7 +45,7 @@ const newWorld = (seed: DiskFakeSeed = {}): World => {
 const unusedFor = async (days: number, seed?: DiskFakeSeed): Promise<World> => {
   const world = newWorld(seed);
   for (const folder of [NORTH, SOUTH]) await world.say(folder, ON);
-  await world.job.noteUse();
+  await world.job.noteUse(NORTH);
   world.time.now = START + days * DAY;
   return world;
 };
@@ -69,7 +69,7 @@ describe('the background update of a person who does not use Ask Marcel any more
   it('comes back with the same hours after a yes, for the folder of this yes', async () => {
     const world = await unusedFor(14);
     await world.job.run();
-    await world.job.noteUse();
+    await world.job.noteUse(NORTH);
     const status = await world.say(NORTH, { kind: 'on', hours: null });
 
     expect(status).toMatchObject({ hours: { days: ['mon', 'tue'], from: '07:00', to: '17:00' }, job: 'there' });
@@ -87,7 +87,7 @@ describe('the background update of a person who does not use Ask Marcel any more
 
   it('goes on after a use of Ask Marcel', async () => {
     const world = await unusedFor(13);
-    await world.job.noteUse();
+    await world.job.noteUse(NORTH);
     expect(world.texts.get(`${USER}/last-use.json`)).toBe('{"at":"2026-12-14T09:00:00.000Z"}\n');
     world.time.now = START + 26 * DAY;
     expect(await world.job.run()).toEqual(ok({ folders: 2 }));
@@ -104,6 +104,24 @@ describe('the background update of a person who does not use Ask Marcel any more
     expect(await world.job.run()).toEqual(ok({ folders: 1 }));
     world.time.now = START + 114 * DAY;
     expect(await world.job.run()).toEqual(ok({ folders: 0 }));
+  });
+
+  it('goes on when the AI app lets nothing be written outside the work folder, and a use in one folder keeps both', async () => {
+    const fail: { write?: string } = {};
+    const world = await unusedFor(13, { fail });
+    fail.write = `${USER}/last-use.json`;
+    await world.job.noteUse(SOUTH);
+    delete fail.write;
+    world.time.now = START + 26 * DAY;
+    expect(await world.job.run()).toEqual(ok({ folders: 2 }));
+    world.time.now = START + 27 * DAY;
+    expect(await world.job.run()).toEqual(ok({ folders: 0 }));
+  });
+
+  it('writes nothing into a folder with no background update', async () => {
+    const world = newWorld();
+    await world.job.noteUse('C:/work/other');
+    expect(world.texts.keys().toArray()).toEqual([`${USER}/last-use.json`]);
   });
 
   it('notes no use when no folder has a yes', async () => {

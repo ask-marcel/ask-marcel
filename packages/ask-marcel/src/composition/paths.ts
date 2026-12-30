@@ -20,7 +20,7 @@ export type PathsPlace = Omit<PathsDeps, 'correctJob' | 'noteUse' | 'rested'> & 
 export const pathsFor = ({ files, workspace, zone, job, ...deps }: PathsPlace): ReturnType<typeof createPaths> =>
   createPaths({
     ...deps,
-    ...(job !== undefined && { correctJob: job.correct, noteUse: job.noteUse }),
+    ...(job !== undefined && { correctJob: job.correct, noteUse: async () => job.noteUse(workspace) }),
     rested: async () => {
       const background = await backgroundAt({ files, home: `${workspace}/${NEW_HOME}` });
       const at = background?.restedAt;

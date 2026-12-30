@@ -4,11 +4,10 @@ import { startText } from '../domain/background-start.ts';
 import { hasFolder, isJobOld, jobStateText, NO_JOB, parseJobState, withFolder, withoutFolder } from '../domain/job-state.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
-import { lastUseText } from '../domain/unused.ts';
 import type { Alone } from './alone.ts';
 import { isAtWork } from './alone.ts';
 import { startPath } from './background.ts';
-import { lastUsePath, restIfUnused } from './background-rest.ts';
+import { noteUseIn, restIfUnused } from './background-rest.ts';
 import type { HolderDeps } from './lock-holder.ts';
 import type { Files } from './ports/files.ts';
 import type { FolderMove } from './ports/folder-move.ts';
@@ -57,8 +56,8 @@ export type BackgroundJob = {
   // What the job does at each start.
   readonly run: () => Promise<Result<JobRun, StepError>>;
   readonly startNow: () => Promise<void>;
-  // Somebody uses Ask Marcel now.
-  readonly noteUse: () => Promise<void>;
+  // Somebody uses Ask Marcel now, in this work folder.
+  readonly noteUse: (folder: string) => Promise<void>;
   // The work folders that it serves.
   readonly folders: () => Promise<ReadonlyArray<string>>;
 };
@@ -123,9 +122,7 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
   return {
     isThere: async (folder) => hasFolder(await stateNow(), folder) && scheduler.isThere(),
     startNow: scheduler.startNow,
-    noteUse: async () => {
-      await files.writeText(lastUsePath(userFolder), lastUseText(deps.clock.now().toISOString()));
-    },
+    noteUse: async (folder) => noteUseIn(deps, folder),
     folders: async () => {
       const { folders } = await stateNow();
       return folders;

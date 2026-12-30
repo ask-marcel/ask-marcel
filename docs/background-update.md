@@ -17,7 +17,7 @@ About once a day, a browser window for the Microsoft sign-in can open by itself,
 
 ## When you stop using Ask Marcel
 
-When nobody used Ask Marcel for 14 days, the background update switches itself off. The days of a pause do not count. When you come back, Ask Marcel tells you and asks one time if it shall be on again, with the same days and hours. After a long holiday, you have to switch it on again.
+When nobody used Ask Marcel for 14 days, the background update switches itself off. The days of a pause do not count. The morning plan counts as use: while it comes, the update stays on. When you come back, Ask Marcel tells you and asks one time if it shall be on again, with the same days and hours. After a long holiday, you have to switch it on again.
 
 ## This part is new
 

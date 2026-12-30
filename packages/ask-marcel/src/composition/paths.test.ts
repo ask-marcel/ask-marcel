@@ -5,7 +5,10 @@ import type { ToolPaths } from '../use-cases/paths.ts';
 import { pathsFor } from './paths.ts';
 
 const OFF = { isOn: false, since: '2026-12-01T08:00:00.000Z', days: ['mon'], from: '07:00', to: '17:00', pausedUntil: null };
-const answerWith = async (setting: object, job?: { readonly correct: () => Promise<void>; readonly noteUse: () => Promise<void> }): Promise<ToolPaths | undefined> => {
+const answerWith = async (
+  setting: object,
+  job?: { readonly correct: () => Promise<void>; readonly noteUse: (folder: string) => Promise<void> }
+): Promise<ToolPaths | undefined> => {
   const { files } = createDiskFake({ texts: { 'C:/work/.marcel/background.json': JSON.stringify(setting) } });
   const answer = await pathsFor({ files, workspace: 'C:/work', zone: 'Asia/Shanghai', job, tools: createToolsFake([]), version: '1.4.0' })();
   return answer.ok ? answer.value : undefined;
@@ -22,9 +25,9 @@ it('lets the job start the new program after an update, and notes the use', asyn
   const correct = async (): Promise<void> => {
     told.push('correct');
   };
-  const noteUse = async (): Promise<void> => {
-    told.push('noteUse');
+  const noteUse = async (folder: string): Promise<void> => {
+    told.push(folder);
   };
   await answerWith(OFF, { correct, noteUse });
-  expect(told).toEqual(['correct', 'noteUse']);
+  expect(told).toEqual(['correct', 'C:/work']);
 });
