@@ -38,7 +38,7 @@ type Run = {
   readonly isComplete?: boolean;
   readonly waiting?: ReadonlyArray<OffPlugin>;
 };
-type Ran = { readonly started: ReadonlyArray<string>; readonly summary: Partial<CollectSummary>; readonly warned: number };
+type Ran = { readonly started: ReadonlyArray<string>; readonly summary: Partial<CollectSummary>; readonly warned: ReadonlyArray<unknown> };
 
 // One collect at this time of the day. `end`: how the sales plugin ends.
 const collectAt = async ({ files, time, plugins = [sales, boards], end, isComplete, waiting }: Run): Promise<Ran> => {
@@ -48,7 +48,7 @@ const collectAt = async ({ files, time, plugins = [sales, boards], end, isComple
   const clock = createClockFake(`2026-12-29T${time}:00.000Z`, 0);
   const summary = await createCollect({ files, processes, clock, logger, ...places, ...(isComplete === true && { isComplete }), ...(waiting && { waiting }) })(plugins);
   const started = processes.started.map(({ command }) => command.join(' ')).filter((line) => line.startsWith('bun '));
-  return { started, summary: summary.ok ? summary.value : {}, warned: logger.calls.filter(({ event }) => event === 'plugin-times.unsaved').length };
+  return { started, summary: summary.ok ? summary.value : {}, warned: logger.calls.filter(({ event }) => event === 'plugin-times.unsaved').map(({ meta }) => meta) };
 };
 const startedAt = async (run: Run): Promise<ReadonlyArray<string>> => {
   const { started } = await collectAt(run);
@@ -109,7 +109,9 @@ describe('a collect with a plugin that rests', () => {
   it('starts each plugin when the owner wants all of it updated, and counts the hours from then', async () => {
     const files = storeWith();
     await collectAt({ files, time: '08:00' });
-    expect(await startedAt({ files, time: '10:00', isComplete: true })).toEqual(BOTH);
+    const { started, summary } = await collectAt({ files, time: '10:00', isComplete: true });
+    expect(started).toEqual(BOTH);
+    expect(summary).not.toHaveProperty('restingPlugins');
     expect(await startedAt({ files, time: '15:00' })).toEqual(ONE);
   });
 
@@ -151,7 +153,7 @@ describe('a collect with a plugin that rests', () => {
     expect(await startedAt({ files: storeWith({ texts: { [TIMES]: '{"plugins": [' } }), time: '10:00' })).toEqual(BOTH);
     const full = storeWith({ failWriteAt: [TIMES] });
     const first = await collectAt({ files: full, time: '08:00' });
-    expect([first.summary.ok, first.warned]).toEqual([true, 1]);
+    expect([first.summary.ok, first.warned]).toEqual([true, [{ cause: 'write-failed' }]]);
     expect(await startedAt({ files: full, time: '10:00' })).toEqual(BOTH);
   });
 });
