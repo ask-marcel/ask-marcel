@@ -100,7 +100,7 @@ steps: research, plan
 | The owner says | Do |
 |:---|:---|
 | "Make a plugin for this" | Start with section 4. When one line of memory is enough, say so first. |
-| "Which plugins do I have?" | `plugins`: one plain line for each, also for those in `waiting` and `plugins-off/`: these are off. |
+| "Which plugins do I have?" | `plugins`: one plain line for each, also for those in `waiting`, `refused` and `plugins-off/`: these are off. |
 | "Change late orders" | Section 4, steps 3 to 8, with the new text. The old one works until the yes. |
 | "Switch it off" | Move the file to `.marcel/plugins-off/`. His word is the yes. Never over a file that is there: ask. |
 | "Switch it on" again | Move it back, and run `plugins`. With no change since the yes, it is on. In `waiting`: `plugins.md`, section 1. |
