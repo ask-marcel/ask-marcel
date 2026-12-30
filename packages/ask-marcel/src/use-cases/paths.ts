@@ -15,6 +15,10 @@ export type PathsDeps = {
   readonly ownerNow?: () => Promise<OwnerNow>;
   // The first command after an update of Ask Marcel lets the job of the background update start the new program.
   readonly correctJob?: () => Promise<void>;
+  // The time of this use, for the background update that switches itself off when nobody uses Ask Marcel.
+  readonly noteUse?: () => Promise<void>;
+  // What the owner must hear when it did.
+  readonly rested?: () => Promise<string | undefined>;
   // Not there when nothing may look for a new version. `start` begins the check in the background.
   readonly updates?: Pick<UpdateNotice, 'look'> & { readonly start: () => void };
 };
@@ -27,6 +31,15 @@ export type ToolPaths = {
   readonly tools: ToolsFound['found'];
   readonly missing: ToolsFound['missing'];
   readonly update?: string;
+  readonly background?: string;
+};
+
+// What the first command of each run and each question does for the background update.
+const jobNews = async ({ correctJob, noteUse, rested }: PathsDeps): Promise<Pick<ToolPaths, 'background'>> => {
+  await correctJob?.();
+  await noteUse?.();
+  const notice = await rested?.();
+  return notice === undefined ? {} : { background: notice };
 };
 
 // The agents start ask-marcel-office-read and -write themselves: this answer gives them the absolute paths,
@@ -35,7 +48,7 @@ export const createPaths =
   (deps: PathsDeps): (() => Promise<Result<ToolPaths, StepError>>) =>
   async () => {
     const { found, missing } = await findTools(deps.tools, PACKAGE_TOOLS);
-    await deps.correctJob?.();
+    const rested = await jobNews(deps);
     // Each run and each question begins here, so the check starts here. Nobody waits for it: its news come with the next `paths`.
     const news = await deps.updates?.look();
     if (news?.isDue === true) deps.updates?.start();
@@ -46,5 +59,6 @@ export const createPaths =
       tools: found,
       missing,
       ...(news !== undefined && news.notice !== null && { update: news.notice }),
+      ...rested,
     });
   };

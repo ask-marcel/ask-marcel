@@ -48,6 +48,8 @@ After each command, say in one or two sentences what its answer shows, with each
 
 When a command fails, say its reason. Never run `background off` for a failed "switch it on" here.
 
+**It switched itself off.** `paths` gives `background`, and the status gives `restedAt`: nobody used Ask Marcel for 14 days. Never tell it in phase 1. With the owner, after his answer or at step 11, first run `background off`: it notes that he knows. Then ask: "Your background update switched itself off, because you did not use Ask Marcel for 14 days. Shall it be on again, with the same days and hours?" Options: "Yes (Recommended)", "No". On a yes: `background on`. Else nothing, and do not ask again.
+
 Nobody has watched the window that opens by itself on a real desktop yet, nobody has tried the update over a whole day, and Linux and Mac were not tried. Say so when the owner asks if this was tested. When that window stays open or disturbs him, offer to pause the update or to switch it off.
 
 Offer no morning plan here. It is separate: after "switch it off" or "pause it", say that it still comes, when `memory/profile.md` has its time.
