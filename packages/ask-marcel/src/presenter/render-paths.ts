@@ -9,6 +9,8 @@ export type PathsView = {
   readonly missing: ReadonlyArray<string>;
   // A newer version of Ask Marcel that the owner did not hear about yet.
   readonly update?: string;
+  // The background update switched itself off, and the owner did not hear about it yet.
+  readonly background?: string;
 };
 
 // One JSON document: an agent reads the absolute path of each tool and starts it with no PATH.

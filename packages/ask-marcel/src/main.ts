@@ -25,6 +25,8 @@ import { NEW_HOME } from './domain/old-names.ts';
 import type { OffPlugin } from './domain/off-plugins.ts';
 import { offPluginsOf } from './domain/off-plugins.ts';
 import type { Result } from './domain/result.ts';
+import { restedNotice } from './domain/unused.ts';
+import { localOf } from './domain/zone-time.ts';
 import { formatError } from './domain/utilities/format-error.ts';
 import { createSystemClock } from './infra/clock-system.ts';
 import { createBunFileHashes } from './infra/file-hashes-bun.ts';
@@ -76,7 +78,7 @@ import { applyWordsInput } from './use-cases/words-input.ts';
 import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
-import { BACKGROUND, createBackground } from './use-cases/background.ts';
+import { BACKGROUND, backgroundAt, createBackground } from './use-cases/background.ts';
 import { createBackgroundTick } from './use-cases/background-tick.ts';
 import { createWaitingCollect } from './use-cases/wait-for-update.ts';
 import { createSignedInCollect } from './use-cases/keep-signed-in.ts';
@@ -233,7 +235,13 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
   if (isPluginYes(options)) return runPluginYes(options);
   const home = `${workspaceOf(process.argv.slice(2), process.cwd())}/${NEW_HOME}`;
   const now = async (): Promise<OwnerNow> => ownerNow(files, { memory: `${home}/memory`, store: `${home}/store` }, createSystemClock().now(), computerZoneNow(), options.zone);
-  const paths = createPaths({ tools, version: packageJson.version, ownerNow: now, ...(job !== undefined && { correctJob: job.correct }), updates });
+  // The place that notes a use (`noteUse`) is not chosen yet: until then, no update switches itself off.
+  const rested = async (): Promise<string | undefined> => {
+    const background = await backgroundAt({ files, home });
+    const at = background?.restedAt;
+    return at === undefined ? undefined : restedNotice(localOf(at, options.zone ?? computerZoneNow()).day);
+  };
+  const paths = createPaths({ tools, version: packageJson.version, ownerNow: now, ...(job !== undefined && { correctJob: job.correct }), rested, updates });
   return answer(await paths(), renderPaths, () => EXIT_DONE);
 };
 
