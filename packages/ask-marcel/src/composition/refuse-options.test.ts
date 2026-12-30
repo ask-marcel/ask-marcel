@@ -17,6 +17,6 @@ it('a no with no fingerprint, a fingerprint with no name, and two orders in one 
   expect(read('plugins', '--refuse', 'orders')).toBe(needs);
   expect(read('plugins', '--shown', 'abc')).toBe(needs);
   for (const other of ['--draft', '--catalog']) {
-    expect(read('plugins', '--refuse', 'orders', '--shown', 'abc', other, 'x')).toBe('plugins --refuse goes with no --draft and no --catalog');
+    expect(read('plugins', '--refuse', 'orders', '--shown', 'abc', other, 'x')).toBe('plugins --refuse and --shown go with no --draft and no --catalog');
   }
 });

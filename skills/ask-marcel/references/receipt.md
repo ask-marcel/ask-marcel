@@ -48,8 +48,8 @@ The cursor stays, and no file changes. Correct the cause, then run `done` again.
 | Message | Cause | Do this |
 |:---|:---|:---|
 | "no receipt for: <names>" | No `--plugins`, or no entry for these plugins | Do the steps of these plugins. Add their entries. |
-| "no rule or agent plugin named: <name>" | A typo, or a script or tool plugin | Correct the name, or remove the entry. |
-| "the plugin file changed, and it waits for the yes ..." | The file, or its program, changed after the owner's yes | With the owner: show it, ask, `plugins approve <name> --shown <fingerprint>` (`plugins.md`, section 1), do its step again, and write the entry with the new hash. In phase 1: remove the entry, and write the plugin in `questions.md` and in "Need to know". |
+| "no rule or agent plugin named: <name>" | A typo, a script or tool plugin, or a plugin that got a no in this run | Correct the name, or remove the entry. |
+| "the plugin file changed, and it waits for the yes ..." | The file, or its program, changed after the owner's yes | With the owner: show it, ask, `plugins approve <name> --shown <fingerprint>` (`plugins.md`, section 1), do its step again, and write the entry with the new hash. After a clear no: `plugins --refuse <name> --shown <fingerprint>`, then remove the entry. In phase 1: remove the entry, and write the plugin in `questions.md` and in "Need to know". |
 | "changed during the run: <name>: ..." | The plugin file changed after you read it | Run `plugins`, read the plugin again, and do its step again. Then write the entry with the new hash. |
 | "<name>: an agent plugin that is applied needs files ..." | No `files` | Add the list, or `[]`. |
 | "<name>: files names <path> ..." | The file is not there, is older than the collect, or is named two times | Name only the files that this run wrote. If the step was not done, do it now. |
