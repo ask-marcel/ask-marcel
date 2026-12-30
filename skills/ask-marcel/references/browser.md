@@ -30,7 +30,7 @@ A Linux computer has no screen when `DISPLAY` and `WAYLAND_DISPLAY` are both emp
 - **`collect`**: put `xvfb-run -a` before the whole command. It keeps `--out` as it is. When the sign-in has 2 hours or less left, `collect` renews it in a window that nobody must answer. When Microsoft asks for a person, it gives `needs-owner`.
 - **Other commands:** start them without `xvfb-run`. It mixes the log with the answer.
 - **After a `collect` without a virtual screen**, `signIn` is `not-checked` when the sign-in had to renew itself. The reason names the screen, or says that the last try failed a short time ago. Then no new window opens for 15 minutes, and up to 1 hour after more failures, also under `xvfb-run -a`. Wait, or let the owner sign in as above. With no renewal, Microsoft 365 stops about 24 hours after the last sign-in.
-- **The background update** starts with no `xvfb-run`, so it cannot renew the sign-in on such a computer. Tell the owner before he switches it on.
+- **The background update** starts with no `xvfb-run`, so it cannot renew the sign-in on such a computer. Ask Marcel never starts `xvfb-run` by itself. Tell the owner before he switches it on.
 
 ## The command of the message
 

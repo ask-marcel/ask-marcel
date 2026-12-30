@@ -13,7 +13,7 @@ Ask Marcel can keep the copy up to date while you work. It asks you first, and w
 
 ## The sign-in window
 
-About once a day, a browser window for the Microsoft sign-in can open by itself, and it should close again by itself. If nobody answers it, there can be two windows a day, and three on the first day or with very long hours. Each work folder counts for itself. Do not type in it, and do not approve a sign-in request on your phone that you did not expect. When Ask Marcel says that you must sign in, say "Ask Marcel, sign in".
+About once a day, a browser window for the Microsoft sign-in can open by itself, and it should close again by itself. If nobody answers it, there can be two windows a day, and three on the first day or with very long hours. All your work folders count together. When Microsoft asked for your password or your phone, no other window opens by itself until you signed in: the update waits. Do not type in it, and do not approve a sign-in request on your phone that you did not expect. When Ask Marcel says that you must sign in, say "Ask Marcel, sign in".
 
 ## This part is new
 
