@@ -18,15 +18,16 @@ import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
 import { backupFor, settleIn } from './composition/backup.ts';
 import { jobFor } from './composition/job.ts';
-import { updatesFor, userFolderOf } from './composition/updates.ts';
+import { pathsFor } from './composition/paths.ts';
+import type { SignInPlace } from './composition/signed-in.ts';
+import { collectOfRun, tickFor } from './composition/signed-in.ts';
+import { updatesFor } from './composition/updates.ts';
 import { setUpCommandOf } from './composition/set-up-command.ts';
 import { BUN_CONFIG, BUN_LAUNCHER, BUN_START, BUN_TSCONFIG } from './domain/bun-start.ts';
 import { NEW_HOME } from './domain/old-names.ts';
 import type { OffPlugin } from './domain/off-plugins.ts';
 import { offPluginsOf } from './domain/off-plugins.ts';
 import type { Result } from './domain/result.ts';
-import { restedNotice } from './domain/unused.ts';
-import { localOf } from './domain/zone-time.ts';
 import { formatError } from './domain/utilities/format-error.ts';
 import { createSystemClock } from './infra/clock-system.ts';
 import { createBunFileHashes } from './infra/file-hashes-bun.ts';
@@ -64,7 +65,7 @@ import { createApprovedPlugins, createApprovePlugins } from './use-cases/approve
 import { createChanges } from './use-cases/changes.ts';
 import { createCheckWorkspace } from './use-cases/check-workspace.ts';
 import { createCollectToFile } from './use-cases/collect-file.ts';
-import type { CollectDeps } from './use-cases/collect.ts';
+import type { Collect, CollectDeps } from './use-cases/collect.ts';
 import { createCollect } from './use-cases/collect.ts';
 import { createContextFile } from './use-cases/context-file.ts';
 import type { Alone } from './use-cases/alone.ts';
@@ -78,11 +79,8 @@ import { applyWordsInput } from './use-cases/words-input.ts';
 import { createStorePrune } from './use-cases/store-prune.ts';
 import { createDiff } from './use-cases/diff.ts';
 import { createDone } from './use-cases/done.ts';
-import { BACKGROUND, backgroundAt, createBackground } from './use-cases/background.ts';
-import { createBackgroundTick } from './use-cases/background-tick.ts';
+import { BACKGROUND, createBackground } from './use-cases/background.ts';
 import { createWaitingCollect } from './use-cases/wait-for-update.ts';
-import { createSignedInCollect } from './use-cases/keep-signed-in.ts';
-import type { SignedInCollect } from './use-cases/keep-signed-in.ts';
 import { renderJob } from './presenter/render-job.ts';
 import { createJobCheckedCollect } from './use-cases/start-job-check.ts';
 import { JOB } from './use-cases/background-job.ts';
@@ -98,10 +96,8 @@ import type { MovedWorkspace } from './use-cases/move-workspace.ts';
 import { createMoveWorkspace } from './use-cases/move-workspace.ts';
 import type { OwnerNow } from './use-cases/owner-now.ts';
 import { ownerNow } from './use-cases/owner-now.ts';
-import { createPaths } from './use-cases/paths.ts';
 import { createPlan } from './use-cases/plan.ts';
 import type { StepError } from './use-cases/ports/step-error.ts';
-import { createAskedBefore } from './use-cases/sign-in-asked.ts';
 import { createSnapshot } from './use-cases/snapshot.ts';
 import type { StoreSetup } from './use-cases/store-setup.ts';
 import { createStoreSetup } from './use-cases/store-setup.ts';
@@ -160,6 +156,9 @@ const hasPluginsIn = async (pluginsFolder: string): Promise<boolean> => {
 };
 // The zone of this computer: the last choice for a time of the owner, after the profile and the store.
 const computerZoneNow = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+// The work folder of this command.
+const workspaceNow = (): string => workspaceOf(process.argv.slice(2), process.cwd());
 
 // stdout carries the answer of the command and nothing else: the logs go to stderr.
 const print = (text: string): void => {
@@ -233,15 +232,10 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
     return answer(await updates.run(act), renderUpdate, () => EXIT_DONE);
   }
   if (isPluginYes(options)) return runPluginYes(options);
-  const home = `${workspaceOf(process.argv.slice(2), process.cwd())}/${NEW_HOME}`;
+  const home = `${workspaceNow()}/${NEW_HOME}`;
   const now = async (): Promise<OwnerNow> => ownerNow(files, { memory: `${home}/memory`, store: `${home}/store` }, createSystemClock().now(), computerZoneNow(), options.zone);
-  // The place that notes a use (`noteUse`) is not chosen yet: until then, no update switches itself off.
-  const rested = async (): Promise<string | undefined> => {
-    const background = await backgroundAt({ files, home });
-    const at = background?.restedAt;
-    return at === undefined ? undefined : restedNotice(localOf(at, options.zone ?? computerZoneNow()).day);
-  };
-  const paths = createPaths({ tools, version: packageJson.version, ownerNow: now, ...(job !== undefined && { correctJob: job.correct }), rested, updates });
+  const place = { files, workspace: workspaceNow(), zone: options.zone ?? computerZoneNow(), job };
+  const paths = pathsFor({ ...place, tools, version: packageJson.version, ownerNow: now, updates });
   return answer(await paths(), renderPaths, () => EXIT_DONE);
 };
 
@@ -384,36 +378,25 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
 };
 
 type CollectPlaces = Pick<Extract<Options, { readonly command: 'collect' }>, 'home' | 'workspace' | 'store' | 'marker'>;
-// The collect with the check of the sign-in before it.
-const signedInCollect = (
-  { home, workspace, store, marker }: CollectPlaces,
-  how: Pick<CollectDeps, 'isComplete' | 'isBackground' | 'waiting'>,
-  { mayOpenWindow = true, isUnattended = false } = {}
-): SignedInCollect => {
+const collectIn = ({ home, workspace, store, marker }: CollectPlaces, how: Pick<CollectDeps, 'isComplete' | 'isBackground' | 'waiting'>): Collect => {
   // Without this, the plugins of a collect that is stopped go on, and the next collect starts them a second time beside it. The sync
   // tool and the check of the sign-in go on: the next collect waits for the one, and the other holds its own lock.
   stopFirst(processes.stopAll);
+  return createCollect({ files, processes, logger, marker, store, pluginProcesses: processes.plugins, clock: createSystemClock(), workspace, home, ...how });
+};
+const signInPlace = ({ workspace, store, marker }: CollectPlaces): SignInPlace => {
   const access = { files, processes, logger, marker, store };
-  const collect = createCollect({ ...access, pluginProcesses: processes.plugins, clock: createSystemClock(), workspace, home, ...how });
   const isStoreBusy = async (): Promise<boolean> => (await busyNow(access, createSystemClock().now())) !== undefined;
-  // Only the program of the package keeps this, as the job: a developer's own sign-in is not for a test.
-  const userFolder = ownProgram === undefined ? undefined : userFolderOf(process.platform, process.env);
-  const asked = userFolder === undefined ? undefined : createAskedBefore({ files, processes, clock: createSystemClock(), workspace, userFolder });
-  return createSignedInCollect({ processes, logger, workspace, collect, isStoreBusy, mayOpenWindow, isUnattended, ...(asked !== undefined && { asked }) });
+  const program = { isPackage: ownProgram !== undefined, platform: process.platform, environment: process.env };
+  return { ...program, files, processes, logger, clock: createSystemClock(), workspace, isStoreBusy };
 };
 
 const runBackground = async (options: BackgroundOptions): Promise<number> => {
   const { home, store, order } = options;
   const deps = { files, processes, clock: createSystemClock(), pid: process.pid, home, store, computerZone: computerZoneNow() };
   if (order.kind !== 'tick') return answer(await createBackground({ ...deps, job, workspace: absolute(options.workspace) })(order), renderBackground, () => EXIT_DONE);
-  // No plugin: only the owner's own run starts the programs of a plugin.
-  const collect = async (isComplete: boolean, mayOpenWindow: boolean): ReturnType<SignedInCollect> =>
-    signedInCollect(options, { isBackground: true, isComplete }, { mayOpenWindow, isUnattended: true })([]);
-  const homes = async (): Promise<ReadonlyArray<string>> => {
-    const folders = (await job?.folders()) ?? [];
-    return folders.map((folder) => `${folder}/${NEW_HOME}`);
-  };
-  const tick = createBackgroundTick({ ...deps, homes, logger, alone: aloneOn(home, BACKGROUND, BACKGROUND), collect });
+  const collectOf = (isComplete: boolean): Collect => collectIn(options, { isBackground: true, isComplete });
+  const tick = tickFor({ ...deps, logger, alone: aloneOn(home, BACKGROUND, BACKGROUND), place: signInPlace(options), job, collectOf });
   return answer(await tick(), renderTick, ({ result }) => (result === 'failed' ? EXIT_STOPPED : EXIT_DONE));
 };
 
@@ -443,7 +426,7 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
     // Inside the file writer: the file that the next steps read holds the check of the sign-in too. The plan is open before it waits,
     // so that no new background update starts.
     const how = { waiting: offPluginsOf(list.waiting), ...(options.isComplete === true && { isComplete: true }) };
-    const signedIn = signedInCollect(options, how, { isUnattended: options.isUnattended === true });
+    const signedIn = collectOfRun(signInPlace(options), collectIn(options, how), options.isUnattended);
     const checked = createJobCheckedCollect({ ...access, store, computerZone: computerZoneNow(), job }, createWaitingCollect(waiting, signedIn));
     const opened = createOpeningCollect(access, checked);
     const collected = options.outFile === undefined ? opened : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect: opened });
@@ -457,7 +440,6 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
 };
 
 // A workspace with the folder name from before the first release gets the new name before a command reads it.
-const workspaceNow = (): string => workspaceOf(process.argv.slice(2), process.cwd());
 const moveWorkspace = async (): Promise<Result<MovedWorkspace, StepError>> => {
   const workspace = workspaceNow();
   const move = createMoveWorkspace({
