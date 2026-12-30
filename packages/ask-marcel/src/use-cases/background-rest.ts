@@ -1,6 +1,6 @@
 import type { Background } from '../domain/background.ts';
 import { backgroundText } from '../domain/background.ts';
-import { isUnused, parseLastUse } from '../domain/unused.ts';
+import { isUnused, lastUseText, parseLastUse } from '../domain/unused.ts';
 import { backgroundAt, settingPath } from './background.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
@@ -26,6 +26,11 @@ export const restIfUnused = async ({ files, clock, logger, scheduler, userFolder
   const [found, used, now] = [await settingsIn(files, folders), await files.readText(lastUsePath(userFolder)), clock.now()];
   const on = found.filter(({ setting }) => setting.isOn);
   const lastUse = used.ok ? parseLastUse(used.value) : undefined;
+  // No time of a use (the first start after an update of Ask Marcel), or one in the future (a clock that was wrong): the 14 days begin now.
+  if (on.length > 0 && (lastUse === undefined || Date.parse(lastUse) > now.getTime())) {
+    await files.writeText(lastUsePath(userFolder), lastUseText(now.toISOString()));
+    return false;
+  }
   const settings = on.map(({ setting }) => setting);
   const mustRest = on.length > 0 ? isUnused(lastUse, settings, now) : found.some(({ setting }) => setting.restedAt !== undefined);
   if (!mustRest) return false;
