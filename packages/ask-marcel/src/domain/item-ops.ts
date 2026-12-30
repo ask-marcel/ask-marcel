@@ -224,15 +224,21 @@ const closed = (book: ItemBook, item: Item, operation: Extract<ItemOperation, { 
   return ok({ book: { ...book, items: replaced(book, after) }, change: { op: 'close', id: item.id, result: 'closed' } });
 };
 
-// The item with its new fields. Another kind keeps the number and the history. It is refused for a closed item, and when an open
-// item of that kind is the same work already.
+// Only an add opens a no-answer item again: an update of it would leave no open item.
+const sameWorkError = ({ id, state }: Item, kind: ItemKind, item: Item): string =>
+  state === 'open'
+    ? `item ${id} has the kind ${kind} and the same key: update item ${id}, and close item ${item.id}`
+    : `item ${id} has the kind ${kind} and the same key, with the state ${state}: an add with that kind and key opens item ${id} again, then close item ${item.id}`;
+
+// The item with its new fields. Another kind keeps the number and the history. It is refused for a closed item, and when an open or
+// no-answer item of that kind is the same work already.
 const updated = (book: ItemBook, item: Item, operation: Extract<ItemOperation, { readonly op: 'update' }>, now: string): Checked<Step> => {
   const { kind = item.kind } = operation;
   const after: Item = { ...withFields(item, operation, now), kind };
   if (kind !== item.kind) {
     if (item.state !== 'open') return err(`item ${item.id} is ${item.state}: only an open item can get another kind`);
     const same = book.items.find((one) => one.id !== item.id && sameItem(one, kind, after.keys));
-    if (same !== undefined) return err(`item ${same.id} has the kind ${kind} and the same key: update item ${same.id}, and close item ${item.id}`);
+    if (same !== undefined) return err(sameWorkError(same, kind, item));
   }
   return ok({ book: { ...book, items: replaced(book, after) }, change: { op: 'update', id: item.id, result: 'updated' } });
 };

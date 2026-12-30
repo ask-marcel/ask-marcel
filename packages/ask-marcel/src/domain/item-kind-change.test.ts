@@ -58,4 +58,16 @@ describe('an update with another kind', () => {
       { ...decision, state: 'done' },
     ]);
   });
+
+  it('names the way that keeps the work open when the other item of that kind is a no-answer one', () => {
+    const decision: Item = { ...ACTION, id: 2, kind: 'decision', state: 'no-answer', closed: NOW };
+    const close = { op: 'close', id: 1, state: 'dropped', why: 'it is item 2 now' };
+    const states = (...operations: ReadonlyArray<unknown>): ReadonlyArray<string> =>
+      (after([ACTION, decision], ...operations) as ReadonlyArray<Item>).map(({ id, kind, state }) => `${id} ${kind} ${state}`);
+
+    expect(after([ACTION, decision], { op: 'update', id: 1, kind: 'decision' })).toBe(
+      'operation 1: item 2 has the kind decision and the same key, with the state no-answer: an add with that kind and key opens item 2 again, then close item 1'
+    );
+    expect(states({ op: 'add', kind: 'decision', title: 'Approve the offer?', keys: { thread: 'CONV-1' } }, close)).toEqual(['1 action dropped', '2 decision open']);
+  });
 });
