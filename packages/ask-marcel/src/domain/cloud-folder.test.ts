@@ -33,6 +33,7 @@ describe('a folder that a cloud copies', () => {
     ['/home/kim/Dropbox', 'Dropbox'],
     ['/home/kim/Dropbox (Fabrikam)/x', 'Dropbox'],
     ['/Users/kim/Library/CloudStorage/GoogleDrive-kim@fabrikam.example/My Drive', 'Google Drive'],
+    ['/Users/kim/Library/CloudStorage/GoogleDrive-kim@fabrikam.example/Shared drives/Offers', 'Google Drive'],
     ['G:/My Drive/x', 'Google Drive'],
     ['/home/kim/GoogleDrive', 'Google Drive'],
     ['/home/kim/Dropbox-Fabrikam/x', 'Dropbox'],

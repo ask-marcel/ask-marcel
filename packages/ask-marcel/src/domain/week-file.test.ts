@@ -11,6 +11,10 @@ const wordsAt = (count: number): number => {
 };
 const largest = (limit: number): number => Array.from({ length: 80 }, (_, count) => count).findLast((count) => wordsAt(count) <= limit) ?? 0;
 
+const subject = (words: number): string => Array.from({ length: words }, (_, at) => `m${at}`).join(' ');
+// A day with one meeting, whose subject has so many words.
+const dayWith = (words: number): string => pageOf({ items: manyItems(240), meetings: [meetingOf('E1', '2026-12-08T08:00:00Z', '2026-12-08T08:30:00Z', subject(words))] });
+
 describe('the form of the week file', () => {
   it('a plan with few items stays the file that it was, with no first page', () => {
     const fields = { items: manyItems(20), meetings: [meetingOf('E1', '2026-12-08T08:00:00Z', '2026-12-08T08:30:00Z', 'Weekly review')] };
@@ -92,6 +96,12 @@ describe('the first page that the program makes by date', () => {
     expect(page).not.toContain('## Notes to self');
   });
 
+  it('shows the subject of a meeting with no space around it', () => {
+    const page = pageOf({ items: LATER, meetings: [meetingOf('E1', '2026-12-08T08:00:00Z', '2026-12-08T08:30:00Z', ' Review of the offer  ')] });
+
+    expect(sectionIn(page, 'Meetings')).toContain('| Review of the offer |');
+  });
+
   it('cuts a long title, and says so', () => {
     const long = Array.from({ length: 30 }, (_, at) => `word${at}`).join(' ');
     const page = pageOf({
@@ -113,6 +123,14 @@ describe('the first page that the program makes by date', () => {
     expect(readerWords(page)).toBeGreaterThan(660);
     expect(page.match(/Meeting \d+ on/g)).toHaveLength(30);
     expect(rowIds(page).length + countsIn(page)).toBe(240);
+  });
+
+  it('leaves a page of exactly 700 words as it is, and takes a row out of one with a word more', () => {
+    const room = 700 - readerWords(dayWith(1));
+    const [last, next] = [dayWith(room + 1), dayWith(room + 2)];
+
+    expect(readerWords(last)).toBe(700);
+    expect(rowIds(next)).toHaveLength(rowIds(last).length - 1);
   });
 
   it('cuts a long summary, a long fact and a long meeting note: their full text is in the annex', () => {
