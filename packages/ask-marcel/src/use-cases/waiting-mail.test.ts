@@ -313,6 +313,21 @@ describe('many conversations that are partly read', () => {
     expect(await toldBy(world, at(7))).toEqual(linesOf([0, 1, 2, 3, 4]));
   });
 
+  it('with one subject are one line with their number, and the others keep their places', async () => {
+    const same = Array.from({ length: 6 }, (_, index) => slow('Page changed', index + 1));
+    const notices =
+      '- **Not complete in your copy: 6 conversations "Page changed".** They are too large for one update. Each update goes on with them, and new mail comes first. Until then, read them in Outlook.';
+    const world = newWorld();
+    await world.update(at(7), [...same, ...mails(4), slow('Page changed', 9, PUMPS)]);
+    expect(await toldBy(world, at(7))).toEqual([notices, ...linesOf([0, 1, 2, 3]), '- **Not complete in your copy:** and 1 more. The next plan names them.']);
+
+    await world.update(at(8), [...same, ...mails(4), slow('Page changed', 9, PUMPS)]);
+    expect(await toldBy(world, at(8))).toEqual([lineOf('Page changed', 9).replace('changed"', 'changed" of the group Pumps')]);
+
+    await world.update(at(9), same);
+    expect(await toldBy(world, at(9))).toEqual([]);
+  });
+
   it('that came in before a plan named them are not told', async () => {
     const world = newWorld();
     await world.update(at(7), mails(7));
