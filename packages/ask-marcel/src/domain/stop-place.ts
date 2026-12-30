@@ -1,7 +1,6 @@
 // Where ask-marcel-office-sync was when its time was over. It prints a line for each start and wait of a source, and one in each minute of a long
 // one (ask-marcel-office-sync `docs/run.md`): `still: <time> mailbox 3/40, reading message 37 of 275`. These lines have no name in them.
-const SORTS: ReadonlySet<string> = new Set(['start:', 'still:', 'wait:', 'busy:']);
-const TIME = /^\d{4}-\d{2}-\d{2}T/;
+const SORTS: ReadonlySet<unknown> = new Set(['start:', 'still:', 'wait:', 'busy:']);
 const WORDS: ReadonlyMap<string, string> = new Map([
   ['mailbox', 'your mail'],
   ['calendar', 'your calendar'],
@@ -12,15 +11,15 @@ const WORDS: ReadonlyMap<string, string> = new Map([
 
 type Progress = { readonly kind: string; readonly at: string };
 const progressIn = (line: string): Progress | undefined => {
-  const [sort = '', time = '', kind = '', ...rest] = line.trim().split(' ');
-  if (!SORTS.has(sort) || !TIME.test(time)) return undefined;
+  const [sort, time, kind, ...rest] = line.trim().split(' ');
+  if (kind === undefined || !SORTS.has(sort) || Number.isNaN(Date.parse(String(time)))) return undefined;
   return { kind: kind.replace(',', ''), at: sort === 'still:' && rest.length > 0 ? `, at ${rest.join(' ')}` : '' };
 };
 
 // The reason of a stop, with the source and the item that it was at, when the output says it.
-export const stopWords = (message: string, output = ''): string => {
+export const stopWords = (message: string, output?: string): string => {
   const last = output
-    .split('\n')
+    ?.split('\n')
     .map((line) => progressIn(line))
     .findLast((found) => found !== undefined);
   if (last === undefined) return message;
