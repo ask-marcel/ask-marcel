@@ -206,13 +206,13 @@ const replaced = (book: ItemBook, item: Item): ReadonlyArray<Item> => book.items
 type Add = Extract<ItemOperation, { readonly op: 'add' }>;
 
 // A task of To Do or Planner that waits for a person now is still one piece of work. An add of this task makes no second item, and
-// it changes neither the title nor the chase date: the answer names the item, and an earlier date of the task.
+// it changes neither the title nor the chase date, nor a key that the item has (the thread of the chase): the answer names the item, and an earlier date of the task.
 const waitingTaskOf = ({ items }: ItemBook, { kind, keys }: Pick<Add, 'kind' | 'keys'>): Item | undefined =>
   kind === 'task' && keys?.task !== undefined ? items.find((item) => item.kind === 'waiting' && item.state === 'open' && item.keys.task === keys.task) : undefined;
 
 const alreadyWaiting = (book: ItemBook, item: Item, { due, keys, links }: ItemFields, now: string): Step => {
   const isEarlier = typeof due === 'string' && (item.due === null || due < item.due);
-  const after = withFields(item, { ...(keys !== undefined && { keys }), ...(links !== undefined && { links }) }, now);
+  const after = withFields(item, { keys: { ...keys, ...item.keys }, links: { ...links, ...item.links } }, now);
   return { book: { ...book, items: replaced(book, after) }, change: { op: 'add', id: item.id, result: 'already-waiting', ...(isEarlier && { taskDue: due }) } };
 };
 

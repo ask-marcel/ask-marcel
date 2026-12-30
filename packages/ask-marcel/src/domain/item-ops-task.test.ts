@@ -27,6 +27,14 @@ describe('one To Do task is one open item', () => {
     expect(items).toMatchObject([{ kind: 'waiting', state: 'open', title: 'Kai sends the price', due: '2027-01-05', who: 'Kai Test', links: { context: 'c.md' } }]);
   });
 
+  it('keeps the keys and links that the item has, such as the thread of the chase, and gets only the ones that it has not', () => {
+    const chase = { ...TASK, kind: 'waiting', title: 'Kai', keys: { task: 'TASK-1', thread: 'CHASE' }, links: { context: 'chase.md' } };
+    const { items } = after(chase, { ...TASK, keys: { task: 'TASK-1', thread: 'FIRST', message: 'M' }, links: { context: 'first.md', draft: 'd' } });
+
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ keys: { task: 'TASK-1', thread: 'CHASE', message: 'M' }, links: { context: 'chase.md', draft: 'd' } });
+  });
+
   it('the answer names the date of the task only when it is earlier than the chase date, or when there is none', () => {
     expect(lastWith('2027-01-05', '2027-01-05')).toEqual({ op: 'add', id: 1, result: 'already-waiting' });
     expect(lastWith('2027-01-05', '2027-01-06')).toEqual({ op: 'add', id: 1, result: 'already-waiting' });
