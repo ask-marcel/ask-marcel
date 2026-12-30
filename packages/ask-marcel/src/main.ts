@@ -397,7 +397,11 @@ const runBackground = async (options: BackgroundOptions): Promise<number> => {
   // No plugin: only the owner's own run starts the programs of a plugin.
   const collect = async (isComplete: boolean, mayOpenWindow: boolean): ReturnType<SignedInCollect> =>
     signedInCollect(options, { isBackground: true, isComplete }, mayOpenWindow)([]);
-  const tick = createBackgroundTick({ ...deps, logger, alone: aloneOn(home, BACKGROUND, BACKGROUND), collect });
+  const homes = async (): Promise<ReadonlyArray<string>> => {
+    const folders = (await job?.folders()) ?? [];
+    return folders.map((folder) => `${folder}/${NEW_HOME}`);
+  };
+  const tick = createBackgroundTick({ ...deps, homes, logger, alone: aloneOn(home, BACKGROUND, BACKGROUND), collect });
   return answer(await tick(), renderTick, ({ result }) => (result === 'failed' ? EXIT_STOPPED : EXIT_DONE));
 };
 

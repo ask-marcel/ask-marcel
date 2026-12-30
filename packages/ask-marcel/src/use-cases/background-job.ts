@@ -55,6 +55,8 @@ export type BackgroundJob = {
   // What the job does at each start.
   readonly run: () => Promise<Result<JobRun, StepError>>;
   readonly startNow: () => Promise<void>;
+  // The work folders that it serves.
+  readonly folders: () => Promise<ReadonlyArray<string>>;
 };
 
 const refusedBy = (error: SchedulerError): Result<never, StepError> => err({ step: JOB, cause: error.kind, message: error.message });
@@ -111,6 +113,10 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
   return {
     isThere: async (folder) => hasFolder(await stateNow(), folder) && scheduler.isThere(),
     startNow: scheduler.startNow,
+    folders: async () => {
+      const { folders } = await stateNow();
+      return folders;
+    },
     join: async (folder) => deps.alone(async () => made(withFolder(await stateNow(), folder))),
     leave: async (folder) => {
       const { folders } = await stateNow();
