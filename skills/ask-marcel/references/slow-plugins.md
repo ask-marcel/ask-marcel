@@ -8,6 +8,8 @@ For the author of a `script` plugin (`plugins.md`) that takes minutes. First fin
 
 - While it rests, the plan uses the files that it wrote before, and says so: "Not asked again: **sales-report** (data as of 08:10, next after 14:10)". It is in `restingPlugins` of `collect`, not in `sources`. It is no failure, and the exit code does not change.
 - For once a day write 20, not 24. Only 10 minutes too early count as on time. With 24, the plugin rests one day too long when a run starts 11 minutes earlier than the day before, and on the day when summer time begins.
+- The hours count from the last run of the plugin, not from midnight. With 20, a run at 15:00 lets it rest until 11:00 of the next day: a plan at 08:00 then uses the files of the day before. When the morning plan needs new data, write fewer hours, for example 12.
+- It helps only an owner who runs more often than that. With one run a day, a plugin with `every_hours: 12` starts in each run.
 - After a failure, the next run tries it again. After a stop at its time limit it rests, because each run would wait for that limit again: set `timeout_minutes`, or export less.
 - A new yes for the plugin, or `collect --complete`, starts it at once. When the owner asks for new data of this source now, use `--complete`.
 - Do not use it for a source where some hours matter, such as alerts.
@@ -32,7 +34,7 @@ For the author of a `script` plugin (`plugins.md`) that takes minutes. First fin
 
 ## 4. The owner's yes
 
-A new line is a change of the file, so the plugin waits for one new yes. Write all new lines into all files first, then ask one time. Never write a line without his yes. A version of Ask Marcel that does not know the line runs the plugin as before.
+A new line is a change of the file, so the plugin waits for one new yes. Put all new lines of one plugin into its text in `.marcel/plugins-draft/` first, and check it with `plugins --draft <name>`. Then show it and ask (`plugins.md`, section 1). A yes holds for one text, so each plugin gets its own yes. A version of Ask Marcel that does not know the line runs the plugin as before.
 
 ## 5. Problems
 

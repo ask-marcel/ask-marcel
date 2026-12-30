@@ -25,7 +25,7 @@ The program knows the usual names of OneDrive, iCloud, Dropbox, Google Drive, Bo
 
 The search for keys finds common forms only. Never say that a zip holds no secret.
 
-**Not in it:** the copy of the mailbox (it comes again from Microsoft 365), the sign-in, the research notes in `.marcel/context/`, the drafts, the plugin texts that wait in `.marcel/plugins-draft/`, the notes on requests in `.marcel/learn/`, the undo data and the yes for each plugin.
+**Not in it:** the copy of the mailbox (it comes again from Microsoft 365), the sign-in, the research notes in `.marcel/context/`, the drafts, the plugin texts that wait in `.marcel/plugins-draft/`, the notes on requests in `.marcel/learn/`, the undo data, and the yes or the no for each plugin. So another computer asks for each plugin again.
 
 When the command fails, say its reason: no backup was made. When files are being saved right now, wait a minute and run it one more time.
 
