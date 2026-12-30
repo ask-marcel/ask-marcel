@@ -23,7 +23,7 @@ const PARTS: ReadonlyArray<Part> = [
   { what: 'export const runBodyChild =', only: BODY_CHILD, fits: isOnce },
   { what: '.askMarcelSyncBodyChild', fits: isOnce },
   { what: NO_BODY_PROGRAM, fits: isOnce },
-  { what: "'not-read'", fits: (count) => count > 0 },
+  { what: "waits: 'not-read'", fits: (count) => count > 0 },
   { what: "'--time-limit'", fits: (count) => count > 0 },
 ];
 
