@@ -384,7 +384,7 @@ const namesAfterApprove = (flags: ReadonlyArray<string>): ReadonlyArray<string> 
 
 // A no is for the text that the owner saw, so it needs the fingerprint of it.
 const refuseOptions = ({ flags, pluginsFolder }: Context): Result<Options, OptionsError> => {
-  if (flags.includes('--draft') || flags.includes('--catalog')) return refuse('plugins --refuse goes with no --draft and no --catalog');
+  if (flags.includes('--draft') || flags.includes('--catalog')) return refuse('plugins --refuse and --shown go with no --draft and no --catalog');
   const [name, shown] = [flagOf(flags, '--refuse', ''), flagOf(flags, '--shown', '')];
   return name === '' || shown === ''
     ? refuse('plugins --refuse <name> needs --shown <fingerprint>, and --shown needs --refuse')

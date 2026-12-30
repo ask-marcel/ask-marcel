@@ -18,7 +18,7 @@ export type ApprovalDeps = {
   readonly clock: Clock;
   readonly logger: Logger;
   readonly workspace: string;
-  // `.marcel/plugins-approved.json`: only `plugins approve` writes it.
+  // `.marcel/plugins-approved.json`: `plugins approve` and `plugins --refuse` write it, and a restore takes a yes away.
   readonly approvalsFile: string;
   // Each plugin file of the folder, approved or not.
   readonly listAll: ListPlugins;
