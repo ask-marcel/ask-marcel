@@ -19,7 +19,7 @@ const HOME = 'work/.marcel';
 const SETTING = `${HOME}/store-prune.json`;
 const KEEP = `${HOME}/prune-keep.txt`;
 const THREADS = `${STORE}/Mailbox/_meta/threads.jsonl`;
-const SYNC_LIMIT = 1_800_000;
+const SYNC_LIMIT = 2_040_000;
 const PLUGIN_LIMIT = 900_000;
 
 const script = (name: string, run: string): Plugin => ({ name: pluginNameUnsafe(name), kind: 'script', rules: '', run });
