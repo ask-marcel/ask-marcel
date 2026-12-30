@@ -18,7 +18,7 @@ import type { Options } from './composition/options.ts';
 import { parseOptions, windowOf, workspaceOf } from './composition/options.ts';
 import { backupFor, settleIn } from './composition/backup.ts';
 import { jobFor } from './composition/job.ts';
-import { updatesFor } from './composition/updates.ts';
+import { updatesFor, userFolderOf } from './composition/updates.ts';
 import { setUpCommandOf } from './composition/set-up-command.ts';
 import { BUN_CONFIG, BUN_LAUNCHER, BUN_START, BUN_TSCONFIG } from './domain/bun-start.ts';
 import { NEW_HOME } from './domain/old-names.ts';
@@ -99,6 +99,7 @@ import { ownerNow } from './use-cases/owner-now.ts';
 import { createPaths } from './use-cases/paths.ts';
 import { createPlan } from './use-cases/plan.ts';
 import type { StepError } from './use-cases/ports/step-error.ts';
+import { createAskedBefore } from './use-cases/sign-in-asked.ts';
 import { createSnapshot } from './use-cases/snapshot.ts';
 import type { StoreSetup } from './use-cases/store-setup.ts';
 import { createStoreSetup } from './use-cases/store-setup.ts';
@@ -379,7 +380,7 @@ type CollectPlaces = Pick<Extract<Options, { readonly command: 'collect' }>, 'ho
 const signedInCollect = (
   { home, workspace, store, marker }: CollectPlaces,
   how: Pick<CollectDeps, 'isComplete' | 'isBackground' | 'waiting'>,
-  mayOpenWindow = true
+  { mayOpenWindow = true, isUnattended = false } = {}
 ): SignedInCollect => {
   // Without this, the plugins of a collect that is stopped go on, and the next collect starts them a second time beside it. The sync
   // tool and the check of the sign-in go on: the next collect waits for the one, and the other holds its own lock.
@@ -387,7 +388,10 @@ const signedInCollect = (
   const access = { files, processes, logger, marker, store };
   const collect = createCollect({ ...access, pluginProcesses: processes.plugins, clock: createSystemClock(), workspace, home, ...how });
   const isStoreBusy = async (): Promise<boolean> => (await busyNow(access, createSystemClock().now())) !== undefined;
-  return createSignedInCollect({ processes, logger, workspace, collect, isStoreBusy, mayOpenWindow });
+  // Only the program of the package keeps this, as the job: a developer's own sign-in is not for a test.
+  const userFolder = ownProgram === undefined ? undefined : userFolderOf(process.platform, process.env);
+  const asked = userFolder === undefined ? undefined : createAskedBefore({ files, processes, clock: createSystemClock(), workspace, userFolder });
+  return createSignedInCollect({ processes, logger, workspace, collect, isStoreBusy, mayOpenWindow, isUnattended, ...(asked !== undefined && { asked }) });
 };
 
 const runBackground = async (options: BackgroundOptions): Promise<number> => {
@@ -396,7 +400,7 @@ const runBackground = async (options: BackgroundOptions): Promise<number> => {
   if (order.kind !== 'tick') return answer(await createBackground({ ...deps, job, workspace: absolute(options.workspace) })(order), renderBackground, () => EXIT_DONE);
   // No plugin: only the owner's own run starts the programs of a plugin.
   const collect = async (isComplete: boolean, mayOpenWindow: boolean): ReturnType<SignedInCollect> =>
-    signedInCollect(options, { isBackground: true, isComplete }, mayOpenWindow)([]);
+    signedInCollect(options, { isBackground: true, isComplete }, { mayOpenWindow, isUnattended: true })([]);
   const homes = async (): Promise<ReadonlyArray<string>> => {
     const folders = (await job?.folders()) ?? [];
     return folders.map((folder) => `${folder}/${NEW_HOME}`);
@@ -430,7 +434,8 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
     const waiting = { ...access, folders: createBunFolderMove(), processes, logger, store, marker, pid: process.pid };
     // Inside the file writer: the file that the next steps read holds the check of the sign-in too. The plan is open before it waits,
     // so that no new background update starts.
-    const signedIn = signedInCollect(options, { waiting: offPluginsOf(list.waiting), ...(options.isComplete === true && { isComplete: true }) });
+    const how = { waiting: offPluginsOf(list.waiting), ...(options.isComplete === true && { isComplete: true }) };
+    const signedIn = signedInCollect(options, how, { isUnattended: options.isUnattended === true });
     const checked = createJobCheckedCollect({ ...access, store, computerZone: computerZoneNow(), job }, createWaitingCollect(waiting, signedIn));
     const opened = createOpeningCollect(access, checked);
     const collected = options.outFile === undefined ? opened : createCollectToFile({ files, outFile: options.outFile, render: renderCollect, collect: opened });

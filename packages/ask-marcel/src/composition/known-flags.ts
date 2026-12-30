@@ -20,7 +20,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   plugins: { ...PLACE, '--draft': 'value', '--catalog': 'option', '--refuse': 'value', '--shown': 'value' },
   'plugins approve': { ...PLACE, '--shown': 'value' },
   check: { ...STORED, '--accept': 'values' },
-  collect: { ...STORED, '--out': 'value', '--complete': 'switch' },
+  collect: { ...STORED, '--out': 'value', '--complete': 'switch', '--unattended': 'switch' },
   changes: OF_RUN,
   done: { ...OF_RUN, '--plugins': 'value', '--no-receipt': 'value', '--no-plan': 'value' },
   background: { ...STORED, '--tick': 'switch' },

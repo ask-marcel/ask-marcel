@@ -44,6 +44,7 @@ export type Options =
       readonly accept?: ReadonlyArray<string>;
     }
   // `outFile`: the file that gets the summary too (`--out`). `isComplete`: each source is updated, also when the copy is fresh.
+  // `isUnattended`: a run that started by itself, with nobody there.
   | {
       readonly command: 'collect';
       readonly pluginsFolder: string;
@@ -53,6 +54,7 @@ export type Options =
       readonly marker: string;
       readonly outFile?: string;
       readonly isComplete?: true;
+      readonly isUnattended?: true;
     }
   | {
       readonly command: 'changes';
@@ -165,7 +167,7 @@ export const USAGE = [
   '       ask-marcel plugins [--workspace <folder>] [--draft <name>] [--catalog [<name>]] [--refuse <name> --shown <fingerprint>]',
   '       ask-marcel plugins approve <name> [<name>]... [--shown <fingerprint>] [--workspace <folder>]',
   '       ask-marcel check [--workspace <folder>] [--store <folder>] [--accept <file>]...',
-  '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete]',
+  '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete] [--unattended]',
   '       ask-marcel changes --collect <file> [--workspace <folder>] [--store <folder>]',
   '       ask-marcel done --collect <file> [--plugins <file> | --no-receipt <reason>] [--workspace <folder>] [--store <folder>] [--no-plan <reason>]',
   '       ask-marcel background [on [--days <mon-fri> --from <07:00> --to <17:00>] | pause --until <YYYY-MM-DD> | off] [--workspace <folder>] [--store <folder>]',
@@ -483,7 +485,8 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   collect: (context) => {
     const place = { pluginsFolder: context.pluginsFolder, workspace: context.workspace, home: context.home, store: context.store, marker: context.marker };
     const outFile = flagOf(context.flags, '--out', '');
-    return ok({ command: 'collect', ...place, ...(outFile !== '' && { outFile }), ...(context.flags.includes('--complete') && { isComplete: true }) });
+    const [isComplete, isUnattended] = [context.flags.includes('--complete'), context.flags.includes('--unattended')];
+    return ok({ command: 'collect', ...place, ...(outFile !== '' && { outFile }), ...(isComplete && { isComplete }), ...(isUnattended && { isUnattended }) });
   },
   changes: (context) =>
     withCollect('changes', context, {
