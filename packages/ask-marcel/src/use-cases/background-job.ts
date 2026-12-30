@@ -34,7 +34,8 @@ export type JobDeps = HolderDeps & {
 
 export const JOB = 'background-job';
 export const JOB_RUN = 'background-job-run';
-// The sign-in, a small update and a complete one take less than this together.
+// The longest start: 13 minutes for the sign-in, 10 for a small update, 34 for a complete one, and 15 for the size limit of the copy.
+// That is 72 of these 75 minutes.
 const TICK_LIMIT_MS = 4_500_000;
 const [STEP_MS, HOLD_LIMIT_MS] = [2000, 90_000];
 
