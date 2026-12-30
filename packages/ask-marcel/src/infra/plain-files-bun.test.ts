@@ -45,7 +45,8 @@ describe('the plain files of a folder', () => {
     for (const name of ['a.md', 'b.md', 'saved.md']) writeFileSync(at('busy', name), 'x');
     const save = async (times: number): Promise<void> => {
       for (let time = 0; time < times; time += 1) {
-        await writeFile(at('busy', 'saved.md.7.tmp'), 'y');
+        // Empty: with a text in it, some disks write it out before each new name, and that can take 50 ms.
+        await writeFile(at('busy', 'saved.md.7.tmp'), '');
         await rename(at('busy', 'saved.md.7.tmp'), at('busy', 'saved.md'));
       }
     };
