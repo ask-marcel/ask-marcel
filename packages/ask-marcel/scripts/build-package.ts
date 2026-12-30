@@ -30,6 +30,7 @@
  *   - a tool repository with changes to tracked files,
  *   - in a release run, an ask-marcel-office-sync whose copies of the office packages are not those of the office repository (another build
  *     prints a warning: scripts/package/office-pair.ts),
+ *   - an ask-marcel-office-auth without the words that the program looks for (scripts/package/auth-words.ts),
  *   - a personal name (the identity check of the whole repository; IDENTITY_DENYLIST from the environment),
  *   - a SKILL.md whose name is not its folder name, whose description is not 1 to 1,024 characters, or whose
  *     metadata.version is not the version of package.json,
@@ -54,6 +55,8 @@ import { cpSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFil
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BUN_LAUNCHER, BUN_START } from '../src/domain/bun-start.ts';
+import { WORDS_OF_AUTH } from '../src/use-cases/keep-signed-in.ts';
+import { checkAuthWords } from './package/auth-words.ts';
 import { BUN_ZIP, writeBunProgram } from './package/bun-zip.ts';
 import { compileExe } from './package/compile.ts';
 import { checkStage, zipStage } from './package/finish.ts';
@@ -131,6 +134,7 @@ const officeCopies = officeCopiesOf(OFFICE_SYNC, OFFICE);
 const otherPair = checkOfficePair(officeCopies, releaseRun !== undefined);
 if (otherPair !== undefined) console.warn(`warning: ${otherPair}`);
 checkSkillText(TEXT, version);
+checkAuthWords(path.join(OFFICE, 'auth', 'src'), WORDS_OF_AUTH);
 const identity = Bun.spawnSync(['bash', path.join(ROOT, 'scripts', 'check-identity.sh'), '--all'], { cwd: REPOSITORY, stdout: 'inherit', stderr: 'inherit' });
 if (identity.exitCode !== 0) throw new Error('the identity check found a personal name: nothing is built');
 
