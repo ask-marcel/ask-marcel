@@ -48,8 +48,9 @@ export type Failed = Pick<FailedState, 'sources' | 'isAll'>;
 export type AskingRun = { readonly startedAt: string; readonly cursor: string; readonly pending: string };
 
 const VERSION = 1;
-// The row of a whole source has the name of the source as its item, and says at which step it failed.
-const AT_STEP = /^failed at [^:]+: /;
+// The row of a whole source has the name of the source as its item, and says at which step it failed. The mailbox has another one when it
+// only went on with the mail of an earlier update.
+const AT_STEP = /^(?:failed at [^:]+|no folder was read, so new mail is missing, and the next run asks again): /;
 const CHATS = 'chats';
 // More lines than this say nothing to a person. The digest gives more of them.
 const [PLAN_LINES, DIGEST_LINES] = [5, 30];

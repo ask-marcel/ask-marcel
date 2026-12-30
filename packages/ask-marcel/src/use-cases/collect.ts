@@ -25,6 +25,7 @@ import { NO_ZONE, storeZone } from './store-zone.ts';
 import { askedEndOf, HELD_EXIT, HELD_REASON, holderOfStore, readBusySync } from './store-busy.ts';
 import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
+import { stopWords } from '../domain/stop-place.ts';
 
 const MS_IN_SECOND = 1000;
 // 30 minutes for the copy, and 4 for the look for new places after it: 3 for the look, and up to 50 seconds in which it waits for the store.
@@ -114,7 +115,7 @@ type Failure = { readonly status: 'failed' | 'busy'; readonly reason: string };
 const endOf = ({ exitCode, output }: ProcessRun): string => `exit code ${exitCode}: ${output.trim().split('\n').at(-1)}`;
 const failureOf = async (deps: CollectDeps, source: Source): Promise<Failure | undefined> => {
   const run = await deps.processes.run(source.command, { cwd: deps.workspace, timeoutMs: source.timeoutMs });
-  if (!run.ok) return { status: 'failed', reason: run.error.message };
+  if (!run.ok) return { status: 'failed', reason: stopWords(run.error.message, run.error.output) };
   if (source.done.has(run.value.exitCode)) return undefined;
   if (run.value.exitCode === source.heldExit) return { status: 'busy', reason: HELD_REASON };
   return { status: 'failed', reason: endOf(run.value) };

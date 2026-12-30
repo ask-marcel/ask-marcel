@@ -47,6 +47,9 @@ const OWN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 const REASONS: ReadonlyArray<readonly [RegExp, string]> = [
+  // The sync tool ended the source by itself, or this program stopped the sync tool.
+  [/\btime (?:in|of) this run was over\b/, `there was not enough time for all of it in one update. ${AGAIN}`],
+  [/^stopped after \d+ seconds/, `the update took too long and was stopped. What was read stays. ${AGAIN}`],
   [/Microsoft gave the same page of the list two times/, `Microsoft sent only a part of the list. ${AGAIN}`],
   [/^no (?:team|group|To Do list|notebook|plan|site|chat) (?:you|of yours) /, NOT_FOUND],
   [/ names \d+ chats, give more of the name /, MANY_CHATS],
