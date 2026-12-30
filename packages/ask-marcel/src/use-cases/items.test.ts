@@ -202,11 +202,11 @@ describe('the items of the plan', () => {
     }
   });
 
-  it('an update that wants a different kind, or a field that no item has, refuses the whole file: nothing says updated when nothing changed', async () => {
+  it('a close with a kind, or an update with a field that no item has, refuses the whole file: nothing says updated when nothing changed', async () => {
     const good = { op: 'update', id: 1, title: 'New title' };
 
     for (const bad of [
-      { op: 'update', id: 1, kind: 'decision' },
+      { op: 'close', id: 1, state: 'dropped', kind: 'decision' },
       { op: 'update', id: 1, colour: 'red' },
     ]) {
       const { result, files } = await apply([good, bad], seeded(2, [item(1)]));
