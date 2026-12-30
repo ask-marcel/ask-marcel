@@ -11,8 +11,9 @@ const WORDS: ReadonlyMap<string, string> = new Map([
 
 type Progress = { readonly kind: string; readonly at: string };
 const progressIn = (line: string): Progress | undefined => {
-  const [sort, time, kind, ...rest] = line.trim().split(' ');
-  if (kind === undefined || !SORTS.has(sort) || Number.isNaN(Date.parse(String(time)))) return undefined;
+  const words = line.trim().split(' ');
+  const [sort, time, kind, ...rest] = words;
+  if (words.length < 3 || !SORTS.has(sort) || Number.isNaN(Date.parse(time))) return undefined;
   return { kind: kind.replace(',', ''), at: sort === 'still:' && rest.length > 0 ? `, at ${rest.join(' ')}` : '' };
 };
 

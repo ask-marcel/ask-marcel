@@ -36,13 +36,17 @@ describe('a source with no time left', () => {
 });
 
 describe('mail that waits, for the small update of a plan', () => {
-  const [forty, one] = ['40 conversations', '1 conversation'].map((item) => row(item, 'not read yet')) as [string, string];
+  const marked = (waits: unknown): string => JSON.stringify({ ...(JSON.parse(row('40 conversations', 'not read yet')) as object), waits });
+  const other = row('thread A', 'transient: timeout');
 
-  it('is a new problem one time, also when the count is another one', () => {
-    expect(hasNewProblem(forty, '')).toBe(true);
-    expect(hasNewProblem(one, forty)).toBe(false);
-    expect(hasNewProblem(row('thread Page changed', 'x'), forty)).toBe(true);
-    expect(hasNewProblem(row('thread 40 conversations', 'x'), forty)).toBe(true);
+  it('is no new problem that asks for a complete update, and another one beside it is', () => {
+    expect(hasNewProblem(marked(true), '')).toBe(false);
+    expect(hasNewProblem([marked(true), other].join('\n'), '')).toBe(true);
+    expect(hasNewProblem([marked(true), other].join('\n'), other)).toBe(false);
+  });
+
+  it('is one with no mark of the sync tool, as before', () => {
+    for (const waits of [undefined, false, 'true']) expect(hasNewProblem(marked(waits), '')).toBe(true);
   });
 });
 
