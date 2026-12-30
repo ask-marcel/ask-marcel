@@ -28,10 +28,10 @@ export const checkSkillText = (folder: string, version: string): void => {
   if (textVersion !== version) throw new Error(`SKILL.md is version "${textVersion}", the package is version "${version}"`);
 };
 
-// The two files of the skill text about plugins: the format reference and its neutral samples.
-const PLUGIN_TEXT: ReadonlySet<string> = new Set(['references/plugins.md', 'references/plugin-samples.md']);
+// The files of the skill text about plugins: the format reference, its neutral samples, and the page on slow plugins.
+const PLUGIN_TEXT: ReadonlySet<string> = new Set(['references/plugins.md', 'references/plugin-samples.md', 'references/slow-plugins.md']);
 
-// A plugin file or folder never goes into the public package: only the two files of the skill text do.
+// A plugin file or folder never goes into the public package: only these files of the skill text do.
 export const pluginFilesIn = (folder: string): ReadonlyArray<string> =>
   readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .filter((entry) => !entry.split(/[\\/]/).includes('node_modules'))
