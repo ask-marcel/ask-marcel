@@ -53,6 +53,10 @@ describe('one To Do task is one open item', () => {
     }
   });
 
+  it('a decision on a task that waits for a person is an item of its own', () => {
+    expect(after({ ...TASK, kind: 'waiting' }, { ...TASK, kind: 'decision' }).results).toEqual(['1 created', '2 created']);
+  });
+
   it('an open item goes before a no-answer one: a waiting one, and one of the same kind', () => {
     const noAnswer = { op: 'close', id: 1, state: 'no-answer' };
 
