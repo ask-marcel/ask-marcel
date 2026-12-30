@@ -27,6 +27,7 @@ import '../src/infra/release-feed-fetch.ts';
 import '../src/infra/same-file.ts';
 import '../src/infra/scheduler-unix.ts';
 import '../src/infra/scheduler-windows.ts';
+import '../src/infra/stop-signals.ts';
 import '../src/infra/store-office.ts';
 import '../src/infra/tools-bun.ts';
 
