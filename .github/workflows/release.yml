@@ -320,6 +320,11 @@ jobs:
         run: |
           bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip $env:ZIP
           if ($LASTEXITCODE -ne 0) { throw 'the smoke test of the zip for Bun failed' }
+      - name: a mail goes through each zip with its text
+        if: ${{ !cancelled() }}
+        run: |
+          bun --no-install scripts/smoke-mail.ts $env:ZIP dist/ask-marcel-bun.zip
+          if ($LASTEXITCODE -ne 0) { throw 'the smoke test of a mail failed' }
 
   test-linux:
     needs: [tag, build]
@@ -355,6 +360,8 @@ jobs:
         run: printf '%s  %s\n' "$EXPECTED" dist/ask-marcel-bun.zip | shasum -a 256 --check
       - name: smoke test of the zip for Bun
         run: bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip
+      - name: a mail goes through each zip with its text
+        run: bun --no-install scripts/smoke-mail.ts "$ZIP" dist/ask-marcel-bun.zip
       - name: from one form to the other, and back
         run: bun --no-install scripts/smoke-forms.ts dist/ask-marcel-bun.zip "$ZIP"
 
@@ -392,6 +399,8 @@ jobs:
         run: printf '%s  %s\n' "$EXPECTED" dist/ask-marcel-bun.zip | shasum -a 256 --check
       - name: smoke test of the zip for Bun
         run: bun --no-install scripts/smoke-bun.ts dist/ask-marcel-bun.zip
+      - name: a mail goes through each zip with its text
+        run: bun --no-install scripts/smoke-mail.ts "$ZIP" dist/ask-marcel-bun.zip
 
   publish:
     needs: [tag, build, sign, package, test-windows, test-linux, test-macos]
