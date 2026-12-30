@@ -85,17 +85,33 @@ describe('the background update of a person who does not use Ask Marcel any more
     expect(settingIn(world, NORTH)).toEqual({ days: ['mon', 'tue'], from: '07:00', to: '17:00', isOn: false, since: '2026-12-01T09:00:00.000Z', pausedUntil: null, hasJob: true });
   });
 
-  it('goes on after a use of Ask Marcel, and where no use was ever noted', async () => {
+  it('goes on after a use of Ask Marcel', async () => {
     const world = await unusedFor(13);
     await world.job.noteUse();
     expect(world.texts.get(`${USER}/last-use.json`)).toBe('{"at":"2026-12-14T09:00:00.000Z"}\n');
     world.time.now = START + 26 * DAY;
     expect(await world.job.run()).toEqual(ok({ folders: 2 }));
+  });
 
-    const older = newWorld();
-    await older.say(NORTH, ON);
-    older.time.now = START + 100 * DAY;
-    expect(await older.job.run()).toEqual(ok({ folders: 1 }));
+  it.each([undefined, '', '{"at":null}', '{"at":"2099-01-01T00:00:00.000Z"}'])('with no good time of a use (%p), the 14 days begin at the next start', async (text) => {
+    const world = newWorld(text === undefined ? {} : { texts: { [`${USER}/last-use.json`]: text } });
+    await world.say(NORTH, ON);
+    world.time.now = START + 100 * DAY;
+    expect(await world.job.run()).toEqual(ok({ folders: 1 }));
+    expect(world.texts.get(`${USER}/last-use.json`)).toBe('{"at":"2027-03-11T09:00:00.000Z"}\n');
+
+    world.time.now = START + 113 * DAY;
+    expect(await world.job.run()).toEqual(ok({ folders: 1 }));
+    world.time.now = START + 114 * DAY;
+    expect(await world.job.run()).toEqual(ok({ folders: 0 }));
+  });
+
+  it('notes no use when no folder has a yes', async () => {
+    const world = newWorld();
+    await world.say(NORTH, ON);
+    world.texts.set(`${NORTH}/.marcel/background.json`, JSON.stringify({ ...HOURS, isOn: false, since: '2026-12-01T09:00:00.000Z' }));
+    await world.job.run();
+    expect(world.texts.has(`${USER}/last-use.json`)).toBe(false);
   });
 
   it('is off also when the computer refuses to delete the job, and the next start deletes it', async () => {

@@ -12,16 +12,15 @@ export type PathsPlace = Omit<PathsDeps, 'correctJob' | 'noteUse' | 'rested'> & 
   readonly workspace: string;
   readonly zone: string;
   // Undefined: this computer cannot have a job.
-  readonly job: Pick<BackgroundJob, 'correct'> | undefined;
+  readonly job: Pick<BackgroundJob, 'correct' | 'noteUse'> | undefined;
 };
 
 // The first command of each run and each question, with what it does for the background update.
-// The place that notes a use (`noteUse`) is not chosen yet: until then, no update switches itself off. With it, the job must note the
-// present time itself when it finds no time, or one in the future: else the update of a person who never comes back goes on for ever.
+// Each `paths` is a use of Ask Marcel, also the one of the morning plan: the owner can read his plan each day and never write to Marcel.
 export const pathsFor = ({ files, workspace, zone, job, ...deps }: PathsPlace): ReturnType<typeof createPaths> =>
   createPaths({
     ...deps,
-    ...(job !== undefined && { correctJob: job.correct }),
+    ...(job !== undefined && { correctJob: job.correct, noteUse: job.noteUse }),
     rested: async () => {
       const background = await backgroundAt({ files, home: `${workspace}/${NEW_HOME}` });
       const at = background?.restedAt;
