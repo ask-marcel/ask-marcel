@@ -36,8 +36,11 @@ describe('the line of the first page on the sections of plugins', () => {
     expect(lineOf([own('[Customers](customers.md)'), own('Customers', 'other')])).toBe('Also in the [annex](#annex): Customers.');
     expect(lineOf([own('[](customers.md)'), own('Next')])).toBe('Also in the [annex](#annex): Next.');
     expect(lineOf([own('[](customers.md)')])).toBeUndefined();
-    const long = 'x'.repeat(5000);
-    expect(lineOf([own(long)])).toBe(`Also in the [annex](#annex): ${long.slice(0, 80)}.`);
+    const german = 'Vorbereitung der Geschäftsführungssitzung, Zusammenfassung der Quartalsergebnisse Süddeutschland';
+    const [fits, long] = ['😀'.repeat(120), '😀'.repeat(121)];
+    expect(lineOf([own(german)])).toBe(`Also in the [annex](#annex): ${german}.`);
+    expect(lineOf([own(fits)])).toBe(`Also in the [annex](#annex): ${fits}.`);
+    expect(lineOf([own(long)])).toBe(`Also in the [annex](#annex): ${fits}….`);
     expect(lineOf([own('one two three four five six seven eight nine')])).toBe('Also in the [annex](#annex): one two three four five six seven eight….');
     expect(lineOf(['A', 'B', 'C', 'D', 'E'].map((title) => own(title)))).toBe('Also in the [annex](#annex): A, B, C, D, E.');
     expect(lineOf(['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((title) => own(title)))).toBe('Also in the [annex](#annex): A, B, C, D, E, and 2 more.');
