@@ -19,6 +19,8 @@ const settingsIn = async (files: Files, folders: ReadonlyArray<string>): Promise
 
 // After 14 days with no use, the update switches itself off in each work folder, and the job goes away. The settings come first: on a Mac,
 // the job can end with its own removal. When the computer refuses the removal, the next start tries it again.
+// A folder on a drive that is not connected now is forgotten, and that is meant: its status then says that nothing starts the update,
+// and `background on` brings it back with its hours.
 // True: the job is away.
 export const restIfUnused = async ({ files, clock, logger, scheduler, userFolder }: RestDeps, folders: ReadonlyArray<string>): Promise<boolean> => {
   const [found, used, now] = [await settingsIn(files, folders), await files.readText(lastUsePath(userFolder)), clock.now()];
