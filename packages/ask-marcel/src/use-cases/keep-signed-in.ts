@@ -75,7 +75,7 @@ const checkSignIn = async (deps: SignedInCollectDeps): Promise<SignInCheck> => {
   if (await deps.isStoreBusy()) return { status: 'not-checked', reason: 'a store sync runs and uses the sign-in' };
   const run = await deps.processes.run(CHECK, { cwd: deps.workspace, timeoutMs: CHECK_LIMIT_MS, wholeStdout: true });
   const check: SignInCheck = run.ok ? readCheck(run.value) : { status: 'not-checked', reason: run.error.message };
-  if (check.status === 'needs-owner') await deps.asked?.keep();
+  await deps.asked?.note(check.status);
   return check;
 };
 

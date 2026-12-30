@@ -121,6 +121,16 @@ describe('after Microsoft asked for the person', () => {
     expect(world.disk.texts.has(NOTE)).toBe(false);
   });
 
+  it('a good check of a run of the person ends the wait, also when the note has the end of his new sign-in', async () => {
+    const world = newWorld();
+    world.time.now = MONDAY + 10 * HOUR;
+    world.signIn();
+    world.disk.texts.set(NOTE, JSON.stringify({ at: '2026-12-07T10:00:00.000Z', endsAt: new Date(world.time.endsAt).toISOString() }));
+    expect(await world.check(true)).toMatchObject({ status: 'needs-owner' });
+    expect(await world.check()).toMatchObject({ status: 'ok' });
+    expect(world.disk.texts.has(NOTE)).toBe(false);
+  });
+
   it('a check with no request writes no note', async () => {
     const world = newWorld();
     await world.check(true);
@@ -140,6 +150,12 @@ it('the status of the sign-in gets one minute, and one that does not answer lets
   const asked = createAskedBefore({ files: disk.files, processes, clock: { now: () => new Date(MONDAY) }, workspace: 'C:/work', userFolder: USER });
   expect(await asked.isOpen()).toBe(true);
   expect(processes.started).toEqual([{ command: ['ask-marcel-office-auth', 'status', '--output=json'], cwd: 'C:/work', timeoutMs: 60_000, wholeStdout: true }]);
+});
+
+it('a second request with no answer of the status keeps the end of the first one', async () => {
+  const [disk, processes] = [createDiskFake({ texts: { [NOTE]: JSON.stringify({ at: '2026-12-06T10:00:00.000Z', endsAt: '2026-12-07T11:00:00.000Z' }) } }), createProcessesFake()];
+  await createAskedBefore({ files: disk.files, processes, clock: { now: () => new Date(MONDAY) }, workspace: 'C:/work', userFolder: USER }).note('needs-owner');
+  expect(JSON.parse(disk.texts.get(NOTE) ?? 'null')).toEqual({ at: '2026-12-07T00:00:00.000Z', endsAt: '2026-12-07T11:00:00.000Z' });
 });
 
 const collectNothing: Collect = async () => ok({ ok: true, startedAt: '', endedAt: '', storeBusy: false, sources: [], agentPlugins: [] });
