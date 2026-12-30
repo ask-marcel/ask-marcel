@@ -97,7 +97,7 @@ jobs:
         run: bun run coverage
       - name: README Verify block runs (canon 12.1, references/governance.md)
         run: bash scripts/check-docs.sh
-      - name: mutation (the changed lines, for 25 minutes at most; the full sweep is mutation.yml, started by hand)
+      - name: mutation (the changed lines, the same faults of each file every time; the full sweep is mutation.yml, started by hand)
         env:
           # Stryker stops then. What it did not come to is named in the summary and is no failure.
           MUTATION_MINUTES: 25
