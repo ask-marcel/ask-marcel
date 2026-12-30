@@ -11,6 +11,8 @@
  *   program/<tool>.js   Ask Marcel and each tool, one file each, not made smaller, with the name of each source file above its code
  *   program/convert-child.js
  *                       the conversion child of ask-marcel-office-sync
+ *   program/body-child.js
+ *                       the program of ask-marcel-office-sync that converts the bodies of mails
  *   program/token.js    the token helper of auth. auth writes its path into the locator file, for the other programs
  *   node_modules/       Playwright, as in the other zips (playwright-folder.ts)
  *
@@ -107,6 +109,7 @@ export type BunZip = {
   readonly work: string;
   readonly main: string;
   readonly syncChild: string;
+  readonly bodyChild?: string;
   readonly token: string;
   readonly tools: ReadonlyArray<InsideTool>;
   readonly repositories: ReadonlyArray<Repository>;
@@ -140,7 +143,14 @@ export const writeBunProgram = async (zip: BunZip): Promise<BuildReport> => {
   const patches = patchesOf(zip.tools);
   const applied = new Set<string>();
   const tools = zip.tools.map(({ tool, entry }) => ({ name: tool, entry }));
-  const parts: ReadonlyArray<Part> = [{ name: 'ask-marcel', entry: zip.main }, { name: 'convert-child', entry: zip.syncChild }, { name: 'token', entry: zip.token }, ...tools];
+  const bodyChild = zip.bodyChild === undefined ? [] : [{ name: 'body-child', entry: zip.bodyChild }];
+  const parts: ReadonlyArray<Part> = [
+    { name: 'ask-marcel', entry: zip.main },
+    { name: 'convert-child', entry: zip.syncChild },
+    ...bodyChild,
+    { name: 'token', entry: zip.token },
+    ...tools,
+  ];
   const files = parts.map(({ name }) => fileOf(name));
   mkdirSync(zip.work, { recursive: true });
   mkdirSync(path.join(zip.bin, 'program'), { recursive: true });
@@ -151,7 +161,8 @@ export const writeBunProgram = async (zip: BunZip): Promise<BuildReport> => {
     oneExeEntryText(
       fileOf('ask-marcel'),
       fileOf('convert-child'),
-      zip.tools.map((tool) => ({ ...tool, entry: fileOf(tool.tool) }))
+      zip.tools.map((tool) => ({ ...tool, entry: fileOf(tool.tool) })),
+      zip.bodyChild === undefined ? undefined : fileOf('body-child')
     )
   );
   const all = [{ name: `../${path.parse(BUN_START).name}`, entry: start }, { name: 'main', entry: main }, ...parts];
