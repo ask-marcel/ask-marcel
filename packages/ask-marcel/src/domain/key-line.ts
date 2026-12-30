@@ -32,7 +32,7 @@ const [SHORTEST, SHORTEST_IN_TEXT, NEAR] = [4, 8, 300];
 
 const isMixed = (value: string): boolean => /\d/.test(value) && /\p{L}/u.test(value);
 const wordsIn = (text: string): ReadonlyArray<string> => text.trim().split(/\s+/, 3);
-const valueIn = (text: string): string => (wordsIn(text)[0] ?? '').replace(END_MARKS, '');
+const valueIn = (text: string): string => text.trim().replace(/\s.*/s, '').replace(END_MARKS, '');
 
 const isValue = (text: string): boolean => {
   const value = valueIn(text);
@@ -44,12 +44,11 @@ const isCellValue = (text: string): boolean => wordsIn(text).length === 1 && isM
 
 // `rest`: the line after the word, up to its next table line.
 const hasValue = (before: string, rest: string): boolean => {
-  const after = (gap: RegExp): string | undefined => {
+  const follows = (gap: RegExp, isGood: (text: string) => boolean): boolean => {
     const found = gap.exec(rest);
-    return found === null ? undefined : rest.slice(found[0].length).split('|', 1)[0];
+    return found !== null && isGood(rest.slice(found[0].length).replace(/\|.*/s, ''));
   };
-  const [setting = '', cell = '', argument = ''] = [after(SETTING), after(CELL), FLAG.test(before) ? after(SPACE) : undefined];
-  return isValue(setting) || isCellValue(cell) || isValue(argument);
+  return follows(SETTING, isValue) || follows(CELL, isCellValue) || (FLAG.test(before) && follows(SPACE, isValue));
 };
 
 const isKeyLine = (line: string): boolean =>
