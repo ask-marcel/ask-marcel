@@ -94,6 +94,7 @@ const toldBy = async ({ changes, plan, done }: World, time: string, restAsOf?: s
   const lines = await plan(time);
   await done(time);
   expect(digest.split('\n').filter((line) => line.startsWith('- **Not '))).toEqual([...lines]);
+  expect(digest.includes('mail that is not complete')).toBe(lines.length > 0);
   expect(summary.nothingNew).toBe(lines.length === 0);
   return lines;
 };
@@ -183,6 +184,39 @@ describe('a conversation that is too large for one update', () => {
     expect(more).toEqual([]);
     expect(line).toContain(String.raw`the conversation "\*\*Look\*\* \[here\](https:\//example.com) xxx`);
     expect(line).toContain('..."');
+  });
+});
+
+describe('what the file of the told mail keeps', () => {
+  it('leaves the next conversation as news', async () => {
+    const world = newWorld();
+    await world.update(at(7), [slow('Page changed', 12)]);
+    await toldBy(world, at(7));
+
+    await world.update(at(8), [slow('Page changed', 40), slow('Another one', 3)]);
+
+    expect(await toldBy(world, at(8))).toEqual([lineOf('Another one', 3)]);
+  });
+
+  it('forgets one that no plan told and that came in, so that it is news when it waits again', async () => {
+    const world = newWorld();
+    await world.update(at(7), [slow('Page changed', 12)]);
+    await world.changes(at(7));
+    await world.update(at(8));
+    expect(await toldBy(world, at(8))).toEqual([]);
+
+    await world.update(at(9), [slow('Page changed', 200)]);
+
+    expect(await toldBy(world, at(9))).toEqual([lineOf('Page changed', 200)]);
+  });
+
+  it('is an empty list after the close of a run with a damaged file', async () => {
+    const world = newWorld();
+    await world.changes(at(7));
+    await world.files.writeText(FILE, '{');
+    await world.done(at(7));
+
+    expect(world.files.written[FILE]).toBe('{\n  "mails": []\n}\n');
   });
 });
 
@@ -288,6 +322,7 @@ describe('a copy with nothing that waits', () => {
     ['another source', slow('A', 1, { source_kind: 'chats' })],
     ['no name of the source', slow('A', 1, { source: null })],
     ['no item', slow('A', 1, { item: null })],
+    ['a count with more words', left('12 conversations of old')],
     ['no cause', slow('A', 1, { message: null })],
     ['another cause', row('thread A', 'transient: timeout')],
     ['these words later in its cause', row('thread A', 'timeout: 1 of 2 messages are read, and its note is not written yet')],

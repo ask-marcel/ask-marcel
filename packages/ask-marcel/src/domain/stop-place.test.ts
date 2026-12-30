@@ -21,7 +21,10 @@ describe('the reason of a stop', () => {
     expect(stopWords(STOPPED, `still: ${at(0)} mailbox 3/40\n${line}`)).toBe(`stopped after 2040 seconds, while it read ${what}`);
   });
 
-  it.each([undefined, '', 'no line of the sync tool', `x still: ${at(0)} mailbox 3/40`, 'start: later mailbox'])('is only the time with another output: %s', (output) => {
-    expect(stopWords(STOPPED, output)).toBe(STOPPED);
-  });
+  it.each([undefined, '', 'no line of the sync tool', `x still: ${at(0)} mailbox 3/40`, 'start: later mailbox', `start: ${at(0)}`])(
+    'is only the time with another output: %s',
+    (output) => {
+      expect(stopWords(STOPPED, output)).toBe(STOPPED);
+    }
+  );
 });

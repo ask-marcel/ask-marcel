@@ -27,7 +27,7 @@ export const waitingMailNews = async ({ files, store, home }: Places, startedAt:
   const before = await textAt(files, pathOf(home));
   if (before === '' && now.length === 0) return NO_NEWS;
   const after = waitingMailAfter(before, now, { startedAt, pending: await textAt(files, `${home}/pending-run.json`) });
-  if (after !== before) await files.writeText(pathOf(home), after);
+  await files.writeText(pathOf(home), after);
   const lines = waitingMailLines(after, { startedAt });
   return { isTold: lines.length > 0, inDigest: (digest) => withWaitingMail(digest, lines) };
 };
