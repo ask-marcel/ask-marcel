@@ -104,3 +104,18 @@ describe('a new place that did not come after the yes', () => {
     expect(lines.join('\n')).not.toContain(TEAM);
   });
 });
+
+it('a no keeps the answer, and no name of the place', async () => {
+  const files = diskOf({
+    folders: ['Teams', 'Planner'],
+    texts: {
+      [`${STORE}/.new-sources.json`]: JSON.stringify(FOUND),
+      [`${STORE}/Teams/.sync-state.json`]: stateOf('team'),
+    },
+  });
+
+  expect(await answerNewPlaces({ files, home: HOME, store: STORE, copy }, { yes: [], no: [TEAM] })).toMatchObject({ ok: true });
+  const kept = files.written[`${HOME}/new-places.json`] ?? '';
+  expect(kept).toContain(TEAM);
+  expect(kept).not.toContain('Budget');
+});
