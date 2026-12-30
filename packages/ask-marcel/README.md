@@ -488,7 +488,7 @@ The plan is a view of the data. Each count, table, time and link of the plan com
 
 | `op` | Fields | What it does |
 |:---|:---|:---|
-| `add` | `kind`, `title`, and optional `due`, `who`, `keys`, `links`, `why`, `id` | A new item with the next number. An open or `no-answer` item of the same kind with one same key (not `chat` or `recording`) gets the change instead (`updated`, or `reopened` for a `no-answer` item). An `add` of a `task` with the `task` key of an open item of another kind changes that item, and its kind stays. |
+| `add` | `kind`, `title`, and optional `due`, `who`, `keys`, `links`, `why`, `id` | A new item with the next number. An open or `no-answer` item of the same kind with one same key (not `chat` or `recording`) gets the change instead (`updated`, or `reopened` for a `no-answer` item). An `add` of a `task` with the `task` key of an open `waiting` item makes no second item: `already-waiting`, with the `id` of that item. Its title and its date stay. `taskDue` is there when the date of the task is earlier than the date of the item, or when the item has none. |
 | `update` | `id`, and the fields to change: `kind`, `title`, `due`, `who`, `keys`, `links`, `why` | It changes the item. With another `kind`, the number, the start and the other fields stay. That is refused for a closed item, and when an open or `no-answer` item of that kind has the same key (not `chat` or `recording`). |
 | `close` | `id`, `state` (`done`, `no-answer` or `dropped`), `by` for `done` (`mail`, `chat` or `other`), an optional `sent` for `mail`, and `why` (optional, but needed for `chat` and `other`) | It closes the item. A deleted draft gives `no-answer`, and a newer mail in the thread opens the item again. |
 

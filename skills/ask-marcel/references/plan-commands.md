@@ -38,11 +38,11 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `by` | For `done`, always: `mail` (the owner replied by mail), `chat` (a chat message of the owner) or `other` (a closed task, a delivery, the owner's word). `chat` and `other` need `why`. |
 | `sent` | Only with `by: "mail"`: the `internetMessageId` of the sent mail, when the answer is not in the thread of the item, or when the item has no mail key. |
 
-- Use `add` for each new item. An open or `no-answer` item of the same kind can have one same key. Then `items` changes that item (`updated` or `reopened`), and makes no new one. `chat` and `recording` do not count for this. An `add` of a `task` also changes its open item of another kind, which keeps that kind.
-- **`by: "mail"` needs a proof.** The store must have a sent mail of the owner in the thread of the item, after the ask. If it has none, `items` refuses the file: the reply is still a draft, or it went out after the last collect. For a mail sent after the last collect, run `collect` and `changes` again, then close the item. Never write `other` to pass this check: when no sent mail is there, the item stays open.
+- Use `add` for each new item. An open or `no-answer` item of the same kind can have one same key. Then `items` changes that item (`updated` or `reopened`), and makes no new one. `chat` and `recording` do not count for this. A `task` that is `waiting` already gives `already-waiting`: its text and date stay. Tell the owner `taskDue`, an earlier date.
+- **`by: "mail"` needs a proof.** The store must have a sent mail of the owner in the thread of the item, after the ask. If it has none, `items` refuses the file: the reply is still a draft, or it is newer than the last collect. For a newer mail, run `collect` and `changes` again, then close the item. Never write `other` to pass this check: when no sent mail is there, the item stays open.
 - A deleted draft: `close` with `no-answer`. A newer received mail in the thread opens it again: `add` with the same `thread` key.
 - Also give each open row of `memory/follow-ups.md` as a `waiting` item, with the `thread` or `message` key of the row.
-- An `add` with no key, or with only `chat` or `recording`, always makes a new item. For such a row, read `<run>/items-open.json` first. Add the row only when no open item has it. Else use `update` with its id.
+- An `add` with no key, or with only `chat` or `recording`, always makes a new item. For such a row, read `<run>/items-open.json` first. When an open item has it, use `update` with its id.
 
 **The text file.** Your part of the plan:
 
@@ -54,7 +54,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
   "fyi": ["<topic> — <owner>"],
   "rows": [{ "start": "2026-12-08T07:30:00Z", "end": "2026-12-08T08:00:00Z", "type": "**Prep** <meeting>", "text": "what to read" }],
   "meetingNotes": { "<event_id>": "organizer, what to bring" },
-  "sections": [{ "title": "Clean-up", "body": "<Markdown>" }],
+  "sections": [{ "title": "Week ahead", "body": "<Markdown>", "plugin": "week-ahead" }],
   "cleanUp": {
     "moves": [{ "thread": "<note>", "folder": "Waiting", "rule": null, "summary": "The supplier must send the contract." }],
     "stay": [{ "reason": "not sure: customer threads", "threads": ["<note>", "<note>"] }],

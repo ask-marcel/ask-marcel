@@ -26,7 +26,14 @@ export type ItemOperation =
   | (ItemFields & { readonly op: 'update'; readonly id: number; readonly kind?: ItemKind })
   | (CloseFields & { readonly op: 'close'; readonly id: number });
 
-export type ItemChange = { readonly op: ItemOperation['op']; readonly id: number; readonly result: 'created' | 'updated' | 'reopened' | 'closed' };
+// `already-waiting`: the add of a task whose open item waits for a person. `taskDue`: the date of the add, when it comes before the
+// chase date of that item, or when the item has none.
+export type ItemChange = {
+  readonly op: ItemOperation['op'];
+  readonly id: number;
+  readonly result: 'created' | 'updated' | 'reopened' | 'closed' | 'already-waiting';
+  readonly taskDue?: string;
+};
 
 const CLOSED_STATES: ReadonlyArray<CloseFields['state']> = ['done', 'no-answer', 'dropped'];
 
@@ -175,11 +182,11 @@ export const parseOperations = (text: string): Result<ReadonlyArray<ItemOperatio
 const sameItem = (item: Item, kind: ItemKind, keys: ItemKeys): boolean =>
   item.kind === kind && (item.state === 'open' || item.state === 'no-answer') && SAME_ITEM_KEYS.some((name) => keys[name] !== undefined && item.keys[name] === keys[name]);
 
-// A task of To Do or Planner is one piece of work. When its open item got another kind (it waits for a person now), an add of that
-// task changes this item, and the kind stays.
-const itemFor = ({ items }: ItemBook, kind: ItemKind, keys: ItemKeys): Item | undefined =>
-  items.find((item) => sameItem(item, kind, keys)) ??
-  (kind === 'task' && keys.task !== undefined ? items.find((item) => item.state === 'open' && item.keys.task === keys.task) : undefined);
+// The item that an add names again: an open one goes before a no-answer one, else two would be open.
+const sameIn = ({ items }: ItemBook, kind: ItemKind, keys: ItemKeys): Item | undefined => {
+  const same = items.filter((item) => sameItem(item, kind, keys));
+  return same.find((item) => item.state === 'open') ?? same[0];
+};
 
 const withFields = (item: Item, fields: ItemFields, now: string): Item => ({
   ...item,
@@ -196,14 +203,34 @@ type Step = { readonly book: ItemBook; readonly change: ItemChange };
 
 const replaced = (book: ItemBook, item: Item): ReadonlyArray<Item> => book.items.map((one) => (one.id === item.id ? item : one));
 
-const added = (book: ItemBook, operation: Extract<ItemOperation, { readonly op: 'add' }>, now: string): Checked<Step> => {
+type Add = Extract<ItemOperation, { readonly op: 'add' }>;
+
+// A task of To Do or Planner that waits for a person now is still one piece of work. An add of this task makes no second item, and
+// it changes neither the title nor the chase date: the answer names the item, and an earlier date of the task.
+const waitingTaskOf = ({ items }: ItemBook, { kind, keys }: Pick<Add, 'kind' | 'keys'>): Item | undefined =>
+  kind === 'task' && keys?.task !== undefined ? items.find((item) => item.kind === 'waiting' && item.state === 'open' && item.keys.task === keys.task) : undefined;
+
+const alreadyWaiting = (book: ItemBook, item: Item, { due, keys, links }: ItemFields, now: string): Step => {
+  const isEarlier = typeof due === 'string' && (item.due === null || due < item.due);
+  const after = withFields(item, { ...(keys !== undefined && { keys }), ...(links !== undefined && { links }) }, now);
+  return { book: { ...book, items: replaced(book, after) }, change: { op: 'add', id: item.id, result: 'already-waiting', ...(isEarlier && { taskDue: due }) } };
+};
+
+// The add of an item that is there already, or undefined for a new one.
+const addedAgain = (book: ItemBook, operation: Add, now: string): Step | undefined => {
+  const same = sameIn(book, operation.kind, operation.keys ?? {});
+  const waiting = same?.state === 'open' ? undefined : waitingTaskOf(book, operation);
+  if (waiting !== undefined) return alreadyWaiting(book, waiting, operation, now);
+  if (same === undefined) return undefined;
+  const reopened = same.state === 'no-answer';
+  const item = { ...withFields(same, operation, now), ...(reopened && { state: 'open' as const, closed: null }) };
+  return { book: { ...book, items: replaced(book, item) }, change: { op: 'add', id: same.id, result: reopened ? 'reopened' : 'updated' } };
+};
+
+const added = (book: ItemBook, operation: Add, now: string): Checked<Step> => {
   if (operation.id !== undefined && book.items.some((item) => item.id === operation.id)) return err(`id ${operation.id} is in use: update it`);
-  const same = operation.id === undefined ? itemFor(book, operation.kind, operation.keys ?? {}) : undefined;
-  if (same !== undefined) {
-    const reopened = same.state === 'no-answer';
-    const item = { ...withFields(same, operation, now), ...(reopened && { state: 'open' as const, closed: null }) };
-    return ok({ book: { ...book, items: replaced(book, item) }, change: { op: 'add', id: same.id, result: reopened ? 'reopened' : 'updated' } });
-  }
+  const again = operation.id === undefined ? addedAgain(book, operation, now) : undefined;
+  if (again !== undefined) return ok(again);
   const id = operation.id ?? book.nextId;
   const base: Item = {
     id,
