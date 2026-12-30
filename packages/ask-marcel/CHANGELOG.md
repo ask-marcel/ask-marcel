@@ -6,7 +6,15 @@ read is a major change.
 
 ## 1.2.1 - not public yet
 
-No change yet.
+- **One very large conversation no longer stops your new mail.** Some programs send mails with thousands of tables and pictures, and
+  hundreds of them can be in one conversation. Marcel could not read such a conversation in one update. He started it again each time, so
+  no new mail, no calendar and no chats came into the copy, for days. Now new mail comes first, and he goes on with the large conversation
+  where he stopped. The first update with this version brings what is missing. You have nothing to do.
+- **Marcel tells you which conversation waits, and why.** Your plan names it one time, not each day, and says how much of it is read. Until
+  it is complete, read it in Outlook. The rest of the plan goes on as usual.
+- **A mail that is too heavy comes as plain text.** Its tables, links and pictures are then not in the copy, and the note says so.
+- **An update ends by itself, in time.** What it did not reach waits for the next one. When an update must be stopped all the same,
+  Marcel says what he was reading, for example "your mail, at 3/40".
 
 ## 1.2.0 - 2026-12-30
 
