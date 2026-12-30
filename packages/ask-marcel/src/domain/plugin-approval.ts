@@ -9,6 +9,9 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 // `path`: from the workspace, or a full path.
 export type ApprovedFile = { readonly path: string; readonly hash: string };
 export type Approval = { readonly name: string; readonly at: string; readonly files: ReadonlyArray<ApprovedFile> };
+// A plugin with the owner's no. The no has the form of a yes (`Approval`), and it holds for exactly these files: nobody asks
+// again until one of them changes.
+export type RefusedPlugin = { readonly name: string; readonly kind: Plugin['kind']; readonly at: string };
 
 // `command`: the command line that `collect` starts, or the program of a research tool.
 export type WaitingPlugin = {
@@ -100,6 +103,10 @@ export const waitingOf = (
   return changed.length === 0 ? undefined : { ...base, why: 'changed', files: changed };
 };
 
+// The no that still holds for these files, or undefined. It goes before a yes.
+export const refusalOf = (name: string, files: ReadonlyArray<ApprovedFile>, refusals: ReadonlyArray<Approval>, own?: string | ReadonlyArray<string>): Approval | undefined =>
+  refusals.find((one) => one.name === name && changedSince(one, files, own).length === 0);
+
 const isFile = (value: unknown): value is ApprovedFile => {
   const { path, hash } = new Object(value) as Readonly<Record<string, unknown>>;
   return typeof path === 'string' && typeof hash === 'string';
@@ -109,11 +116,12 @@ const isApproval = (value: unknown): value is Approval => {
   return typeof name === 'string' && typeof at === 'string' && Array.isArray(files) && files.length > 0 && files.every((file) => isFile(file));
 };
 
-// An approval that cannot be read is no approval: the plugin waits.
-export const parseApprovals = (text: string): ReadonlyArray<Approval> => {
-  const { plugins } = jsonFieldsOf(text);
-  return Array.isArray(plugins) ? plugins.filter((one) => isApproval(one)) : [];
-};
+const listIn = (value: unknown): ReadonlyArray<Approval> => (Array.isArray(value) ? value.filter((one) => isApproval(one)) : []);
+// An approval that cannot be read is no approval: the plugin waits. The same for a no: the owner gets the question again.
+export const parseApprovals = (text: string): ReadonlyArray<Approval> => listIn(jsonFieldsOf(text)['plugins']);
+export const parseRefusals = (text: string): ReadonlyArray<Approval> => listIn(jsonFieldsOf(text)['refused']);
 
-export const approvalsText = (approvals: ReadonlyArray<Approval>): string =>
-  `${JSON.stringify({ version: 1, plugins: approvals.toSorted((one, other) => one.name.localeCompare(other.name)) }, undefined, 2)}\n`;
+const byName = (list: ReadonlyArray<Approval>): ReadonlyArray<Approval> => list.toSorted((one, other) => one.name.localeCompare(other.name));
+// A no stands in a list of its own: an older version of the program does not read it, finds no yes, and starts nothing.
+export const approvalsText = (approvals: ReadonlyArray<Approval>, refusals: ReadonlyArray<Approval> = []): string =>
+  `${JSON.stringify({ version: 1, plugins: byName(approvals), ...(refusals.length > 0 && { refused: byName(refusals) }) }, undefined, 2)}\n`;

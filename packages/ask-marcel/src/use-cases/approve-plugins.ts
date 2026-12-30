@@ -1,5 +1,5 @@
-import type { ApprovedFile, Approval, WaitingPlugin } from '../domain/plugin-approval.ts';
-import { approvalsText, candidatesOf, commandOfPlugin, parseApprovals, waitingOf, warningOf } from '../domain/plugin-approval.ts';
+import type { ApprovedFile, Approval, RefusedPlugin, WaitingPlugin } from '../domain/plugin-approval.ts';
+import { approvalsText, candidatesOf, commandOfPlugin, parseApprovals, parseRefusals, refusalOf, waitingOf, warningOf } from '../domain/plugin-approval.ts';
 import { fromWorkspace } from '../domain/plugin-outputs.ts';
 import type { Plugin } from '../domain/plugin.ts';
 import type { Result } from '../domain/result.ts';
@@ -58,32 +58,51 @@ const filesOf = async (deps: ApprovalDeps, plugin: Plugin): Promise<ReadonlyArra
   ...(await programsOf(deps, plugin)),
 ];
 
-export const readApprovals = async (deps: Pick<ApprovalDeps, 'files' | 'approvalsFile'>): Promise<ReadonlyArray<Approval>> => {
+// Each yes and each no of the owner.
+export type OwnerAnswers = { readonly approvals: ReadonlyArray<Approval>; readonly refusals: ReadonlyArray<Approval> };
+export const readAnswers = async (deps: Pick<ApprovalDeps, 'files' | 'approvalsFile'>): Promise<OwnerAnswers> => {
   const text = await deps.files.readText(deps.approvalsFile);
-  return parseApprovals(text.ok ? text.value : '');
+  const all = text.ok ? text.value : '';
+  return { approvals: parseApprovals(all), refusals: parseRefusals(all) };
 };
 
-const waitingIn = async (deps: ApprovalDeps, list: PluginList, approvals: ReadonlyArray<Approval>): Promise<ReadonlyArray<WaitingPlugin>> => {
+// The answers with a new yes: it takes the place of an earlier yes or no to the same plugin.
+export const withYes = ({ approvals, refusals }: OwnerAnswers, given: ReadonlyArray<Approval>): OwnerAnswers => {
+  const isOther = ({ name }: Approval): boolean => given.every((one) => one.name !== name);
+  return { approvals: [...approvals.filter((one) => isOther(one)), ...given], refusals: refusals.filter((one) => isOther(one)) };
+};
+
+type OffPlugins = { readonly waiting: ReadonlyArray<WaitingPlugin>; readonly refused: ReadonlyArray<RefusedPlugin> };
+
+const offIn = async (deps: ApprovalDeps, list: PluginList, { approvals, refusals }: OwnerAnswers): Promise<OffPlugins> => {
   const found = await Promise.all(list.plugins.map(async (plugin) => ({ plugin, files: await filesOf(deps, plugin) })));
-  const waitingWith = (own?: ReadonlyArray<string>): ReadonlyArray<WaitingPlugin> => found.flatMap(({ plugin, files }) => waitingOf(plugin, files, approvals, own) ?? []);
-  const waiting = waitingWith();
-  // The program is large: it is read only when a plugin changed.
-  if (deps.ownProgram === undefined || waiting.every(({ why }) => why === 'new')) return waiting;
+  const offWith = (own?: ReadonlyArray<string>): OffPlugins => {
+    const states = found.map(({ plugin, files }) => ({ plugin, no: refusalOf(plugin.name, files, refusals, own), waiting: waitingOf(plugin, files, approvals, own) }));
+    return {
+      waiting: states.flatMap(({ no, waiting }) => (no === undefined ? (waiting ?? []) : [])),
+      refused: states.flatMap(({ plugin, no }) => (no === undefined ? [] : { name: plugin.name, kind: plugin.kind, at: no.at })),
+    };
+  };
+  const off = offWith();
+  const answered = new Set<string>([...approvals, ...refusals].map(({ name }) => name));
+  // The program is large: it is read only when a plugin changed since the owner's answer.
+  if (deps.ownProgram === undefined || off.waiting.every(({ name }) => !answered.has(name))) return off;
   const own = await Promise.all([deps.ownProgram].flat().map(async (file) => deps.hashes.hashOf(file)));
-  return waitingWith(own.filter((hash) => hash.ok).map((hash) => hash.value));
+  return offWith(own.filter((hash) => hash.ok).map((hash) => hash.value));
 };
 
-// The plugins that the owner said yes to. A plugin that waits is in no other list, so that no step reads or starts it.
+// The plugins that the owner said yes to. A plugin that waits, or that got a no, is in no list that a step
+// reads or starts.
 export const createApprovedPlugins =
   (deps: ApprovalDeps): ListPlugins =>
   async () => {
     const all = await deps.listAll();
     if (!all.ok) return all;
-    const waiting = await waitingIn(deps, all.value, await readApprovals(deps));
-    const held = new Set<string>(waiting.map((plugin) => plugin.name));
+    const { waiting, refused } = await offIn(deps, all.value, await readAnswers(deps));
+    const held = new Set<string>([...waiting, ...refused].map((plugin) => plugin.name));
     const isOn = ({ name }: { readonly name: string }): boolean => !held.has(name);
     const { plugins, invalid, research, rules, noProof } = all.value;
-    deps.logger.info('plugins.approved', { on: plugins.length - waiting.length, waiting: waiting.length });
+    deps.logger.info('plugins.approved', { on: plugins.length - held.size, waiting: waiting.length });
     return ok({
       plugins: plugins.filter((plugin) => isOn(plugin)),
       invalid,
@@ -91,6 +110,7 @@ export const createApprovedPlugins =
       rules: rules.filter((rule) => isOn(rule)),
       noProof: noProof.filter((name) => isOn({ name })),
       waiting,
+      ...(refused.length > 0 && { refused }),
     });
   };
 
@@ -105,9 +125,11 @@ export const createApprovePlugins =
     if (unknown.length > 0) return refuse('unknown-plugin', `no valid plugin in the plugins folder: ${unknown.join(', ')}`);
     const at = deps.clock.now().toISOString();
     const given = await Promise.all(chosen.map(async (plugin) => ({ plugin, approval: { name: plugin.name, at, files: await filesOf(deps, plugin) } })));
-    const before = await readApprovals(deps);
-    const approvals = [...before.filter((approval) => !names.includes(approval.name)), ...given.map(({ approval }) => approval)];
-    const written = await writeFiles(deps.files, 'approvePlugins', [[deps.approvalsFile, approvalsText(approvals)]]);
+    const answers = withYes(
+      await readAnswers(deps),
+      given.map(({ approval }) => approval)
+    );
+    const written = await writeFiles(deps.files, 'approvePlugins', [[deps.approvalsFile, approvalsText(answers.approvals, answers.refusals)]]);
     if (!written.ok) return written;
     deps.logger.info('plugins.approve', { approved: given.length });
     const approved = given.map(({ plugin, approval }) => {
@@ -115,5 +137,6 @@ export const createApprovePlugins =
       const warning = warningOf(command, paths);
       return { name: plugin.name, kind: plugin.kind, command, files: paths, ...(warning !== undefined && { warning }) };
     });
-    return ok({ approved, waiting: await waitingIn(deps, all.value, approvals) });
+    const { waiting } = await offIn(deps, all.value, answers);
+    return ok({ approved, waiting });
   };

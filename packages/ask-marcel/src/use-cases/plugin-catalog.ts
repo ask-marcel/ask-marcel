@@ -4,7 +4,7 @@ import type { Approval } from '../domain/plugin-approval.ts';
 import { hashOfText } from '../domain/plugin-draft.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
-import { readApprovals } from './approve-plugins.ts';
+import { readAnswers } from './approve-plugins.ts';
 import type { DraftDeps, DraftSummary } from './plugin-draft.ts';
 import { createPluginDraft, DRAFTS, OFF, ON } from './plugin-draft.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -14,8 +14,8 @@ import type { StepError } from './ports/step-error.ts';
 
 export type CatalogDeps = DraftDeps & { readonly catalog: ReadonlyArray<CatalogPlugin> };
 
-// `waits`: in the plugins folder, with no yes.
-export type CatalogPlace = 'on' | 'waits' | 'draft' | 'switched-off' | 'no';
+// `waits`: in the plugins folder, with no yes. `refused`: there too, and the owner said no to this text.
+export type CatalogPlace = 'on' | 'waits' | 'refused' | 'draft' | 'switched-off' | 'no';
 export type CatalogRow = Omit<CatalogPlugin, 'text'> & { readonly here: CatalogPlace; readonly match?: CatalogMatch };
 // `isOn`: exactly this text is on already. `toFill`: the table has an open row.
 export type CatalogDraft = DraftSummary & { readonly isOn: boolean; readonly toFill: boolean };
@@ -37,7 +37,11 @@ const textIn = async ({ files, workspace }: CatalogDeps, folder: string, name: s
 export const createListCatalog =
   (deps: CatalogDeps): ListCatalog =>
   async () => {
-    const approvals = await readApprovals(deps);
+    const { approvals, refusals } = await readAnswers(deps);
+    const stateOf = (name: string, text: string): 'refused' | 'on' | 'waits' => {
+      if (isApproved(refusals, name, text)) return 'refused';
+      return isApproved(approvals, name, text) ? 'on' : 'waits';
+    };
     const rowOf = async ({ text, ...card }: CatalogPlugin): Promise<CatalogRow> => {
       const places = [
         [ON, 'waits'],
@@ -48,8 +52,7 @@ export const createListCatalog =
         const own = await textIn(deps, folder, card.name);
         if (!own.ok) return { ...card, here };
         if (own.value === undefined) continue;
-        const isOn = folder === ON && isApproved(approvals, card.name, own.value);
-        return { ...card, here: isOn ? 'on' : here, match: matchOf(own.value, { ...card, text }) };
+        return { ...card, here: folder === ON ? stateOf(card.name, own.value) : here, match: matchOf(own.value, { ...card, text }) };
       }
       return { ...card, here: 'no' };
     };
@@ -101,6 +104,7 @@ export const createLayFromCatalog =
     if (!written.ok) return written;
     const summary = await createPluginDraft(deps)(name);
     if (!summary.ok) return summary;
-    const isOn = summary.value.text === own.value.live && isApproved(await readApprovals(deps), name, summary.value.text);
+    const { approvals } = await readAnswers(deps);
+    const isOn = summary.value.text === own.value.live && isApproved(approvals, name, summary.value.text);
     return ok({ ...summary.value, isOn, toFill: hasOpenRow(summary.value.text) });
   };
