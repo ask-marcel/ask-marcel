@@ -2,6 +2,7 @@ import { areAllFailing, wholeRows } from './failed-part.ts';
 import { failedRowsIn } from './failed-source.ts';
 import type { SyncedSource } from './synced-source.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
+import { isHalfRead, itemKeyOf } from './waiting-mail.ts';
 
 // The sources that a plan asks for again when the rest of the copy is fresh: mail, calendar, chats and tasks. The kinds of
 // ask-marcel-office-sync (`--only`).
@@ -25,9 +26,10 @@ const TRIED: ReadonlySet<unknown> = new Set(['failed', 'given-up']);
 const triedIn = (problems: string): ReadonlyArray<string> =>
   problems.split('\n').flatMap((line) => {
     if (line.trim() === '') return [];
-    const { version, source_kind: kind, source, list, place, day, item } = jsonFieldsOf(line);
+    const row = jsonFieldsOf(line);
+    const { version, source_kind: kind, source, list, place, day } = row;
     if (version !== VERSION) return `unread: ${line}`;
-    return TRIED.has(list) ? JSON.stringify([kind, source, place, day, item]) : [];
+    return TRIED.has(list) ? JSON.stringify([kind, source, place, day, itemKeyOf(row)]) : [];
   });
 
 // Does one of these sources, or a whole part of it, fail since the last complete update? Only a complete update can say
@@ -42,17 +44,14 @@ export const whyNothingRead = (problems: string, kept: ReadonlyArray<SyncedSourc
   return areAllFailing(rows, asked) ? rows.map(({ reason }) => reason)[0] : undefined;
 };
 
-// ask-marcel-office-sync marks what an update had no time for: mail that waits, and the files of such mail.
-const isOnlyWaiting = (problem: string): boolean => jsonFieldsOf(problem)['waits'] === true;
-
 // Has a small fetch a problem that the last complete update did not have? The plan reads the problems of the complete update
-// only, so it would not name this one. Mail that waits is no such problem: the plan names it after a small fetch too, and the next update
-// goes on with it. A complete one at once would only read on in the same mail.
+// only, so it would not name this one. A conversation that is partly read is no such problem: a complete update at once would only read on in
+// it. Mail that the small fetch did not come to is one, because it can be new.
 export const hasNewProblem = (small: string, complete: string): boolean => {
   const known = new Set(triedIn(complete));
   const problems = small
     .split('\n')
-    .filter((line) => !isOnlyWaiting(line))
+    .filter((line) => !isHalfRead(line))
     .join('\n');
   return triedIn(problems).some((key) => key.startsWith('unread: ') || !known.has(key));
 };

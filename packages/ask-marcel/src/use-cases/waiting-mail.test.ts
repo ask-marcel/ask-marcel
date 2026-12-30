@@ -15,13 +15,13 @@ const SNAPSHOT = 'state/messages-2026-12-01T06-00-00Z.jsonl';
 const FILE = `${HOME}/waiting-mail.json`;
 const at = (hour: number, day = 1): string => new Date(Date.UTC(2026, 11, day, hour, 0, 0, 123)).toISOString();
 
-// The rows as ask-marcel-office-sync 0.8.1 writes them (`read-messages.ts`, `run-time.ts`).
+// The rows as ask-marcel-office-sync 0.8.1 writes them (`docs/problems-file.md` there).
 const row = (item: string, message: string, more: Readonly<Record<string, unknown>> = {}): string =>
   JSON.stringify({ version: 1, source_kind: 'mailbox', source: 'Mailbox', list: 'failed', place: null, day: null, item, kind: 'unknown', message, ...more });
-const slow = (name: string, read: number, more: Readonly<Record<string, unknown>> = {}): string =>
-  row(`thread ${name}`, `${read} of 275 messages are read, and its note is not written yet, because its time in this run was over: the next run goes on from there`, more);
-const left = (item: string, more: Readonly<Record<string, unknown>> = {}): string =>
-  row(item, 'not read yet, because the time of its source in this run was over: the next run goes on', more);
+const slow = (subject: string, read: number, more: Readonly<Record<string, unknown>> = {}): string =>
+  row(`thread ${subject}`, `${read} of 275 messages are read`, { waits: 'conversation', subject, read, total: 275, ...more });
+const left = (count: number, what: string, more: Readonly<Record<string, unknown>> = {}): string =>
+  row(`${count} ${what}`, 'not read yet', { waits: 'not-read', count, what, ...more });
 const SOURCES = [
   { source: 'ask-marcel-office-sync', status: 'done', seconds: 1 },
   { source: 'commits', status: 'done', seconds: 1 },
@@ -30,7 +30,7 @@ const PUMPS = { source_kind: 'group', source: 'Pumps' };
 
 const lineOf = (name: string, read: number): string =>
   `- **Not complete in your copy: the conversation "${name}".** It is too large for one update: ${read} of its 275 messages are read. Each update goes on with it, and new mail comes first. Until then, read it in Outlook.`;
-const leftLine = (what: string): string => `- **Not read yet: ${what}.** The last update had no time left for this. The next one goes on.`;
+const leftLine = (what: string): string => `- **Not read yet: ${what}.** New mail can be missing from this plan. The next update goes on.`;
 
 type World = {
   readonly files: FilesFake;
@@ -187,6 +187,26 @@ describe('a conversation that is too large for one update', () => {
   });
 });
 
+describe('a conversation with no known subject', () => {
+  it.each([null, ''])('is not told with its id as a name: %p', async (subject) => {
+    const world = newWorld();
+    await world.update(at(7), [slow('8ae2a41095', 12, { subject })]);
+
+    const [line = ''] = await toldBy(world, at(7));
+
+    expect(line).toStartWith('- **Not complete in your copy: a conversation with no known subject.** It is too large');
+  });
+
+  it('and another one are two', async () => {
+    const world = newWorld();
+    await world.update(at(7), [slow('8ae2a41095', 12, { subject: null })]);
+    await toldBy(world, at(7));
+    await world.update(at(8), [slow('8ae2a41095', 12, { subject: null }), slow('a461b472cb', 12, { subject: null })]);
+
+    expect(await toldBy(world, at(8))).toHaveLength(1);
+  });
+});
+
 describe('what the file of the told mail keeps', () => {
   it('leaves the next conversation as news', async () => {
     const world = newWorld();
@@ -247,49 +267,60 @@ describe('the sources of a plan', () => {
 });
 
 describe('mail that an update did not reach', () => {
-  it('is told one time as a count, also when the count changes', async () => {
+  it('is told in each plan as long as it is so, with the count of now', async () => {
     const world = newWorld();
-    await world.update(at(7), [left('40 conversations')]);
-    expect(await toldBy(world, at(7))).toEqual([leftLine('40 conversations of your mailbox')]);
+    for (const [day, count] of [40, 40, 1].entries()) {
+      await world.update(at(7, day + 1), [left(count, 'conversations')]);
+      expect(await toldBy(world, at(7, day + 1))).toEqual([leftLine(count === 1 ? '1 conversation of your mailbox' : '40 conversations of your mailbox')]);
+    }
+    await world.update(at(7, 4));
 
-    await world.update(at(8), [left('1 conversation')]);
-
-    expect(await toldBy(world, at(8))).toEqual([]);
+    expect(await toldBy(world, at(7, 4))).toEqual([]);
   });
 
-  it('is one conversation, or the ones of a group', async () => {
+  it('is some folders, or the conversations of a group, and comes before the conversation that is told one time', async () => {
     const world = newWorld();
-    await world.update(at(7), [left('1 conversation'), left('12 threads', PUMPS), left('1 thread', { ...PUMPS, source: 'Valves' })]);
+    const counts = [left(5, 'folders'), left(1, 'folders', PUMPS), left(12, 'threads', PUMPS)];
+    const lines = [leftLine('5 folders of your mailbox'), leftLine('1 folder of the group Pumps'), leftLine('12 conversations of the group Pumps')];
+    await world.update(at(7), [slow('Page changed', 12), ...counts]);
+    expect(await toldBy(world, at(7))).toEqual([...lines, lineOf('Page changed', 12)]);
 
-    expect(await toldBy(world, at(7))).toEqual([
-      leftLine('1 conversation of your mailbox'),
-      leftLine('12 conversations of the group Pumps'),
-      leftLine('1 conversation of the group Valves'),
-    ]);
+    await world.update(at(8), [slow('Page changed', 40), ...counts]);
+    expect(await toldBy(world, at(8))).toEqual(lines);
   });
+});
 
-  it('is some folders, beside the conversations that were told', async () => {
+const mails = (count: number): string[] => Array.from({ length: count }, (_, index) => slow(`Mail ${index}`, 12));
+const linesOf = (names: ReadonlyArray<number>): string[] => names.map((index) => lineOf(`Mail ${index}`, 12));
+
+describe('many conversations that are partly read', () => {
+  it('are five lines at most, and the next plans name the others', async () => {
     const world = newWorld();
-    await world.update(at(7), [left('40 conversations')]);
-    await toldBy(world, at(7));
+    await world.update(at(7), mails(7));
+    expect(await toldBy(world, at(7))).toEqual([...linesOf([0, 1, 2, 3, 4]), '- **Not complete in your copy:** and 2 more. The next plan names them.']);
 
-    await world.update(at(8), [left('38 conversations'), left('5 folders')]);
-    expect(await toldBy(world, at(8))).toEqual([leftLine('5 folders of your mailbox')]);
+    await world.update(at(8), mails(7));
+    expect(await toldBy(world, at(8))).toEqual(linesOf([5, 6]));
 
-    await world.update(at(9), [left('1 folder')]);
+    await world.update(at(9), mails(7));
     expect(await toldBy(world, at(9))).toEqual([]);
   });
 
-  it('has five lines at most, and then a count', async () => {
-    const [five, seven] = [5, 7].map((count) => Array.from({ length: count }, (_, index) => slow(`Mail ${index}`, 12))) as [string[], string[]];
-    const [one, other] = [newWorld(), newWorld()];
-    await one.update(at(7), five);
-    await other.update(at(7), seven);
+  it('have no count when there are five', async () => {
+    const world = newWorld();
+    await world.update(at(7), mails(5));
 
-    expect(await toldBy(one, at(7))).toHaveLength(5);
-    const lines = await toldBy(other, at(7));
-    expect(lines).toHaveLength(6);
-    expect(lines.at(-1)).toBe('- **Not complete in your copy:** and 2 more.');
+    expect(await toldBy(world, at(7))).toEqual(linesOf([0, 1, 2, 3, 4]));
+  });
+
+  it('that came in before a plan named them are not told', async () => {
+    const world = newWorld();
+    await world.update(at(7), mails(7));
+    await toldBy(world, at(7));
+
+    await world.update(at(8), mails(6));
+
+    expect(await toldBy(world, at(8))).toEqual(linesOf([5]));
   });
 });
 
@@ -330,16 +361,10 @@ describe('a copy with nothing that waits', () => {
 
   it.each([
     ['another version', slow('A', 1, { version: 2 })],
-    ['another list', slow('A', 1, { list: 'given-up' })],
     ['another source', slow('A', 1, { source_kind: 'chats' })],
-    ['no name of the source', slow('A', 1, { source: null })],
-    ['no item', slow('A', 1, { item: null })],
-    ['a count with more words', left('12 conversations of old')],
-    ['no cause', slow('A', 1, { message: null })],
-    ['another cause', row('thread A', 'transient: timeout')],
-    ['these words later in its cause', row('thread A', 'timeout: 1 of 2 messages are read, and its note is not written yet')],
-    ['a count with another cause', row('12 conversations', 'timeout: not read yet, because the time of its source in this run was over')],
-    ['a cause of a count with no count', left('folder 12 conversations of old')],
+    ['a file that waits', slow('A', 1, { waits: 'file' })],
+    ['no sign', slow('A', 1, { waits: undefined })],
+    ['another sign', slow('A', 1, { waits: true })],
   ])('is not changed by a row with %s', async (_, problem) => {
     const world = newWorld();
     await world.update(at(7), [problem]);
