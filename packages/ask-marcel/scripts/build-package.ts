@@ -58,6 +58,7 @@ import { BUN_ZIP, writeBunProgram } from './package/bun-zip.ts';
 import { compileExe } from './package/compile.ts';
 import { checkStage, zipStage } from './package/finish.ts';
 import type { InsideTool } from './package/one-exe.ts';
+import { bodyChildOf } from './package/sync-tool.ts';
 import { oneExeEntryText, patchesOf } from './package/one-exe.ts';
 import { BROWSER_INSTALLER, BUN_PLAYWRIGHT_PLACE, BUN_PLAYWRIGHT_SOURCE, CHILD, LOCATOR, LOCATOR_BUNDLE, NAMES, PLAYWRIGHT_PLACE, PLAYWRIGHT_SOURCE } from './package/patches.ts';
 import type { SignedBy } from './package/sign.ts';
@@ -145,8 +146,9 @@ const INSIDE: ReadonlyArray<InsideTool> = [
 const WORK = path.join(DIST, '.build');
 const entry = path.join(WORK, 'one-exe.ts');
 const [MAIN, SYNC_CHILD] = [path.join(ROOT, 'src', 'main.ts'), path.join(OFFICE_SYNC, 'src', 'infra', 'convert-child.ts')];
+const BODY_CHILD = bodyChildOf(OFFICE_SYNC);
 mkdirSync(WORK, { recursive: true });
-writeFileSync(entry, oneExeEntryText(MAIN, SYNC_CHILD, INSIDE));
+writeFileSync(entry, oneExeEntryText(MAIN, SYNC_CHILD, INSIDE, BODY_CHILD));
 const officeVersion = async (tool: string): Promise<{ version: string; commit: string }> => ({
   version: await versionOf(path.join(OFFICE, tool, 'package.json')),
   commit: commitOf(OFFICE),
@@ -250,6 +252,7 @@ const buildBunZip = async (): Promise<Record<string, unknown>> => {
     work: path.join(WORK, BUN_ZIP),
     main: MAIN,
     syncChild: SYNC_CHILD,
+    bodyChild: BODY_CHILD,
     token: path.join(OFFICE, 'auth', 'src', 'token.ts'),
     tools: INSIDE.map((inside) => ({ ...inside, patches: inside.patches.map((patch) => placed[patch.name] ?? patch) })),
     repositories: [

@@ -5,6 +5,7 @@
  *   ask-marcel.exe <command> ...                     ask-marcel itself
  *   ask-marcel.exe tool <name> <arguments> ...       the tool <name>, with the arguments it would get alone
  *   ask-marcel.exe --sync-convert-child            the conversion child of ask-marcel-office-sync (the patch `child`)
+ *   ask-marcel.exe --sync-body-child               the program of ask-marcel-office-sync that converts the bodies of mails (sync-tool.ts)
  *   ask-marcel.exe token <arguments> ...             the token helper of auth, as `tool ask-marcel-office-auth token`
  *
  * auth inside a compiled exe records that exe as its own token helper in the shared locator file
@@ -32,7 +33,9 @@ const FILES = path.join(SRC, 'infra', 'files-bun.ts');
 
 const slashes = (file: string): string => JSON.stringify(file.replaceAll('\\', '/'));
 
-export const oneExeEntryText = (main: string, syncChild: string, tools: ReadonlyArray<InsideTool>): string =>
+// `bodyChild`: the file of ask-marcel-office-sync with the program for the bodies of mails. The sync tool starts it with the words of
+// `globalThis.askMarcelSyncBodyChild`, which must be there before a tool loads: an exe has no such file beside it.
+export const oneExeEntryText = (main: string, syncChild: string, tools: ReadonlyArray<InsideTool>, bodyChild?: string): string =>
   [
     '// Made by scripts/build-package.ts: the entry of ask-marcel.exe (see scripts/package/one-exe.ts).',
     `import { toolCallOf } from ${slashes(TOOL_CALL)};`,
@@ -42,10 +45,14 @@ export const oneExeEntryText = (main: string, syncChild: string, tools: Readonly
     'globalThis.askMarcelInsideTools = Object.keys(TOOLS);',
     'const [program = process.execPath, ...words] = globalThis.askMarcelBun?.person ?? [];',
     'globalThis.askMarcelToolCall = (tool) => toolCallOf({ program, words, tool, platform: process.platform });',
+    "globalThis.askMarcelSyncBodyChild = [process.execPath, ...(globalThis.askMarcelBun?.command.slice(1) ?? []), '--sync-body-child'];",
     "const [runtime = '', script = '', first, name = '', ...rest] = process.argv;",
     "if (first === '--sync-convert-child') {",
     `  const { answerConversion } = await import(${slashes(syncChild)});`,
     '  await Bun.write(Bun.stdout, await answerConversion(await Bun.stdin.text()));',
+    ...(bodyChild === undefined
+      ? []
+      : ["} else if (first === '--sync-body-child') {", `  const { runBodyChild } = await import(${slashes(bodyChild)});`, '  await runBodyChild();']),
     "} else if (first === 'tool') {",
     '  const start = Object.hasOwn(TOOLS, name) ? TOOLS[name] : undefined;',
     '  if (start === undefined) {',
