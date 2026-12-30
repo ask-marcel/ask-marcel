@@ -104,7 +104,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 ### 2. Collect
 
-1. Run `collect` as a background command: `<ask-marcel> collect --workspace <workspace> --out <collect-file>`. Never use `>`.
+1. Run `collect` as a background command: `<ask-marcel> collect --workspace <workspace> --out <collect-file>`, in phase 1 with `--unattended`. Never use `>`.
 2. For each `agent` plugin, do its `## Collect` section.
 3. When `signIn` of `<collect-file>` is `needs-owner`: with the owner, run `login --renew`, then `collect` again. In phase 1, "Ask Marcel needs you to sign in" is the first line of the plan and of `questions.md`, with the last good collect. `needs-browser`: `references/browser.md`.
 4. `plan` names each failed source of the collect. Write a failed `agent` plugin in "Need to know". If `ok` is false and `storeBusy` is false, the store is not updated: tell the owner, do not move the cursor, and continue with the old store and live reads.
