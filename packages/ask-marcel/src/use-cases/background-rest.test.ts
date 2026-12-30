@@ -24,7 +24,7 @@ type World = {
   readonly scheduler: SchedulerFake;
   readonly job: BackgroundJob;
   readonly updates: () => number;
-  readonly logged: () => ReadonlyArray<string>;
+  readonly logged: () => ReadonlyArray<object>;
   readonly say: (folder: string, act: BackgroundAct) => Promise<BackgroundStatus>;
 };
 const newWorld = (seed: DiskFakeSeed = {}): World => {
@@ -39,7 +39,7 @@ const newWorld = (seed: DiskFakeSeed = {}): World => {
     if (!answer.ok) throw new Error(answer.error.message);
     return answer.value;
   };
-  return { time, texts: disk.texts, scheduler, job, updates: () => processes.started.length, logged: () => logger.calls.map(({ event }) => event), say };
+  return { time, texts: disk.texts, scheduler, job, updates: () => processes.started.length, logged: () => logger.calls, say };
 };
 // Two folders with a yes, one use, and then some days with nobody.
 const unusedFor = async (days: number, seed?: DiskFakeSeed): Promise<World> => {
@@ -61,7 +61,7 @@ describe('the background update of a person who does not use Ask Marcel any more
     expect(world.updates()).toBe(2);
     expect(world.scheduler.job).toBeUndefined();
     expect(await world.job.folders()).toEqual([]);
-    expect(world.logged()).toEqual(['background.rested']);
+    expect(world.logged()).toEqual([{ level: 'info', event: 'background.rested', meta: { folders: 2 } }]);
     for (const folder of [NORTH, SOUTH])
       expect(await world.say(folder, { kind: 'status' })).toMatchObject({ state: 'off', job: 'not-needed', restedAt: '2026-12-15T09:00:00.000Z' });
   });
@@ -88,6 +88,7 @@ describe('the background update of a person who does not use Ask Marcel any more
   it('goes on after a use of Ask Marcel, and where no use was ever noted', async () => {
     const world = await unusedFor(13);
     await world.job.noteUse();
+    expect(world.texts.get(`${USER}/last-use.json`)).toBe('{"at":"2026-12-14T09:00:00.000Z"}\n');
     world.time.now = START + 26 * DAY;
     expect(await world.job.run()).toEqual(ok({ folders: 2 }));
 
@@ -103,6 +104,8 @@ describe('the background update of a person who does not use Ask Marcel any more
     expect(await world.job.run()).toEqual(ok({ folders: 0 }));
     expect(settingIn(world, NORTH)).toMatchObject({ isOn: false });
     expect(await world.job.folders()).toHaveLength(2);
+    // The owner heard it in one folder and said no, and the other one did not hear it.
+    world.texts.set(`${NORTH}/.marcel/background.json`, JSON.stringify({ ...HOURS, isOn: false, since: '2026-12-01T09:00:00.000Z' }));
 
     world.scheduler.forbidden.clear();
     expect(await world.job.run()).toEqual(ok({ folders: 0 }));
