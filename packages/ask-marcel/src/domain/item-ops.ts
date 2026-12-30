@@ -175,6 +175,12 @@ export const parseOperations = (text: string): Result<ReadonlyArray<ItemOperatio
 const sameItem = (item: Item, kind: ItemKind, keys: ItemKeys): boolean =>
   item.kind === kind && (item.state === 'open' || item.state === 'no-answer') && SAME_ITEM_KEYS.some((name) => keys[name] !== undefined && item.keys[name] === keys[name]);
 
+// A task of To Do or Planner is one piece of work. When its open item got another kind (it waits for a person now), an add of that
+// task changes this item, and the kind stays.
+const itemFor = ({ items }: ItemBook, kind: ItemKind, keys: ItemKeys): Item | undefined =>
+  items.find((item) => sameItem(item, kind, keys)) ??
+  (kind === 'task' && keys.task !== undefined ? items.find((item) => item.state === 'open' && item.keys.task === keys.task) : undefined);
+
 const withFields = (item: Item, fields: ItemFields, now: string): Item => ({
   ...item,
   ...(fields.title !== undefined && { title: fields.title }),
@@ -192,7 +198,7 @@ const replaced = (book: ItemBook, item: Item): ReadonlyArray<Item> => book.items
 
 const added = (book: ItemBook, operation: Extract<ItemOperation, { readonly op: 'add' }>, now: string): Checked<Step> => {
   if (operation.id !== undefined && book.items.some((item) => item.id === operation.id)) return err(`id ${operation.id} is in use: update it`);
-  const same = operation.id === undefined ? book.items.find((item) => sameItem(item, operation.kind, operation.keys ?? {})) : undefined;
+  const same = operation.id === undefined ? itemFor(book, operation.kind, operation.keys ?? {}) : undefined;
   if (same !== undefined) {
     const reopened = same.state === 'no-answer';
     const item = { ...withFields(same, operation, now), ...(reopened && { state: 'open' as const, closed: null }) };
