@@ -13,8 +13,13 @@ it('a collect starts its plugins with their own starter, so that a stop reaches 
   const places = { store: STORE, workspace: 'work', marker: `${HOME}/store-sync.json`, home: HOME };
   const collect = createCollect({ files, processes, pluginProcesses, clock: createClockFake('2026-12-29T08:00:00.000Z', 0), logger: createLoggerFake(), ...places });
 
-  await collect([{ name: pluginNameUnsafe('sales'), kind: 'script', rules: '', run: 'bun sales.ts' }]);
+  // Two of them run beside the first one: that way must not lose the starter.
+  await collect([
+    { name: pluginNameUnsafe('sales'), kind: 'script', rules: '', run: 'bun sales.ts' },
+    { name: pluginNameUnsafe('boards'), kind: 'script', rules: '', run: 'bun boards.ts', sideBySide: 'web' },
+    { name: pluginNameUnsafe('leads'), kind: 'script', rules: '', run: 'bun leads.ts', sideBySide: 'crm' },
+  ]);
 
   expect(processes.started.map(({ command }) => command[0])).toEqual(['ask-marcel-office-sync']);
-  expect(pluginProcesses.started.map(({ command }) => command)).toEqual([['bun', 'sales.ts']]);
+  expect(new Set(pluginProcesses.started.map(({ command }) => command[1]))).toEqual(new Set(['boards.ts', 'leads.ts', 'sales.ts']));
 });
