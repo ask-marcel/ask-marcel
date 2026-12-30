@@ -22,6 +22,8 @@ export type LastComplete = { readonly at: string; readonly text: string };
 
 // Ten minutes. It asks for the news of some hours at most, and a complete update follows when it is stopped.
 const LIMIT_MS = 600_000;
+// It ends by itself before that. It does not look for new places, so 2 minutes are enough for its report.
+const TIME_FLAGS = ['--time-limit', '8'];
 const [ALL_GOOD, SOME_FAILED] = [0, 3];
 
 // The last complete update, when a small fetch is enough after it. Nothing when it is too old, when a source of the small
@@ -51,7 +53,7 @@ export const problemsAfter = async ({ files, store }: Pick<SmallFetchDeps, 'file
 // problem too, and brings the complete update.
 export const smallFetch = async (deps: SmallFetchDeps, complete: LastComplete, added: ReadonlyArray<string>): Promise<boolean> => {
   const started = deps.clock.now();
-  const command = ['ask-marcel-office-sync', 'update', '--out', deps.store, ...keepRunsFlags, ...SMALL_FLAGS, ...added];
+  const command = ['ask-marcel-office-sync', 'update', '--out', deps.store, ...keepRunsFlags, ...SMALL_FLAGS, ...TIME_FLAGS, ...added];
   const run = await deps.processes.run(command, { cwd: deps.workspace, timeoutMs: LIMIT_MS });
   if (!run.ok || ![ALL_GOOD, SOME_FAILED].includes(run.value.exitCode)) return false;
   if (deps.isBackground === true) return true;

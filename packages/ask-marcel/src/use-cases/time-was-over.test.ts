@@ -127,7 +127,7 @@ describe('the row of the store in a collect that leaves some mail', () => {
   });
 
   it('says what a small update left, not what the complete one before it left', async () => {
-    const small = ' --only mailbox,calendar,chats,todo';
+    const small = ' --only mailbox,calendar,chats,todo --time-limit 8';
     const last = { at: BEFORE, last_run: LATER };
 
     expect(await storeRowAfter(small, last, { [problemsOf(BEFORE)]: waits, [problemsOf(LATER)]: waits })).toEqual([true, rowWith({ notComplete: NOTE }), BEFORE]);
