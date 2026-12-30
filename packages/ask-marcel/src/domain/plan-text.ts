@@ -20,7 +20,8 @@ export type PlanText = {
   // A short note for a meeting, by the event id of the agenda: the organizer, what to bring.
   readonly meetingNotes: Readonly<Partial<Record<string, string>>>;
   // The sections that stay free text in this version (the clean-up, the alerts): a title and a Markdown body.
-  readonly sections: ReadonlyArray<{ readonly title: string; readonly body: string }>;
+  // `plugin`: the plugin that asked for the section, so that the first page can name it.
+  readonly sections: ReadonlyArray<{ readonly title: string; readonly body: string; readonly plugin?: string }>;
   // The files with no access that are new (the skill compares them with its memory), or null.
   readonly noAccessNew: number | null;
   // The mail clean-up as threads (`plan` checks them), or null when the agent gave none.
@@ -44,7 +45,7 @@ const isRow = (value: unknown): boolean => {
 };
 const isSection = (value: unknown): boolean => {
   const section = (typeof value === 'object' && value !== null ? value : {}) as Fields;
-  return typeof section['title'] === 'string' && section['title'].trim() !== '' && typeof section['body'] === 'string';
+  return typeof section['title'] === 'string' && section['title'].trim() !== '' && typeof section['body'] === 'string' && isIdOf(section['plugin']);
 };
 
 // Each field and its check: a missing list is empty, but a field of the wrong form refuses the file.
