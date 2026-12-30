@@ -12,6 +12,8 @@ read is a major change.
 - **Marcel tells you before a window opens.** In a run with you, he says that the sign-in renews itself now, and what to do when the
   window asks for something. When Microsoft ends a sign-in early, he cannot know it before, and the window comes without a word.
 - **One count of the windows for all your work folders.** Before, each work folder counted for itself, so two folders could open twice as many.
+- **The background update stops when you stop.** When nobody used Ask Marcel for 14 days, it switches itself off. A pause does not count.
+  When you come back, Marcel tells you and asks one time if it shall be on again, with the same days and hours.
 
 ## 1.3.0 - 2027-01-01
 
