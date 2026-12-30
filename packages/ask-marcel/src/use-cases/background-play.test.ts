@@ -4,7 +4,7 @@ import { createNewsWorld } from '../test-helpers/news-world.ts';
 
 // The real start of the background update, the real collect and the real plan steps, with a small Microsoft 365.
 const KINDS: ReadonlyArray<Kind> = ['mailbox', 'calendar', 'chats', 'site', 'team'];
-const [SMALL, COMPLETE] = ['--keep-runs 30 --only mailbox,calendar,chats,todo', '--keep-runs 30'];
+const [SMALL, COMPLETE] = ['--keep-runs 30 --only mailbox,calendar,chats,todo --time-limit 8', '--keep-runs 30'];
 
 it('a day of starts, one each half hour: four small updates for each complete one, and a plan then needs only the small one', async () => {
   const world = await createNewsWorld();

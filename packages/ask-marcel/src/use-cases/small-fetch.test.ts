@@ -16,7 +16,7 @@ const NOW = '2026-11-17T10:00:00.000Z';
 const [HOME, STORE] = ['work/.marcel', 'work/.marcel/store'];
 const LAST = `${STORE}/.last-update.json`;
 const COMPLETE = `ask-marcel-office-sync update --out ${STORE} --keep-runs 30`;
-const SMALL = `${COMPLETE} --only mailbox,calendar,chats,todo`;
+const SMALL = `${COMPLETE} --only mailbox,calendar,chats,todo --time-limit 8`;
 
 const runFolder = (at: string): string => `${STORE}/_runs/${at.replaceAll(':', '-')}/problems.jsonl`;
 const row = (fields: object): string =>
@@ -110,7 +110,11 @@ describe('a plan soon after a complete update', () => {
     const { summary, started, logger } = await collectAfter();
 
     expect(started).toEqual([
-      { command: ['ask-marcel-office-sync', 'update', '--out', STORE, '--keep-runs', '30', '--only', 'mailbox,calendar,chats,todo'], cwd: 'work', timeoutMs: 600_000 },
+      {
+        command: ['ask-marcel-office-sync', 'update', '--out', STORE, '--keep-runs', '30', '--only', 'mailbox,calendar,chats,todo', '--time-limit', '8'],
+        cwd: 'work',
+        timeoutMs: 600_000,
+      },
     ]);
     expect(summary).toMatchObject({ ok: true, storeBusy: false, restAsOf: AT, sources: [{ source: 'ask-marcel-office-sync', status: 'done', seconds: 4 }] });
     expect(logger.calls).toEqual([{ level: 'info', event: 'collect.done', meta: { ok: true, done: 1, failed: 0, restAsOf: AT } }]);

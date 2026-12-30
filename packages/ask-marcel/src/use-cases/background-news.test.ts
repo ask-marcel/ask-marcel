@@ -5,7 +5,7 @@ import { createNewsWorld } from '../test-helpers/news-world.ts';
 // A background update brings new things into the copy at any moment. Whatever it does, the plans together must tell each thing.
 
 const KINDS: ReadonlyArray<Kind> = ['mailbox', 'calendar', 'chats', 'site', 'team'];
-const SMALL = '--keep-runs 30 --only mailbox,calendar,chats,todo';
+const SMALL = '--keep-runs 30 --only mailbox,calendar,chats,todo --time-limit 8';
 const COMPLETE = '--keep-runs 30';
 
 const sorted = (all: ReadonlyArray<string>): ReadonlyArray<string> => all.toSorted((one, other) => one.localeCompare(other));
