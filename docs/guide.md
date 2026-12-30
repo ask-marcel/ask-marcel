@@ -96,7 +96,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 | To sign in again | "Ask Marcel, sign in" |
 | [A backup](your-data.md#make-a-backup) | "Ask Marcel, make a backup" |
 
-- About once a day, a browser window can open to renew your sign-in, and it should close by itself. In a run with you, Marcel tells you just before. If that window asks for your password, sign in there. When it closes before you are done, Marcel opens it again. Type nothing in a window that you did not expect.
+- About once a day, a browser window can open to renew your sign-in, and it should close by itself. In a run with you, Marcel tells you just before. If that window asks for your password, sign in there. In a run with you, it waits 5 minutes. Type nothing in a window that you did not expect.
 - On Windows, close the Word and Excel files of the copy before a run. An open file does not get its new version.
 - A conversation with hundreds of very large automatic mails can take many updates. New mail comes first, and your plan tells you one time which conversation waits. Until it is complete, read it in Outlook.
 - Correct him during the plan ("Shorter, please"), and he keeps the rule. He also compares his drafts with what you sent.
