@@ -4,7 +4,7 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
-## 1.2.0 - not public yet
+## 1.2.0 - 2026-12-30
 
 - **A backup of what Microsoft 365 does not hold.** "Ask Marcel, make a backup" writes one zip with your items, the memory, your
   plugins and your notes of this week. No sign-in key, no copy of your mailbox and no yes for a plugin goes in. A file with a line that
