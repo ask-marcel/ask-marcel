@@ -6,6 +6,7 @@ import type { Collect, CollectSummary } from './collect.ts';
 import type { Logger } from './ports/logger.ts';
 import type { Processes, ProcessRun } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
+import type { AskedBefore } from './sign-in-asked.ts';
 
 // The auth tool decides if the sign-in is close to its end, renews it with no password, and never waits for a
 // person. The limit holds one sign-in of another program (7 minutes at most), then its own (4 minutes for the browser
@@ -26,6 +27,8 @@ const BROWSER_TOO_SLOW = 'browser_launch_timeout';
 export const WORDS_OF_AUTH: ReadonlyArray<string> = [WINDOW_WITH_NO_ANSWER, BROWSER_TOO_SLOW, ...FOR_THE_OWNER.keys().map(String)];
 const HELD_REASON = 'the last windows of the sign-in brought nothing, so the next one waits some hours';
 
+const ASKED_REASON = 'Microsoft asked for your password or your phone, and nobody signed in since. So no window opens by itself.';
+
 export type SignInCheck =
   | { readonly status: 'ok'; readonly renewed: boolean; readonly endsAt: string | null }
   // Microsoft asks for the password or the second factor: only the owner can sign in.
@@ -45,6 +48,10 @@ export type SignedInCollectDeps = {
   readonly isStoreBusy: () => Promise<boolean>;
   // False: this run opens no window. It goes on with the sign-in that is there.
   readonly mayOpenWindow?: boolean;
+  // Did Microsoft ask for the person before? Not there: nothing keeps it.
+  readonly asked?: AskedBefore;
+  // The background update and the morning plan start by themselves. After such a request, they open no window until the person signed in.
+  readonly isUnattended?: boolean;
 };
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -63,10 +70,13 @@ const readCheck = ({ exitCode, output }: ProcessRun): SignInCheck => {
 };
 
 const checkSignIn = async (deps: SignedInCollectDeps): Promise<SignInCheck> => {
+  if (deps.isUnattended === true && (await deps.asked?.isOpen()) === true) return { status: 'needs-owner', reason: ASKED_REASON };
   if (deps.mayOpenWindow === false) return { status: 'not-checked', reason: HELD_REASON };
   if (await deps.isStoreBusy()) return { status: 'not-checked', reason: 'a store sync runs and uses the sign-in' };
   const run = await deps.processes.run(CHECK, { cwd: deps.workspace, timeoutMs: CHECK_LIMIT_MS, wholeStdout: true });
-  return run.ok ? readCheck(run.value) : { status: 'not-checked', reason: run.error.message };
+  const check: SignInCheck = run.ok ? readCheck(run.value) : { status: 'not-checked', reason: run.error.message };
+  if (check.status === 'needs-owner') await deps.asked?.keep();
+  return check;
 };
 
 export type SignedInCollect = (plugins: ReadonlyArray<Plugin>) => Promise<Result<SignedInSummary, StepError>>;
