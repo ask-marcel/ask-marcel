@@ -34,6 +34,10 @@ describe('the line of the first page on the sections of plugins', () => {
 
   it('stays short: the name of a link only, a title one time, 8 words of a title and 5 titles', () => {
     expect(lineOf([own('[Customers](customers.md)'), own('Customers', 'other')])).toBe('Also in the [annex](#annex): Customers.');
+    expect(lineOf([own('[](customers.md)'), own('Next')])).toBe('Also in the [annex](#annex): Next.');
+    expect(lineOf([own('[](customers.md)')])).toBeUndefined();
+    const long = 'x'.repeat(5000);
+    expect(lineOf([own(long)])).toBe(`Also in the [annex](#annex): ${long.slice(0, 80)}.`);
     expect(lineOf([own('one two three four five six seven eight nine')])).toBe('Also in the [annex](#annex): one two three four five six seven eight….');
     expect(lineOf(['A', 'B', 'C', 'D', 'E'].map((title) => own(title)))).toBe('Also in the [annex](#annex): A, B, C, D, E.');
     expect(lineOf(['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((title) => own(title)))).toBe('Also in the [annex](#annex): A, B, C, D, E, and 2 more.');

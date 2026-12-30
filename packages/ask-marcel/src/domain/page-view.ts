@@ -21,7 +21,7 @@ const ANNEX = '[annex](#annex)';
 const FACTS = 3;
 // The most words of a free text of the agent on the page. The annex has all of it.
 const WORDS = { summary: 60, fact: 40, note: 25, title: 8 };
-const TITLES = 5;
+const [TITLES, TITLE_LETTERS] = [5, 80];
 
 type Page = { readonly view: PlanView; readonly local: LocalTime; readonly rows: FirstPage; readonly items: ReadonlyMap<number, Item>; readonly rest: ReadonlyArray<Item> };
 
@@ -143,7 +143,8 @@ const teamOf = (page: Page): string => {
 // The sections that a plugin asked for stand only in the annex: one line names them, so that the owner knows that they are there.
 const pluginSectionsLine = ({ sections }: PlanView['text']): string => {
   const own = sections.filter(({ plugin = '' }) => plugin.trim() !== '');
-  const titles = [...new Set(own.map(({ title }) => cutWords(oneLine(withNoLinks(title)), WORDS.title)))];
+  const names = own.map(({ title }) => cutWords(oneLine(withNoLinks(title)).slice(0, TITLE_LETTERS), WORDS.title));
+  const titles = [...new Set(names)].filter((title) => title !== '');
   const more = titles.length > TITLES ? `, and ${titles.length - TITLES} more` : '';
   return titles.length === 0 ? '' : `Also in the ${ANNEX}: ${titles.slice(0, TITLES).join(', ')}${more}.`;
 };
