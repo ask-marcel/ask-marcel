@@ -9,7 +9,7 @@ import { signInRequest } from './plan-sign-in.ts';
 import { isDueBy, linkListOf, linksOf, sectionOf, tableOf } from './plan-tables.ts';
 import type { PlanView } from './plan-view.ts';
 import { meetingsOn, messagesOf, stoppedLines } from './plan-view.ts';
-import { cutWords } from './reader-words.ts';
+import { cutWords, withNoLinks } from './reader-words.ts';
 import { receiptBullets } from './receipt-view.ts';
 import type { LocalTime } from './zone-time.ts';
 import { localOf, spanOf } from './zone-time.ts';
@@ -20,7 +20,8 @@ import { localOf, spanOf } from './zone-time.ts';
 const ANNEX = '[annex](#annex)';
 const FACTS = 3;
 // The most words of a free text of the agent on the page. The annex has all of it.
-const WORDS = { summary: 60, fact: 40, note: 25 };
+const WORDS = { summary: 60, fact: 40, note: 25, title: 8 };
+const TITLES = 5;
 
 type Page = { readonly view: PlanView; readonly local: LocalTime; readonly rows: FirstPage; readonly items: ReadonlyMap<number, Item>; readonly rest: ReadonlyArray<Item> };
 
@@ -139,14 +140,23 @@ const teamOf = (page: Page): string => {
   return body === '' ? '' : sectionOf('Team', body);
 };
 
+// The sections that a plugin asked for stand only in the annex: one line names them, so that the owner knows that they are there.
+const pluginSectionsLine = ({ sections }: PlanView['text']): string => {
+  const own = sections.filter(({ plugin = '' }) => plugin.trim() !== '');
+  const titles = [...new Set(own.map(({ title }) => cutWords(oneLine(withNoLinks(title)), WORDS.title)))];
+  const more = titles.length > TITLES ? `, and ${titles.length - TITLES} more` : '';
+  return titles.length === 0 ? '' : `Also in the ${ANNEX}: ${titles.slice(0, TITLES).join(', ')}${more}.`;
+};
+
 // An item with no date can be urgent, and a page by date cannot know it: it is never one that can wait.
-const lastLinesOf = ({ rest, local }: Page): string => {
+const lastLinesOf = ({ view, rest, local }: Page): string => {
   const others = rest.filter((item) => item.kind !== 'decision' && !isDueBy(item, local.day));
   const undated = others.filter((item) => item.due === null).length;
   const later = others.length - undated;
   return blocksOf([
     later === 0 ? '' : `Later: **${later}**, in the ${ANNEX}.`,
     undated === 0 ? '' : `With no date: **${undated}**, look at them in the ${ANNEX}.`,
+    pluginSectionsLine(view.text),
     'Write your own remarks in [Your notes](#your-notes), the last section.',
   ]);
 };

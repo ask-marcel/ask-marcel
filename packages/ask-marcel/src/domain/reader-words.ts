@@ -17,7 +17,10 @@ const countIn = (text: string): number =>
     .flatMap((piece) => partsOf(piece))
     .filter((part) => IS_WORD.test(part)).length;
 
-export const readerWords = (text: string): number => countIn(text.replaceAll(LINK, '$1'));
+// The text with the name of each link and no address.
+export const withNoLinks = (text: string): string => text.replaceAll(LINK, '$1');
+
+export const readerWords = (text: string): number => countIn(withNoLinks(text));
 
 // The pieces that a cut can fall between: a link, a word or a space.
 const piecesOf = (text: string): ReadonlyArray<string> => text.split(/(\[[^[\]]*\]\((?:[^()]|\([^()]*\))*\)|\s+)/).flatMap((piece) => partsOf(piece));

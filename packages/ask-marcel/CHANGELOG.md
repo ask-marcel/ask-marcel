@@ -14,6 +14,8 @@ read is a major change.
 - **A `collect` that is stopped stops its plugins too.** Before, a plugin went on after Ctrl+C or a stop by the AI app, and the next run
   started it a second time beside the first one. A sign-in or an update of the copy that runs is not cut: it goes on to its
   end. `kill -9`, and a hard end on Windows, can still leave a program.
+- **The page for today names the sections of your plugins.** They stand only in the annex of a long plan, and nothing said so. Now
+  one line does, for example "Also in the annex: Week ahead".
 
 ## 1.2.1 - 2026-12-31
 

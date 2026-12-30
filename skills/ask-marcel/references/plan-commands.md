@@ -38,7 +38,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `by` | For `done`, always: `mail` (the owner replied by mail), `chat` (a chat message of the owner) or `other` (a closed task, a delivery, the owner's word). `chat` and `other` need `why`. |
 | `sent` | Only with `by: "mail"`: the `internetMessageId` of the sent mail, when the answer is not in the thread of the item, or when the item has no mail key. |
 
-- Use `add` for each new item. An open or `no-answer` item of the same kind can have one same key. Then `items` changes that item (`updated` or `reopened`), and makes no new one. `chat` and `recording` do not count for this: one chat holds many asks, and one recording gives many actions.
+- Use `add` for each new item. An open or `no-answer` item of the same kind can have one same key. Then `items` changes that item (`updated` or `reopened`), and makes no new one. `chat` and `recording` do not count for this.
 - **`by: "mail"` needs a proof.** The store must have a sent mail of the owner in the thread of the item, after the ask. If it has none, `items` refuses the file: the reply is still a draft, or it went out after the last collect. For a mail sent after the last collect, run `collect` and `changes` again, then close the item. Never write `other` to pass this check: when no sent mail is there, the item stays open.
 - A deleted draft: `close` with `no-answer`. A newer received mail in the thread opens it again: `add` with the same `thread` key.
 - Also give each open row of `memory/follow-ups.md` as a `waiting` item, with the `thread` or `message` key of the row.
@@ -73,7 +73,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `learned` | Each new rule and its cause (`learn-loop.md`). The owner can refuse a rule here. |
 | `rows` | Only your blocks: prep, follow-up, focus. Times in UTC (`Z`) or with an offset. `end` can be null. Never a meeting row: the meetings come from the agenda. `eventId`: `plan.md`, section 1. A block of a later day of this week goes to "Later this week". `plan` refuses a day before today or after Sunday: make an item with a `due`. |
 | `meetingNotes` | A short note for a meeting, by the `event_id` of `Calendar/_agenda.jsonl`. |
-| `sections` | One section for each free part: the clean-up (`plan.md`, section 4), the operations alerts (`plan.md`, section 6), the folder tables, the calendar drafts. |
+| `sections` | One section for each free part: the clean-up (`plan.md`, section 4), the operations alerts (`plan.md`, section 6), the folder tables, the calendar drafts, the section of a plugin. With `plugin` (its name), the first page says that the annex has it. |
 | `cleanUp` | The threads of the mail clean-up (`plan.md`, section 4). `thread` is the `note` of the thread in `inboxFile`, or in the message index of the store. `moves`: one entry for each thread that moves out of the Inbox (`folder`: the name in `folder-rules.md`. `rule`: the move rule that it matches, or null. `summary`: one sentence). `stay`: one entry for each reason, with its `threads`. `otherMoves`: the moves out of the other folders, with `from`. |
 | `firstPage` | The rows of the first page (below). Give it in each plan. |
 | `noAccessNew` | The new files with no access (`access.md`), or null. |
@@ -93,7 +93,7 @@ The first line that fits gives the place of an item:
 
 A missing field is empty. One field of the wrong form refuses the file.
 
-Never write a count or a message id. `plan` finds the messages of each move in the store, writes `<run>/moves.json` with their ids, and calculates each count from it.
+Never write a count or a message id: `plan` takes both from the store, and writes `<run>/moves.json`.
 
 `plan` refuses a wrong `cleanUp` (exit 1, no file changes):
 
@@ -104,7 +104,7 @@ Never write a count or a message id. `plan` finds the messages of each move in t
 - A target of `moves` or `otherMoves` is not a folder of `folder-rules.md`, it is the Inbox, or it has no role.
 - The `from` of an `otherMoves` entry is the Inbox. Put the thread in `moves`, or let it stay in `stay`.
 
-**A refusal of `plan` never ends in a run with no plan.** The message names what to correct, and you need no owner for it, also in phase 1. For a block of another day: correct its time, or take it out of `rows` and add an item with a `due`. When `plan` refuses the text three times, take the field that it names (`rows`, `cleanUp` or `firstPage`) out of the text file, say so in `needToKnow`, and run `plan` again. With no `firstPage`, `plan` chooses the rows by date. If there is still no plan, do not run `done`, and write no `<pending-file>`: the next run then reads the same changes again and does all of it.
+**A refusal of `plan` never ends in a run with no plan.** The message names what to correct, and you need no owner for it, also in phase 1. For a block of another day: correct its time, or take it out of `rows` and add an item with a `due`. When `plan` refuses the text three times, take the field that it names (`rows`, `cleanUp` or `firstPage`) out of the text file, say so in `needToKnow`, and run `plan` again. With no `firstPage`, `plan` chooses the rows by date. If there is still no plan, do not run `done`, and write no `<pending-file>`: the next run then does all of it.
 
 `plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort, and `plan` leaves out each move) and `inboxThreads`.
 
@@ -112,4 +112,4 @@ Never write a count or a message id. `plan` finds the messages of each move in t
 
 `plan` prints `leftOut` when the old week file had a section that the new one does not have. Read it in `<run>/plan-before.md`, or in the file of `previous` at the first plan of a week. If the owner wrote it, put it back as an entry of `sections`, run `plan` again, and tell the owner that "Your notes" is the place that each run keeps.
 
-`plan` prints `slowPlugins` when the plugins took 5 minutes or more: their time, and the slowest one. Say it in the short answer at the end of the run, one time.
+`plan` prints `slowPlugins` when the plugins took 5 minutes or more: their time, and the slowest one. Say it one time, in the short answer.
