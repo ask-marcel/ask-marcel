@@ -8,7 +8,7 @@ import { createProcessesFake } from '../test-helpers/processes-fake.ts';
 import { createBackgroundTick } from './background-tick.ts';
 import type { Collect } from './collect.ts';
 import type { SignInCheck } from './keep-signed-in.ts';
-import { createSignedInCollect } from './keep-signed-in.ts';
+import { createSignedInCollect, WORDS_OF_AUTH } from './keep-signed-in.ts';
 import type { Processes } from './ports/processes.ts';
 import { createAskedBefore } from './sign-in-asked.ts';
 
@@ -140,4 +140,16 @@ it('the status of the sign-in gets one minute, and one that does not answer lets
   const asked = createAskedBefore({ files: disk.files, processes, clock: { now: () => new Date(MONDAY) }, workspace: 'C:/work', userFolder: USER });
   expect(await asked.isOpen()).toBe(true);
   expect(processes.started).toEqual([{ command: ['ask-marcel-office-auth', 'status', '--output=json'], cwd: 'C:/work', timeoutMs: 60_000, wholeStdout: true }]);
+});
+
+const collectNothing: Collect = async () => ok({ ok: true, startedAt: '', endedAt: '', storeBusy: false, sources: [], agentPlugins: [] });
+
+it('with no folder of the user, nothing keeps the request, and the check runs as before', async () => {
+  const processes = createProcessesFake();
+  await createSignedInCollect({ processes, logger: createLoggerFake(), workspace: 'C:/work', collect: collectNothing, isStoreBusy: async () => false, isUnattended: true })([]);
+  expect(processes.started.map(({ command }) => command[1])).toEqual(['login']);
+});
+
+it('the build of the package looks for each word of the auth tool that the check knows', () => {
+  expect(WORDS_OF_AUTH).toEqual(['The sign-in could not renew itself this time', 'browser_launch_timeout', 'sign_in_needs_person', 'browser_missing']);
 });

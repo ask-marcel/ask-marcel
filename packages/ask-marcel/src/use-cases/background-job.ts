@@ -99,11 +99,9 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
     const answers = await Promise.all(state.folders.map(async (folder) => ({ folder, isOn: await isOn(folder) })));
     return answers.filter((answer) => answer.isOn).map(({ folder }) => folder);
   };
-  const isResting = async (): Promise<boolean> => {
+  const restNow = async (): Promise<Result<true, StepError>> => {
     const { folders } = await stateNow();
-    const rest = await restIfUnused(deps, folders);
-    if (rest === 'gone') await keep(NO_JOB);
-    return rest !== 'works';
+    return (await restIfUnused(deps, folders)) ? keep(NO_JOB) : ok(true);
   };
   const updateEach = async (): Promise<number> => {
     let count = 0;
@@ -174,8 +172,9 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
     },
     run: async () =>
       deps.aloneRunning(async () => {
-        const rest = await deps.alone(async () => ok(await isResting()));
-        return ok({ folders: rest.ok && rest.value ? 0 : await updateEach() });
+        // After a rest, no folder has a yes, so the update finds nothing to do.
+        await deps.alone(restNow);
+        return ok({ folders: await updateEach() });
       }),
   };
 };
