@@ -6,7 +6,12 @@ read is a major change.
 
 ## 1.4.0 - not public yet
 
-No change yet.
+- **Fewer sign-in windows.** When Microsoft asked for your password or your phone and you did not sign in, the background update and the
+  morning plan open no window again until you did. Before, the next one could come some hours later, each with a request to your phone.
+  A run that you start yourself can still open one. "Ask Marcel, sign in" always does.
+- **Marcel tells you before a window opens.** In a run with you, he says that the sign-in renews itself now, and what to do when the
+  window asks for something. When Microsoft ends a sign-in early, he cannot know it before, and the window comes without a word.
+- **One count of the windows for all your work folders.** Before, each work folder counted for itself, so two folders could open twice as many.
 
 ## 1.3.0 - 2027-01-01
 
