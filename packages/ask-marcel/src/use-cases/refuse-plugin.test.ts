@@ -84,6 +84,12 @@ const statesOn = async (disk: Disk): Promise<Readonly<Record<string, ReadonlyArr
   return { on: on ?? [], waiting: waiting ?? [], refused: refused ?? [] };
 };
 
+// The names in the file of the answers.
+const answersOn = (disk: Disk): Readonly<Record<string, ReadonlyArray<string>>> => {
+  const { plugins, refused = [] } = JSON.parse(disk[ANSWERS] ?? '') as Readonly<Record<'plugins' | 'refused', ReadonlyArray<{ readonly name: string }>>>;
+  return { plugins: plugins.map(({ name }) => name), refused: refused.map(({ name }) => name) };
+};
+
 describe('the no of the owner to a plugin', () => {
   it('nobody asks again: the plugin does not wait, no step reads or starts it, and the list still has it with the time of the no', async () => {
     const disk: Disk = { ...START };
@@ -119,6 +125,34 @@ describe('the no of the owner to a plugin', () => {
     await commandsOn(disk).approve(['rules']);
     expect(await statesOn(disk)).toEqual({ on: ['orders', 'rules'], waiting: [], refused: [] });
     expect(JSON.parse(disk[ANSWERS] ?? '')).not.toHaveProperty('refused');
+  });
+
+  it('an answer to one plugin keeps the answers to the others, and each plugin has one answer', async () => {
+    const disk: Disk = { ...START };
+    await sayNo(disk, 'orders');
+    await sayNo(disk, 'rules');
+    expect(await statesOn(disk)).toEqual({ on: [], waiting: [], refused: ['orders', 'rules'] });
+
+    await commandsOn(disk).approve(['orders', 'rules']);
+    await commandsOn(disk).approve(['orders', 'rules']);
+    expect(answersOn(disk)).toEqual({ plugins: ['orders', 'rules'], refused: [] });
+
+    await sayNo(disk, 'orders');
+    expect(answersOn(disk)).toEqual({ plugins: ['rules'], refused: ['orders'] });
+  });
+
+  it('the list has no part for a no when there is none, and the log has the counts', async () => {
+    const disk: Disk = { ...START };
+    const before = commandsOn(disk);
+    const list = valueOf(await before.list());
+    expect(list).not.toHaveProperty('refused');
+
+    const saying = commandsOn(disk);
+    await saying.refuse('rules', await fingerprintOn(disk, 'rules'));
+    expect(saying.logger.calls).toContainEqual({ level: 'info', event: 'plugins.refuse', meta: { refused: 1 } });
+    const after = commandsOn(disk);
+    await after.list();
+    expect(after.logger.calls).toContainEqual({ level: 'info', event: 'plugins.approved', meta: { on: 0, waiting: 1 } });
   });
 
   it('a second no takes the place of the first one', async () => {
