@@ -24,6 +24,8 @@ export type Options =
   // `plugins approve`: the owner's yes for these plugins.
   // With `shown`, one plugin, and only when its text is still the one with this fingerprint.
   | { readonly command: 'plugins-approve'; readonly pluginsFolder: string; readonly names: ReadonlyArray<string>; readonly shown?: string }
+  // `plugins --refuse`: the owner's no to the text with this fingerprint.
+  | { readonly command: 'plugins-refuse'; readonly pluginsFolder: string; readonly name: string; readonly shown: string }
   // `plugins --draft`: the text of one plugin, to show it to the owner before his yes.
   | { readonly command: 'plugins-draft'; readonly pluginsFolder: string; readonly name: string }
   // `plugins --catalog`: the list of the catalogue, or one text of it, laid ready for the owner's yes.
@@ -158,7 +160,7 @@ export const USAGE = [
   'Usage: ask-marcel --version',
   '       ask-marcel paths [--tz <zone>]',
   '       ask-marcel update [--skip <version> | --off | --on]',
-  '       ask-marcel plugins [--workspace <folder>] [--draft <name>] [--catalog [<name>]]',
+  '       ask-marcel plugins [--workspace <folder>] [--draft <name>] [--catalog [<name>]] [--refuse <name> --shown <fingerprint>]',
   '       ask-marcel plugins approve <name> [<name>]... [--shown <fingerprint>] [--workspace <folder>]',
   '       ask-marcel check [--workspace <folder>] [--store <folder>] [--accept <file>]...',
   '       ask-marcel collect [--workspace <folder>] [--store <folder>] [--out <file>] [--complete]',
@@ -380,6 +382,15 @@ const namesAfterApprove = (flags: ReadonlyArray<string>): ReadonlyArray<string> 
   return flags.slice(1, end === -1 ? flags.length : end);
 };
 
+// A no is for the text that the owner saw, so it needs the fingerprint of it.
+const refuseOptions = ({ flags, pluginsFolder }: Context): Result<Options, OptionsError> => {
+  if (flags.includes('--draft') || flags.includes('--catalog')) return refuse('plugins --refuse goes with no --draft and no --catalog');
+  const [name, shown] = [flagOf(flags, '--refuse', ''), flagOf(flags, '--shown', '')];
+  return name === '' || shown === ''
+    ? refuse('plugins --refuse <name> needs --shown <fingerprint>, and --shown needs --refuse')
+    : ok({ command: 'plugins-refuse', pluginsFolder, name, shown });
+};
+
 // `--catalog` alone gives the list: the next word is its name only when it is no flag.
 const listOptions = ({ flags, pluginsFolder }: Context): Result<Options, OptionsError> => {
   if (flags.includes('--draft'))
@@ -393,7 +404,7 @@ const listOptions = ({ flags, pluginsFolder }: Context): Result<Options, Options
 
 const pluginsOptions = (context: Context): Result<Options, OptionsError> => {
   const { flags, pluginsFolder } = context;
-  if (flags[0] !== APPROVE) return listOptions(context);
+  if (flags[0] !== APPROVE) return flags.includes('--refuse') || flags.includes('--shown') ? refuseOptions(context) : listOptions(context);
   const names = namesAfterApprove(flags);
   if (names.length === 0) return refuse('plugins approve needs the name of a plugin');
   if (!flags.includes('--shown')) return ok({ command: 'plugins-approve', pluginsFolder, names });

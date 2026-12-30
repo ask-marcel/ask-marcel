@@ -21,7 +21,11 @@ export type PluginListView = {
   readonly noProof: ReadonlyArray<string>;
   // The plugins that wait for the owner's yes: they are in no other list.
   readonly waiting?: ReadonlyArray<WaitingPluginView>;
+  // The plugins that got a no for the text that they have now, with the time of it.
+  readonly refused?: ReadonlyArray<RefusedPluginView & { readonly at: string }>;
 };
+
+export type RefusedPluginView = { readonly name: string; readonly kind: string };
 
 // `files`: what the yes covers (a new plugin), or what changed since the yes.
 // `warning`: the command names no program file that the yes can cover.
@@ -76,6 +80,9 @@ export const renderDraft = (draft: DraftView): string => toJsonDocument(draft);
 
 // What `plugins approve --shown` prints: the one plugin that got the yes.
 export const renderShown = (approved: ApprovalView['approved'][number]): string => toJsonDocument({ approved: [approved] });
+
+// What `plugins --refuse` prints: the plugin that got the no.
+export const renderRefusal = (refused: RefusedPluginView): string => toJsonDocument({ refused: [refused] });
 
 export const renderApproval = (approval: ApprovalView): string => toJsonDocument(approval);
 

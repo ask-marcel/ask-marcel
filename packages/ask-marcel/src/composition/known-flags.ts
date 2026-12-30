@@ -17,7 +17,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   '--version': {},
   paths: { ...PLACE, '--tz': 'value' },
   update: { ...PLACE, '--skip': 'value', '--on': 'switch', '--off': 'switch', '--check': 'switch' },
-  plugins: { ...PLACE, '--draft': 'value', '--catalog': 'option' },
+  plugins: { ...PLACE, '--draft': 'value', '--catalog': 'option', '--refuse': 'value', '--shown': 'value' },
   'plugins approve': { ...PLACE, '--shown': 'value' },
   check: { ...STORED, '--accept': 'values' },
   collect: { ...STORED, '--out': 'value', '--complete': 'switch' },
