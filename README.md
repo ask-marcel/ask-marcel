@@ -51,8 +51,9 @@ You need no GitHub account. The [guide](docs/guide.md) shows each step.
 |:---|:---|
 | "What did I miss from Anna this week?" | A short answer, with its sources |
 | "Reply to Anna that I agree" | A reply in your Outlook drafts, not sent |
-| "Ask Marcel, make my plan for today" | One plan: your decisions on top, your meetings, and who owes you an answer |
+| "Ask Marcel, make my plan for today" | One plan: what to do now, your decisions, your meetings, and who owes you an answer |
 | "Ask Marcel, add the plugin week-ahead" | A new habit: your first plan of the week shows what to prepare, what clashes and what is due |
+| "Ask Marcel, make a backup" | One zip with what Microsoft 365 does not hold: your open items, his memory, your plugins and your notes in the newest plan. [It has no password](docs/your-data.md#make-a-backup) |
 
 **Ten habits are ready to add**, for your week, your meetings, your requests and your holidays: [see the plugins](https://www.ask-marcel.com/plugins). You read the full text first, and each one is on only after your yes.
 
