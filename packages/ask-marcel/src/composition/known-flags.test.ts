@@ -39,6 +39,7 @@ const COMMANDS: ReadonlyArray<ReadonlyArray<string>> = [
   ['write', 'undo', ...BATCH],
   ['store-prune', '--days', '30'],
   ['store-setup', '--since', 'all', '--mailbox'],
+  ['backup'],
 ];
 
 // The command as the usage text names it: some have a second word.
