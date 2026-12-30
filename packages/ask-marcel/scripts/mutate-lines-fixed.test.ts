@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { askedOf, badOrders, commandsOf, faultsOfEach } from './mutate-lines.ts';
+import { askedOf, badOrders, commandsOf, faultsOfEach, inTime } from './mutate-lines.ts';
 import { SCRATCH_REPO_MS, inScratchRepo } from './scratch-repo.ts';
 import type { Place } from './stryker-changed-lines.mjs';
 import { ASKED, FOUND, TIMEOUT_FACTOR, changedLinesReporter, inTurn } from './stryker-changed-lines.mjs';
@@ -50,6 +50,24 @@ describe('the plan that Stryker runs', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('the end of the time', () => {
+  const faults = ['1', '2', '3'].map((id) => ({ id, path: 'a.ts', line: 1, what: 'x' }));
+  const results = new Map([['1', 'Killed']]);
+
+  it('is red with a clear word when a fault was not tried, also beside a file under the break', () => {
+    const verdict = { red: ['a.ts is under 90'], lines: [], notMeasured: ['a.ts: 2 of 3 faults, on the lines 1'] };
+    const late = 'the 25 minutes ended with 2 of 3 faults not tried: run the check again, and when it ends so again, divide the change into two';
+
+    expect(inTime(verdict, { faults, results }, 25).red).toStrictEqual([late, 'a.ts is under 90']);
+  });
+
+  it('changes nothing when each fault was tried', () => {
+    const verdict = { red: [], lines: ['a.ts  100.00% (3 of 3 caught)'], notMeasured: [] };
+
+    expect(inTime(verdict, { faults, results }, 25)).toBe(verdict);
   });
 });
 

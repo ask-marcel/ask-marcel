@@ -99,7 +99,7 @@ jobs:
         run: bash scripts/check-docs.sh
       - name: mutation (the changed lines, the same faults of each file every time; the full sweep is mutation.yml, started by hand)
         env:
-          # Stryker stops then. What it did not come to is named in the summary and is no failure.
+          # Far more than the check needs. When it is not enough, the step is red and names what was not tried.
           MUTATION_MINUTES: 25
         run: |
           set -euo pipefail
