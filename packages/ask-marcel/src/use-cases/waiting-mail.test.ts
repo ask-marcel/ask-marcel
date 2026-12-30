@@ -22,6 +22,10 @@ const slow = (name: string, read: number, more: Readonly<Record<string, unknown>
   row(`thread ${name}`, `${read} of 275 messages are read, and its note is not written yet, because its time in this run was over: the next run goes on from there`, more);
 const left = (item: string, more: Readonly<Record<string, unknown>> = {}): string =>
   row(item, 'not read yet, because the time of its source in this run was over: the next run goes on', more);
+const SOURCES = [
+  { source: 'ask-marcel-office-sync', status: 'done', seconds: 1 },
+  { source: 'commits', status: 'done', seconds: 1 },
+];
 const PUMPS = { source_kind: 'group', source: 'Pumps' };
 
 const lineOf = (name: string, read: number): string =>
@@ -34,6 +38,8 @@ type World = {
   readonly update: (time: string, rows?: ReadonlyArray<string>, isSmall?: boolean) => Promise<void>;
   readonly changes: (time: string, restAsOf?: string) => Promise<{ readonly summary: ChangesSummary; readonly digest: string }>;
   readonly plan: (time: string) => Promise<ReadonlyArray<string>>;
+  // The line of the sources in the last plan.
+  readonly sources: () => string | undefined;
   readonly done: (time: string) => Promise<void>;
 };
 
@@ -56,7 +62,7 @@ const newWorld = (): World => {
       if (rows.length > 0) await files.writeText(`${STORE}/_runs/${time.replaceAll(':', '-')}/problems.jsonl`, `${rows.join('\n')}\n`);
     },
     changes: async (time, restAsOf) => {
-      const collect = { ok: true, startedAt: time, endedAt: time, sources: [], agentPlugins: [], ...(restAsOf !== undefined && { restAsOf }) };
+      const collect = { ok: true, startedAt: time, endedAt: time, sources: SOURCES, agentPlugins: [], ...(restAsOf !== undefined && { restAsOf }) };
       await files.writeText(COLLECT, JSON.stringify(collect));
       const kept = await files.readText(STATE);
       const { snapshot } = JSON.parse(kept.ok ? kept.value : '{}') as { readonly snapshot?: string };
@@ -70,6 +76,11 @@ const newWorld = (): World => {
       if (!made.ok) throw new Error(made.error.message);
       return (files.written[made.value.file] ?? '').split('\n').filter((line) => line.startsWith('- **Not '));
     },
+    sources: () =>
+      Object.entries(files.written)
+        .findLast(([path]) => path.startsWith(`${WORKSPACE}/ask-marcel-plan-`))?.[1]
+        .split('\n')
+        .find((line) => line.startsWith('- Sources:')),
     done: async (time) => {
       const { files: disk, logger } = placesAt(time);
       expect(await createDone({ files: disk, logger, home: HOME, workspace: WORKSPACE, storeFolder: STORE, plugins: [], agentPlugins: [] })(COLLECT)).toMatchObject({ ok: true });
@@ -172,6 +183,32 @@ describe('a conversation that is too large for one update', () => {
     expect(more).toEqual([]);
     expect(line).toContain(String.raw`the conversation "\*\*Look\*\* \[here\](https:\//example.com) xxx`);
     expect(line).toContain('..."');
+  });
+});
+
+describe('the sources of a plan', () => {
+  const [ALL, SOME] = ['- Sources: ask-marcel-office-sync done · commits done', '- Sources: ask-marcel-office-sync done, but some mail waits for the next update · commits done'];
+
+  it('say each day that some mail waits, also when it was told, and no longer when it came', async () => {
+    const world = newWorld();
+    await world.update(at(7), [slow('Page changed', 12)]);
+    await toldBy(world, at(7));
+    expect(world.sources()).toBe(SOME);
+
+    await world.update(at(7, 2), [slow('Page changed', 90)]);
+    expect(await toldBy(world, at(7, 2))).toEqual([]);
+    expect(world.sources()).toBe(SOME);
+
+    await world.update(at(7, 3));
+    expect(await toldBy(world, at(7, 3))).toEqual([]);
+    expect(world.sources()).toBe(ALL);
+  });
+
+  it('are only done with a file of nothing that waits', async () => {
+    const world = newWorld();
+    await toldBy(world, at(7));
+
+    expect(world.sources()).toBe(ALL);
   });
 });
 
