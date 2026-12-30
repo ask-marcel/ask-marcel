@@ -27,7 +27,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 
 | Field | Rule |
 |:---|:---|
-| `kind` | Only for `add`: `action` and `task` (the owner does it), `decision` (the owner chooses), `waiting` (another person does it). To change it, `close` the item with `dropped` and a `why`, and `add` a new one with the same keys. |
+| `kind` | `action` and `task` (the owner does it), `decision` (the owner chooses), `waiting` (another person does it). An `update` changes it and keeps the rest: only for open items, not when an open or `no-answer` item of that kind has the same key. |
 | `title` | The text of the plan row. |
 | `due` | `YYYY-MM-DD` or null. For `waiting`, the chase day. For `decision`, the day the answer is needed. |
 | `who`, `why` | A text. `who` can be null. |

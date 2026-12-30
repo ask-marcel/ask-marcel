@@ -23,7 +23,7 @@ type DoneClose =
 type CloseFields = DoneClose | { readonly state: 'no-answer' | 'dropped'; readonly why?: string };
 export type ItemOperation =
   | (ItemFields & { readonly op: 'add'; readonly id?: number; readonly kind: ItemKind; readonly title: string })
-  | (ItemFields & { readonly op: 'update'; readonly id: number })
+  | (ItemFields & { readonly op: 'update'; readonly id: number; readonly kind?: ItemKind })
   | (CloseFields & { readonly op: 'close'; readonly id: number });
 
 export type ItemChange = { readonly op: ItemOperation['op']; readonly id: number; readonly result: 'created' | 'updated' | 'reopened' | 'closed' };
@@ -100,21 +100,28 @@ const closeOf = (raw: Fields): Checked<ItemOperation> => {
   return fields.ok ? ok({ op: 'close', id: id.value, ...fields.value }) : fields;
 };
 
+const kindOf = (value: unknown): Checked<ItemKind> => {
+  const kind = ITEM_KINDS.find((one) => one === value);
+  return kind === undefined ? err('kind must be action, decision, task or waiting') : ok(kind);
+};
+
 const updateOf = (raw: Fields): Checked<ItemOperation> => {
   const id = idOf(raw['id']);
   if (!id.ok) return id;
+  const kind = raw['kind'] === undefined ? ok(undefined) : kindOf(raw['kind']);
+  if (!kind.ok) return kind;
   const fields = fieldsOf(raw, false);
-  return fields.ok ? ok({ op: 'update', id: id.value, ...fields.value }) : fields;
+  return fields.ok ? ok({ op: 'update', id: id.value, ...(kind.value !== undefined && { kind: kind.value }), ...fields.value }) : fields;
 };
 
 const addOf = (raw: Fields): Checked<ItemOperation> => {
-  const kind = raw['kind'];
-  if (typeof kind !== 'string' || !(ITEM_KINDS as ReadonlyArray<string>).includes(kind)) return err('kind must be action, decision, task or waiting');
+  const kind = kindOf(raw['kind']);
+  if (!kind.ok) return kind;
   const id = raw['id'] === undefined ? ok(undefined) : idOf(raw['id']);
   if (!id.ok) return id;
   const fields = fieldsOf(raw, true);
   if (!fields.ok) return fields;
-  return ok({ op: 'add', kind: kind as ItemKind, title: fields.value.title ?? '', ...fields.value, ...(id.value !== undefined && { id: id.value }) });
+  return ok({ op: 'add', kind: kind.value, title: fields.value.title ?? '', ...fields.value, ...(id.value !== undefined && { id: id.value }) });
 };
 
 const OPERATIONS: Readonly<Record<string, (raw: Fields) => Checked<ItemOperation>>> = { add: addOf, update: updateOf, close: closeOf };
@@ -123,12 +130,12 @@ const OPERATIONS: Readonly<Record<string, (raw: Fields) => Checked<ItemOperation
 // that changed nothing.
 const FIELD_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
   add: ['id', 'kind', 'title', 'due', 'who', 'keys', 'links', 'why'],
-  update: ['id', 'title', 'due', 'who', 'keys', 'links', 'why'],
+  update: ['id', 'kind', 'title', 'due', 'who', 'keys', 'links', 'why'],
   close: ['id', 'state', 'by', 'sent', 'why'],
 };
 // What to do instead, for the two fields that an item has and an operation cannot give.
 const INSTEAD: ReadonlyArray<readonly [string, string]> = [
-  ['kind', '. The kind of an item cannot change: close the item with the state dropped and a why, and add a new one with the kind that you want and the same keys'],
+  ['kind', '. Only update changes the kind'],
   ['state', '. Only close changes the state'],
 ];
 
@@ -217,12 +224,30 @@ const closed = (book: ItemBook, item: Item, operation: Extract<ItemOperation, { 
   return ok({ book: { ...book, items: replaced(book, after) }, change: { op: 'close', id: item.id, result: 'closed' } });
 };
 
+// Only an add opens a no-answer item again: an update of it would leave no open item.
+const sameWorkError = ({ id, state }: Item, kind: ItemKind, item: Item): string =>
+  state === 'open'
+    ? `item ${id} has the kind ${kind} and the same key: update item ${id}, and close item ${item.id}`
+    : `item ${id} has the kind ${kind} and the same key, with the state ${state}: an add with that kind and key opens item ${id} again, then close item ${item.id}`;
+
+// The item with its new fields. Another kind keeps the number and the history. It is refused for a closed item, and when an open or
+// no-answer item of that kind is the same work already.
+const updated = (book: ItemBook, item: Item, operation: Extract<ItemOperation, { readonly op: 'update' }>, now: string): Checked<Step> => {
+  const { kind = item.kind } = operation;
+  const after: Item = { ...withFields(item, operation, now), kind };
+  if (kind !== item.kind) {
+    if (item.state !== 'open') return err(`item ${item.id} is ${item.state}: only an open item can get another kind`);
+    const same = book.items.find((one) => one.id !== item.id && sameItem(one, kind, after.keys));
+    if (same !== undefined) return err(sameWorkError(same, kind, item));
+  }
+  return ok({ book: { ...book, items: replaced(book, after) }, change: { op: 'update', id: item.id, result: 'updated' } });
+};
+
 const step = (book: ItemBook, operation: ItemOperation, now: string, mail: MailIndex | undefined): Checked<Step> => {
   if (operation.op === 'add') return added(book, operation, now);
   const item = book.items.find((one) => one.id === operation.id);
   if (item === undefined) return err(`no item ${operation.id}`);
-  if (operation.op === 'update')
-    return ok({ book: { ...book, items: replaced(book, withFields(item, operation, now)) }, change: { op: 'update', id: item.id, result: 'updated' } });
+  if (operation.op === 'update') return updated(book, item, operation, now);
   return closed(book, item, operation, now, mail);
 };
 
