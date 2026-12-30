@@ -60,6 +60,7 @@ import { zoneOf } from './plan-inputs.ts';
 import { readRunState } from './read-run-state.ts';
 import { storeSettingsPath } from './store-settings.ts';
 import { readSyncRecord } from './store-sync.ts';
+import { waitingMailNews } from './waiting-mail.ts';
 import { writeFiles } from './write-files.ts';
 
 // The first run has no cursor: `since` is then 2 days before the run, for the sources that the skill reads live (the chats).
@@ -280,9 +281,10 @@ const report = async (
   const { list, writes, isCut } = await findNoAccess(deps, { cursor: baseline ? undefined : found.since, startedAt, at, now });
   const copy = await firstCopyNews({ files: deps.files, store: deps.storeFolder, home: deps.home }, startedAt);
   const cutChats = await cutChatsNews(deps.files, deps.home, startedAt, isCut);
+  const waiting = await waitingMailNews({ files: deps.files, store: deps.storeFolder, home: deps.home }, startedAt, when.restAsOf);
   const oldLists = await oldListsNews({ ...deps, store: deps.storeFolder }, startedAt, deps.setUpCommand);
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
-  const isBehind = [failed.isPlanBehind, copy.isBehind, cutChats.isTold, oldLists.isTold].includes(true);
+  const isBehind = [failed.isPlanBehind, copy.isBehind, cutChats.isTold, waiting.isTold, oldLists.isTold].includes(true);
   const summary = {
     stamp,
     baseline,
@@ -302,7 +304,8 @@ const report = async (
   const rows = found.changes.map((change) => `${JSON.stringify(change)}\n`).join('');
   const pluginNews = await pluginNewsOf(deps);
   const base = withPluginsChanged(baseline ? await firstRunDigest(deps.files, deps.home) : digestOf(found, { news, owner }, list.whole), pluginNews.pluginsChanged);
-  const said = failed.inDigest(oldLists.inDigest(cutChats.inDigest(base)), isChatExact);
+  const inCopy = oldLists.inDigest(cutChats.inDigest(base));
+  const said = failed.inDigest(waiting.inDigest(inCopy), isChatExact);
   const whole = withFirstCopy(withNoMail(said, copy.news), { ...copy.news, older: found.older }, copy.isBehind);
   const digest = await withAge(deps, whole, { at: startedAt, since: found.since, restAsOf: when.restAsOf, isNothingNew: summary.nothingNew });
   const full = {

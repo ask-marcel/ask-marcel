@@ -55,6 +55,8 @@ export type PlanView = {
   readonly stuck?: ReadonlyArray<StuckNote>;
   // Teams gave a cut list of the chats (`cut-chats.ts`).
   readonly hasCutChats?: boolean;
+  // The mail that waits for a later update (`waiting-mail.ts`).
+  readonly waitingMail?: ReadonlyArray<string>;
   // The question about the places that an older version can have left out (`old-lists.ts`).
   readonly oldLists?: string | null;
   // The plugins that wait for the owner's yes (`off-plugins.ts`).
@@ -160,6 +162,7 @@ export const messagesOf = (view: PlanView): ReadonlyArray<string> => [
   ...ownWordsLines(view),
   ...stuckNotesLines(view.stuck ?? []),
   ...(view.hasCutChats === true ? [cutChatsLine] : []),
+  ...(view.waitingMail ?? []),
   ...(typeof view.oldLists === 'string' ? [view.oldLists] : []),
 ];
 
