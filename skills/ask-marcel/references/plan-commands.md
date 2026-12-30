@@ -38,7 +38,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `by` | For `done`, always: `mail` (the owner replied by mail), `chat` (a chat message of the owner) or `other` (a closed task, a delivery, the owner's word). `chat` and `other` need `why`. |
 | `sent` | Only with `by: "mail"`: the `internetMessageId` of the sent mail, when the answer is not in the thread of the item, or when the item has no mail key. |
 
-- Use `add` for each new item. An open or `no-answer` item of the same kind can have one same key. Then `items` changes that item (`updated` or `reopened`), and makes no new one. `chat` and `recording` do not count for this.
+- Use `add` for each new item. An open or `no-answer` item of the same kind can have one same key. Then `items` changes that item (`updated` or `reopened`), and makes no new one. `chat` and `recording` do not count for this. An `add` of a `task` also changes its open item of another kind, which keeps that kind.
 - **`by: "mail"` needs a proof.** The store must have a sent mail of the owner in the thread of the item, after the ask. If it has none, `items` refuses the file: the reply is still a draft, or it went out after the last collect. For a mail sent after the last collect, run `collect` and `changes` again, then close the item. Never write `other` to pass this check: when no sent mail is there, the item stays open.
 - A deleted draft: `close` with `no-answer`. A newer received mail in the thread opens it again: `add` with the same `thread` key.
 - Also give each open row of `memory/follow-ups.md` as a `waiting` item, with the `thread` or `message` key of the row.

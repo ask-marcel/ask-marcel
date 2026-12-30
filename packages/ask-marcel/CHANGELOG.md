@@ -16,6 +16,7 @@ read is a major change.
   end. `kill -9`, and a hard end on Windows, can still leave a program.
 - **The page for today names the sections of your plugins.** They stand only in the annex of a long plan, and nothing said so. Now
   one line does, for example "Also in the annex: Week ahead".
+- **A To Do task stands one time in the plan.** When a task waited for another person, the next run could put it there a second time.
 
 ## 1.2.1 - 2026-12-31
 
