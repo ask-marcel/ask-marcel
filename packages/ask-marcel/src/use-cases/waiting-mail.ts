@@ -1,0 +1,42 @@
+import { closedWaitingMail, waitingMailAfter, waitingMailLines, waitingNow, withWaitingMail } from '../domain/waiting-mail.ts';
+import { lastUpdateOf } from './failed-sources.ts';
+import type { Files } from './ports/files.ts';
+import { problemsAfter } from './small-fetch.ts';
+
+type Places = { readonly files: Files; readonly store: string; readonly home: string };
+
+const pathOf = (home: string): string => `${home}/waiting-mail.json`;
+
+const textAt = async (files: Files, path: string): Promise<string> => {
+  const text = await files.readText(path);
+  return text.ok ? text.value : '';
+};
+
+const ALL_GOOD = 0;
+
+type MailNews = { readonly isTold: boolean; readonly inDigest: (digest: string) => string };
+const NO_NEWS: MailNews = { isTold: false, inDigest: (digest) => digest };
+
+// For `changes`: must the run tell of mail that waits for a later update? The mark is on the disk before the digest. `restAsOf`: only
+// after a small update.
+export const waitingMailNews = async ({ files, store, home }: Places, startedAt: string, restAsOf: string | undefined): Promise<MailNews> => {
+  const last = await lastUpdateOf(files, store);
+  if (last === undefined) return NO_NEWS;
+  const small = restAsOf === undefined ? undefined : await problemsAfter({ files, store }, new Date(startedAt), ALL_GOOD);
+  const now = waitingNow(last.text, small);
+  const before = await textAt(files, pathOf(home));
+  if (before === '' && now.length === 0) return NO_NEWS;
+  const after = waitingMailAfter(before, now, { startedAt, pending: await textAt(files, `${home}/pending-run.json`) });
+  if (after !== before) await files.writeText(pathOf(home), after);
+  const lines = waitingMailLines(after, { startedAt });
+  return { isTold: lines.length > 0, inDigest: (digest) => withWaitingMail(digest, lines) };
+};
+
+export const waitingMailForPlan = async (files: Files, home: string, startedAt: string): Promise<ReadonlyArray<string>> =>
+  waitingMailLines(await textAt(files, pathOf(home)), { startedAt });
+
+// After the close of a run: the owner heard it.
+export const closeWaitingMail = async (files: Files, home: string, startedAt: string): Promise<void> => {
+  const before = await textAt(files, pathOf(home));
+  if (before !== '') await files.writeText(pathOf(home), closedWaitingMail(before, startedAt));
+};

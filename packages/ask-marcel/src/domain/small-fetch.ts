@@ -2,6 +2,7 @@ import { areAllFailing, wholeRows } from './failed-part.ts';
 import { failedRowsIn } from './failed-source.ts';
 import type { SyncedSource } from './synced-source.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
+import { itemKeyOf } from './waiting-mail.ts';
 
 // The sources that a plan asks for again when the rest of the copy is fresh: mail, calendar, chats and tasks. The kinds of
 // ask-marcel-office-sync (`--only`).
@@ -27,7 +28,7 @@ const triedIn = (problems: string): ReadonlyArray<string> =>
     if (line.trim() === '') return [];
     const { version, source_kind: kind, source, list, place, day, item } = jsonFieldsOf(line);
     if (version !== VERSION) return `unread: ${line}`;
-    return TRIED.has(list) ? JSON.stringify([kind, source, place, day, item]) : [];
+    return TRIED.has(list) ? JSON.stringify([kind, source, place, day, itemKeyOf(item)]) : [];
   });
 
 // Does one of these sources, or a whole part of it, fail since the last complete update? Only a complete update can say

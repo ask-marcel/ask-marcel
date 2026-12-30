@@ -19,6 +19,7 @@ import { closeOldLists } from './old-lists.ts';
 import { closeChatGap } from './failed-sources.ts';
 import { closePlaces } from './find-no-access.ts';
 import { closeFirstCopy } from './first-copy-news.ts';
+import { closeWaitingMail } from './waiting-mail.ts';
 import { closeZoneLines } from './zone-news.ts';
 
 // `moved`: the cursor moved to the end of the collect. Not moved: a store sync was running at collect, the cursor
@@ -180,6 +181,7 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
   await closeZoneLines(deps.files, deps.home, collected.record);
   await closePlaces(deps.files, deps.home, collected.record.startedAt);
   await closeCutChats(deps.files, deps.home, collected.record.startedAt);
+  await closeWaitingMail(deps.files, deps.home, collected.record.startedAt);
   await closeOldLists(deps, collected.record.startedAt);
   await closeChatGap(deps.files, deps.home, collected.record.startedAt);
   await closeFirstCopy(deps.files, deps.home, collected.record.startedAt);

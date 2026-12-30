@@ -41,6 +41,7 @@ import { joinedPlacesForPlan } from './new-places.ts';
 import { runWrites } from './run-writes.ts';
 import { stuckNotes } from './stuck-notes.ts';
 import { writeFiles } from './write-files.ts';
+import { waitingMailForPlan } from './waiting-mail.ts';
 import { zoneLinesFor } from './zone-news.ts';
 import { storeSettingsPath } from './store-settings.ts';
 
@@ -282,6 +283,7 @@ export const createPlan =
       ...(await pluginsNow(deps)),
       stuck: await stuckNotes(deps.files, deps.store),
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
+      waitingMail: await waitingMailForPlan(deps.files, deps.home, collected.value.record.startedAt),
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
       firstCopy: firstCopy.news,
       joined: joined.lines,
