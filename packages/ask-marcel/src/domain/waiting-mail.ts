@@ -18,10 +18,9 @@ const MAILBOX = 'mailbox';
 const KINDS: ReadonlySet<unknown> = new Set([MAILBOX, 'group']);
 const PARTLY_READ = /^(\d+) of (\d+) messages are read, and its note is not written yet/;
 const NOT_REACHED = /^not read yet, because the time of its source in this run was over/;
-const COUNTED = /^(\d+) (?:conversation|thread)s?$/;
-// The item of a row that only counts what an update did not reach. The number is another one in each update.
-const REST = 0;
-const itemKeyOf = (item: unknown): unknown => (COUNTED.test(String(item)) ? REST : item);
+const COUNTED = /^(\d+) (conversation|thread|folder)s?$/;
+// A row can only count what an update did not reach. The number is another one in each update, so the key has only the word.
+const itemKeyOf = (item: string): string => COUNTED.exec(item)?.[2] ?? item;
 
 const PLAN_LINES = 5;
 // A conversation that gets mail each day can wait, end and wait again. Within this time the owner does not hear of it a second time.
@@ -47,9 +46,10 @@ const partlyRead = (row: Row): string | undefined => {
 };
 
 const notReached = (row: Row): string | undefined => {
-  const count = NOT_REACHED.test(row.message) ? COUNTED.exec(row.item)?.[1] : undefined;
-  if (count === undefined) return undefined;
-  const what = `${count} ${count === '1' ? 'conversation' : 'conversations'}${row.kind === MAILBOX ? ' of your mailbox' : ofGroup(row)}`;
+  const found = NOT_REACHED.test(row.message) ? COUNTED.exec(row.item) : null;
+  if (found === null) return undefined;
+  const [, count, word] = found;
+  const what = `${count} ${word === 'folder' ? 'folder' : 'conversation'}${count === '1' ? '' : 's'}${row.kind === MAILBOX ? ' of your mailbox' : ofGroup(row)}`;
   return `- **Not read yet: ${what}.** The last update had no time left for this. The next one goes on.`;
 };
 

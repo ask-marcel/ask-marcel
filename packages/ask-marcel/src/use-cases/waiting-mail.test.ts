@@ -268,6 +268,18 @@ describe('mail that an update did not reach', () => {
     ]);
   });
 
+  it('is some folders, beside the conversations that were told', async () => {
+    const world = newWorld();
+    await world.update(at(7), [left('40 conversations')]);
+    await toldBy(world, at(7));
+
+    await world.update(at(8), [left('38 conversations'), left('5 folders')]);
+    expect(await toldBy(world, at(8))).toEqual([leftLine('5 folders of your mailbox')]);
+
+    await world.update(at(9), [left('1 folder')]);
+    expect(await toldBy(world, at(9))).toEqual([]);
+  });
+
   it('has five lines at most, and then a count', async () => {
     const [five, seven] = [5, 7].map((count) => Array.from({ length: count }, (_, index) => slow(`Mail ${index}`, 12))) as [string[], string[]];
     const [one, other] = [newWorld(), newWorld()];
