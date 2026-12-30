@@ -154,6 +154,14 @@ describe('a plugin of a restore', () => {
     expect(world.disk.text(`${ARCHIVE}/old/plugins-approved.json`)).toBe(approvals);
   });
 
+  it('takes no answer of the owner away that is a no', async () => {
+    const answers = approvalsText([yes('tickets')], [yes('boards')]);
+    const world = restoreWorld({ texts: { [`${HOME}/plugins-approved.json`]: answers } });
+    await restore(world);
+
+    expect(world.disk.text(`${HOME}/plugins-approved.json`)).toBe(approvalsText([], [yes('boards')]));
+  });
+
   it('with another text here moves this one to the archive, and one that is only here stays', async () => {
     const world = restoreWorld({ texts: { [`${HOME}/plugins/orders.md`]: 'my own', [`${HOME}/plugins/mine.md`]: PLUGIN } });
 

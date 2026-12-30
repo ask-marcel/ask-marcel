@@ -1,4 +1,4 @@
-import type { WaitingPlugin } from '../domain/plugin-approval.ts';
+import type { RefusedPlugin, WaitingPlugin } from '../domain/plugin-approval.ts';
 import type { Plugin, RuleStep } from '../domain/plugin.ts';
 import { parsePlugin, proofOf } from '../domain/plugin.ts';
 import type { AccountedPlugin } from '../domain/plugin-receipt.ts';
@@ -29,6 +29,8 @@ export type PluginList = {
   readonly noProof: ReadonlyArray<string>;
   // The plugins that wait for the owner's yes: they are in no other list (`approve-plugins.ts`).
   readonly waiting?: ReadonlyArray<WaitingPlugin>;
+  // The plugins that got a no for the text that they have now: they are off too, and nobody asks about them.
+  readonly refused?: ReadonlyArray<RefusedPlugin>;
 };
 
 const isAccounted = (plugin: Plugin): boolean => plugin.kind === 'rule' || plugin.kind === 'agent';

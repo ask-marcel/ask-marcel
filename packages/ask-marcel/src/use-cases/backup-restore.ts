@@ -3,7 +3,7 @@ import { isWholeRecord, MOST_BACKUP_BYTES, readBackup, textIn } from '../domain/
 import { partOf, TABLE_RECORDS } from '../domain/backup-list.ts';
 import { parseItemBook } from '../domain/items.ts';
 import { ANSWERS_FILE, answersText, answersTogether, isWholeAnswers, parseAnswers } from '../domain/new-places.ts';
-import { approvalsText, parseApprovals } from '../domain/plugin-approval.ts';
+import { approvalsText, parseApprovals, parseRefusals } from '../domain/plugin-approval.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import type { Alone } from './alone.ts';
@@ -132,7 +132,9 @@ const approvalsAfter = async ({ files, home }: RestoreDeps, names: ReadonlyArray
   if (!text.ok) return text.error.kind === 'not-found' ? ok([]) : stopRestore(text.error.kind, `${text.error.message}. ${NOTHING_CHANGED}`);
   const approvals = parseApprovals(text.value);
   const kept = approvals.filter(({ name }) => !names.includes(name));
-  return ok(kept.length === approvals.length ? [] : [{ path: APPROVALS, data: new TextEncoder().encode(approvalsText(kept)) }]);
+  // A no stays: it is for one text only, and the plugin is off with it and without it.
+  const answers = approvalsText(kept, parseRefusals(text.value));
+  return ok(kept.length === approvals.length ? [] : [{ path: APPROVALS, data: new TextEncoder().encode(answers) }]);
 };
 
 // No answer on a new place gets lost: the ones that are here now go into the file of the zip. A damaged file goes to the archive.
