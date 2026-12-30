@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { failedRowsIn } from '../domain/failed-source.ts';
 import { lastTryReason, plainReason } from '../domain/plain-reason.ts';
 import type { Plugin } from '../domain/plugin.ts';
-import { err } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
 import { hasNewProblem, isSmallKindFailing } from '../domain/small-fetch.ts';
 import { createClockFake } from '../test-helpers/clock-fake.ts';
 import { createFilesFake } from '../test-helpers/files-fake.ts';
@@ -76,5 +76,45 @@ describe('an update that is stopped at its limit', () => {
 
   it('that printed nothing says only its time', async () => {
     expect(await reasonAfter({ kind: 'timed-out', message: 'stopped after 2040 seconds' })).toEqual([false, expect.objectContaining({ reason: 'stopped after 2040 seconds' })]);
+  });
+});
+
+const NOTE = 'some mail waits for the next update: `changes` names it';
+const waits = row('40 conversations', 'not read yet, because the time of its source in this run was over: the next run goes on');
+const [BEFORE, LATER] = ['2026-11-17T07:00:00.000Z', '2026-11-17T08:01:00.000Z'];
+const problemsOf = (time: string): string => `${STORE}/_runs/${time.replaceAll(':', '-')}/problems.jsonl`;
+// The disk as the update leaves it, and the update itself.
+const storeRowAfter = async (command: string, last: Readonly<Record<string, string>>, problems: Readonly<Record<string, string>>): Promise<unknown> => {
+  const files = createFilesFake({
+    entries: { [STORE]: [{ name: 'Mailbox', isFolder: true, modifiedAt: NOW }] },
+    texts: { [`${STORE}/.last-update.json`]: JSON.stringify(last), ...problems },
+  });
+  const processes = createProcessesFake({ [`ask-marcel-office-sync update --out ${STORE} --keep-runs 30${command}`]: ok({ exitCode: 3, output: '' }) });
+  const deps = { files, processes, clock: createClockFake(NOW, 1), logger: createLoggerFake(), store: STORE, workspace: 'work', marker: `${HOME}/store-sync.json`, home: HOME };
+  const made = await createCollect(deps)([]);
+  return made.ok ? [made.value.ok, made.value.sources, made.value.restAsOf] : made;
+};
+const rowWith = (note: Readonly<Record<string, string>>): unknown => [{ source: 'ask-marcel-office-sync', status: 'done', seconds: expect.any(Number), ...note }];
+
+describe('the row of the store in a collect that leaves some mail', () => {
+  it('says that it is not complete, and the run goes on', async () => {
+    const last = { at: LATER, last_run: LATER };
+
+    expect(await storeRowAfter('', last, { [problemsOf(LATER)]: waits })).toEqual([true, rowWith({ notComplete: NOTE }), undefined]);
+  });
+
+  it('is only done after another small failure, and with no known update', async () => {
+    const other = row('thread A', 'transient: timeout');
+
+    expect(await storeRowAfter('', { at: LATER, last_run: LATER }, { [problemsOf(LATER)]: other })).toEqual([true, rowWith({}), undefined]);
+    expect(await storeRowAfter('', {}, {})).toEqual([true, rowWith({}), undefined]);
+  });
+
+  it('says what a small update left, not what the complete one before it left', async () => {
+    const small = ' --only mailbox,calendar,chats,todo';
+    const last = { at: BEFORE, last_run: LATER };
+
+    expect(await storeRowAfter(small, last, { [problemsOf(BEFORE)]: waits, [problemsOf(LATER)]: waits })).toEqual([true, rowWith({ notComplete: NOTE }), BEFORE]);
+    expect(await storeRowAfter(small, last, { [problemsOf(BEFORE)]: waits, [problemsOf(LATER)]: '' })).toEqual([true, rowWith({}), BEFORE]);
   });
 });
