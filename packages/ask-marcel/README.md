@@ -70,9 +70,9 @@ bun run src/main.ts collect --workspace <folder> [--store <folder>] [--out <file
 
 Each time limit is hard. At the limit, `collect` stops the program and each program that it started (`taskkill /T` on Windows; on Linux and Mac `ps`, SIGTERM, and SIGKILL 2 seconds later), and continues with the next source in a few seconds, also when one of them lives on. A process that left the tree (its parent ended) is not found. When a program ends by itself and leaves a process that keeps its output open, `collect` waits 2 seconds, takes the exit code, and does not stop that process.
 
-When `collect` itself is asked to end (Ctrl+C, SIGTERM or SIGHUP), it stops the plugin that runs now in the same way, starts nothing new, and ends by the same signal. It writes no result, so the run stays open. With `nohup` it goes on when its terminal closes.
+When `collect` itself is asked to end (Ctrl+C, SIGTERM or SIGHUP), it stops each plugin that runs now in the same way, starts nothing new, and ends by the same signal. It writes no result, so the run stays open. With `nohup` it goes on when its terminal closes.
 
-A check of the sign-in and a run of `ask-marcel-office-sync` are not stopped: they go on to their own end. A sign-in that is cut can cost a new one, and `ask-marcel-office-sync` has no clean stop: it ends in the middle of its work, and its next run repairs that. The next `collect` waits for the sync that still runs. Ctrl+C in a terminal is another case: the terminal sends it to these programs too.
+A check of the sign-in and a run of `ask-marcel-office-sync` are not stopped: they go on to their own end. A sign-in that is cut can cost a new one, and `ask-marcel-office-sync` has no clean stop: it ends in the middle of its work, and its next run repairs that. The next `collect` waits for the sync that still runs. The time limits of `collect` end with it, so such a sync then runs as long as it needs. Ctrl+C in a terminal is another case: the terminal sends it to these programs too. So does a stop that is sent to the whole process group (`kill -- -<group>`).
 
 Two cases leave plugins that go on, and the next `collect` can start the same plugin beside them:
 
