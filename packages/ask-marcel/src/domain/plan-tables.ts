@@ -21,15 +21,16 @@ const sortedBy = (items: ReadonlyArray<Item>, keep: (item: Item) => boolean): Re
 
 // `[draft](url), [context](path)` in the order of LINK_NAMES, or '' with no link.
 export const linkListOf = (item: Item): string =>
-  LINK_NAMES.filter((name) => item.links[name] !== undefined)
-    .map((name) => `[${name}](${item.links[name] ?? ''})`)
-    .join(', ');
+  LINK_NAMES.flatMap((name) => {
+    const link = item.links[name];
+    return link === undefined ? [] : `[${name}](${link})`;
+  }).join(', ');
 export const linksOf = (item: Item): string => {
   const links = linkListOf(item);
   return links === '' ? '' : ` (${links})`;
 };
 
-export const isDueBy = (item: Item, today: string): boolean => item.due !== null && item.due <= today;
+export const isDueBy = (item: Item, today: string): boolean => (item.due ?? '9999') <= today;
 
 // The list under the table of today: the actions and tasks due today or before, the oldest first.
 export const actionsToday = (items: ReadonlyArray<Item>, today: string): string => {
