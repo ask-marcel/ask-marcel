@@ -110,8 +110,11 @@ const runProcess = async (resolve: Resolve, command: ReadonlyArray<string>, opti
     await within(Promise.all(pipes.map(async (pipe) => pipe.close())), GRACE_MS);
     // With the pipes closed, a program that did not stop does not keep this one alive.
     child.unref();
-    if (exitCode === LATE) return err({ kind: 'timed-out', message: `stopped after ${options.timeoutMs / MS_IN_SECOND} seconds` });
     const [stdout = '', stderr = ''] = pipes.map((pipe) => pipe.text());
+    if (exitCode === LATE) {
+      const output = `${stdout}\n${stderr}`.trim().slice(-OUTPUT_LIMIT);
+      return err({ kind: 'timed-out', message: `stopped after ${options.timeoutMs / MS_IN_SECOND} seconds`, ...(output !== '' && { output }) });
+    }
     return ok({ exitCode, output: options.wholeStdout === true ? stdout : shortOf(`${stdout}${stderr}`, exitCode) });
   } catch (error) {
     return err({ kind: 'not-started', message: formatError(error) });

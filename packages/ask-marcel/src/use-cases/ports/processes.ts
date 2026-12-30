@@ -4,7 +4,8 @@ import type { Result } from '../../domain/result.ts';
 // A program that ended, whatever its exit code: the caller decides which codes are a success.
 export type ProcessRun = { readonly exitCode: number; readonly output: string };
 
-export type ProcessError = { readonly kind: 'not-started' | 'timed-out'; readonly message: string };
+// `output`: only after a stop at the time limit, the end of what the program printed until then.
+export type ProcessError = { readonly kind: 'not-started' | 'timed-out'; readonly message: string; readonly output?: string };
 
 export type ProcessOptions = {
   readonly cwd: string;
