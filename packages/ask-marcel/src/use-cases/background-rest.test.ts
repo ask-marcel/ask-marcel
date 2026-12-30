@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'bun:test';
+import { ok } from '../domain/result.ts';
+import type { DiskFakeSeed } from '../test-helpers/disk-fake.ts';
+import { createDiskFake } from '../test-helpers/disk-fake.ts';
+import { createLoggerFake } from '../test-helpers/logger-fake.ts';
+import { createProcessesFake } from '../test-helpers/processes-fake.ts';
+import type { SchedulerFake } from '../test-helpers/scheduler-fake.ts';
+import { createSchedulerFake } from '../test-helpers/scheduler-fake.ts';
+import type { BackgroundJob } from './background-job.ts';
+import { createBackgroundJob } from './background-job.ts';
+import type { BackgroundAct, BackgroundStatus } from './background.ts';
+import { createBackground } from './background.ts';
+
+const USER = 'C:/Users/ada/AppData/Local/ask-marcel';
+const [NORTH, SOUTH] = ['C:/work/north', 'C:/work/south'];
+const DAY = 86_400_000;
+const START = Date.parse('2026-12-01T09:00:00.000Z');
+const HOURS = { days: ['mon', 'tue'], from: '07:00', to: '17:00' };
+const ON: BackgroundAct = { kind: 'on', hours: HOURS };
+
+type World = {
+  readonly time: { now: number };
+  readonly texts: Map<string, string>;
+  readonly scheduler: SchedulerFake;
+  readonly job: BackgroundJob;
+  readonly updates: () => number;
+  readonly logged: () => ReadonlyArray<string>;
+  readonly say: (folder: string, act: BackgroundAct) => Promise<BackgroundStatus>;
+};
+const newWorld = (seed: DiskFakeSeed = {}): World => {
+  const time = { now: START };
+  const [disk, scheduler, processes, logger] = [createDiskFake(seed), createSchedulerFake(), createProcessesFake(), createLoggerFake()];
+  const deps = { files: disk.files, folders: disk.folders, processes, clock: { now: () => new Date(time.now) }, pid: 7 };
+  const locks: Pick<Parameters<typeof createBackgroundJob>[0], 'alone' | 'aloneRunning'> = { alone: async (work) => work(), aloneRunning: async (work) => work() };
+  const job = createBackgroundJob({ ...deps, ...locks, logger, scheduler, userFolder: USER, self: ['C:/ask-marcel.exe'], root: 'C:/' });
+  const say = async (workspace: string, act: BackgroundAct): Promise<BackgroundStatus> => {
+    const home = `${workspace}/.marcel`;
+    const answer = await createBackground({ ...deps, home, store: `${home}/store`, computerZone: 'UTC', workspace, job })(act);
+    if (!answer.ok) throw new Error(answer.error.message);
+    return answer.value;
+  };
+  return { time, texts: disk.texts, scheduler, job, updates: () => processes.started.length, logged: () => logger.calls.map(({ event }) => event), say };
+};
+// Two folders with a yes, one use, and then some days with nobody.
+const unusedFor = async (days: number, seed?: DiskFakeSeed): Promise<World> => {
+  const world = newWorld(seed);
+  for (const folder of [NORTH, SOUTH]) await world.say(folder, ON);
+  await world.job.noteUse();
+  world.time.now = START + days * DAY;
+  return world;
+};
+const settingIn = ({ texts }: World, folder: string): unknown => JSON.parse(texts.get(`${folder}/.marcel/background.json`) ?? 'null');
+
+describe('the background update of a person who does not use Ask Marcel any more', () => {
+  it('goes on for 14 days, then it switches itself off in each folder, and the job goes away', async () => {
+    const world = await unusedFor(13);
+    expect(await world.job.run()).toEqual(ok({ folders: 2 }));
+
+    world.time.now = START + 14 * DAY;
+    expect(await world.job.run()).toEqual(ok({ folders: 0 }));
+    expect(world.updates()).toBe(2);
+    expect(world.scheduler.job).toBeUndefined();
+    expect(await world.job.folders()).toEqual([]);
+    expect(world.logged()).toEqual(['background.rested']);
+    for (const folder of [NORTH, SOUTH])
+      expect(await world.say(folder, { kind: 'status' })).toMatchObject({ state: 'off', job: 'not-needed', restedAt: '2026-12-15T09:00:00.000Z' });
+  });
+
+  it('comes back with the same hours after a yes, for the folder of this yes', async () => {
+    const world = await unusedFor(14);
+    await world.job.run();
+    await world.job.noteUse();
+    const status = await world.say(NORTH, { kind: 'on', hours: null });
+
+    expect(status).toMatchObject({ hours: { days: ['mon', 'tue'], from: '07:00', to: '17:00' }, job: 'there' });
+    expect(status).not.toHaveProperty('restedAt');
+    expect(await world.job.run()).toEqual(ok({ folders: 1 }));
+  });
+
+  it('forgets the rest with a no too, so that the owner hears it one time', async () => {
+    const world = await unusedFor(14);
+    await world.job.run();
+
+    expect(await world.say(NORTH, { kind: 'off' })).not.toHaveProperty('restedAt');
+    expect(settingIn(world, NORTH)).toEqual({ days: ['mon', 'tue'], from: '07:00', to: '17:00', isOn: false, since: '2026-12-01T09:00:00.000Z', pausedUntil: null, hasJob: true });
+  });
+
+  it('goes on after a use of Ask Marcel, and where no use was ever noted', async () => {
+    const world = await unusedFor(13);
+    await world.job.noteUse();
+    world.time.now = START + 26 * DAY;
+    expect(await world.job.run()).toEqual(ok({ folders: 2 }));
+
+    const older = newWorld();
+    await older.say(NORTH, ON);
+    older.time.now = START + 100 * DAY;
+    expect(await older.job.run()).toEqual(ok({ folders: 1 }));
+  });
+
+  it('is off also when the computer refuses to delete the job, and the next start deletes it', async () => {
+    const world = await unusedFor(14);
+    world.scheduler.forbidden.add('remove');
+    expect(await world.job.run()).toEqual(ok({ folders: 0 }));
+    expect(settingIn(world, NORTH)).toMatchObject({ isOn: false });
+    expect(await world.job.folders()).toHaveLength(2);
+
+    world.scheduler.forbidden.clear();
+    expect(await world.job.run()).toEqual(ok({ folders: 0 }));
+    expect(world.scheduler.job).toBeUndefined();
+  });
+
+  it('goes on with the update when a setting cannot be written, and the next start switches the rest off', async () => {
+    const fail: { write?: string } = {};
+    const world = await unusedFor(14, { fail });
+    fail.write = `${SOUTH}/.marcel/background.json`;
+    expect(await world.job.run()).toEqual(ok({ folders: 1 }));
+    expect(world.scheduler.job).toBeDefined();
+
+    delete fail.write;
+    await world.job.run();
+    expect(settingIn(world, SOUTH)).toMatchObject({ isOn: false, restedAt: '2026-12-15T09:00:00.000Z' });
+    expect(world.scheduler.job).toBeUndefined();
+  });
+
+  it('a folder that was deleted does not hold it', async () => {
+    const world = await unusedFor(14);
+    world.texts.delete(`${SOUTH}/.marcel/background.json`);
+    await world.job.run();
+    expect(world.scheduler.job).toBeUndefined();
+  });
+
+  it('a no of the owner is no rest: the job stays as it was', async () => {
+    const world = await unusedFor(14);
+    for (const folder of [NORTH, SOUTH]) world.texts.set(`${folder}/.marcel/background.json`, JSON.stringify({ ...HOURS, isOn: false, since: '2026-12-01T09:00:00.000Z' }));
+    await world.job.run();
+    expect(world.scheduler.job).toBeDefined();
+  });
+});

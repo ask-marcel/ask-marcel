@@ -58,6 +58,8 @@ export type BackgroundStatus = {
   readonly stopped: string | null;
   // The job that starts it. `not-possible`: this computer cannot have one yet, so nothing starts the update by itself.
   readonly job: 'there' | 'missing' | 'not-needed' | 'not-possible';
+  // When it switched itself off, because nobody used Ask Marcel for 14 days.
+  readonly restedAt?: string;
 };
 
 const stateOf = (background: Background | undefined, moment: Moment, isRunning: boolean): BackgroundStatus['state'] => {
@@ -92,6 +94,7 @@ const statusOf = async (deps: BackgroundDeps & JobPlace): Promise<BackgroundStat
     last: log.runs.at(-1) ?? null,
     stopped: await stoppedOf(deps, background, await currentLog(deps, log, background, zone), { now, zone }),
     job: await jobOf(deps, background),
+    ...(background?.restedAt !== undefined && { restedAt: background.restedAt }),
   };
 };
 
@@ -107,7 +110,9 @@ const NO_HOURS: Hours = { days: [], from: '00:00', to: '00:00' };
 const settingAfter = async (deps: BackgroundDeps, act: Change): Promise<Result<Background, StepError>> => {
   const [before, now] = [await backgroundAt(deps), deps.clock.now().toISOString()];
   const kept: Background = before ?? { ...NO_HOURS, isOn: false, since: now, pausedUntil: null };
-  if (act.kind === 'off') return ok({ ...kept, isOn: false, pausedUntil: null });
+  // A no takes the mark of the rest away too: the owner knows it then.
+  const { hasJob, since, days, from, to } = kept;
+  if (act.kind === 'off') return ok({ days, from, to, isOn: false, since, pausedUntil: null, ...(hasJob === true && { hasJob }) });
   if (act.kind === 'pause') {
     if (!kept.isOn) return refused('the background update is not on, so there is nothing to pause');
     const today = localOf(now, await zoneOfOwner(deps)).day;
