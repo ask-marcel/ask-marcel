@@ -8,3 +8,7 @@ Step 1 of `INSTRUCTIONS.md` runs `check`. Do the line of each list that is there
 - `missingResearchTools`: one line for each tool in "Need to know".
 - `overLimit`: a warning, not a stop (`references/memory.md`, "Over the limit").
 - `staleFollowUps`: ask the owner to close or to keep each row (`references/memory.md`, section 2). In phase 1, write the rows in `questions.md`.
+
+## The sign-in ends soon
+
+`collect` renews the sign-in in its last 2 hours, in a browser window. `ask-marcel-office-auth status` opens none. When its `session` has `endsInSeconds` under 9000, or no `endsInSeconds`, say this to the owner just before `collect`, in his language: "A browser window can open now to renew your Microsoft sign-in. It should close by itself in about a minute. If it asks for your password or your phone, that is Microsoft: sign in there yourself, never here in the chat." Then start `collect` and wait for no answer. Say it one time in a run. Say nothing in phase 1, after a login in this run, or on a Linux computer with no screen (`browser.md`).
