@@ -31,29 +31,52 @@ export const isHalfRead = (problem: string): boolean => [HALF_READ, FILE].includ
 // The word that names a row over the next updates. The number in the item of a count is another one each time.
 export const itemKeyOf = ({ waits, what, item }: Readonly<Record<string, unknown>>): string => String(waits === NOT_READ ? what : item);
 
-const halfRead = ({ subject, read, total }: Readonly<Record<string, unknown>>, where: string): string => {
-  const name = typeof subject === 'string' && subject !== '' ? `the conversation "${shownNameOf({ kind: '', source: oneLine(subject) })}"` : 'a conversation with no known subject';
+type Row = Pick<WaitingMail, 'kind' | 'key' | 'isCount'> & { readonly fields: Readonly<Record<string, unknown>>; readonly where: string };
+
+const nameIn = ({ fields: { subject } }: Row): string | undefined =>
+  typeof subject === 'string' && subject !== '' ? `"${shownNameOf({ kind: '', source: oneLine(subject) })}"` : undefined;
+
+const halfRead = (row: Row): string => {
+  const { read, total } = row.fields;
+  const name = nameIn(row);
+  const what = name === undefined ? 'a conversation with no known subject' : `the conversation ${name}`;
   const why = `It is too large for one update: ${String(read)} of its ${String(total)} messages are read. Each update goes on with it, and new mail comes first. Until then, read it in Outlook.`;
-  return `- **Not complete in your copy: ${name}${where}.** ${why}`;
+  return `- **Not complete in your copy: ${what}${row.where}.** ${why}`;
 };
 
-const notRead = ({ count, what }: Readonly<Record<string, unknown>>, where: string): string => {
+// Automatic mails often have one subject for many conversations: one line for all of them.
+const halfReadMany = (row: Row, count: number): string => {
+  const why = 'They are too large for one update. Each update goes on with them, and new mail comes first. Until then, read them in Outlook.';
+  return `- **Not complete in your copy: ${count} conversations ${String(nameIn(row))}${row.where}.** ${why}`;
+};
+
+const notRead = ({ fields: { count, what }, where }: Row): string => {
   const word = what === 'folders' ? 'folder' : 'conversation';
   const places = `${String(count)} ${word}${count === 1 ? '' : 's'}${where === '' ? ' of your mailbox' : where}`;
   return `- **Not read yet: ${places}.** New mail can be missing from this plan. The next update goes on.`;
 };
 
-const mailIn = (text: string): ReadonlyArray<WaitingMail> => {
-  const row = jsonFieldsOf(text);
-  const { version, source_kind: kind, source, waits } = row;
+const rowIn = (text: string): ReadonlyArray<Row> => {
+  const fields = jsonFieldsOf(text);
+  const { version, source_kind: kind, source, waits } = fields;
   if (version !== VERSION || !KINDS.has(kind)) return [];
   const isCount = waits === NOT_READ;
   if (!isCount && waits !== HALF_READ) return [];
   const where = kind === MAILBOX ? '' : ` of the group ${shownNameOf({ kind: String(kind), source: oneLine(String(source)) })}`;
-  return [{ kind: String(kind), key: JSON.stringify([kind, source, itemKeyOf(row)]), line: isCount ? notRead(row, where) : halfRead(row, where), isCount }];
+  return [{ kind: String(kind), key: JSON.stringify([kind, source, itemKeyOf(fields)]), isCount, fields, where }];
 };
 
-export const waitingMailIn = (problems: string): ReadonlyArray<WaitingMail> => problems.split('\n').flatMap((line) => mailIn(line));
+const mailOf = (key: string, rows: ReadonlyArray<Row>): ReadonlyArray<WaitingMail> =>
+  rows.slice(0, 1).map((row) => {
+    const conversations = rows.length === 1 ? halfRead(row) : halfReadMany(row, rows.length);
+    return { kind: row.kind, key, isCount: row.isCount, line: row.isCount ? notRead(row) : conversations };
+  });
+
+// One for each key, because the owner hears of a key one time.
+export const waitingMailIn = (problems: string): ReadonlyArray<WaitingMail> => {
+  const rows = problems.split('\n').flatMap((line) => rowIn(line));
+  return [...Map.groupBy(rows, ({ key }) => key)].flatMap(([key, same]) => mailOf(key, same));
+};
 
 // What waits now. A small update after the complete one asks for the mailbox again and for no group, so its answer for the mailbox counts.
 export const waitingNow = (complete: string, small: string | undefined): ReadonlyArray<WaitingMail> => {
