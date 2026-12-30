@@ -25,10 +25,13 @@ import { NO_ZONE, storeZone } from './store-zone.ts';
 import { askedEndOf, HELD_EXIT, HELD_REASON, holderOfStore, readBusySync } from './store-busy.ts';
 import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
+import type { NotComplete } from './waiting-mail.ts';
+import { notCompleteOf } from './waiting-mail.ts';
 import { stopWords } from '../domain/stop-place.ts';
 
 const MS_IN_SECOND = 1000;
-// 30 minutes for the copy, and 4 for the look for new places after it: 3 for the look, and up to 50 seconds in which it waits for the store.
+// ask-marcel-office-sync ends the copy by itself after 29 minutes when nobody watches. Then 4 for the look for new places: 3 for the look, and
+// up to 50 seconds in which it waits for the store. This limit is only for a sync tool that does not end.
 const SYNC_LIMIT_MS = 2_040_000;
 const PLUGIN_LIMIT_MS = 900_000;
 const MS_IN_MINUTE = 60_000;
@@ -38,7 +41,7 @@ const PLUGIN_DONE: ReadonlySet<number> = new Set([0]);
 
 // `busy`: a store sync runs, so ask-marcel-office-sync was not started.
 export type SourceRun =
-  | { readonly source: string; readonly status: 'done'; readonly seconds: number }
+  | ({ readonly source: string; readonly status: 'done'; readonly seconds: number } & NotComplete)
   | { readonly source: string; readonly status: 'failed' | 'busy'; readonly seconds: number; readonly reason: string };
 
 export type CollectSummary = {
@@ -242,7 +245,8 @@ export const createCollect =
     const { rows, restAsOf }: Runs = held === undefined ? await storeRun(deps, read?.sync, zone, now) : { rows: [busy(held.since)] };
     const [store, ...lost] = rows;
     const storeBusy = store.status === 'busy';
-    const sources = [store, ...lost, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
+    const row = store.status === 'done' ? { ...store, ...(await notCompleteOf(deps, startedAt, restAsOf)) } : store;
+    const sources = [row, ...lost, ...(await pruneRun(deps, store)), ...(await runAll(deps, scriptsOf(plugins)))];
     const endedAt = await endOfCollect(deps, startedAt);
     const failed = sources.filter((source) => source.status === 'failed').length;
     const stored = store.status === 'done';

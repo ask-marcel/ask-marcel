@@ -1,3 +1,4 @@
+import type { WaitingMail } from '../domain/waiting-mail.ts';
 import { closedWaitingMail, hasWaitingMail, waitingMailAfter, waitingMailLines, waitingNow, withWaitingMail } from '../domain/waiting-mail.ts';
 import { lastUpdateOf } from './failed-sources.ts';
 import type { Files } from './ports/files.ts';
@@ -17,13 +18,26 @@ const ALL_GOOD = 0;
 type MailNews = { readonly isTold: boolean; readonly inDigest: (digest: string) => string };
 const NO_NEWS: MailNews = { isTold: false, inDigest: (digest) => digest };
 
+// What the updates of the run left. Undefined: the last update is not known.
+const waitingAfter = async (places: Pick<Places, 'files' | 'store'>, startedAt: string, restAsOf: string | undefined): Promise<ReadonlyArray<WaitingMail> | undefined> => {
+  const last = await lastUpdateOf(places.files, places.store);
+  if (last === undefined) return undefined;
+  const small = restAsOf === undefined ? undefined : await problemsAfter(places, new Date(startedAt), ALL_GOOD);
+  return waitingNow(last.text, small);
+};
+
+// For the row of the store in `collect`: the update ended well, and still some mail is not in the copy.
+export type NotComplete = { readonly notComplete?: string };
+export const notCompleteOf = async (places: Pick<Places, 'files' | 'store'>, startedAt: string, restAsOf: string | undefined): Promise<NotComplete> => {
+  const waiting = await waitingAfter(places, startedAt, restAsOf);
+  return waiting === undefined || waiting.length === 0 ? {} : { notComplete: 'some mail waits for the next update: `changes` names it' };
+};
+
 // For `changes`: must the run tell of mail that waits for a later update? The mark is on the disk before the digest. `restAsOf`: only
 // after a small update.
 export const waitingMailNews = async ({ files, store, home }: Places, startedAt: string, restAsOf: string | undefined): Promise<MailNews> => {
-  const last = await lastUpdateOf(files, store);
-  if (last === undefined) return NO_NEWS;
-  const small = restAsOf === undefined ? undefined : await problemsAfter({ files, store }, new Date(startedAt), ALL_GOOD);
-  const now = waitingNow(last.text, small);
+  const now = await waitingAfter({ files, store }, startedAt, restAsOf);
+  if (now === undefined) return NO_NEWS;
   const before = await textAt(files, pathOf(home));
   if (before === '' && now.length === 0) return NO_NEWS;
   const after = waitingMailAfter(before, now, { startedAt, pending: await textAt(files, `${home}/pending-run.json`) });
