@@ -57,6 +57,7 @@ export type PlanView = {
   readonly hasCutChats?: boolean;
   // The mail that waits for a later update (`waiting-mail.ts`).
   readonly waitingMail?: ReadonlyArray<string>;
+  readonly hasWaitingMail?: boolean;
   // The question about the places that an older version can have left out (`old-lists.ts`).
   readonly oldLists?: string | null;
   // The plugins that wait for the owner's yes (`off-plugins.ts`).
@@ -103,8 +104,13 @@ const reasonOf = ({ source, reason }: PlanView['sources'][number]): string => {
   return ` (${source.startsWith(LAST_TRY) ? lastTryReason(reason) : reason})`;
 };
 
+const SYNC = 'ask-marcel-office-sync';
+// An update that left mail for the next one ends well, but its mail is not complete.
+const waitsOf = (view: PlanView, { source, status }: PlanView['sources'][number]): string =>
+  source === SYNC && status === 'done' && view.hasWaitingMail === true ? ', but some mail waits for the next update' : '';
+
 const sourcesLine = (view: PlanView): string =>
-  view.sources.map((one) => `${one.source.startsWith(LAST_TRY) ? withoutLinks(one.source) : one.source} ${one.status}${reasonOf(one)}`).join(' · ') || 'none';
+  view.sources.map((one) => `${one.source.startsWith(LAST_TRY) ? withoutLinks(one.source) : one.source} ${one.status}${waitsOf(view, one)}${reasonOf(one)}`).join(' · ') || 'none';
 
 // ask-marcel-office-sync keeps its run folders 30 days for ask-marcel (`--keep-runs`).
 const GAP_TEXT = '; the list can miss files: no run for more than 30 days';

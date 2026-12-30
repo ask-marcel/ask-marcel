@@ -9,7 +9,8 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 // `.marcel/waiting-mail.json` keeps what a plan told.
 
 export type WaitingMail = { readonly kind: string; readonly key: string; readonly line: string };
-type ToldMail = Told & { readonly key: string; readonly line: string };
+// `waits`: the last update left it. The others came in, and the file only remembers that a plan told them.
+type ToldMail = Told & { readonly key: string; readonly line: string; readonly waits: boolean };
 type Run = { readonly startedAt: string; readonly pending: string };
 
 const VERSION = 1;
@@ -71,8 +72,8 @@ export const waitingNow = (complete: string, small: string | undefined): Readonl
 
 const toldMailIn = (value: unknown): ReadonlyArray<ToldMail> => {
   const fields = new Object(value) as Readonly<Record<string, unknown>>;
-  const { key, line } = fields;
-  return typeof key === 'string' && typeof line === 'string' ? [{ key, line, ...toldIn(fields) }] : [];
+  const { key, line, waits } = fields;
+  return typeof key === 'string' && typeof line === 'string' ? [{ key, line, waits: waits === true, ...toldIn(fields) }] : [];
 };
 
 const parsed = (text: string): ReadonlyArray<ToldMail> => {
@@ -88,10 +89,16 @@ export const waitingMailAfter = (before: string, now: ReadonlyArray<WaitingMail>
   const known = new Map(parsed(before).map((one) => [one.key, one]));
   const waiting = now.map(({ key, line }) => {
     const { shownIn, closed } = known.get(key) ?? { shownIn: null, closed: false };
-    return asShown({ key, line, shownIn, closed }, startedAt, pending);
+    return asShown({ key, line, waits: true, shownIn, closed }, startedAt, pending);
   });
   const keys = new Set(waiting.map(({ key }) => key));
-  return textOf([...waiting, ...known.values().filter((one) => !keys.has(one.key) && isRemembered(one, startedAt))]);
+  return textOf([
+    ...waiting,
+    ...known
+      .values()
+      .filter((one) => !keys.has(one.key) && isRemembered(one, startedAt))
+      .map((one) => ({ ...one, waits: false })),
+  ]);
 };
 
 export const closedWaitingMail = (before: string, startedAt: string): string => textOf(parsed(before).map((one) => asClosed(one, startedAt)));
@@ -101,6 +108,9 @@ export const waitingMailLines = (text: string, { startedAt }: Pick<Run, 'started
   const lines = parsed(text).flatMap(({ line, shownIn }) => (shownIn === startedAt ? [line] : []));
   return lines.length > PLAN_LINES ? [...lines.slice(0, PLAN_LINES), `- **Not complete in your copy:** and ${lines.length - PLAN_LINES} more.`] : lines;
 };
+
+// Also when a plan told it before: the mail of this plan is then not complete.
+export const hasWaitingMail = (text: string): boolean => parsed(text).some(({ waits }) => waits);
 
 export const withWaitingMail = (digest: string, lines: ReadonlyArray<string>): string => {
   if (lines.length === 0) return digest;

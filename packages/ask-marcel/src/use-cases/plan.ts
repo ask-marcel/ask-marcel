@@ -283,7 +283,7 @@ export const createPlan =
       ...(await pluginsNow(deps)),
       stuck: await stuckNotes(deps.files, deps.store),
       hasCutChats: await hasCutChats(deps.files, deps.home, collected.value.record.startedAt),
-      waitingMail: await waitingMailForPlan(deps.files, deps.home, collected.value.record.startedAt),
+      ...(await waitingMailForPlan(deps.files, deps.home, collected.value.record.startedAt)),
       oldLists: await oldListsForPlan(deps, collected.value.record.startedAt, deps.setUpCommand),
       firstCopy: firstCopy.news,
       joined: joined.lines,
