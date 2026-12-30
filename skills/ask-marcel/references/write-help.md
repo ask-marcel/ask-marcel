@@ -35,7 +35,7 @@ On the owner's yes, turn on the names of the row that are off. The run does this
 | `stayed` | Nothing changed. A newer mail came in the thread, the item changed after `write plan`, the dry run gave an error, or the new mails could not be read. | Say the reason. Propose the write again in the next run. |
 | `failed` | Microsoft 365 refused the write before a change: no access, not found, or too many requests. Or an earlier move of the same task is still open: this try changed nothing, but the earlier one can have made the copy. | For a move of a To Do task, see below first. For too many requests, run the same command again later. For another reason, tell the owner. |
 | `partial` | Some items of the line changed, and some did not. | Say what stayed. Do not write the line again. |
-| `unknown` | The write possibly changed the item: it was interrupted, or it gave no clear answer. It has no undo. | Look at the item. Never write the line again before you know. |
+| `unknown` | The write possibly changed the item: it was interrupted, or it gave no clear answer. It has no undo. | When the reason says that nothing changed, tell the owner that. Else look at the item. Never write the line again before you know. |
 | `refused` | The dry run of `write plan` refused the line, or a different batch of this run did it already. | Say the reason. For a wrong entry, correct `ops.json` for the next run. |
 
 The same command, started again, tries only the lines `planned`, `stayed` and `failed`. It never writes a finished line two times.
