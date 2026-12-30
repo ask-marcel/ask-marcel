@@ -73,6 +73,19 @@ export const isWindowHeld = ({ runs }: BackgroundLog, since: string, now: Date):
   return age >= 0 && age < HOLD_MS && (isNear || counted[counted.indexOf(last) - 1]?.result !== 'done');
 };
 
+// The updates of all work folders of this user, in the order of their times. They have one sign-in, so a window that opened for one of them
+// counts for each. A log can be there two times, so each update counts one time.
+export const withOtherLogs = (own: BackgroundLog, others: ReadonlyArray<BackgroundLog>): BackgroundLog => {
+  const runs = new Map([...others, own].flatMap((log) => log.runs.map((run) => [run.at, run])));
+  return {
+    ...own,
+    runs: runs
+      .values()
+      .toArray()
+      .toSorted((one, other) => one.at.localeCompare(other.at)),
+  };
+};
+
 const isForOwner = ({ cause }: BackgroundRun): boolean => cause === 'sign-in' || cause === 'browser';
 // The last failure that only the owner can end. It counts until an update works, or until a later start finds the sign-in good.
 const ownerFailureIn = (failures: ReadonlyArray<BackgroundRun>): BackgroundRun | undefined => {

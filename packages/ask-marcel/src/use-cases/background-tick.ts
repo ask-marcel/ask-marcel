@@ -1,5 +1,5 @@
 import type { BackgroundLog, BackgroundRun, FailCause } from '../domain/background-log.ts';
-import { backgroundLogText, failureForOwner, isWindowHeld, withRun } from '../domain/background-log.ts';
+import { backgroundLogText, failureForOwner, isWindowHeld, withOtherLogs, withRun } from '../domain/background-log.ts';
 import type { Background, Moment } from '../domain/background.ts';
 import { isCompleteDue, momentOf } from '../domain/background.ts';
 import { startText } from '../domain/background-start.ts';
@@ -30,6 +30,8 @@ export type TickDeps = {
   readonly home: string;
   readonly store: string;
   readonly computerZone: string;
+  // The `.marcel` folder of each work folder that the job of this user serves, this one with them.
+  readonly homes?: () => Promise<ReadonlyArray<string>>;
   // The lock of the background update: one works at a time.
   readonly alone: Alone;
   // The collect with no plugin and no plan. A complete one asks for each source.
@@ -89,6 +91,13 @@ const isHeldBack = async (deps: TickDeps, log: BackgroundLog, { background, zone
   return age >= 0 && age < HOLD_MS;
 };
 
+// May a window of the sign-in open now? The windows of the other work folders count too.
+const mayOpen = async (deps: TickDeps, log: BackgroundLog, since: string, now: Date): Promise<boolean> => {
+  const homes = (await deps.homes?.()) ?? [];
+  const others = await Promise.all(homes.map(async (home) => backgroundLogAt({ files: deps.files, home })));
+  return !isWindowHeld(withOtherLogs(log, others), since, now);
+};
+
 const update = async (deps: TickDeps, log: BackgroundLog, now: Date, since: string): Promise<TickSummary> => {
   const at = now.toISOString();
   // A log that cannot be written costs only the line in the plan.
@@ -97,7 +106,7 @@ const update = async (deps: TickDeps, log: BackgroundLog, now: Date, since: stri
   const last = await lastUpdateOf(deps.files, deps.store);
   // With no network, a complete one reads nothing: then the rest of the copy does not wait two hours for the next one.
   const hasReadNothing = last !== undefined && whyNothingRead(last.text, await syncedSources(deps.files, deps.store), false) !== undefined;
-  const collected = await deps.collect(hasReadNothing || isCompleteDue(last?.at, now), !isWindowHeld(log, since, now));
+  const collected = await deps.collect(hasReadNothing || isCompleteDue(last?.at, now), await mayOpen(deps, log, since, now));
   const outcome = await outcomeOf(deps, collected);
   const isSignedIn = outcome.result === 'failed' && collected.ok && collected.value.signIn.status === 'ok';
   const hadWindow = collected.ok && collected.value.signIn.status === 'not-checked' && collected.value.signIn.hadWindow === true;
