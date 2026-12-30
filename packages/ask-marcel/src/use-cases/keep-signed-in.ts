@@ -22,6 +22,8 @@ const FOR_THE_OWNER: ReadonlyMap<unknown, 'needs-owner' | 'needs-browser'> = new
 // none (no network, a try a short time ago), and only the text of the auth tool tells the two apart.
 const WINDOW_WITH_NO_ANSWER = 'The sign-in could not renew itself this time';
 const BROWSER_TOO_SLOW = 'browser_launch_timeout';
+// The words of the auth tool that this file looks for. The build of the package stops when the tool that goes in does not have one.
+export const WORDS_OF_AUTH: ReadonlyArray<string> = [WINDOW_WITH_NO_ANSWER, BROWSER_TOO_SLOW, ...FOR_THE_OWNER.keys().map(String)];
 const HELD_REASON = 'the last windows of the sign-in brought nothing, so the next one waits some hours';
 
 export type SignInCheck =
