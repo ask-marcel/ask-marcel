@@ -101,7 +101,10 @@ jobs:
         env:
           # Stryker stops then. What it did not come to is named in the summary and is no failure.
           MUTATION_MINUTES: 25
+          BASE: 093ae810f60253eedec9fe993b23eaabb5057a0c # trial only: the files of 1.2.0
         run: |
           set -euo pipefail
           bash scripts/mutate-changed.sh --lines | bun run scripts/mutate-lines.ts
-
+      - name: every result (trial only)
+        if: always()
+        run: cat reports/mutation/changed-lines.jsonl
