@@ -99,9 +99,11 @@ export const createBackgroundJob = (deps: JobDeps): BackgroundJob => {
     const answers = await Promise.all(state.folders.map(async (folder) => ({ folder, isOn: await isOn(folder) })));
     return answers.filter((answer) => answer.isOn).map(({ folder }) => folder);
   };
-  const restNow = async (): Promise<Result<true, StepError>> => {
+  const restNow = async (): Promise<Result<boolean, StepError>> => {
     const { folders } = await stateNow();
-    return (await restIfUnused(deps, folders)) ? keep(NO_JOB) : ok(true);
+    const isGone = await restIfUnused(deps, folders);
+    if (isGone) await keep(NO_JOB);
+    return ok(isGone);
   };
   const updateEach = async (): Promise<number> => {
     let count = 0;
