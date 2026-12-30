@@ -1,4 +1,4 @@
-import { afterAll, expect, it } from 'bun:test';
+import { afterAll, beforeEach, expect, it } from 'bun:test';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,6 +12,11 @@ const [plugins, ticks, starts] = [path.join(root, '.marcel', 'plugins'), path.jo
 const OTHERS = Object.entries(process.env).filter(([name]) => name !== 'HOME');
 const ENV = { ...Object.fromEntries(OTHERS), PATH: '/usr/bin:/bin', HOME: root, ASKMARCEL_TOKEN_COMMAND: '/bin/false' };
 
+// The tests run in any order, so none finds the plugins or the files of another.
+beforeEach(() => {
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(plugins, { recursive: true });
+});
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
@@ -28,7 +33,6 @@ const ticksNow = (): number => (existsSync(ticks) ? readFileSync(ticks, 'utf8').
 it.skipIf(process.platform === 'win32')(
   'a collect that is stopped stops its plugin with the programs of this one, and starts no other plugin',
   async () => {
-    mkdirSync(plugins, { recursive: true });
     // Two equal plugins, because the disk can list them in any order. The loop is a child of the script, for one minute at most.
     for (const name of ['one', 'two']) {
       pluginOf(name, `echo ${name} >> "${starts}"\nsh -c 'n=0; while [ $n -lt 600 ]; do printf . >> "${ticks}"; sleep 0.1; n=$((n+1)); done'\necho end`);
@@ -52,9 +56,6 @@ it.skipIf(process.platform === 'win32')(
 it.skipIf(process.platform === 'win32')(
   'a collect that is stopped while plugins run side by side stops each of them, and starts not the one that waits for its turn',
   async () => {
-    rmSync(path.join(root, '.marcel'), { recursive: true, force: true });
-    mkdirSync(plugins, { recursive: true });
-    rmSync(starts, { force: true });
     const fileOf = (name: string): string => path.join(root, `${name}-ticks.txt`);
     const sizeOf = (name: string): number => (existsSync(fileOf(name)) ? readFileSync(fileOf(name), 'utf8').length : 0);
     const loopOf = (name: string): string =>
