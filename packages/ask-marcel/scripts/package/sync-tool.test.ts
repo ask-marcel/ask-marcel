@@ -31,7 +31,7 @@ const repositoryOf = (name: string, texts: Readonly<Record<string, string>>): st
 // A test of the sync tool can name each part too: that one does not count.
 const GOOD = {
   'src/main.ts': START,
-  'src/options.ts': "export const NAMES = ['--time-limit', 'the program that converts messages does not start'];",
+  'src/options.ts': "export const NAMES = ['--time-limit', 'not-read', 'the program that converts messages does not start'];",
   'src/infra/body-child.ts': CHILD,
   'src/infra/body-child.test.ts': START,
 };
@@ -88,8 +88,9 @@ it.each([
   ['reads these words at two places', { 'src/other.ts': START }],
   ['has no program for the bodies of mails', { 'src/infra/body-child.ts': '' }],
   ['has this program in another file', { 'src/infra/body-child.ts': '', 'src/other.ts': CHILD }],
-  ['does not know the time limit', { 'src/options.ts': "export const NAMES = ['the program that converts messages does not start'];" }],
-  ['has other words for a program that does not start', { 'src/options.ts': "export const NAMES = ['--time-limit'];" }],
+  ['does not know the time limit', { 'src/options.ts': "export const NAMES = ['not-read', 'the program that converts messages does not start'];" }],
+  ['has no sign for mail that it did not come to', { 'src/options.ts': "export const NAMES = ['--time-limit', 'the program that converts messages does not start'];" }],
+  ['has other words for a program that does not start', { 'src/options.ts': "export const NAMES = ['--time-limit', 'not-read'];" }],
 ])('a build stops when the sync tool %s', (name, changed) => {
   const repository = repositoryOf(name, { ...GOOD, ...changed });
 

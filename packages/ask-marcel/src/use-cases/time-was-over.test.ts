@@ -36,17 +36,29 @@ describe('a source with no time left', () => {
 });
 
 describe('mail that waits, for the small update of a plan', () => {
-  const marked = (waits: unknown): string => JSON.stringify({ ...(JSON.parse(row('40 conversations', 'not read yet')) as object), waits });
+  const waiting = (item: string, sign: Readonly<Record<string, unknown>>): string => JSON.stringify({ ...(JSON.parse(row(item, 'later')) as object), ...sign });
   const other = row('thread A', 'transient: timeout');
 
-  it('is no new problem that asks for a complete update, and another one beside it is', () => {
-    expect(hasNewProblem(marked(true), '')).toBe(false);
-    expect(hasNewProblem([marked(true), other].join('\n'), '')).toBe(true);
-    expect(hasNewProblem([marked(true), other].join('\n'), other)).toBe(false);
+  it.each(['conversation', 'file'])('is no new problem when a conversation is partly read, and another one beside it is: %s', (waits) => {
+    const half = waiting('thread Page changed', { waits });
+
+    expect(hasNewProblem(half, '')).toBe(false);
+    expect(hasNewProblem([half, other].join('\n'), '')).toBe(true);
+    expect(hasNewProblem([half, other].join('\n'), other)).toBe(false);
   });
 
-  it('is one with no mark of the sync tool, as before', () => {
-    for (const waits of [undefined, false, 'true']) expect(hasNewProblem(marked(waits), '')).toBe(true);
+  it('is one when the update did not come to it, and the last complete one did', () => {
+    const folders = (count: number): string => waiting(`${count} folders`, { waits: 'not-read', count, what: 'folders' });
+    const mails = waiting('40 conversations', { waits: 'not-read', count: 40, what: 'conversations' });
+
+    expect(hasNewProblem(folders(5), '')).toBe(true);
+    expect(hasNewProblem(folders(5), mails)).toBe(true);
+    expect(hasNewProblem(folders(5), folders(30))).toBe(false);
+  });
+
+  it('is one with no sign of the sync tool, as before', () => {
+    expect(hasNewProblem(waiting('thread Page changed', { waits: true }), '')).toBe(true);
+    expect(hasNewProblem(waiting('thread Page changed', {}), '')).toBe(true);
   });
 });
 
@@ -84,7 +96,7 @@ describe('an update that is stopped at its limit', () => {
 });
 
 const NOTE = 'some mail waits for the next update: `changes` names it';
-const waits = row('40 conversations', 'not read yet, because the time of its source in this run was over: the next run goes on');
+const waits = JSON.stringify({ ...(JSON.parse(row('40 conversations', 'not read yet')) as object), waits: 'not-read', count: 40, what: 'conversations' });
 const [BEFORE, LATER] = ['2026-11-17T07:00:00.000Z', '2026-11-17T08:01:00.000Z'];
 const problemsOf = (time: string): string => `${STORE}/_runs/${time.replaceAll(':', '-')}/problems.jsonl`;
 // The disk as the update leaves it, and the update itself.

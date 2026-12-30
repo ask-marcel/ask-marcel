@@ -7,6 +7,8 @@
  *   askMarcelSyncBodyChild       The words of the entry that start it. A sync tool that does not read them starts another program.
  *   NO_BODY_PROGRAM              What it prints when that program does not start. It then converts without it, so only these words tell
  *                                the smoke test (smoke-mail.ts).
+ *   not-read                     The sign in the problem file for mail that an update did not come to (src/domain/waiting-mail.ts). A plan of
+ *                                this version is silent about such mail with a sync tool that does not write it.
  *   --time-limit                 The option of the small update (src/use-cases/small-fetch.ts). A sync tool that does not know it
  *                                refuses each small update.
  */
@@ -21,6 +23,7 @@ const PARTS: ReadonlyArray<Part> = [
   { what: 'export const runBodyChild =', only: BODY_CHILD, fits: isOnce },
   { what: '.askMarcelSyncBodyChild', fits: isOnce },
   { what: NO_BODY_PROGRAM, fits: isOnce },
+  { what: "'not-read'", fits: (count) => count > 0 },
   { what: "'--time-limit'", fits: (count) => count > 0 },
 ];
 
