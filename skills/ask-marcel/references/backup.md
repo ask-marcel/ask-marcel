@@ -33,7 +33,7 @@ When the command fails, say its reason: no backup was made. When files are being
 
 The items and the memory of the backup take the place of the ones that are there now. Two lists never mix. So first show, then ask.
 
-**One or two items that were closed by mistake need no restore:** it would also take back all the rest. Find them in `.marcel/items.json`, but never change that file. Show them, and after a yes make each one again with an `add` of `items` (`plan-commands.md`), with its title, date, person, `keys` and `links`. A `no-answer` item with a key opens again. Each other one gets a new number.
+**One or two items that were closed by mistake need no restore:** it would also take back all the rest. Find them in `.marcel/items.json`, but never change that file. Show them, and after a yes make each one again with an `add` of `items` (`plan-commands.md`), with its title, date, person, `keys` and `links`. First look for an open item of the same kind with the same key, for example a later mail in the same thread: the `add` would write over it, so ask him first. A `no-answer` item with a key opens again. Each other one gets a new number.
 
 1. Run `<ask-marcel> backup restore <zip> --workspace <workspace>`. It changes nothing. When it refuses the zip, say the reason and stop: never open the zip and copy files out of it.
 2. Say what the answer shows:
@@ -47,7 +47,7 @@ The items and the memory of the backup take the place of the ones that are there
    - With `tooOldForFirstRun: true`: that run looks at the last 14 days only. Mail from between the backup and those days does not come into the plan by itself.
    - With `runOpen: true`: a run is open here. End it first, or wait two hours after its start.
    - With `cloud`: before the change, the program makes a backup of the present data in `<workspace>/backups/`, and this folder is copied to that cloud. Put this in the question.
-   - The counts of `backup` and `now` are the same, and `memoryOnlyHere` and `pluginsReplaced` are empty: say that the backup looks like the present data, that equal counts are no proof, and that a restore then brings little. Advise him to leave all as it is.
+   - The counts of `backup` and `now` are the same, and `memoryOnlyHere` and `pluginsReplaced` are empty: this is no proof that the two are the same, because a changed row has no count. Ask what he misses. Only when he names nothing, advise him to leave all as it is.
 3. Ask: "Shall I put this backup back? The items and the memory that are here now go to an archive folder." Options: "Yes", "No". When `pluginsReplaced` is not empty, the question also says: "Your present text of the plugins <names> goes there too, and the older text comes back." The request for a restore is not this yes: the owner must see the answer of the program first.
 4. After the yes, run the same command with `--apply`, and with `--cloud-ok` when `cloud` was in the question.
 

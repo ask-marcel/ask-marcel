@@ -45,7 +45,7 @@ These also count in a conversation with one question only (`one-question.md`). T
 | The owner says | Do |
 |:---|:---|
 | "Show the new sites" | `new-places`, then the names in `sites` as a numbered list. On a yes to one: `--yes <id>`. `--no <id>` only when he says that he does not want this site. A site that you showed and he did not choose is not a no: do nothing. No run asks about it, and it stays in this list |
-| "Are there new teams?" | `new-places`, then the question of section 2 on `ask`. When `ask` is empty: "No new one." The answer never lists a place that he said no to, so say: "I leave out the ones that you said no to. Name one, and I copy it." |
+| "Are there new teams?" | `new-places`, then the question of section 2 on `ask`. When `ask` is empty: "None in the last look, which comes one time a day. If you made it since then, or if you said no to it before, name it, and I copy it." |
 | "Copy the team Budget" | `new-places`. When it is in `ask`: `--yes <id>`. Else `references/store-setup.md`, section 2, item 3, with `--team "Budget"` |
 | "Do not ask about new places" | Say no to each place in `ask`. There is no switch yet that stops the question for later places: say so |
 
