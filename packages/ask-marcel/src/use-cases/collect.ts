@@ -27,7 +27,8 @@ import { keepGiven, todoListsFlags } from './all-todo-lists.ts';
 import type { StoreSync } from '../domain/store-sync.ts';
 
 const MS_IN_SECOND = 1000;
-const SYNC_LIMIT_MS = 1_800_000;
+// 30 minutes for the copy, and 4 for the look for new places after it: 3 for the look, and up to 50 seconds in which it waits for the store.
+const SYNC_LIMIT_MS = 2_040_000;
 const PLUGIN_LIMIT_MS = 900_000;
 const MS_IN_MINUTE = 60_000;
 // ask-marcel-office-sync ends with 3 when the update finished and some items failed: it tries them again in the next run.
