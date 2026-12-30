@@ -50,7 +50,7 @@ Say "make a plugin for this", "which plugins do I have?", "change", "switch off"
 
 ## Write one yourself
 
-**Take plugins only from people you trust.** A plugin can start another program, and that program does not have the limits of Ask Marcel. A plugin is off until you say yes. After a change in its file, it waits for a new yes.
+**Take plugins only from people you trust.** A plugin can start another program, and that program does not have the limits of Ask Marcel. A plugin is off until you say yes. After a change in its file, it waits for a new yes. When you say no, Marcel does not ask again until the file changes. You can still say yes later.
 
 A source plugin has three parts:
 
