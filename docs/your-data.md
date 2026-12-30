@@ -17,6 +17,7 @@ The program keeps your data on your computer. Treat that computer and its backup
 | `<work folder>/.marcel/` | The memory, your open items, your answers about new teams and other new places, the research, the drafts of the last runs and the log of the writes. |
 | `%LOCALAPPDATA%\ask-marcel\update.json` (Windows), `~/.local/share/ask-marcel/update.json` (Linux, Mac) | The newest version that Ask Marcel knows, the day of the last check, and your answers about it. |
 | `background-job.json` in the same folder as `update.json` | Only with the background update: the paths of the work folders, and the program that the job starts. |
+| `last-use.json` and `sign-in-asked.json` in the same folder | Only with the program of the package: the time of your last use of Ask Marcel, and the time at which Microsoft asked for you. |
 | `<work folder>/backups/` | Only when you ask for a backup: zips with your items, the memory, your plugins and your notes, with **no password**. |
 | `<work folder>/.marcel/archive/` | Only after you put a backup back: the files from before. |
 | `<work folder>/` | The plan of each week (`ask-marcel-plan-<day>.md`), and the files with the clean-up, the alerts and the texts for Teams. |
