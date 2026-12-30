@@ -4,8 +4,8 @@
 //   bash scripts/mutate-changed.sh --lines | bun run scripts/mutate-lines.ts
 //
 // It is red when a file is under the break of stryker.conf.json with what was measured of it, and when
-// Stryker failed, left out a file, measured nothing or stood still. The time limit alone is no failure: the faults that
-// did not fit are named in the output, and on GitHub in the summary of the job.
+// Stryker failed, left out a file, measured nothing or stood still. It is red too when the time ends before each fault was
+// tried, because a slow machine may not pass with fewer faults than a fast one. The output names what was left.
 
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -82,6 +82,14 @@ export const verdictOf = (run: Run, threshold: number): Verdict => {
     lines: files.map((file) => `${file.path}  ${scored(file)}`),
     notMeasured: files.filter(({ left }) => left.length > 0).map(({ path, faults, left }) => `${path}: ${left.length} of ${faults.length} faults, on the lines ${placesOf(left)}`),
   };
+};
+
+// The number of the faults is fixed, so fewer than all of them is no answer.
+export const inTime = (verdict: Verdict, { faults = [], results }: Pick<Run, 'faults' | 'results'>, minutes: number): Verdict => {
+  if (verdict.notMeasured.length === 0) return verdict;
+  const left = faults.filter(({ id }) => !results.has(id)).length;
+  const late = `the ${minutes} minutes ended with ${left} of ${faults.length} faults not tried: run the check again, and when it ends so again, divide the change into two`;
+  return { ...verdict, red: [late, ...verdict.red] };
 };
 
 // What the reporter wrote. A last line that was cut off by the end of Stryker is no result.
@@ -184,13 +192,7 @@ const tell = ({ red, lines, notMeasured }: Verdict, minutes: number): void => {
   for (const line of red) console.log(`${github ? '::error title=mutation::' : '  red: '}${line}`);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary === undefined || summary === '') return;
-  const text = [
-    '### Mutation of the changed lines',
-    ...list('Red', red),
-    ...list('Measured', lines),
-    ...list(`Not measured in ${minutes} minutes, which is no failure`, notMeasured),
-    '',
-  ];
+  const text = ['### Mutation of the changed lines', ...list('Red', red), ...list('Measured', lines), ...list(`Not measured in ${minutes} minutes`, notMeasured), ''];
   appendFileSync(summary, text.join('\n'));
 };
 
@@ -203,6 +205,8 @@ const failsTwice = async (command: string): Promise<boolean> => {
 };
 
 // The files whose order of the tests fails with no fault in the code. Each fault of such a file would look caught.
+// This runs in the real folder. Stryker works in a copy without some files of the root, so an order that fails only there is not
+// seen here; the usual order is tried in the copy too.
 export const badOrders = async ({ ordered }: Commands): Promise<ReadonlyArray<string>> => {
   const left = Object.entries(ordered);
   const bad: string[] = [];
@@ -294,7 +298,7 @@ const main = async (): Promise<number> => {
     return 1;
   }
   const run = await measured(order, until, commands);
-  const verdict = verdictOf(run, order.threshold);
+  const verdict = inTime(verdictOf(run, order.threshold), run, order.minutes);
   tell(verdict, order.minutes);
   if (verdict.notMeasured.length > 0) console.log(`mutate-lines: the last result came ${minutesOf(run.silentMs)} minutes before the end`);
   return verdict.red.length === 0 ? 0 : 1;
