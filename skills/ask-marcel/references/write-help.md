@@ -36,7 +36,7 @@ On the owner's yes, turn on the names of the row that are off. The run does this
 | `failed` | Microsoft 365 refused the write before a change: no access, not found, or too many requests. Or the dates of a task did not come in the time zone of the mailbox. Or an earlier move of the same task is still open: this try changed nothing, but the earlier one can have made the copy. | For a move of a To Do task, see below first. For too many requests, run the same command again later. For the dates, run it again at once, one time: it tries only the lines that are not done. Never send the owner to To Do before that. For another reason, or when it fails again, tell the owner. |
 | `partial` | Some items of the line changed, and some did not. | Say what stayed. Do not write the line again. |
 | `unknown` | The write possibly changed the item: it was interrupted, or it gave no clear answer. It has no undo. | Look at the item. Never write the line again before you know. |
-| `refused` | The dry run of `write plan` refused the line, or a different batch of this run did it already. | Say the reason. For a wrong entry, correct `ops.json` for the next run. |
+| `refused` | The dry run of `write plan` refused the line, or a different batch did it already. | Say the reason. For a wrong entry, correct `ops.json` for the next run. |
 
 The same command, started again, tries only the lines `planned`, `stayed` and `failed`. It never writes a finished line two times.
 
