@@ -191,7 +191,7 @@ A scheduled run starts with no owner.
 **Phase 2** ("continue Ask Marcel", or the owner opens the session of phase 1):
 
 1. Read `<pending-file>`: the run folder of phase 1. With no such file, no phase 1 is open: do a full run. A phase 1 that stopped half-way leaves no such file: run `items` first, and add no item that is there already.
-2. If phase 1 ended more than 4 hours ago, do step 2, step 3 and the Inbox sort of step 8 again before the questions. Give the triage only the new changes, and add them to the same plan. Remove each question that a new message answered.
+2. If phase 1 ended more than 4 hours ago, do the sign-in check of step 1, then step 2, step 3 and the Inbox sort of step 8 again before the questions. Give the triage only the new changes, and add them to the same plan. Remove each question that a new message answered.
 3. Ask the clean-up of the files over their limit first. Then ask the owner the questions of `questions.md`, the most urgent first. Record each answer (step 7). After the owner saw the `moved` news, delete `.marcel/moved.json`.
 4. Do step 9 for the items that waited: the last drafts. After a new collect, copy each `<run>/writes/<group>/ops.json` of phase 1 to the same place in the new `<run>`.
 5. Do steps 10 and 11. Step 11 makes a new batch and asks its question for the first time. Delete `<pending-file>` at the end.
