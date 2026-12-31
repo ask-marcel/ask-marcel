@@ -40,10 +40,13 @@ it(
     run('items', '--input', inputFile);
     expect(run('items')).toMatchObject({ noDeadlineYet: [1] });
 
-    writeFileSync(inputFile, '{}');
+    const write = (summary: string): void => writeFileSync(inputFile, JSON.stringify({ summary }));
+    write('The offer is due today.');
     collectAt(now - DAY);
     expect(ofRun('changes')).toMatchObject({ baseline: true });
     expect(ofRun('plan', '--text', inputFile)).not.toHaveProperty('refused');
+    const [first = ''] = readdirSync(path.join(home, 'runs'));
+    writeFileSync(path.join(home, 'runs', first, 'plan-text.json'), readFileSync(inputFile));
     expect(ofRun('done')).toMatchObject({ moved: true });
 
     collectAt(now - 1_800_000);
@@ -51,7 +54,11 @@ it(
     expect(second).toMatchObject({ nothingNew: false, news: 0, owner: 0, dueItems: [1] });
     expect(readFileSync(String(second['digestFile']), 'utf8')).toContain(`- #1 Send the offer (due ${due})`);
     expect(ofRun('done')['refused']).toContain('made no plan');
-    expect(ofRun('plan', '--text', inputFile)).not.toHaveProperty('refused');
+    expect(ofRun('plan', '--text', inputFile)['refused']).toContain('summary: ');
+    // One time only: a sentence can be true again, and the plan must come.
+    expect(ofRun('plan', '--text', inputFile)).toMatchObject({ oldWords: ['summary: "The offer is due today"'] });
+    write('One item is due, nothing else is open.');
+    expect(ofRun('plan', '--text', inputFile)).not.toHaveProperty('oldWords');
     expect(ofRun('done')).toMatchObject({ moved: true });
     const plans = readdirSync(root).filter((name) => name.startsWith('ask-marcel-plan-'));
     expect(plans.map((name) => readFileSync(path.join(root, name), 'utf8')).join('\n')).toContain('Send the offer');

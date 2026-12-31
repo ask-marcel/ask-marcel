@@ -22,6 +22,7 @@ import { renderWeek } from '../domain/week-file.ts';
 import { localOf, weekStartOf } from '../domain/zone-time.ts';
 import { hasCutChats } from './cut-chats.ts';
 import { planMark } from './open-runs.ts';
+import { oldPlanWords } from './old-plan-words.ts';
 import { oldListsForPlan } from './old-lists.ts';
 import { stoppedForPlan } from './background.ts';
 import { failedStateAt, keepTold } from './failed-sources.ts';
@@ -93,6 +94,8 @@ export type PlanSummary = {
   readonly slowPlugins?: string;
   // Only when the plan is long, so that the file starts with a first page: who chose its rows.
   readonly firstPage?: 'chosen' | 'by date';
+  // The words of an earlier plan that name a day, and that came again after the one refusal (`old-plan-words.ts`).
+  readonly oldWords?: ReadonlyArray<string>;
 };
 
 export type MakePlan = (collectFile: string, textFile: string) => Promise<Result<PlanSummary, StepError>>;
@@ -208,16 +211,20 @@ const placeOf = (deps: PlanDeps, now: Date, zone: string, startedAt: string): Pl
   return { run, file: `${deps.workspace}/${planFileName(weekStart)}`, before: `${run}/plan-before.md`, weekStart, today: localOf(now.toISOString(), zone).day };
 };
 
+type CheckedText = Checked & Pick<PlanSummary, 'oldWords'>;
+
 // The text of the agent against the days that the plan shows, then its clean-up.
 const checkedText = async (
   deps: PlanDeps,
   { text, textFile, zone }: { readonly text: PlanText; readonly textFile: string; readonly zone: string },
   place: Place,
   mail: { readonly now: Date; readonly hasMail: boolean }
-): Promise<Result<Checked, StepError>> => {
+): Promise<Result<CheckedText, StepError>> => {
   const outside = blocksOutside(text.rows, place, zone);
-  if (outside !== undefined) return err({ step: STEP, cause: 'invalid-text', message: `cannot use the plan text in ${textFile}: ${outside}` });
-  return checkedCleanUp(deps, text, place.run, mail);
+  const old = outside === undefined ? await oldPlanWords(deps.files, deps.home, { folder: place.run, text, zone, today: place.today }) : { problem: outside };
+  if (old.problem !== undefined) return err({ step: STEP, cause: 'invalid-text', message: `cannot use the plan text in ${textFile}: ${old.problem}` });
+  const checked = await checkedCleanUp(deps, text, place.run, mail);
+  return checked.ok ? ok({ ...checked.value, ...(old.words !== undefined && { oldWords: old.words }) }) : checked;
 };
 
 const pluginsNow = async (deps: PlanDeps): Promise<{ readonly offPlugins: ReadonlyArray<OffPlugin>; readonly hasPlugins: boolean }> => ({
@@ -320,6 +327,7 @@ export const createPlan =
       ...counts,
       ...checked,
       ...leftOutIn(carried.value.old, plan),
+      ...(cleanUp.value.oldWords !== undefined && { oldWords: cleanUp.value.oldWords }),
       ...slow,
       ...form,
     });
