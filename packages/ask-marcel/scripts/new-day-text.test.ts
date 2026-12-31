@@ -14,6 +14,10 @@ it('a new day with nothing new leads to the plan of today, with no new reading a
   expect(part).toContain('Skip steps 4 to 9');
   expect(part).toContain('Write `summary` new, from the open items.');
   expect(part).toContain('`plan` refuses such a sentence of the earlier plan one time');
+  expect(part).toContain('a look into the live mail, a mail that was not in the copy, the word "new"');
+  expect(part).toContain('Keep `cleanUp`, without the moves that are done');
+  expect(part).toContain('ten at most, then how many more there are');
+  expect(part).toContain('write each open `decision` item to `questions.md`');
   expect(part).toContain('In phase 1, the closing message says the same and asks nothing.');
 });
 
