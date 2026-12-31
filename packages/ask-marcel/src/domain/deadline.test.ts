@@ -33,7 +33,7 @@ describe('the plan', () => {
   it('counts what is due tomorrow with no deadline', () => {
     const items = [itemOf(1, { due: TOMORROW }), itemOf(2, { kind: 'waiting', due: TOMORROW }), itemOf(3, { due: '2026-12-10' }), ...LATER];
 
-    expect(pageOf({ items })).toContain('\nLater: **63**, 2 of them tomorrow, in the [annex](#annex).\n');
+    expect(pageOf({ items })).toContain('\nLater: **63** things to do, 2 of them due tomorrow, in the [annex](#annex).\n');
   });
 
   it('stands in each table of the annex, when it is not the day of the row', () => {

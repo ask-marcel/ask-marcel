@@ -187,9 +187,10 @@ const lastLinesOf = ({ view, rest, local }: Page): string => {
   const undated = others.filter((item) => item.due === null).length;
   const later = others.length - undated;
   const next = others.filter((item) => item.due === tomorrowOf(local.day)).length;
-  const more = next === 0 ? '' : `${next} of them tomorrow, `;
+  // The line can stand right under the meetings of the day: "tomorrow" must not read as a meeting.
+  const more = next === 0 ? '' : ` things to do, ${next} of them due tomorrow`;
   return blocksOf([
-    later === 0 ? '' : `Later: **${later}**, ${more}in the ${ANNEX}.`,
+    later === 0 ? '' : `Later: **${later}**${more}, in the ${ANNEX}.`,
     undated === 0 ? '' : `With no date: **${undated}**, look at them in the ${ANNEX}.`,
     pluginSectionsLine(view.text),
     'Write your own remarks in [Your notes](#your-notes), the last section.',
