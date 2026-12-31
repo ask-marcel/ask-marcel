@@ -49,6 +49,7 @@ import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
 import { judgeLate, lookForLate } from './late-sources.ts';
 import { oldListsNews } from './old-lists.ts';
+import { newDayOf, NO_NEW_DAY } from './new-day.ts';
 import { newTaskLists } from './new-task-lists.ts';
 import { rewrittenCards } from './planner-rewrites.ts';
 import { rewrittenTasks } from './todo-rewrites.ts';
@@ -108,6 +109,9 @@ export type ChangesSummary = {
   readonly failedSources?: ReadonlyArray<string>;
   // The sources of the first copy that are not in the store yet. Only when there are some.
   readonly notCopied?: ReadonlyArray<string>;
+  // Nothing is new, but it is a new day of the owner, and these open items are due or late: the run makes the plan of today (`new-day.ts`).
+  // Only when there are some.
+  readonly dueItems?: ReadonlyArray<number>;
 };
 
 export type ChangesDeps = {
@@ -263,6 +267,11 @@ const withAge = async (
 
 const summaryText = (summary: ChangesSummary): string => `${JSON.stringify({ ...summary, ...(!summary.nothingNew && { needsPlan: true }) }, null, 2)}\n`;
 
+// Nothing to tell. A corrected day makes the plan again, and so do a new chat or channel that refuses the owner (`whole`), and each line
+// that the last plan does not have (`behind`).
+const isSilent = ({ changes, newLists = [], days, older, again }: Judged, whole: number, behind: ReadonlyArray<boolean>): boolean =>
+  changes.length + newLists.length + days.length + whole + older.size + again.size === 0 && !behind.includes(true);
+
 // `at`: the end time of the collect of the run. `restAsOf`: only after a small fetch.
 const report = async (
   deps: ChangesDeps,
@@ -273,7 +282,7 @@ const report = async (
 ): Promise<Result<ChangesSummary, StepError>> => {
   const { startedAt, stamp, at, copies } = when;
   const { badLines } = index;
-  const { newLists = [], isChatExact = false } = found;
+  const { isChatExact = false } = found;
   const run = `${deps.home}/runs/${stamp}`;
   const now = deps.clock.now();
   const failed = await failedOf(deps, now, { startedAt, cursor: found.since });
@@ -284,12 +293,12 @@ const report = async (
   const waiting = await waitingMailNews({ files: deps.files, store: deps.storeFolder, home: deps.home }, startedAt, when.restAsOf);
   const oldLists = await oldListsNews({ ...deps, store: deps.storeFolder }, startedAt, deps.setUpCommand);
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
-  const isBehind = [failed.isPlanBehind, copy.isBehind, cutChats.isTold, waiting.isTold, oldLists.isTold].includes(true);
+  const isQuiet = !baseline && isSilent(found, list.whole.length, [failed.isPlanBehind, copy.isBehind, cutChats.isTold, waiting.isTold, oldLists.isTold]);
+  const day = isQuiet ? await newDayOf(deps, now) : NO_NEW_DAY;
   const summary = {
     stamp,
     baseline,
-    // A corrected day makes the plan again, and so does a new chat or channel that refuses the owner.
-    nothingNew: !baseline && news + owner + newLists.length + found.days.length + list.whole.length + found.older.size + found.again.size === 0 && !isBehind,
+    nothingNew: isQuiet && !day.isTold,
     since: found.since,
     news,
     owner,
@@ -307,7 +316,7 @@ const report = async (
   const inCopy = oldLists.inDigest(cutChats.inDigest(base));
   const said = failed.inDigest(waiting.inDigest(inCopy), isChatExact);
   const whole = withFirstCopy(withNoMail(said, copy.news), { ...copy.news, older: found.older }, copy.isBehind);
-  const digest = await withAge(deps, whole, { at: startedAt, since: found.since, restAsOf: when.restAsOf, isNothingNew: summary.nothingNew });
+  const digest = await withAge(deps, day.inDigest(whole), { at: startedAt, since: found.since, restAsOf: when.restAsOf, isNothingNew: summary.nothingNew });
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
@@ -321,6 +330,7 @@ const report = async (
     ...pluginNews,
     ...failed.names,
     ...copy.names,
+    ...day.names,
   };
   // `done` reads `nothingNew` in the summary: with nothing new, only the `always` plugins need a receipt entry. With
   // `needsPlan`, it closes only after a plan (`plan-before-close.ts`).

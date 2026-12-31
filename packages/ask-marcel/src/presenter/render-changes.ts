@@ -26,6 +26,7 @@ export type ChangesView = {
   readonly pluginsChanged: ReadonlyArray<{ readonly name: string; readonly change: string }>;
   readonly alwaysDue: ReadonlyArray<string>;
   readonly failedSources?: ReadonlyArray<string>;
+  readonly dueItems?: ReadonlyArray<number>;
 };
 
 export const renderChanges = (summary: ChangesView): string => toJsonDocument(summary);
