@@ -50,8 +50,8 @@ describe('the rows that a page cannot do without', () => {
 describe('a deadline that is far', () => {
   it('changes no order and gives no row', () => {
     const items = [
-      itemOf(1, { due: TODAY, deadline: FAR }),
-      itemOf(2, { due: TODAY, deadline: '2026-12-20' }),
+      itemOf(1, { due: TODAY, deadline: '2026-12-20' }),
+      itemOf(2, { due: TODAY, deadline: FAR }),
       itemOf(3, { due: FAR, deadline: FAR }),
       itemOf(4, { deadline: TOMORROW }),
       ...LATER,
@@ -76,6 +76,15 @@ describe('a page of the agent and the room that it has', () => {
 
     expect(weekWith(items, {})).toBe('firstPage: #1 is due today and has no row: now has room for 7 more');
     expect(weekWith(items, {}, { meetings: meetingsOf(140) })).toBe('by date');
+  });
+
+  it('names the missing decisions and the other missing items each with their own number', () => {
+    const items = [itemOf(1, { deadline: TOMORROW }), itemOf(2, { deadline: TOMORROW }), itemOf(3, { kind: 'decision', deadline: TOMORROW }), ...LATER];
+    const end = 'and take out less urgent rows if it is full';
+
+    expect(weekWith(items, {})).toBe(
+      `firstPage: #3 has a deadline by 2026-12-09 and no row: put 1 of these in decide, ${end}. #1, #2 has a deadline by 2026-12-09 and no row: put 2 of these on the page, ${end}`
+    );
   });
 
   it('passes with exactly 700 words, also when the words are not in a row', () => {
