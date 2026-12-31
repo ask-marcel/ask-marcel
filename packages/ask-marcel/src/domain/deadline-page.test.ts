@@ -97,7 +97,7 @@ describe('what the page says of deadlines', () => {
 });
 
 const lost = (count: number, ids: string): string =>
-  `firstPage: ${ids} has a deadline by 2026-12-09 and no row: put ${count} of these on the page, and take out less urgent rows if it is full`;
+  `firstPage: ${ids} has a deadline by 2026-12-09 and no row: put ${count} of these in now, and take out less urgent rows if it is full`;
 
 describe('a page of the agent without a near deadline', () => {
   const near = many(2, 1, { deadline: TOMORROW });

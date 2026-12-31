@@ -1,6 +1,6 @@
 import { isNear } from './deadline.ts';
 import type { FirstPage, Room } from './first-page.ts';
-import { checkFirstPage, idsOf, NO_ROWS, PAGE_WORDS, refusedPage } from './first-page.ts';
+import { checkFirstPage, idsOf, NO_ROWS, PAGE_WORDS, partOf, refusedPage } from './first-page.ts';
 import { chooseByDate, leastRows, withOneLess } from './page-choice.ts';
 import { renderPage } from './page-view.ts';
 import type { PlanView } from './plan-view.ts';
@@ -46,8 +46,8 @@ const roomOf = (view: PlanView, today: string): Room => {
   const least = leastRows(view.items, today);
   const { rows } = fitted(view, least, today);
   const near = view.items.filter((item) => isNear(item, today) && idsOf(rows).includes(item.id));
-  const decisions = near.filter((item) => item.kind === 'decision').length;
-  return { decisions, others: near.length - decisions, isWhole: rows === least };
+  const roomIn = (part: keyof FirstPage): number => near.filter((item) => partOf(item) === part).length;
+  return { decide: roomIn('decide'), now: roomIn('now'), team: roomIn('team'), isWhole: rows === least };
 };
 
 const chosenPage = (view: PlanView, given: FirstPage, today: string): Result<Page, { readonly message: string }> => {
