@@ -4,7 +4,7 @@ Step 1 of `INSTRUCTIONS.md` runs `check`. Do the line of each list that is there
 
 - `moved`: `.auto-chef/` is `.marcel/` now. Show the owner `moved.page` and the files of `moved.look`, then delete `.marcel/moved.json`. Never delete it before the owner saw them. In phase 1, only write it in `questions.md`. The file stays: phase 2 shows the news, then deletes it.
 - `oldWorkspace`: `.auto-chef/` is beside `.marcel/`. Show the owner both. After a yes, move the old one out of the workspace.
-- `itemsUnread`: `.marcel/items.json` cannot be read, so no plan can come. Do the last part of `checks.md`, section 7, now, and stop before step 2. A question of the owner on his mail still gets its answer.
+- `itemsUnread`: `.marcel/items.json` cannot be read, so no plan can come. Tell the owner this and the reason, in phase 1 in the closing message, and stop before step 2: no collect, no plan, no `<pending-file>`. Each later start looks again. Never write or delete `items.json` yourself. If he has a backup, it can bring the open work back, and what is newer than the backup then stands only in the archive folder: `references/backup.md`, only after his yes. A question of the owner on his mail still gets its answer.
 - `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest. In phase 1, ask nothing and change no file: write each file and its reason in "Need to know" of the plan, and the question in `questions.md` for phase 2.
 - `missingResearchTools`: one line for each tool in "Need to know".
 - `overLimit`: a warning, not a stop (`references/memory.md`, "Over the limit").

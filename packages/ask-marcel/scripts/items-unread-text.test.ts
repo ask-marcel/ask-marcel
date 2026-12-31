@@ -7,6 +7,10 @@ const textOf = (...file: ReadonlyArray<string>): string => readFileSync(path.joi
 
 it('open work that cannot be read stops the run at the start, by the page that says what to tell the owner', () => {
   expect(textOf('INSTRUCTIONS.md')).toContain('- `itemsUnread`: `references/start-check.md`.');
-  expect(textOf('references', 'start-check.md')).toContain('Do the last part of `checks.md`, section 7, now, and stop before step 2.');
-  expect(textOf('references', 'checks.md').split('\n## 7. ', 2)[1]).toContain('**The digest says that the open work cannot be read.**');
+  const line = textOf('references', 'start-check.md')
+    .split('\n')
+    .find((one) => one.startsWith('- `itemsUnread`: '));
+  expect(line).toContain('stop before step 2');
+  expect(line).toContain('Never write or delete `items.json` yourself.');
+  expect(line).toContain('`references/backup.md`, only after his yes');
 });
