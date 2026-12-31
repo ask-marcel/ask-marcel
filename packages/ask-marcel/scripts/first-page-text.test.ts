@@ -37,6 +37,23 @@ describe('the first page in the text of the plan commands', () => {
   });
 });
 
+describe('the choice of the rows', () => {
+  const rule = commands.split('\n').find((line) => line.startsWith('- The most urgent on top:')) ?? '';
+
+  it('is made by the agent in each plan: the program knows a day, and not what is urgent', () => {
+    expect(commands).toContain('| `firstPage` | The rows of the first page (below). Give it in each plan. |');
+  });
+
+  it('puts the deadlines of today and tomorrow before all else, also when the item itself has another day', () => {
+    const order = ['first each deadline of today or tomorrow, also one only in the title.', 'Then what is due today or tomorrow, a customer who waits', 'Then what is late.'];
+    const places = order.map((words) => rule.indexOf(words));
+
+    expect(places).not.toContain(-1);
+    expect(places).toEqual(places.toSorted((one, other) => one - other));
+    expect(rule).toContain('each item to do today or tomorrow, must have a row while `decide` and `now` have room.');
+  });
+});
+
 describe('one open text for each chat', () => {
   it('has each case in which two points never go in one text', () => {
     const list = teams.split('**Never join:**\n', 2)[1]?.split('\n\nWhen you are not sure', 1)[0] ?? '';
