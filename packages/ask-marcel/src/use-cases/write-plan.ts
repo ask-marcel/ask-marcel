@@ -1,5 +1,5 @@
 import type { Batch } from '../domain/batch-file.ts';
-import { madeBefore } from '../domain/batch-file.ts';
+import { madeBefore, twiceIn } from '../domain/batch-file.ts';
 import type { PlannedMove } from '../domain/move-list.ts';
 import { parseMoveList } from '../domain/move-list.ts';
 import type { Result } from '../domain/result.ts';
@@ -63,12 +63,13 @@ const movesOf = async (files: Files, path: string): Promise<Result<ReadonlyArray
   return moves === undefined ? stop('invalid-moves', `${path} is not a move list of plan: run plan again`) : ok(moves);
 };
 
-type Ground = { readonly folder: string; readonly earlier: ReadonlyArray<Batch> };
+// `before`: the lines of this batch that are planned already.
+type Ground = { readonly folder: string; readonly earlier: ReadonlyArray<Batch>; readonly before: ReadonlyArray<BatchLine> };
 
 // The dry run of one line. A refusal is a line of the batch. No sign-in, or no answer, stops the run. A task that an earlier batch made is
 // refused here, before the owner says yes to it: the write tool does not look for a copy.
-const plannedLine = async (deps: WritePlanDeps, line: AskedLine, { folder, earlier }: Ground): Promise<Result<BatchLine, StepError>> => {
-  const reason = refusedTarget(line) ?? madeBefore(line, earlier);
+const plannedLine = async (deps: WritePlanDeps, line: AskedLine, { folder, earlier, before }: Ground): Promise<Result<BatchLine, StepError>> => {
+  const reason = refusedTarget(line) ?? madeBefore(line, earlier) ?? twiceIn(line, before);
   if (reason !== undefined) return ok(lineOf(line, { kind: 'refused', reason }));
   const answer = await dryRunOf(deps, line, folder);
   if (!answer.ok) return stop(answer.error.cause, answer.error.cause === 'write-failed' ? answer.error.message : `line ${line.n} (${line.command}): ${answer.error.message}`);
@@ -76,10 +77,10 @@ const plannedLine = async (deps: WritePlanDeps, line: AskedLine, { folder, earli
 };
 
 // One line after the other: the write tool reads its token and Microsoft 365 in each start.
-const dryRunAll = async (deps: WritePlanDeps, asked: ReadonlyArray<AskedLine>, ground: Ground): Promise<Result<ReadonlyArray<BatchLine>, StepError>> => {
+const dryRunAll = async (deps: WritePlanDeps, asked: ReadonlyArray<AskedLine>, ground: Omit<Ground, 'before'>): Promise<Result<ReadonlyArray<BatchLine>, StepError>> => {
   const lines: BatchLine[] = [];
   for (const one of asked) {
-    const line = await plannedLine(deps, one, ground);
+    const line = await plannedLine(deps, one, { ...ground, before: lines });
     if (!line.ok) return line;
     lines.push(line.value);
   }

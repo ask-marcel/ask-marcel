@@ -16,6 +16,7 @@ read is a major change.
   When you come back, Marcel tells you and asks one time if it shall be on again, with the same days and hours.
 - **You see a double task before your yes.** When Marcel already made a task with a date in an earlier run, the list of changes that he shows
   you now has the same task under the refused lines, with the way to have it again. Before, he refused it only after your yes.
+  The same new task two times in one list is planned one time.
 - **A damaged file of your open work is told at the start.** `check` says it before the run does any work, and gives the right reason: the
   file is damaged or cut. Before, `check` said that all was ready, and the reason named a number that was good.
 

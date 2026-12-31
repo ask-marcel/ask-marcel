@@ -225,3 +225,11 @@ export const madeBefore = (line: SameWrite, others: ReadonlyArray<Batch>): strin
     ? undefined
     : `the batch ${other.id} made this task already. If the owner deleted it and says yes to a new one, propose it with another title or date, or he makes it by hand`;
 };
+
+// Why a new task with a date must not be made: a line before it in the same batch makes exactly this one. A refused line makes nothing.
+export const twiceIn = (line: SameWrite, before: ReadonlyArray<SameWrite & { readonly n: number; readonly state: LineState }>): string | undefined => {
+  if (!isDatedAdd(line)) return undefined;
+  const key = keyOf(line);
+  const same = before.find((one) => one.state !== 'refused' && keyOf(one) === key);
+  return same === undefined ? undefined : `line ${same.n} of this batch makes the same task already`;
+};
