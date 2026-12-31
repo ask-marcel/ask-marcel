@@ -30,4 +30,7 @@ export const withDueNow = (digest: string, items: ReadonlyArray<Item>, today: st
   const text = `Nothing is new, but the last plan is not of ${today}. This open work is late, or due by ${nearDay(today)}. It is not news.`;
   return withNewDay(digest, [text, '', ...items.slice(0, NAMED).map((item) => lineOf(item)), ...more]);
 };
-export const withUnreadItems = (digest: string, message: string): string => withNewDay(digest, [`Nothing is new, but the open work cannot be read: ${message}. Tell the owner.`]);
+export const withUnreadItems = (digest: string, message: string): string =>
+  withNewDay(digest, [
+    `Nothing is new, but the open work cannot be read: ${message}. Tell the owner. If he has a backup, it can bring the open work back: what is newer than the backup then stands only in the archive folder. Never restore without his yes.`,
+  ]);
