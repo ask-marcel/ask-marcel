@@ -12,6 +12,7 @@ Write in the primary language of `<workspace>/.marcel/memory/profile.md`.
 
 - The change gate result: the news and the owner's changes (or, by hand, `<run>/changes.jsonl` and `<run>/digest.md`).
 - The chats: the change rows give the changed chat day notes (`<workspace>/.marcel/store/Chats/<chat>/<day>.md`) and which messages to read (`messages`). With no `Chats/` folder in the store, the main run gives `<run>/chats.json` (a live read).
+- `<run>/live-mail.json`, when the prompt gives it: new mail that the store does not have yet. Sort each one as news. One with no preview: open it when its subject or sender can mean an ask.
 - The `command` array of `ask-marcel-office-read` (from `paths`). A tool name in this brief means that array: start it, then give the arguments, never the bare name.
 - Look for mistakes in each item that you read in full (`<package>/references/checks.md`).
 - `pluginsChanged` of the change gate, when the prompt gives it.
