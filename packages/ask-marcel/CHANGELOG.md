@@ -23,6 +23,10 @@ read is a major change.
 - **Marcel remembers a no to a plugin.** The plugin stays off, and he asks again only when its file changes. Before, each plan said that it
   waits for your yes. You can say yes later: "Ask Marcel, switch on the plugin week-ahead".
 - **A To Do task stands one time in the plan.** When a task waited for another person, the next run could put it there a second time.
+- **Marcel says "nothing changed" when that is sure.** When Microsoft did not give the dates of a To Do task in your time zone, he
+  said that the task was possibly changed. It was not, and the same command can try it again.
+- **Two things that Marcel did not say before.** With a limit of 30 days, he tells you that a source you add later goes back only 30
+  days too. In a first plan from a copy that was there already, he no longer says that he copied only the last 3 days.
 - **You hear about a new version in each kind of run.** A scheduled run said nothing about it, so whoever has only such runs never heard of
   one. Now its last message has one line, one time a day, until a run with you asked the question. A run with you asks also when it found
   nothing new or had nothing to write. Some AI apps end the check for a new version too early: each run then looks by
