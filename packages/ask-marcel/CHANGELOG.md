@@ -21,8 +21,8 @@ read is a major change.
 - **A To Do task stands one time in the plan.** When a task waited for another person, the next run could put it there a second time.
 - **You hear about a new version in each kind of run.** A scheduled run said nothing about it, so whoever has only such runs never heard of
   one. Now its last message has one line, one time a day, until a run with you asked the question. A run with you asks also when it found
-  nothing new or had nothing to write. Some AI apps end the check for a new version too early: the scheduled run now waits for it, a few
-  seconds at most. What fails there gives no message and does not stop the run.
+  nothing new or had nothing to write. Some AI apps end the check for a new version too early: the scheduled run then asks by
+  itself, and waits a few seconds at most. What fails there gives no message and does not stop the run.
 
 ## 1.2.1 - 2026-12-31
 

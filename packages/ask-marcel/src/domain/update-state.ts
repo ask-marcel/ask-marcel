@@ -9,6 +9,8 @@ export type UpdateState = {
   // The day of the last answer of GitHub, and the day of the last try, also of one that failed.
   readonly checkedOn: string | null;
   readonly triedOn: string | null;
+  // The day on which the line of a scheduled run asked by itself. `triedOn` does not say if the check in the background came to its end.
+  readonly lineTriedOn: string | null;
   readonly newest: Release | null;
   // The notice of version `told` waits until this day.
   readonly told: Release | null;
@@ -20,7 +22,18 @@ export type UpdateState = {
   readonly namedOn: string | null;
 };
 
-export const NEW_STATE: UpdateState = { checks: 'on', checkedOn: null, triedOn: null, newest: null, told: null, quietUntil: null, skipped: null, named: null, namedOn: null };
+export const NEW_STATE: UpdateState = {
+  checks: 'on',
+  checkedOn: null,
+  triedOn: null,
+  lineTriedOn: null,
+  newest: null,
+  told: null,
+  quietUntil: null,
+  skipped: null,
+  named: null,
+  namedOn: null,
+};
 
 const QUIET_DAYS = 7;
 const MS_IN_DAY = 86_400_000;
@@ -38,6 +51,7 @@ export const stateOf = (text: string): UpdateState => {
     checks: fields['checks'] === 'on' ? 'on' : 'off',
     checkedOn: dayOf(fields['checkedOn']),
     triedOn: dayOf(fields['triedOn']),
+    lineTriedOn: dayOf(fields['lineTriedOn']),
     newest: releaseOf(fields['newest']) ?? null,
     told: releaseOf(fields['told']) ?? null,
     quietUntil: dayOf(fields['quietUntil']),
@@ -49,6 +63,8 @@ export const stateOf = (text: string): UpdateState => {
 
 // One check a day at most, also when the last one failed.
 export const isCheckDue = (state: UpdateState, today: string): boolean => state.checks === 'on' && state.triedOn !== today;
+// The line asks when no answer came today, one time a day too: an app can end the check in the background right after its note.
+export const isLineDue = (state: UpdateState, today: string): boolean => state.checks === 'on' && state.checkedOn !== today && state.lineTriedOn !== today;
 
 export const newerThan = (installed: Release, state: UpdateState): Release | null => (state.newest !== null && isNewer(state.newest, installed) ? state.newest : null);
 
