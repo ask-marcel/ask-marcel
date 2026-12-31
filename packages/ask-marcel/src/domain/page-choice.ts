@@ -1,11 +1,12 @@
+import { isNear, isUrgent, mostUrgentFirst } from './deadline.ts';
 import type { FirstPage, PageRow, TeamRow } from './first-page.ts';
-import { LIMITS } from './first-page.ts';
+import { idsOf, LIMITS, NO_ROWS } from './first-page.ts';
 import type { Item } from './items.ts';
 import { isDueBy } from './plan-tables.ts';
 import { cutWords } from './reader-words.ts';
 
-// The rows of the first page when the agent chose none: by date. What is due today comes first, then what is late, the newest
-// first: a day with 40 late items must not hide the deadline of today.
+// The rows of the first page when the agent chose none: by date. The deadlines come first (`deadline.ts`). Then what is due today, then
+// what is late, the newest first: a day with 40 late items must not hide what is due today.
 
 const latestFirst = (one: Item, other: Item): number => (other.due ?? '').localeCompare(one.due ?? '') || one.id - other.id;
 const earliestFirst = (one: Item, other: Item): number => (one.due ?? '9999').localeCompare(other.due ?? '9999') || one.id - other.id;
@@ -25,8 +26,9 @@ const teamOf = (items: ReadonlyArray<Item>): ReadonlyArray<TeamRow> =>
 
 export const chooseByDate = (items: ReadonlyArray<Item>, today: string): FirstPage => {
   const open = items.filter((item) => item.state === 'open');
-  const due = open.filter((item) => isDueBy(item, today)).toSorted(latestFirst);
-  const later = open.filter((item) => !isDueBy(item, today)).toSorted(earliestFirst);
+  const isNow = (item: Item): boolean => isUrgent(item, today) || isDueBy(item, today);
+  const due = mostUrgentFirst(open.filter((item) => isNow(item)).toSorted(latestFirst), today);
+  const later = open.filter((item) => !isNow(item)).toSorted(earliestFirst);
   const decisions = [...due, ...later].filter((item) => item.kind === 'decision');
   const toDo = due.filter((item) => item.kind === 'action' || item.kind === 'task');
   return {
@@ -37,8 +39,32 @@ export const chooseByDate = (items: ReadonlyArray<Item>, today: string): FirstPa
   };
 };
 
-// The page with one row less, out of its longest part: Team before Now, and Now before Decide. Undefined: no row is left.
-export const withOneLess = (page: FirstPage): FirstPage | undefined => {
-  const longest = (['team', 'now', 'decide'] as const).reduce((one, other) => (page[other].length > page[one].length ? other : one));
-  return page[longest].length === 0 ? undefined : { ...page, [longest]: page[longest].slice(0, -1) };
+// The rows that a page cannot do without: the near deadlines, and what else the program asks for (`forgottenOf` in `first-page.ts`), with
+// short texts. An agent could give exactly these rows, so a page that fits in this form is never asked for in vain.
+const SHORT = 10;
+export const leastRows = (items: ReadonlyArray<Item>, today: string): FirstPage => {
+  const open = mostUrgentFirst(
+    items.filter((item) => item.state === 'open'),
+    today
+  );
+  const decisions = open.filter((item) => item.kind === 'decision' && (isNear(item, today) || isDueBy(item, today)));
+  const toDo = open.filter((item) => (item.kind === 'action' || item.kind === 'task') && (isNear(item, today) || item.due === today));
+  const waiting = open.filter((item) => item.kind === 'waiting' && isNear(item, today));
+  return {
+    now: toDo.slice(0, LIMITS.now.rows).map((item) => rowOf(item, SHORT)),
+    decide: decisions.slice(0, LIMITS.decide.rows).map((item) => ({ ...rowOf(item, SHORT), advice: 'Yes' })),
+    notes: [],
+    team: teamOf(waiting).slice(0, LIMITS.team.rows),
+  };
+};
+
+// The page with one row less, out of its longest part: Team before Now, and Now before Decide. A row that must stay goes only when each
+// part ends with one. Undefined: no row is left.
+export const withOneLess = (page: FirstPage, mustStay: (id: number) => boolean = () => false): FirstPage | undefined => {
+  const filled = (['team', 'now', 'decide'] as const).filter((name) => page[name].length > 0);
+  const free = filled.filter((name) => idsOf({ ...NO_ROWS, [name]: page[name].slice(-1) }).every((id) => !mustStay(id)));
+  // The longest first. Equal parts keep their order.
+  const longest = (free.length > 0 ? free : filled).toSorted((one, other) => page[other].length - page[one].length).at(0);
+  if (longest === undefined) return undefined;
+  return { ...page, [longest]: page[longest].slice(0, -1) };
 };

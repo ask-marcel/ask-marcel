@@ -1,6 +1,7 @@
-import type { FirstPage } from './first-page.ts';
-import { checkFirstPage, PAGE_WORDS, refusedPage } from './first-page.ts';
-import { chooseByDate, withOneLess } from './page-choice.ts';
+import { isNear } from './deadline.ts';
+import type { FirstPage, Room } from './first-page.ts';
+import { checkFirstPage, idsOf, NO_ROWS, PAGE_WORDS, refusedPage } from './first-page.ts';
+import { chooseByDate, leastRows, withOneLess } from './page-choice.ts';
 import { renderPage } from './page-view.ts';
 import type { PlanView } from './plan-view.ts';
 import { renderPlan } from './plan-view.ts';
@@ -23,24 +24,41 @@ const isLong = (view: PlanView, old: string): boolean => {
   return words > (isShortForm(old) ? BACK_UNDER : PAGE_WORDS);
 };
 
-const chosenPage = (view: PlanView, given: FirstPage, today: string): Result<Page, { readonly message: string }> => {
-  const checked = checkFirstPage(given, view.items, today);
-  if (!checked.ok) return checked;
-  const text = renderPage(view, checked.value);
-  const words = readerWords(text);
-  return words > PAGE_WORDS ? refusedPage([`the page has ${words} words, and ${PAGE_WORDS} is the most: take out ${words - PAGE_WORDS} words`]) : ok({ text, how: 'chosen' });
-};
-
-const pageByDate = (view: PlanView, today: string): Page => {
-  let rows = chooseByDate(view.items, today);
+type Fitted = { readonly rows: FirstPage; readonly text: string };
+// The page with as many of these rows as its words have room for. The near deadlines go last.
+const fitted = (view: PlanView, given: FirstPage, today: string): Fitted => {
+  const near = new Set(view.items.filter((item) => isNear(item, today)).map((item) => item.id));
+  let rows = given;
   let text = renderPage(view, rows);
   while (readerWords(text) > PAGE_WORDS) {
-    const less = withOneLess(rows);
+    const less = withOneLess(rows, (id) => near.has(id));
     if (less === undefined) break;
     rows = less;
     text = renderPage(view, rows);
   }
-  return { text, how: 'by date' };
+  return { rows, text };
+};
+
+const pageByDate = (view: PlanView, today: string): Page => ({ text: fitted(view, chooseByDate(view.items, today), today).text, how: 'by date' });
+
+// Only what has room can be asked for: else the agent could never give a page that passes.
+const roomOf = (view: PlanView, today: string): Room => {
+  const least = leastRows(view.items, today);
+  const { rows } = fitted(view, least, today);
+  const near = view.items.filter((item) => isNear(item, today) && idsOf(rows).includes(item.id));
+  const decisions = near.filter((item) => item.kind === 'decision').length;
+  return { decisions, others: near.length - decisions, isWhole: rows === least };
+};
+
+const chosenPage = (view: PlanView, given: FirstPage, today: string): Result<Page, { readonly message: string }> => {
+  const checked = checkFirstPage(given, view.items, today, roomOf(view, today));
+  if (!checked.ok) return checked;
+  const text = renderPage(view, checked.value);
+  const words = readerWords(text);
+  if (words <= PAGE_WORDS) return ok({ text, how: 'chosen' });
+  // A day full of meetings can fill the page alone. Then no choice of rows can pass.
+  const hasRoom = readerWords(renderPage(view, NO_ROWS)) <= PAGE_WORDS;
+  return hasRoom ? refusedPage([`the page has ${words} words, and ${PAGE_WORDS} is the most: take out ${words - PAGE_WORDS} words`]) : ok(pageByDate(view, today));
 };
 
 const withAnnex = (page: string, view: PlanView): string => {
