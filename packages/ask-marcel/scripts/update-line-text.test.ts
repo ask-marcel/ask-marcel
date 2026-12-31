@@ -13,12 +13,13 @@ describe('a newer version in each kind of run', () => {
     const gate = partOf(run, '3. Stop only when `nothingNew` is true', '\n');
     expect(gate).toContain('do `references/update.md`, section 1, and stop.');
     expect(gate.indexOf('update.md')).toBeGreaterThan(gate.indexOf('"nothing new since <time>"'));
-    expect(when).toContain('First tell the owner that nothing is new. Then run `paths` again, and with `update` ask this question.');
+    expect(when).toContain('First tell the owner that nothing is new. Then do section 2.');
   });
 
   it('a run with nothing to write looks too, also a refresh', () => {
-    expect(partOf(run, '### 11. Close', '## Two phases')).toContain('With `update`: `references/update.md`. Also with nothing to write.');
-    expect(when).toContain('With nothing to write, there is no batch. Run `paths` again at the same place, and with `update` ask this question.');
+    expect(partOf(run, '### 11. Close', '## Two phases')).toContain('With `update`: `references/update.md`. Without it, or with nothing to write, too.');
+    expect(when).toContain('At this place, always do section 2, also when `paths` gave no `update`');
+    expect(partOf(words, '## 2. In a run', '## 3.')).toContain('Run `update --ask`.');
     expect(textOf('references/checks.md')).toContain('The `paths` at the end of item 7 comes always.');
   });
 
@@ -28,6 +29,13 @@ describe('a newer version in each kind of run', () => {
     expect(when).toContain('Do this also when the run stops at step 3');
     expect(when).toContain('With `null`, or when the command fails or is not known, say nothing about it');
     expect(parseOptions(['update', '--line'], 'C:/work').ok).toBe(true);
+  });
+
+  it('an owner who asks gets a look of now, and never hears "the newest" without an answer', () => {
+    const asked = partOf(words, '## 4. The owner asks for it', '## 5.');
+    expect(asked).toContain('run `update --now`');
+    expect(asked).toContain('Both are false: say that Ask Marcel could not look now, and give `page`. Never say that the owner has the newest version.');
+    for (const flag of ['--ask', '--now']) expect(parseOptions(['update', flag], 'C:/work').ok).toBe(true);
   });
 
   it('the rules of the question stay: one time, last, and not with the offer of a plugin', () => {

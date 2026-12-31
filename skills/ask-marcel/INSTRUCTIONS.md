@@ -104,7 +104,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 ### 2. Collect
 
-1. Run `collect` as a background command: `<ask-marcel> collect --workspace <workspace> --out <collect-file>`. Never use `>`: it can damage the text.
+1. Run `collect` as a background command: `<ask-marcel> collect --workspace <workspace> --out <collect-file>`. Never use `>`.
 2. For each `agent` plugin, do its `## Collect` section.
 3. When `signIn` of `<collect-file>` is `needs-owner`: with the owner, run `login --renew`, then `collect` again. In phase 1, "Ask Marcel needs you to sign in" is the first line of the plan and of `questions.md`, with the last good collect. `needs-browser`: `references/browser.md`.
 4. `plan` names each failed source of the collect. Write a failed `agent` plugin in "Need to know". If `ok` is false and `storeBusy` is false, the store is not updated: tell the owner, do not move the cursor, and continue with the old store and live reads.
@@ -112,9 +112,9 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 ### 3. Change gate
 
 1. Run `changes --collect <collect-file>`. Read `<run>/digest.md`, not the full `changes.jsonl`. Read again each plugin that `pluginsChanged` names. It gives two groups: **news** (changes from other people: to triage) and **owner's changes** (to the learn loop, and to close plan rows).
-2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news: read no chats live. A note holds the messages of the owner and of other persons: the triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
+2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news: read no chats live. The triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
 3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, for a browser exactly when `needs-browser`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.marcel/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>", or the words of the digest), run `done --collect <collect-file>`, do `references/update.md`, section 1, and stop.
-4. These are not news: `extensionBaseline` (items that a store sync added), `pruned` (mails that a prune removed) and `emptied` (mails that left Deleted Items). When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
+4. `extensionBaseline`, `pruned` and `emptied` are not news (`references/commands.md`). When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
 5. The first run after a package update: `references/store-setup.md`, section 6.
 6. Run `people`. Then run `words` (`references/glossary.md`).
 
@@ -171,7 +171,7 @@ Read the Inbox, Sent Items and the drafts again right before the last write. The
 5. At the end of the first run, offer the other sources and the size limit (`references/store-setup.md`, sections 2 and 5). In each run: `references/new-places.md`, section 1. Then, in each run: `references/background.md`, section 1.
    - **The offer.** Did the owner ask for anything beside the plan in this conversation, like a question on his mail? Read `references/offer.md` now, section 7 first. Its question comes after the batch of item 7, and then item 7 ends there. Say in it what was written.
 6. Do the separate writes that wait, after their own yes (`references/writes.md`, section 6).
-7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After the batch, run `paths` again. With `update`: `references/update.md`. Also with nothing to write.
+7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After the batch, run `paths` again. With `update`: `references/update.md`. Without it, or with nothing to write, too.
 
 ## Two phases
 
