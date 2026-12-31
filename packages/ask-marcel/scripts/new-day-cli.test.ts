@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-// The program itself, on two days of the owner with no mail between them: the second day makes its own plan, one time.
+// The program itself, on a Friday and a Monday with no mail between them: the second day makes its own plan, one time.
 const MAIN = path.join(import.meta.dir, '..', 'src', 'main.ts');
 const TEST_LIMIT = 60_000;
 const DAY = 86_400_000;
@@ -42,7 +42,7 @@ it(
 
     const write = (summary: string): void => writeFileSync(inputFile, JSON.stringify({ summary }));
     write('The offer is due today.');
-    collectAt(now - DAY);
+    collectAt(now - 3 * DAY);
     expect(ofRun('changes')).toMatchObject({ baseline: true });
     expect(ofRun('plan', '--text', inputFile)).not.toHaveProperty('refused');
     const [first = ''] = readdirSync(path.join(home, 'runs'));
@@ -62,6 +62,13 @@ it(
     expect(ofRun('done')).toMatchObject({ moved: true });
     const plans = readdirSync(root).filter((name) => name.startsWith('ask-marcel-plan-'));
     expect(plans.map((name) => readFileSync(path.join(root, name), 'utf8')).join('\n')).toContain('Send the offer');
+
+    // `tidy` deletes the run of the earlier day. An answer of the owner after the close still gives a new plan, with the check or without it.
+    writeFileSync(inputFile, JSON.stringify({ summary: 'The offer is due today.' }));
+    expect(ofRun('plan', '--text', inputFile)).toHaveProperty('oldWords');
+    expect(run('tidy')['deleted']).toContain(`runs/${first}`);
+    expect(ofRun('plan', '--text', inputFile)).not.toHaveProperty('oldWords');
+    expect(ofRun('done')).not.toHaveProperty('refused');
 
     collectAt(now);
     const third = ofRun('changes');
