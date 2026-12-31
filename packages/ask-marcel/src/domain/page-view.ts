@@ -1,12 +1,13 @@
 import { meetingType } from './agenda.ts';
 import { copyAgeLines } from './copy-age.ts';
+import { isNear, mostUrgentFirst, nearDay, tomorrowOf } from './deadline.ts';
 import { shownNameOf } from './failed-part.ts';
 import type { FirstPage, PageRow } from './first-page.ts';
 import { idsOf } from './first-page.ts';
 import { calendarWords } from './first-copy-view.ts';
 import type { Item, ItemKind } from './items.ts';
 import { signInRequest } from './plan-sign-in.ts';
-import { isDueBy, linkListOf, linksOf, sectionOf, tableOf } from './plan-tables.ts';
+import { deadlineWords, isDueBy, linkListOf, linksOf, sectionOf, tableOf } from './plan-tables.ts';
 import type { PlanView } from './plan-view.ts';
 import { meetingsOn, messagesOf, stoppedLines } from './plan-view.ts';
 import { cutWords, withNoLinks } from './reader-words.ts';
@@ -54,16 +55,31 @@ const factsOf = ({ needToKnow }: PlanView['text']): string => {
   return [...needToKnow.slice(0, FACTS).map((fact) => `- ${cutWords(oneLine(fact), WORDS.fact)}`), ...more].join('\n');
 };
 
-const headOf = ({ view, local, rows, items }: Page): string =>
-  blocksOf([
+// The near deadlines that have no row: the owner sees their numbers.
+const MOST_NUMBERS = 10;
+const noRowLine = ({ rest, local }: Page): string => {
+  const near = mostUrgentFirst(
+    rest.filter((item) => isNear(item, local.day)),
+    local.day
+  );
+  const more = near.length > MOST_NUMBERS ? ` and ${near.length - MOST_NUMBERS} more` : '';
+  const numbers = near.slice(0, MOST_NUMBERS).map((item) => `#${item.id}`);
+  return near.length === 0 ? '' : `**Deadline by ${nearDay(local.day)}, and no row here: ${near.length}** (${numbers.join(', ')}${more}), in the ${ANNEX}.`;
+};
+
+const headOf = (page: Page): string => {
+  const { view, local, rows, items } = page;
+  return blocksOf([
     `# Plan, ${local.weekday} ${local.day}`,
     ...signInRequest(view.signIn),
     ...stoppedLines(view.stopped),
     `Updated **${local.time}** · **${items.size} open items**: ${idsOf(rows).length} here, all ${items.size} in the ${ANNEX}`,
+    noRowLine(page),
     [...copyAgeLines(view.copyAge, view.zone.zone), ...notUpdatedLine(view), ...notReadOf(view), ...messagesLine(view)].join('\n'),
     cutWords(oneLine(view.text.summary).replace(OPENING_SIGNS, ''), WORDS.summary),
     factsOf(view.text),
   ]);
+};
 
 const isIn = (text: string, words: string): boolean => text.toLowerCase().includes(words.toLowerCase());
 const sentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`);
@@ -80,14 +96,19 @@ const textOf = (given: string | undefined, items: ReadonlyArray<Item>): string =
 };
 
 const isBefore = (due: string | null, today: string): boolean => due !== null && due < today;
-// The date of each item of a row that is not due today: a short text can lose it. With more than one item, its number too.
+const dateOf = (word: string, day: string, today: string): string => `${word} ${day}${isBefore(day, today) ? ', late' : ''}`;
+// The deadline has its own words when it is another day than the one before it.
+const daysOf = ({ due, deadline }: Item, today: string): ReadonlyArray<string> => {
+  const given = due === null || due === today ? [] : [dateOf('due', due, today)];
+  const isSaid = given.length > 0 && deadline === due;
+  return typeof deadline === 'string' && !isSaid ? [...given, dateOf('deadline', deadline, today)] : given;
+};
+// The deadline of each item of a row, and its date when it is not due today: a short text can lose them. With more than one item, its number too.
 const datesOf = (items: ReadonlyArray<Item>, today: string): string => {
   const dates = items
-    .filter(({ due }) => due !== null && due !== today)
-    .map(({ id, due }) => {
-      const date = `due ${due}${isBefore(due, today) ? ', late' : ''}`;
-      return items.length === 1 ? date : `#${id} ${date}`;
-    });
+    .map((item) => ({ id: item.id, days: daysOf(item, today) }))
+    .filter(({ days }) => days.length > 0)
+    .map(({ id, days }) => (items.length === 1 ? days.join('; ') : `#${id} ${days.join(', ')}`));
   return dates.length === 0 ? '' : ` (${dates.join('; ')})`;
 };
 
@@ -109,7 +130,12 @@ const nowOf = (page: Page): string => {
 };
 
 const decideOf = (page: Page): string => {
-  const rows = shownOf(page, page.rows.decide).map(({ row, item }) => [`#${item.id}`, `${textOf(row.text, [item])}${linksOf(item)}`, oneLine(row.advice ?? ''), item.due ?? '']);
+  const rows = shownOf(page, page.rows.decide).map(({ row, item }) => [
+    `#${item.id}`,
+    `${textOf(row.text, [item])}${deadlineWords(item)}${linksOf(item)}`,
+    oneLine(row.advice ?? ''),
+    item.due ?? '',
+  ]);
   const due = dueOf(page, ['decision']).length;
   const more = countLine('Other decisions', restOf(page, ['decision']).length, 'Decisions for you', due === 0 ? '' : `${due} of them due today or late, `);
   const table = rows.length === 0 ? [] : [`Answer in the chat with the number, for example "${rows[0]?.[0] ?? ''} yes".`, tableOf(['Id', 'Question', 'My advice', 'By'], rows)];
@@ -160,8 +186,10 @@ const lastLinesOf = ({ view, rest, local }: Page): string => {
   const others = rest.filter((item) => item.kind !== 'decision' && !isDueBy(item, local.day));
   const undated = others.filter((item) => item.due === null).length;
   const later = others.length - undated;
+  const next = others.filter((item) => item.due === tomorrowOf(local.day)).length;
+  const more = next === 0 ? '' : `${next} of them tomorrow, `;
   return blocksOf([
-    later === 0 ? '' : `Later: **${later}**, in the ${ANNEX}.`,
+    later === 0 ? '' : `Later: **${later}**, ${more}in the ${ANNEX}.`,
     undated === 0 ? '' : `With no date: **${undated}**, look at them in the ${ANNEX}.`,
     pluginSectionsLine(view.text),
     'Write your own remarks in [Your notes](#your-notes), the last section.',
