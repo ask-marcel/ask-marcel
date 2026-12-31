@@ -33,7 +33,8 @@ const PUMPS = { source_kind: 'group', source: 'Pumps' };
 
 const lineOf = (name: string, read: number): string =>
   `- **Not complete in your copy: the conversation "${name}".** It is too large for one update: ${read} of its 275 messages are read. Each update goes on with it, and new mail comes first. Until then, read it in Outlook.`;
-const leftLine = (what: string): string => `- **Not read yet: ${what}.** New mail can be missing from this plan. The next update goes on.`;
+const leftLine = (what: string): string =>
+  `- **Not in your copy yet: ${what}.** New mail in ${what.startsWith('1 ') ? 'it' : 'them'} can be missing here, unless a line says that I looked there live. The next update goes on.`;
 
 type World = {
   readonly files: FilesFake;

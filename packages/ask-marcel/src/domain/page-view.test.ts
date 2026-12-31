@@ -172,14 +172,14 @@ describe('what the first page never hides', () => {
   });
 
   it('has the counts of the mail that was not read, three at most, and says where the others are', () => {
-    const counts = ['- **Not read yet: 35 folders of your mailbox.**', '- two', '- three', '- four', '- five'];
+    const counts = ['- **Not in your copy yet: 35 folders of your mailbox.**', '- two', '- three', '- four', '- five'];
     const headWith = (count: number): string => pageOf({ items: LATER, waitingMail: counts.slice(0, count), notReadMail: counts.slice(0, count) });
 
     expect(headWith(5)).toContain(
-      `\n\n${counts.slice(0, 3).join('\n')}\n- **Not read yet:** and 2 more, in the [annex](#annex).\n- Messages on the copy of your data and the plugins: **5**,`
+      `\n\n${counts.slice(0, 3).join('\n')}\n- **Not in your copy yet:** and 2 more, in the [annex](#annex).\n- Messages on the copy of your data and the plugins: **5**,`
     );
     expect(headWith(3)).toContain(`\n\n${counts.slice(0, 3).join('\n')}\n- Messages on the copy`);
-    expect(pageOf({ items: LATER })).not.toContain('Not read yet');
+    expect(pageOf({ items: LATER })).not.toContain('Not in your copy yet');
   });
 
   it('a calendar that is not there: no word of a free day', () => {

@@ -53,7 +53,7 @@ const halfReadMany = (row: Row, count: number): string => {
 const notRead = ({ fields: { count, what }, where }: Row): string => {
   const word = what === 'folders' ? 'folder' : 'conversation';
   const places = `${String(count)} ${word}${count === 1 ? '' : 's'}${where === '' ? ' of your mailbox' : where}`;
-  return `- **Not read yet: ${places}.** New mail can be missing from this plan. The next update goes on.`;
+  return `- **Not in your copy yet: ${places}.** New mail in ${count === 1 ? 'it' : 'them'} can be missing here, unless a line says that I looked there live. The next update goes on.`;
 };
 
 const rowIn = (text: string): ReadonlyArray<Row> => {
