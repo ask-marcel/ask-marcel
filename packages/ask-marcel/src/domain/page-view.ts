@@ -36,6 +36,13 @@ const notUpdatedLine = (view: PlanView): ReadonlyArray<string> => {
   return names.length === 0 ? [] : [`- **Not updated:** ${names.join(', ')}. The ${ANNEX} says why.`];
 };
 
+// Each group can have its own line, and the page must stay short.
+const NOT_READ_LINES = 3;
+const notReadOf = ({ notReadMail = [] }: PlanView): ReadonlyArray<string> => {
+  const more = notReadMail.length - NOT_READ_LINES;
+  return [...notReadMail.slice(0, NOT_READ_LINES), ...(more > 0 ? [`- **Not read yet:** and ${more} more, in the ${ANNEX}.`] : [])];
+};
+
 const messagesLine = (view: PlanView): ReadonlyArray<string> => {
   const count = [...(view.storeZone ?? []), ...messagesOf(view), ...receiptBullets(view.receipt)].length;
   return count === 0 ? [] : [`- Messages on the copy of your data and the plugins: **${count}**, at the start of the ${ANNEX} and in "Need to know".`];
@@ -52,7 +59,7 @@ const headOf = ({ view, local, rows, items }: Page): string =>
     ...signInRequest(view.signIn),
     ...stoppedLines(view.stopped),
     `Updated **${local.time}** · **${items.size} open items**: ${idsOf(rows).length} here, all ${items.size} in the ${ANNEX}`,
-    [...copyAgeLines(view.copyAge, view.zone.zone), ...notUpdatedLine(view), ...messagesLine(view)].join('\n'),
+    [...copyAgeLines(view.copyAge, view.zone.zone), ...notUpdatedLine(view), ...notReadOf(view), ...messagesLine(view)].join('\n'),
     cutWords(oneLine(view.text.summary).replace(OPENING_SIGNS, ''), WORDS.summary),
     factsOf(view.text),
   ]);

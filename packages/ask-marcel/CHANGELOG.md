@@ -13,7 +13,8 @@ read is a major change.
 - **Marcel tells you which conversation waits, and why.** Your plan names it one time, not each day, and says how much of it is read. Until
   it is complete, read it in Outlook. The rest of the plan goes on as usual.
 - **No plan is silent about mail that Marcel did not read.** When an update had no time for some folders or conversations, each plan says
-  how many, for as long as it is so. New mail can be missing then.
+  how many, for as long as it is so. New mail can be missing then. A long plan says it on its first page. Marcel also looks into your
+  mail folders live and only reads, the folders with new mail first. The plan names what he did not look at.
 - **A mail that is too heavy comes as plain text.** Its tables, links and pictures are then not in the copy, and the note says so.
 - **An update ends by itself, in time.** What it did not reach waits for the next one. When an update must be stopped all the same,
   Marcel says what he was reading, for example "your mail, at 3/40".

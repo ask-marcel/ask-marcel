@@ -57,6 +57,8 @@ export type PlanView = {
   readonly hasCutChats?: boolean;
   // The mail that waits for a later update (`waiting-mail.ts`).
   readonly waitingMail?: ReadonlyArray<string>;
+  // Those of its lines that the first page has too: the counts of what the update did not read.
+  readonly notReadMail?: ReadonlyArray<string>;
   readonly hasWaitingMail?: boolean;
   // The question about the places that an older version can have left out (`old-lists.ts`).
   readonly oldLists?: string | null;
