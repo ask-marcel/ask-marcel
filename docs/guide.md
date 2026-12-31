@@ -129,6 +129,7 @@ A plugin puts one more habit into your plan: a list, a check or a draft, when yo
 |:---|:---|
 | Your agent does not know Marcel | Open a new session in your Marcel folder. In the Claude desktop app: the **Code** tab, then **Local**. Still not? Then the skill can be in the wrong folder: ask your agent where it reads skills, drop the zip again, and name that folder when it asks where to install |
 | Marcel has no internet | Your agent can block it for programs, as Codex does: allow it in the settings of the agent |
+| Marcel cannot reach Microsoft 365, and on Windows your company gives its certificate with `NODE_EXTRA_CA_CERTS` | Keep that file in a folder with plain letters only. Ask Marcel cannot read it when the path has a letter such as é |
 | He says that you must sign in | Say "Ask Marcel, sign in" |
 | The sign-in page refuses you | Your company can block it: ask your IT team |
 | Something else | [Open an issue](https://github.com/ask-marcel/ask-marcel/issues). Everybody can read it: write no names, no mail addresses and no text from your mail, and look at a screenshot before you add it |
