@@ -9,8 +9,14 @@ const textOf = (...file: ReadonlyArray<string>): string => readFileSync(path.joi
 describe('the field `deadline` in the texts', () => {
   it('is in the table of the items file, also for a decision', () => {
     expect(textOf('references', 'plan-commands.md')).toContain(
-      '| `deadline` | The last day that still helps, when a source names one, also for a decision. `YYYY-MM-DD` or null. |'
+      '| `deadline` | The last day that still helps, when a source names one, also for a decision or when over. `YYYY-MM-DD` or null. |'
     );
+  });
+
+  it('counts Monday on a Friday, and tells the owner of a deadline that changed', () => {
+    const commands = textOf('references', 'plan-commands.md');
+    expect(commands).toContain('On a Friday, Monday is tomorrow.');
+    for (const field of ['`taskDue`', '`deadlineWas`', '`laterDeadline`']) expect(commands).toContain(field);
   });
 
   it('is asked of the triage, which reads the sources', () => {
@@ -20,7 +26,8 @@ describe('the field `deadline` in the texts', () => {
   it('is given one time to the open items of an older version', () => {
     const afterUpdate = textOf('references', 'store-setup.md').split('\n## 6. The first run after a package update\n', 2)[1] ?? '';
 
-    expect(afterUpdate).toContain('When no item of `items-open.json` has a `deadline`');
-    expect(afterUpdate).toContain('Do this one time.');
+    expect(afterUpdate).toContain('When `items` gives `noDeadlineYet`');
+    expect(afterUpdate).toContain('its day, also when over, or null');
+    expect(textOf('INSTRUCTIONS.md')).toContain('With `noDeadlineYet` in `items-open.json`: `references/store-setup.md`, section 6.');
   });
 });

@@ -11,7 +11,7 @@
 - **A scheduled run (phase 1):** last, run `update --line`. When it gives `line`, add it to the closing message. Ask nothing, and write nothing about it. Phase 2 asks. Say the line in the language of the owner. Do this also when the run stops at step 3, but not when it stops after step 1. With `null`, or when the command fails or is not known, say nothing about it: it is no fault of the run. Never run another `update` here.
 - One time in a conversation. The line of phase 1 does not count: phase 2 can be in the same conversation. Not in a conversation with a plugin offer (`offer.md`). When `update` fails here, or an older program does not know it, say nothing and go on. When the owner asked for it, section 4 counts.
 
-`<ask-marcel> update`, `update --ask` and `update --now` start seven quiet days for the version that they give. Run them only right before you tell the owner. `update --line` starts none, and gives its line one time a day.
+`<ask-marcel> update` and `update --now` start seven quiet days for the version that they give: run them only right before you tell the owner. `update --ask` starts none: only the answer "Later" does. `update --line` starts none, and gives its line one time a day.
 
 ## 2. In a run
 
@@ -20,11 +20,11 @@ Run `update --ask`. It looks by itself when no answer came today, and waits a fe
 | Answer | Do |
 |:---|:---|
 | Yes | Give the `steps` as a numbered list, in the language of the owner. Do not change the address, the file name or the words in quotes. |
-| Later | Nothing. The question comes back after seven days. |
+| Later | `update --later <newest>`. The question comes back after seven days. |
 | Not this version | `update --skip <newest>` |
 | Stop checking for updates | `update --off`. Tell the owner: "check for updates again" turns it on. |
 
-An answer that the program could not keep: say so. The work of the run is done before this question, so with no answer nothing is open, and it counts as "Later".
+An answer that the program could not keep: say so. The work of the run is done before this question, so with no answer nothing is open: run nothing, and the next run asks again.
 
 ## 3. After one question
 

@@ -73,3 +73,14 @@ The triage of a refresh stays light: it sorts from the change rows and the previ
 - Check each item that you read in full (sections 2 to 4).
 - A file with no access: `access.md`.
 - Who reads: the main run, for one or two rows. For more rows, start one researcher (`agents/researcher.md`, fast model) with these rows as its batch, with the next number that is free. Read its files as step 6 of `INSTRUCTIONS.md` says.
+
+## 7. A new day with nothing new
+
+`changes` gives `dueItems` when nothing is new, but the last plan is of an earlier day, and these open items are late or due by the next working day. That plan is old, so make the one of today. This is no news: never say that something changed or came in.
+
+1. Skip steps 4 to 9 of `INSTRUCTIONS.md`: no triage, no research and no new draft. But when item 3 of step 3 names one more reason to go on (a sign-in, a line in "Your notes", a live chat, a plugin of `alwaysDue`), do what that reason needs.
+2. Step 10. `items` closes and adds nothing by itself. Start from `plan-text.json` of the newest earlier run folder that has one. Take out `doneSinceLastPlan` and each row of an earlier day, and keep `cleanUp`. When `plan` refuses it, correct it from `inboxFile`. Choose the rows of `firstPage` again: the items of `dueItems` first.
+3. Step 11, with the receipt: a plugin that writes a part of each daily plan is due.
+4. The short answer: "Nothing new since <time>. Due today or late:" and the items of the section "A new day" of the digest, each with its day. In phase 1, the closing message says the same and asks nothing.
+
+When that section says that the open work cannot be read, tell the owner this in place of the items. The program does this one time a day: the next run of the same day with nothing new stops at step 3.

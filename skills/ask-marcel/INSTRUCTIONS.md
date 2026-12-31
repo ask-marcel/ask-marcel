@@ -113,7 +113,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 1. Run `changes --collect <collect-file>`. Read `<run>/digest.md`, not the full `changes.jsonl`. Read again each plugin that `pluginsChanged` names. It gives two groups: **news** (changes from other people: to triage) and **owner's changes** (to the learn loop, and to close plan rows).
 2. Chats: when the store has a `Chats/` folder, `changes` gives each changed chat day note (`Chats/<chat>/<day>.md`) as news: read no chats live. The triage sorts each message by its sender. With no `Chats/` folder, read the chats live with `ask-marcel-office-read` after the `since` value of `changes`. Save them, the owner's messages too, in `<run>/chats.json` for the triage.
-3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, for a browser exactly when `needs-browser`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.marcel/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>", or the words of the digest), run `done --collect <collect-file>`, do `references/update.md`, section 1, and stop.
+3. Stop only when `nothingNew` is true, the plan asks for a sign-in exactly when `signIn` is `needs-owner`, for a browser exactly when `needs-browser`, item 2 gives no live chat message, `alwaysDue` is empty, and "Your notes" of the plan has no line that `.marcel/notes-seen.md` does not have. Then write one line to the owner ("nothing new since <time>", or the words of the digest), run `done --collect <collect-file>`, do `references/update.md`, section 1, and stop. With `dueItems`: `references/checks.md`, section 7.
 4. `extensionBaseline`, `pruned` and `emptied` are not news (`references/commands.md`). When `baseline` is true (the first run), `changes` gives no news: `references/store-setup.md`, section 4.
 5. The first run after a package update: `references/store-setup.md`, section 6.
 6. Run `people`. Then run `words` (`references/glossary.md`).
@@ -128,7 +128,7 @@ Record each difference of a draft against the sent mail as a candidate. Apply th
 
 ### 5. Triage
 
-Start one triage helper agent (`agents/triage.md`). It sorts the changes, `<run>/chats.json` when it exists, and the plugin outputs, and writes `<run>/triage.md` and the research batches. Give it `<run>/items-open.json` (the output of `items`), the plan file, and `<workspace>/.marcel/notes-seen.md`. Read only `triage.md`.
+Start one triage helper agent (`agents/triage.md`). It sorts the changes, `<run>/chats.json` when it exists, and the plugin outputs, and writes `<run>/triage.md` and the research batches. Give it `<run>/items-open.json` (the output of `items`), the plan file, and `<workspace>/.marcel/notes-seen.md`. Read only `triage.md`. With `noDeadlineYet` in `items-open.json`: `references/store-setup.md`, section 6.
 
 Write the first version of the plan at once with the urgent items (`references/plan-commands.md`). Add each line of `triage-overflow.md` as an `action` item, "Check: <subject>", with the keys of its change row. A line with a number keeps its item. When each note-to-self is an item or a line of the plan, copy `<run>/notes.md` over `.marcel/notes-seen.md`.
 

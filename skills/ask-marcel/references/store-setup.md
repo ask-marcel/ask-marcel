@@ -95,4 +95,4 @@ At each run, read `store` of `check`:
 
 After the update that keeps the quoted part of each mail, the store update writes each mail and group thread again one time. They are not news: `changes` counts the group threads in `extensionBaseline`. On a large store it can take long. If it stops at the time limit of `collect`, the source `ask-marcel-office-sync` is failed and the cursor stays. Tell the owner that the next `collect` continues there, and that nothing is lost.
 
-When no item of `items-open.json` has a `deadline`: read the titles and context files, and give with `update` each deadline that they name. Do this one time.
+When `items` gives `noDeadlineYet`: read the titles and context files of these items, and give each a `deadline` with `update`: its day, also when over, or null.
