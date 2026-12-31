@@ -21,6 +21,8 @@ export type AloneDeps = FileLockDeps &
     readonly name: string;
     // The step of the errors.
     readonly step: string;
+    // How often it looks if the lock is free, half a second apart. Not there: for twenty seconds.
+    readonly tries?: number;
   };
 
 // Twenty seconds. The work of one start takes less than one.
@@ -56,7 +58,7 @@ export const createAlone =
   async (work) => {
     const path = `${deps.home}/${deps.name}.lock`;
     const isHeld: FileLock['isHeld'] = async (fields) => isHolding(deps, fields, async () => isRecent(deps, fields['at'], LIMIT_MS));
-    const lock = { path, text: JSON.stringify(await ownFields(deps)), tries: TRIES, isPatient: true, isHeld };
+    const lock = { path, text: JSON.stringify(await ownFields(deps)), tries: deps.tries ?? TRIES, isPatient: true, isHeld };
     const first = await takeLock(deps, lock);
     const taken = !first.ok && first.error.kind === 'gone' ? await takeInNew(deps, lock) : first;
     if (!taken.ok) return refused(deps, path, taken.error);

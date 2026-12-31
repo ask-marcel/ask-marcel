@@ -4,7 +4,7 @@ import type { Release } from '../domain/release-name.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { UpdateState } from '../domain/update-state.ts';
-import { isCheckDue, localDay, NEW_STATE, newerThan, noticeOf, stateOf, toldOf } from '../domain/update-state.ts';
+import { isCheckDue, lineOf, localDay, namedOf, NEW_STATE, newerThan, noticeOf, stateOf, toldOf } from '../domain/update-state.ts';
 import type { Alone } from './alone.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
@@ -35,6 +35,8 @@ export type UpdateAnswer = {
   readonly checkedOn: string | null;
 };
 
+export type UpdateLine = { readonly line: string | null };
+
 export type UpdateNotice = {
   // For `paths`: the version that the owner should hear about, and if a check is due. It reads one file and asks nobody.
   readonly look: () => Promise<{ readonly notice: Release | null; readonly isDue: boolean }>;
@@ -42,6 +44,9 @@ export type UpdateNotice = {
   readonly check: () => Promise<Result<UpdateAnswer, StepError>>;
   // The owner hears about the version now: the quiet days start here, and only here.
   readonly tell: () => Promise<Result<UpdateAnswer, StepError>>;
+  // One line for the last message of a scheduled run, or null. It waits for the check itself: an app that ends the programs of a command
+  // with it cuts the check in the background. What fails here gives null, never an error: such a run has nobody who could do something.
+  readonly line: () => Promise<UpdateLine>;
   readonly skip: (release: Release) => Promise<Result<UpdateAnswer, StepError>>;
   readonly turn: (checks: 'on' | 'off') => Promise<Result<UpdateAnswer, StepError>>;
 };
@@ -101,6 +106,21 @@ const answered = async (deps: UpdateDeps, change: (state: UpdateState) => Update
   return state.ok ? ok(answerOf(deps, state.value)) : state;
 };
 
+const lineNow = async (deps: UpdateDeps): Promise<UpdateLine> => {
+  if (!deps.mayAsk) return { line: null };
+  await askOnce(deps, isCheckDue);
+  const today = localDay(deps.clock.now());
+  const found: { release: Release | null } = { release: null };
+  // Two runs at the same moment: the second one finds the note of the first.
+  const noted = await changeState(deps, (state) => {
+    found.release = lineOf(state, deps.installed, today);
+    return found.release === null ? state : namedOf(state, found.release, today);
+  });
+  // With no note, the line would come again in each run of the day.
+  if (!noted.ok || found.release === null) return { line: null };
+  return { line: `A new version of Ask Marcel is ready: ${found.release}. You have ${deps.installed}. Say "update Ask Marcel" if you want it.` };
+};
+
 export const createUpdateNotice = (deps: UpdateDeps): UpdateNotice => ({
   look: async () => {
     if (!deps.mayAsk) return NOTHING;
@@ -122,6 +142,7 @@ export const createUpdateNotice = (deps: UpdateDeps): UpdateNotice => ({
       return newer === null ? now : toldOf(now, newer, deps.clock.now());
     });
   },
+  line: async () => lineNow(deps),
   skip: async (release) => answered(deps, (state) => ({ ...state, skipped: release })),
   turn: async (checks) => answered(deps, (state) => ({ ...state, checks })),
 });
