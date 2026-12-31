@@ -14,6 +14,10 @@ read is a major change.
 - **One count of the windows for all your work folders.** Before, each work folder counted for itself, so two folders could open twice as many.
 - **The background update stops when you stop.** When nobody used Ask Marcel for 14 days, it switches itself off. A pause does not count.
   When you come back, Marcel tells you and asks one time if it shall be on again, with the same days and hours.
+- **You see a double task before your yes.** When Marcel already made a task with a date in an earlier run, the list of changes that he shows
+  you now has the same task under the refused lines, with the way to have it again. Before, he refused it only after your yes.
+- **A damaged file of your open work is told at the start.** `check` says it before the run does any work, and gives the right reason: the
+  file is damaged or cut. Before, `check` said that all was ready, and the reason named a number that was good.
 
 ## 1.3.0 - 2027-01-01
 
