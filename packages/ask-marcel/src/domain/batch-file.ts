@@ -192,8 +192,8 @@ const REPEATS: Readonly<Partial<Record<LineState, string>>> = {
   'undo-partial': 'did a part of this line',
 };
 
-// A new task with a date. The same one again, in a batch of any run, is a copy: Microsoft 365 makes it a second time.
-export const isDatedAdd = ({ command, op, options }: FileLine): boolean =>
+// A new task with a date.
+const isDatedAdd = ({ command, op, options }: FileLine): boolean =>
   command === 'create-planner-task' ? options['due'] !== undefined : op?.['op'] === 'add' && op['due'] !== undefined;
 
 // Why a line must not be written again: a different batch did it, or possibly did it.
@@ -204,4 +204,17 @@ export const repeatOf = (line: FileLine, others: ReadonlyArray<Batch>): string |
     if (same !== undefined) return `the batch ${other.id} ${REPEATS[same.state] ?? ''}`;
   }
   return undefined;
+};
+
+const MADE: ReadonlySet<LineState> = new Set(['done', 'partial']);
+
+// Why a new task with a date must not be made again: a batch of an earlier run made exactly this one, and Microsoft 365 does not look for a
+// copy. Only a write that was made counts, not one with no sure answer. The owner can want it again after he deleted it.
+export const madeBefore = (line: FileLine, others: ReadonlyArray<Batch>): string | undefined => {
+  if (!isDatedAdd(line)) return undefined;
+  const key = keyOf(line);
+  const other = others.find(({ lines }) => lines.some((one) => MADE.has(one.state) && keyOf(one) === key));
+  return other === undefined
+    ? undefined
+    : `the batch ${other.id} made this task already. If the owner deleted it and says yes to a new one, propose it with another title or date, or he makes it by hand`;
 };

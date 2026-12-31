@@ -438,17 +438,34 @@ describe('write apply: a batch that it cannot use', () => {
   });
 });
 
-it('a new task with a date that a batch of an earlier run made is not made a second time', async () => {
-  const folder = `${HOME}/writes`;
-  const dated = { ...TASK, op: { ...OP, due: '2026-12-18' } };
-  const applyAfter = async (state: string, due = '2026-12-18'): Promise<unknown> => {
-    const earlier = batchText([{ ...dated, op: { ...OP, due }, state }], { id: 'friday', run: `${HOME}/runs/2026-12-16T08-00-00Z` });
-    const entries = { [folder]: [{ name: 'friday.json', isFolder: false, modifiedAt: NOW }] };
-    const ran = await run({ seed: { ...withBatch([dated], { [`${folder}/friday.json`]: earlier }), entries } });
-    return ran.result;
-  };
+const DATED: Line = { ...TASK, op: { ...OP, due: '2026-12-18' } };
+const EARLIER = `${HOME}/writes/friday.json`;
+// The same task in a batch before, with its state and its day.
+const applyAfter = async (state: string, { due = '2026-12-18', runFolder = `${HOME}/runs/2026-12-16T08-00-00Z`, title = 'Send the offer' } = {}): Promise<unknown> => {
+  const earlier = batchText([{ ...DATED, op: { ...OP, due }, state }], { id: 'friday', run: runFolder });
+  const entries = { [`${HOME}/writes`]: [{ name: 'friday.json', isFolder: false, modifiedAt: NOW }] };
+  const ran = await run({ seed: { ...withBatch([{ ...DATED, op: { ...OP, title, due: '2026-12-18' } }], { [EARLIER]: earlier }), entries } });
+  return ran.result;
+};
+const MADE = { ok: true, value: { counts: { done: 1 }, notDone: [] } };
 
-  expect(await applyAfter('done')).toMatchObject({ ok: true, value: { notDone: [{ n: 1, state: 'refused', reason: 'the batch friday did this line' }] } });
-  for (const result of [await applyAfter('failed'), await applyAfter('undone'), await applyAfter('done', '2026-12-11')])
-    expect(result).toMatchObject({ ok: true, value: { counts: { done: 1 }, notDone: [] } });
+it('a new task with a date that a batch of an earlier run made is not made a second time, and the reason names the way to have it again', async () => {
+  const reason = expect.stringMatching(/^the batch friday made this task already\. If the owner deleted it .* another title or date, or he makes it by hand$/);
+
+  expect(await applyAfter('done')).toMatchObject({ ok: true, value: { notDone: [{ n: 1, state: 'refused', reason }] } });
+  expect(await applyAfter('done', { title: 'Send the offer again' })).toMatchObject(MADE);
+  expect(await applyAfter('done', { due: '2026-12-11' })).toMatchObject(MADE);
+});
+
+it('a new task that failed, that has no sure answer, or that was put back does not stop its second try in a later run', async () => {
+  for (const state of ['failed', 'unknown', 'started', 'undone']) expect(await applyAfter(state)).toMatchObject(MADE);
+  // The same run: a failed one goes again; one with no sure answer needs a look first, as before.
+  expect(await applyAfter('failed', { runFolder: RUN })).toMatchObject(MADE);
+  expect(await applyAfter('unknown', { runFolder: RUN })).toMatchObject({ ok: true, value: { notDone: [{ reason: 'the batch friday possibly did this line' }] } });
+});
+
+it('a new task that failed is written at the second start of its own batch', async () => {
+  const ran = await run({ seed: withBatch([{ ...DATED, state: 'failed', reason: 'Microsoft did not answer.' }]) });
+
+  expect(ran.result).toMatchObject(MADE);
 });
