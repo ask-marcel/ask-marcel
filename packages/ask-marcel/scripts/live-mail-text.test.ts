@@ -15,6 +15,7 @@ describe('the live look into the mail that an update did not read', () => {
   });
 
   it('says that all was looked at only when it is true, and from which day', () => {
+    expect(section).toContain('5. **Say it in "Need to know", as its first line,**');
     expect(section).toContain('"I looked live at all mail folders, for the mail since <from>", only when that is true.');
     expect(section).toContain('A folder whose command failed, or that came on no page, is one of them: give the reason.');
     expect(section).toContain('If steps 1 to 3 or the sign-in failed, write that you looked at none.');

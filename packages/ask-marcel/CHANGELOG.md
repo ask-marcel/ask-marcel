@@ -15,6 +15,8 @@ read is a major change.
 - **No plan is silent about mail that Marcel did not read.** When an update had no time for some folders or conversations, each plan says
   how many, for as long as it is so. New mail can be missing then. A long plan says it on its first page. Marcel also looks into your
   mail folders live and only reads, the folders with new mail first. The plan names what he did not look at.
+- **What is urgent comes first on the first page.** Marcel now chooses its rows in each plan, what is due today or tomorrow first.
+  With fewer than 20 open items, the program chose them by date, and an urgent new item could stand only in the full plan below.
 - **A mail that is too heavy comes as plain text.** Its tables, links and pictures are then not in the copy, and the note says so.
 - **An update ends by itself, in time.** What it did not reach waits for the next one. When an update must be stopped all the same,
   Marcel says what he was reading, for example "your mail, at 3/40".

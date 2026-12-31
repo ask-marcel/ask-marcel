@@ -75,10 +75,10 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `meetingNotes` | A short note for a meeting, by the `event_id` of `Calendar/_agenda.jsonl`. |
 | `sections` | One section for each free part: the clean-up (`plan.md`, section 4), the operations alerts (`plan.md`, section 6), the folder tables, the calendar drafts. |
 | `cleanUp` | The threads of the mail clean-up (`plan.md`, section 4). `thread` is the `note` of the thread in `inboxFile`, or in the message index of the store. `moves`: one entry for each thread that moves out of the Inbox (`folder`: the name in `folder-rules.md`. `rule`: the move rule that it matches, or null. `summary`: one sentence). `stay`: one entry for each reason, with its `threads`. `otherMoves`: the moves out of the other folders, with `from`. |
-| `firstPage` | The rows of the first page (below). Leave it out when fewer than 20 items are open. |
+| `firstPage` | The rows of the first page (below). Give it in each plan. |
 | `noAccessNew` | The new files with no access (`access.md`), or null. |
 
-**The first page.** With many items, `plan` puts one page of 700 words at most before the full plan. Choose its rows in `firstPage`, the most important first. Each item has one row. Write what the owner does, not the history. Each row of `decide` has an `advice`: what you recommend and why, or what the owner must know first. Never shorten away a deadline, a "Check before the send", or "attachment not read". `plan` adds the date of a row that is not due today: do not type it. Leave out the rest: the page counts it.
+**The first page.** `plan` puts one page of 700 words at most before a long plan. Choose its rows in `firstPage`. Each item has one row. Write what the owner does, not the history. Each row of `decide` has an `advice`: what you recommend and why, or what the owner must know first. Never shorten away a deadline, a "Check before the send", or "attachment not read". `plan` adds the date of a row that is not due today: do not type it. The page counts the rest.
 
 The first line that fits gives the place of an item:
 
@@ -87,7 +87,7 @@ The first line that fits gives the place of an item:
 3. A note-to-self that is not urgent: `notes`, the only rows that can be for a later day.
 4. All else: `now`.
 
-- Take first what is due today or tomorrow, a customer who waits, and a risk, also when the item has no date. Then what is late. Each `decision` that is due, and each item to do today, must have a row as long as `decide` and `now` have room.
+- The most urgent on top: first each deadline of today or tomorrow, also one only in the title. Then what is due today or tomorrow, a customer who waits, and a risk, also with no date. Then what is late. Each `decision` that is due, and each item to do today or tomorrow, must have a row while `decide` and `now` have room.
 - At most 7 rows in `now`, 10 in `decide`, 5 in `notes`, 7 in `team`. At most 25 words in a row, and 35 in `decide` with the advice.
 - Run `items` first, and take each `id` from its answer or from `items-open.json`.
 
