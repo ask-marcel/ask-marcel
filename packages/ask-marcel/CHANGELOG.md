@@ -4,20 +4,25 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
-## 1.2.1 - not public yet
+## 1.2.1 - 2026-12-31
 
 - **One very large conversation no longer stops your new mail.** Some programs send mails with thousands of tables and pictures, and
   hundreds of them can be in one conversation. Marcel could not read such a conversation in one update. He started it again each time, so
   no new mail, no calendar and no chats came into the copy, for days. Now new mail comes first, and he goes on with the large conversation
   where he stopped. The first update with this version brings what is missing. You have nothing to do.
-- **Marcel tells you which conversation waits, and why.** Your plan names it one time, not each day, and says how much of it is read. Until
-  it is complete, read it in Outlook. The rest of the plan goes on as usual.
+- **Marcel tells you which conversation waits, and why.** Your plan names it one time, not each day, and says how much of it is read. Many
+  with the same subject are one line with their number. Until they are complete, read them in Outlook. The rest of the plan goes on as
+  usual.
 - **No plan is silent about mail that Marcel did not read.** When an update had no time for some folders or conversations, each plan says
   how many, for as long as it is so. New mail can be missing then. A long plan says it on its first page. Marcel also looks into your
   mail folders live and only reads, the folders with new mail first. The plan names what he did not look at.
 - **What is urgent comes first on the first page.** Marcel now chooses its rows in each plan, what is due today or tomorrow first.
   With fewer than 20 open items, the program chose them by date, and an urgent new item could stand only in the full plan below.
-- **A mail that is too heavy comes as plain text.** Its tables, links and pictures are then not in the copy, and the note says so.
+- **Long automatic mails are read much faster.** An invented mail of 3 MB with tables inside tables took more than two minutes, and now
+  less than a second. A mail that is still too heavy comes as plain text. Its tables, links and pictures are then not in the copy, and
+  the note says so.
+- **A reply draft keeps the line above the quoted mail** when Marcel changes the text of the draft. A draft that lost it before does not
+  get it back.
 - **An update ends by itself, in time.** What it did not reach waits for the next one. When an update must be stopped all the same,
   Marcel says what he was reading, for example "your mail, at 3/40".
 
