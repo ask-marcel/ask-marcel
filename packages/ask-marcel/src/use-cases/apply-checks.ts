@@ -1,5 +1,5 @@
 import type { Batch, FileLine } from '../domain/batch-file.ts';
-import { isDatedAdd, isOpen, leaveOut, parseBatch, repeatOf, resumed } from '../domain/batch-file.ts';
+import { isOpen, leaveOut, madeBefore, parseBatch, repeatOf, resumed } from '../domain/batch-file.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { commandsOff } from '../domain/write-answer.ts';
@@ -105,8 +105,7 @@ export const prepared = async (deps: CheckDeps, read: Batch, without: ReadonlyAr
   if (!others.ok) return others;
   const ofRun = others.value.filter((other) => other.run === read.run);
   const lines = left.value.lines.map((line): FileLine => {
-    const batches = isDatedAdd(line) ? others.value : ofRun;
-    const repeat = isOpen(line) ? repeatOf(line, batches) : undefined;
+    const repeat = isOpen(line) ? (repeatOf(line, ofRun) ?? madeBefore(line, others.value)) : undefined;
     return repeat === undefined ? line : { ...line, state: 'refused', reason: repeat };
   });
   return ok({ ...left.value, lines });

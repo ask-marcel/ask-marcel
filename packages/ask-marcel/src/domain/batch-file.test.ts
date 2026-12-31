@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Batch, FileLine } from './batch-file.ts';
-import { isDatedAdd, isOpen, leaveOut, parseBatch, repeatOf, resumed } from './batch-file.ts';
+import { isOpen, leaveOut, madeBefore, parseBatch, repeatOf, resumed } from './batch-file.ts';
 
 const OP = { op: 'add', list: 'Tasks', title: 'Send the offer' };
 const NO_MAIL = { thread: null, from: null, last: null, messages: [] };
@@ -185,11 +185,34 @@ describe('a batch after write undo', () => {
 
 const taskLine = (fields: object): FileLine => ({ ...TASK, ...NOT_WRITTEN, ...fields }) as FileLine;
 
-it('a new task with a date is one of To Do or of Planner; a task with no date, a change of a task and a calendar draft are not', () => {
+const madeIn = (fields: object, state: FileLine['state'] = 'done'): string | undefined =>
+  madeBefore(taskLine(fields), [batchOf('done'), { ...batchOf(), id: 'friday', lines: [taskLine({ ...fields, state })] }]);
+
+it('a new task with a date that an earlier batch made is To Do or Planner; a task with no date, a change of a task and a calendar draft are not', () => {
   const planner = { op: null, command: 'create-planner-task', options: { title: 'Send the offer', due: '2026-12-18' } };
   const update = { ...planner, command: 'update-planner-task' };
+  const again = 'the batch friday made this task already. If the owner deleted it and says yes to a new one, propose it with another title or date, or he makes it by hand';
 
-  expect([{ op: { ...OP, due: '2026-12-18' } }, planner].map((fields) => isDatedAdd(taskLine(fields)))).toEqual([true, true]);
+  expect([{ op: { ...OP, due: '2026-12-18' } }, planner].map((fields) => madeIn(fields))).toEqual([again, again]);
   const others = [{}, { op: { ...OP, op: 'update', due: '2026-12-18' } }, { ...planner, options: { title: 'Send the offer' } }, update, DRAFT];
-  expect(others.map((fields) => isDatedAdd(taskLine(fields)))).toEqual([false, false, false, false, false]);
+  expect(others.map((fields) => madeIn(fields))).toEqual([undefined, undefined, undefined, undefined, undefined]);
+});
+
+it('only a task that was really made counts as made', () => {
+  const states: ReadonlyArray<FileLine['state']> = [
+    'done',
+    'partial',
+    'planned',
+    'failed',
+    'stayed',
+    'refused',
+    'left-out',
+    'started',
+    'unknown',
+    'undoing',
+    'undone',
+    'undo-partial',
+  ];
+
+  expect(states.filter((state) => madeIn({ op: { ...OP, due: '2026-12-18' } }, state) !== undefined)).toEqual(['done', 'partial']);
 });
