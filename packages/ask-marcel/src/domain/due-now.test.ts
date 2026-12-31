@@ -65,7 +65,7 @@ describe('the digest of a new day', () => {
 
   it('says that the open work cannot be read', () => {
     expect(withUnreadItems(DIGEST, 'cannot read x')).toBe(
-      '# Changes since x\n\n## A new day\n\nNothing is new, but the open work cannot be read: cannot read x. Tell the owner.\n\nNews: 0.\n\nNothing new.\n'
+      '# Changes since x\n\n## A new day\n\nNothing is new, but the open work cannot be read: cannot read x. Tell the owner. If he has a backup, it can bring the open work back: what is newer than the backup then stands only in the archive folder. Never restore without his yes.\n\nNews: 0.\n\nNothing new.\n'
     );
   });
 

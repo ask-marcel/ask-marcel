@@ -2,6 +2,7 @@ import { dueNow, withDueNow, withUnreadItems } from '../domain/due-now.ts';
 import { timeOfStamp } from '../domain/run-stamp.ts';
 import { localOf } from '../domain/zone-time.ts';
 import { readItemBook } from './items.ts';
+import { needsPlan } from './open-runs.ts';
 import { zoneOf } from './plan-inputs.ts';
 import type { Files } from './ports/files.ts';
 import { storeSettingsPath } from './store-settings.ts';
@@ -12,12 +13,17 @@ export const NO_NEW_DAY: NewDay = { isTold: false, names: {}, inDigest: (digest)
 
 type Places = { readonly files: Files; readonly home: string; readonly storeFolder: string; readonly computerZone?: string };
 
-// The owner's day of the newest run that made a plan: each plan leaves its move list in the folder of its run.
+// Did a run of this day of the owner make a plan? Each plan leaves its move list in the folder of its run. A `plan` that stopped in the
+// middle leaves it too, but then the run still needs its plan.
 const isPlannedOn = async ({ files, home }: Places, dayOf: (utc: string) => string, today: string): Promise<boolean> => {
   const runs = await files.listEntries(`${home}/runs`);
   const names = (runs.ok ? runs.value : []).map(({ name }) => name).filter((name) => !Number.isNaN(Date.parse(timeOfStamp(name))) && dayOf(timeOfStamp(name)) === today);
-  const plans = await Promise.all(names.map(async (name) => files.readText(`${home}/runs/${name}/moves.json`)));
-  return plans.some((plan) => plan.ok);
+  const isMade = async (name: string): Promise<boolean> => {
+    const moves = await files.readText(`${home}/runs/${name}/moves.json`);
+    return moves.ok && !(await needsPlan(files, home, name));
+  };
+  const plans = await Promise.all(names.map(async (name) => isMade(name)));
+  return plans.includes(true);
 };
 
 // A run with no news keeps the plan. On a new day of the owner that plan is an old one, so what is due would not be told: then the run

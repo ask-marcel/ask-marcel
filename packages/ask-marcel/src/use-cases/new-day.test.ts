@@ -99,6 +99,16 @@ describe('a run with no news', () => {
     expect(notPlanned.summary).toMatchObject({ ...TELLS, dueItems: [1] });
   });
 
+  it('does not take a plan that stopped in the middle for the plan of today', async () => {
+    const start = '2026-12-08T07:00:00.000Z';
+    const folder = `${HOME}/runs/${runStamp(new Date(start))}`;
+    const world = { now: '2026-12-08T11:00:00.000Z', runs: [[start, 'plan']] as const, items: [itemOf(1, { due: '2026-12-08' })] };
+    const summary = { [`${folder}/changes-summary.json`]: JSON.stringify({ nothingNew: false, needsPlan: true }) };
+
+    expect(await summaryOf({ ...world, seed: { texts: summary } })).toMatchObject({ ...TELLS, dueItems: [1] });
+    expect(await summaryOf({ ...world, seed: { texts: { ...summary, [`${folder}/plan-made.json`]: '{}' } } })).toMatchObject({ nothingNew: true });
+  });
+
   it('takes the day of the owner, not the one of UTC', async () => {
     const [items, zone] = [[itemOf(1, { due: '2026-12-08' })], 'Asia/Shanghai'];
     // 23:00 and 01:00 in Shanghai, one day in UTC. Then 07:30 and 08:30 there, two days in UTC.
