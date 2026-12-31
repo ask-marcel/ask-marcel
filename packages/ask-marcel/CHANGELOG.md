@@ -4,6 +4,10 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.3.0 - not public yet
+
+No change yet.
+
 ## 1.2.1 - 2026-12-31
 
 - **One very large conversation no longer stops your new mail.** Some programs send mails with thousands of tables and pictures, and
