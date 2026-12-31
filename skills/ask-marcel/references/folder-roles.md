@@ -33,7 +33,7 @@ The folder with the waiting-for-others role is only a view: at each clean-up, th
 
 ## 3. Mail that an update did not read
 
-The digest says "Not read yet" with a number of folders or conversations. The update gives no names, so look live with `ask-marcel-office-read`, before the triage. Only read: move nothing, and mark nothing as read.
+The digest and the plan say "Not in your copy yet" with a number of folders or conversations. The update gives no names, so look live with `ask-marcel-office-read`, before the triage. Only read: move nothing, and mark nothing as read.
 
 `<from>` is 7 days ago, or `since` of `changes` when that is earlier. Never take a later time: a folder can wait for days, and `since` alone misses its older mail.
 
@@ -41,6 +41,6 @@ The digest says "Not read yet" with a number of folders or conversations. The up
 2. **The new mail of all folders in one list:** `list-mail-messages --filter "receivedDateTime ge <from>" --select id,subject,from,receivedDateTime,conversationId,parentFolderId --orderby "receivedDateTime desc" --top 200`. `parentFolderId` tells the folder of step 1. Go on with `next-page`, at most 4 times.
 3. **If step 2 fails or has still more pages:** take the folders one by one with `list-mail-folder-messages --mail-folder-id <folder>` and the same options. First the folders that the last plan names as not looked at, then those with unread mail, the highest count first. At most 20 folders in one run.
 4. **What is new:** leave out Sent Items, Drafts, Outbox, Deleted Items and Junk Email, each mail that the digest or the store has (the same sender, subject and time), and each thread of an item when it has nothing newer. Read the preview of the others, the newest 50 at most: `get-mail-message --message-id <id> --select id,bodyPreview`. Write them all to `<run>/live-mail.json`, with their folder, and give its path to the triage.
-5. **Say it in "Need to know":** "I looked at all mail folders, for the mail since <from>", only when that is true. Otherwise name the folders that you did not look at: at most 5 names, then the number of the others. A folder whose command failed, or that came on no page, is one of them: give the reason. If steps 1 to 3 or the sign-in failed, write that you looked at none. Say also how many mails have no preview.
+5. **Say it in "Need to know":** "I looked live at all mail folders, for the mail since <from>", only when that is true. Otherwise "I looked live since <from>, but not at" with the folders: how many, how many of them have unread mail, and at most 5 names. At most 40 words, because the first page cuts a longer line. Give details in a second line. A folder whose command failed, or that came on no page, is one of them: give the reason. If steps 1 to 3 or the sign-in failed, write that you looked at none. Say also how many mails have no preview.
 
 For a group: `list-group-threads --group-id <id>`, and only the threads with a message after `<from>`.

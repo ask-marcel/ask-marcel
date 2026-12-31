@@ -40,7 +40,7 @@ const notUpdatedLine = (view: PlanView): ReadonlyArray<string> => {
 const NOT_READ_LINES = 3;
 const notReadOf = ({ notReadMail = [] }: PlanView): ReadonlyArray<string> => {
   const more = notReadMail.length - NOT_READ_LINES;
-  return [...notReadMail.slice(0, NOT_READ_LINES), ...(more > 0 ? [`- **Not read yet:** and ${more} more, in the ${ANNEX}.`] : [])];
+  return [...notReadMail.slice(0, NOT_READ_LINES), ...(more > 0 ? [`- **Not in your copy yet:** and ${more} more, in the ${ANNEX}.`] : [])];
 };
 
 const messagesLine = (view: PlanView): ReadonlyArray<string> => {
