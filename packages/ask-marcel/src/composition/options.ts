@@ -434,7 +434,7 @@ const UPDATE_ACTS = ['check', 'on', 'off', 'line', 'ask', 'now'] as const;
 const updateOptions = ({ flags }: Context): Result<Options, OptionsError> => {
   const acts = UPDATE_ACTS.filter((kind) => flags.includes(`--${kind}`));
   const answers = (['skip', 'later'] as const).filter((kind) => flags.includes(`--${kind}`));
-  const [answer] = answers;
+  const answer = answers.at(0);
   if (acts.length + answers.length > 1) return refuse('update takes one of --skip, --off and --on, not two');
   if (answer === undefined) return ok({ command: 'update', act: { kind: acts[0] ?? 'tell' } });
   const release = releaseOf(flagOf(flags, `--${answer}`, ''));
