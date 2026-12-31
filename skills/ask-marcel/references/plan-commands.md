@@ -1,12 +1,12 @@
 # The plan commands
 
-The code writes the plan file from data. Never edit the plan file, except the section "Your notes" of the owner. The judgment rules of the plan are in `plan.md`.
+The code writes the plan file. Never edit it, except the section "Your notes" of the owner. The judgment rules of the plan are in `plan.md`.
 
-1. Write `<run>/items-input.json` (below), and run `items --input <run>/items-input.json`. One bad operation, or one field that the table does not have, refuses the whole file (exit 1), and nothing changes: correct the file and run it again.
-2. Write `<run>/plan-text.json` (below).
+1. Write `<run>/items-input.json`, and run `items --input <run>/items-input.json`. One bad operation, or one field that the table does not have, refuses the whole file (exit 1), and nothing changes: correct it and run it again.
+2. Write `<run>/plan-text.json`.
 3. Run `plan --collect <collect-file> --text <run>/plan-text.json`. Then read the plan file.
 
-- One file for each week: `<workspace>/ask-marcel-plan-<first day>.md`. `plan` keeps a copy of the old file in `<run>/plan-before.md`. At a new week, it adds a "Next week:" line to the old file. It takes the owner's notes to the new file. Never write or edit an `action-plan-*.md` file: another planning tool of the owner can own those files.
+- One file for each week: `<workspace>/ask-marcel-plan-<first day>.md`. `plan` keeps a copy of the old file in `<run>/plan-before.md`. At a new week, it adds a "Next week:" line to the old file. It takes the owner's notes to the new file. Never write or edit an `action-plan-*.md` file: another tool can own it.
 - The code makes the header, the counts, the meeting rows, the tables of the items and "Later this week". Do not type them.
 - `plan` shows each time in one zone: the "Time zone:" line of `profile.md` (an IANA name), else the zone of the store, else this computer. Never convert a time yourself.
 - Write that line with an IANA name: `- Time zone: Asia/Singapore (owner, <date>)`. A Windows name ("China Standard Time") or "UTC+8" gives no zone: the header quotes it, and `plan` uses the zone of the store.
@@ -30,7 +30,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `kind` | `action` and `task` (the owner does it), `decision` (the owner chooses), `waiting` (another person does it). An `update` changes it and keeps the rest: only for open items, not when an open or `no-answer` item of that kind has the same key. |
 | `title` | The text of the plan row. |
 | `due` | `YYYY-MM-DD` or null. For `waiting`, the chase day. For `decision`, the day the answer is needed. |
-| `deadline` | The last day that still helps, when a source names one, also for a decision. `YYYY-MM-DD` or null. |
+| `deadline` | The last day that still helps, when a source names one, also for a decision or when over. `YYYY-MM-DD` or null. |
 | `who`, `why` | A text. `who` can be null. |
 | `keys` | The ids of the data: `thread`, `message`, `draft`, `task`, `event`, `chat` (the chat id), `chatMessage` (the `message_id` in the chat day note), `recording` (the id that its source gives). Give each key that you have. |
 | `links` | `draft` (the `webLink`) and `context` (the path of the context file). |
@@ -39,7 +39,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `by` | For `done`, always: `mail` (the owner replied by mail), `chat` (a chat message of the owner) or `other` (a closed task, a delivery, the owner's word). `chat` and `other` need `why`. |
 | `sent` | Only with `by: "mail"`: the `internetMessageId` of the sent mail, when the answer is not in the thread of the item, or when the item has no mail key. |
 
-- Use `add` for each new item. With one same key as an open or `no-answer` item of its kind, it changes that item (`updated` or `reopened`). `chat` and `recording` do not count for this. A `task` that is `waiting` already gives `already-waiting`: its text and date stay. Tell the owner `taskDue`, an earlier date.
+- Use `add` for each new item. With one same key as an open or `no-answer` item of its kind, it changes that item (`updated` or `reopened`). `chat` and `recording` do not count for this. A `task` that is `waiting` already gives `already-waiting`: its text and date stay. Tell the owner `taskDue` (an earlier date), `deadlineWas` (replaced by an earlier one) and `laterDeadline` (not taken).
 - **`by: "mail"` needs a proof.** The store must have a sent mail of the owner in the thread of the item, after the ask. Without one, `items` refuses the file: the reply is still a draft, or it is newer than the last collect. For a newer mail, run `collect` and `changes` again, then close the item. Never write `other` to pass this check: with no sent mail, the item stays open.
 - A deleted draft: `close` with `no-answer`. A newer received mail in the thread opens it again: `add` with the same `thread` key.
 - Also give each open row of `memory/follow-ups.md` as a `waiting` item, with the `thread` or `message` key of the row.
@@ -88,9 +88,9 @@ The first line that fits gives the place of an item:
 3. A note-to-self that is not urgent: `notes`, the only rows that can be for a later day.
 4. All else: `now`.
 
-- The most urgent on top: first each deadline of today or tomorrow, also one only in the title. Then what is due today or tomorrow, a customer who waits, and a risk, also with no date. Then what is late. Each `decision` that is due, and each item to do today or tomorrow, must have a row while `decide` and `now` have room.
+- The most urgent on top: first each deadline of today or tomorrow, also one only in the title. Then what is due today or tomorrow, a customer who waits, and a risk, also with no date. Then what is late. On a Friday, Monday is tomorrow. Each `decision` that is due, and each item to do today or tomorrow, must have a row while `decide` and `now` have room.
 - At most 7 rows in `now`, 10 in `decide`, 5 in `notes`, 7 in `team`. At most 25 words in a row, and 35 in `decide` with the advice.
-- Run `items` first, and take each `id` from its answer or from `items-open.json`.
+- Run `items` first: take each `id` from its answer or `items-open.json`.
 
 A missing field is empty. One field of the wrong form refuses the file.
 
@@ -111,6 +111,6 @@ Never write a count or a message id: `plan` takes both from the store, and write
 
 `plan` prints `firstPage` (`chosen` or `by date`) only when the file starts with the page.
 
-`plan` prints `leftOut` when the old week file had a section that the new one does not have. Read it in `<run>/plan-before.md`, or in the file of `previous` at the first plan of a week. If the owner wrote it, put it back as an entry of `sections`, run `plan` again, and tell the owner that "Your notes" is the place that each run keeps.
+`plan` prints `leftOut` when the old week file had a section that the new one does not have. Read it in `<run>/plan-before.md`, or in the file of `previous` at the first plan of a week. If the owner wrote it, put it back as an entry of `sections`, run `plan` again, and tell the owner that each run keeps "Your notes".
 
-`plan` prints `slowPlugins` when the plugins took 5 minutes or more: their time, and the slowest one. Say it one time, in the short answer.
+`plan` prints `slowPlugins` when the plugins took 5 minutes or more: their time, and the slowest one. Say it in the short answer.
