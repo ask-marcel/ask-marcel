@@ -5,17 +5,17 @@
 ## 1. When to say it
 
 - **A run with the owner:** one question, the last one of step 11. The batch of writes and each other question come first: a yes sends the owner away to install. Not in a run that asked for the background update.
-  - With nothing to write, there is no batch. Run `paths` again at the same place, and with `update` ask this question.
-  - A run that finds nothing new stops at step 3. First tell the owner that nothing is new. Then run `paths` again, and with `update` ask this question.
+  - At this place, always do section 2, also when `paths` gave no `update`: an AI app can end the check that `paths` starts. With nothing to write, there is no batch, and it comes at the same place.
+  - A run that finds nothing new stops at step 3. First tell the owner that nothing is new. Then do section 2.
 - **One question:** one line, after the answer. Never before it.
-- **A scheduled run (phase 1):** last, run `update --line`. When it gives `line`, add it to the closing message. Ask nothing, and write nothing about it. Phase 2 asks. Say the line in the language of the owner. Do this also when the run stops at step 3, but not when it stops after step 1. With `null`, or when the command fails or is not known, say nothing about it: it is no fault of the run. Never run `update` without `--line` here.
+- **A scheduled run (phase 1):** last, run `update --line`. When it gives `line`, add it to the closing message. Ask nothing, and write nothing about it. Phase 2 asks. Say the line in the language of the owner. Do this also when the run stops at step 3, but not when it stops after step 1. With `null`, or when the command fails or is not known, say nothing about it: it is no fault of the run. Never run another `update` here.
 - One time in a conversation. The line of phase 1 does not count: phase 2 can be in the same conversation. Not in a conversation with a plugin offer (`offer.md`). When `update` fails here, or an older program does not know it, say nothing and go on. When the owner asked for it, section 4 counts.
 
-`<ask-marcel> update` starts seven quiet days for this version. Run it only right before you tell the owner. `update --line` starts none, and gives its line one time a day.
+`<ask-marcel> update`, `update --ask` and `update --now` start seven quiet days for the version that they give. Run them only right before you tell the owner. `update --line` starts none, and gives its line one time a day.
 
 ## 2. In a run
 
-Run `update`. When `isNewer` is true, ask: "A new version of Ask Marcel is ready: <newest>. You have <installed>. Do you want it?" Put no "(Recommended)" on an answer: the owner decides.
+Run `update --ask`. It looks by itself when no answer came today, and waits a few seconds at most. When `question` is `null`, or when the command fails, say nothing about it. Else its fields are in `question`. Ask: "A new version of Ask Marcel is ready: <newest>. You have <installed>. Do you want it?" Put no "(Recommended)" on an answer: the owner decides.
 
 | Answer | Do |
 |:---|:---|
@@ -32,16 +32,16 @@ Run `update`. When `isNewer` is true, add this line under the sources: "A new ve
 
 ## 4. The owner asks for it
 
-- **"Update Ask Marcel", "is there a new version?"**, with no zip: run `update`, also when an older version was skipped or the checks are off.
-  - `isNewer` is true: give the `steps`.
-  - It is false, and `newest` has a version: there is no newer one, as of `checkedOn`.
-  - `newest` is `null`: with `checks` `off`, say that the checks are switched off. Else say that the check did not work today. Give `page`.
+- **"Update Ask Marcel", "is there a new version?"**, with no zip: run `update --now`, also when an older version was skipped or the checks are off. It looks each time.
+  - `isNewer` is true: give the `steps`. With `looked` false, say too that Ask Marcel could not look now, and that it knows this version since `checkedOn`.
+  - `looked` is true, and `isNewer` is false: there is no newer one.
+  - Both are false: say that Ask Marcel could not look now, and give `page`. Never say that the owner has the newest version. And with `checks` `off`, say that the checks are switched off.
   - The command fails: say that Ask Marcel could not look, and give <https://github.com/ask-marcel/ask-marcel/releases>.
 - **"Stop checking for updates":** `update --off`. **"Check for updates again":** `update --on`.
 - **With a zip:** `INSTALL.md`.
 - **After the update**, each plugin stays on, also one that starts Ask Marcel. Only a change between the normal zip and the Bun zip turns that one off: show it and ask again (`plugins.md`, section 1). This is only on Windows, because the command must change there. One that is off all the same is in `waiting` of `plugins`, in `waitingPlugins` of `collect`, and in the plan. Name it. The owner says: "Ask Marcel, switch on the plugin <name>" (`plugins.md`, section 1).
 
-When the owner asks what the check sends: once a day it reads one public file on GitHub, or a second time when the first one gave no answer. GitHub sees the internet address of the computer, as at a download. Nothing goes to the people who make Ask Marcel.
+When the owner asks what the check sends: once a day it reads one public file on GitHub, or a second time when the first one gave no answer. It also reads it each time that the owner asks for a new version. GitHub sees the internet address of the computer, as at a download. Nothing goes to the people who make Ask Marcel.
 
 ## 5. Before the old program goes
 
