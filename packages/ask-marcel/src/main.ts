@@ -52,7 +52,7 @@ import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
 import { renderTidy } from './presenter/render-tidy.ts';
-import { renderUpdate } from './presenter/render-update.ts';
+import { renderUpdate, renderUpdateLine } from './presenter/render-update.ts';
 import { renderWriteApply } from './presenter/render-write-apply.ts';
 import { renderWritePlan } from './presenter/render-write-plan.ts';
 import { renderWriteUndo } from './presenter/render-write-undo.ts';
@@ -223,7 +223,11 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
     return EXIT_DONE;
   }
   const updates = updatesFor({ processes, self, isPackage: ownProgram !== undefined, release: packageJson.release, isBun: bun !== undefined });
-  if (options.command === 'update') return answer(await updates.run(options.act), renderUpdate, () => EXIT_DONE);
+  if (options.command === 'update') {
+    const { act } = options;
+    if (act.kind === 'line') return answer({ ok: true, value: await updates.line() }, renderUpdateLine, () => EXIT_DONE);
+    return answer(await updates.run(act), renderUpdate, () => EXIT_DONE);
+  }
   if (isPluginYes(options)) return runPluginYes(options);
   const home = `${workspaceOf(process.argv.slice(2), process.cwd())}/${NEW_HOME}`;
   const now = async (): Promise<OwnerNow> => ownerNow(files, { memory: `${home}/memory`, store: `${home}/store` }, createSystemClock().now(), computerZoneNow(), options.zone);

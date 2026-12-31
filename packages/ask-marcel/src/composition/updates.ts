@@ -11,7 +11,7 @@ import { createAlone } from '../use-cases/alone.ts';
 import type { PathsDeps } from '../use-cases/paths.ts';
 import type { Processes } from '../use-cases/ports/processes.ts';
 import type { StepError } from '../use-cases/ports/step-error.ts';
-import type { UpdateAnswer, UpdateNotice } from '../use-cases/update-notice.ts';
+import type { UpdateAnswer, UpdateLine, UpdateNotice } from '../use-cases/update-notice.ts';
 import { createUpdateNotice } from '../use-cases/update-notice.ts';
 import type { UpdateAct } from './options.ts';
 
@@ -42,29 +42,43 @@ export type UpdatesOptions = {
   // The package is the zip for Bun: its next version is a zip for Bun too.
   readonly isBun?: boolean;
 };
-export type Updates = NonNullable<PathsDeps['updates']> & { readonly run: (wanted: UpdateAct) => Promise<Result<UpdateAnswer, StepError>> };
+export type Updates = NonNullable<PathsDeps['updates']> & {
+  readonly run: (wanted: UpdateAct) => Promise<Result<UpdateAnswer, StepError>>;
+  readonly line: () => Promise<UpdateLine>;
+};
+
+// A scheduled run waits two seconds at most for another start, and not the twenty seconds of an answer of the owner.
+const LINE_TRIES = 2;
 
 export const updatesFor = ({ processes, self, isPackage, release, isBun = false }: UpdatesOptions): Updates => {
   const folder = userFolderOf(process.platform, process.env);
   if (folder === undefined) {
     const message = 'this computer names no folder for the user, so Ask Marcel cannot keep the answer';
-    return { look: async () => ({ notice: null, isDue: false }), start: () => {}, run: async () => err({ step: 'update', cause: 'no-folder', message }) };
+    return {
+      look: async () => ({ notice: null, isDue: false }),
+      start: () => {},
+      run: async () => err({ step: 'update', cause: 'no-folder', message }),
+      line: async () => ({ line: null }),
+    };
   }
   const files = createBunFiles();
   const clock = createSystemClock();
-  const notice = createUpdateNotice({
+  const lock = { files, folders: createBunFolderMove(), processes, clock, pid: process.pid, home: folder, name: 'update', step: 'update' };
+  const deps = {
     files,
     clock,
-    alone: createAlone({ files, folders: createBunFolderMove(), processes, clock, pid: process.pid, home: folder, name: 'update', step: 'update' }),
+    alone: createAlone(lock),
     feed: createReleaseFeed(),
     stateFile: `${folder}/update.json`,
     installed: releaseOf(release) as Release,
     computer: { platform: process.platform, arch: process.arch, isBun },
     mayAsk: mayAskOf(isPackage, process.env),
-  });
+  };
+  const notice = createUpdateNotice(deps);
+  const scheduled = createUpdateNotice({ ...deps, alone: createAlone({ ...lock, tries: LINE_TRIES }) });
   // Not from the folder of the skill or of the work: Windows does not let anybody move or replace a folder that a program runs in.
   const start = (): void => {
     processes.start([...self, 'update', '--check'], { cwd: path.parse(folder).root });
   };
-  return { look: notice.look, start, run: async (wanted) => act(notice, wanted) };
+  return { look: notice.look, start, run: async (wanted) => act(notice, wanted), line: scheduled.line };
 };

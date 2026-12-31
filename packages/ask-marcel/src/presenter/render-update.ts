@@ -14,3 +14,6 @@ export type UpdateView = {
 };
 
 export const renderUpdate = (update: UpdateView): string => toJsonDocument(update);
+
+// `update --line`: a scheduled run adds the line to its last message. Null: it says nothing.
+export const renderUpdateLine = (update: { readonly line: string | null }): string => toJsonDocument(update);
