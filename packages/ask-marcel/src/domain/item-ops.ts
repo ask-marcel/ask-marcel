@@ -210,12 +210,14 @@ type Add = Extract<ItemOperation, { readonly op: 'add' }>;
 
 // A task of To Do or Planner that waits for a person now is still one piece of work. An add of this task makes no second item, and
 // it changes neither the title nor the chase date, nor a key that the item has (the thread of the chase): the answer names the item, and an earlier date of the task.
+// A deadline goes to an item that has none: it must not get lost.
 const waitingTaskOf = ({ items }: ItemBook, { kind, keys }: Pick<Add, 'kind' | 'keys'>): Item | undefined =>
   kind === 'task' && keys?.task !== undefined ? items.find((item) => item.kind === 'waiting' && item.state === 'open' && item.keys.task === keys.task) : undefined;
 
-const alreadyWaiting = (book: ItemBook, item: Item, { due, keys, links }: ItemFields, now: string): Step => {
+const alreadyWaiting = (book: ItemBook, item: Item, { due, deadline, keys, links }: ItemFields, now: string): Step => {
   const isEarlier = typeof due === 'string' && (item.due === null || due < item.due);
-  const after = withFields(item, { keys: { ...keys, ...item.keys }, links: { ...links, ...item.links } }, now);
+  const missing = typeof item.deadline === 'string' ? {} : { deadline };
+  const after = withFields(item, { ...missing, keys: { ...keys, ...item.keys }, links: { ...links, ...item.links } }, now);
   return { book: { ...book, items: replaced(book, after) }, change: { op: 'add', id: item.id, result: 'already-waiting', ...(isEarlier && { taskDue: due }) } };
 };
 

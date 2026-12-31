@@ -31,6 +31,15 @@ describe('the deadline of an item', () => {
     expect(itemIn(after(book, { op: 'update', id: 1, deadline: null }))).toHaveProperty('deadline', null);
   });
 
+  it('of a task that waits for a person already goes to that item, when it has none', () => {
+    const waiting = { op: 'add', kind: 'waiting', title: 'Waiting for the figures', keys: { task: 'T1' } };
+    const task = { op: 'add', kind: 'task', title: 'Figures', deadline: '2026-12-09', keys: { task: 'T1' } };
+
+    expect(after(EMPTY_BOOK, waiting, task).items).toMatchObject([{ kind: 'waiting', title: 'Waiting for the figures', deadline: '2026-12-09' }]);
+    expect(itemIn(after(EMPTY_BOOK, { ...waiting, deadline: '2026-12-14' }, task))).toHaveProperty('deadline', '2026-12-14');
+    expect(itemIn(after(EMPTY_BOOK, waiting, { ...task, deadline: undefined }))).not.toHaveProperty('deadline');
+  });
+
   it.each(['tomorrow', '2026-02-30', 9, ''])('must be a day: %p', (deadline) => {
     expect(parseOperations(JSON.stringify({ operations: [{ op: 'update', id: 1, deadline }] }))).toEqual({
       ok: false,
