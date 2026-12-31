@@ -33,8 +33,9 @@ const REFUSALS: ReadonlySet<unknown> = new Set([
   'PreconditionFailed',
 ]);
 
-// The write tool did not start: the work of an earlier move of the same task is open, or cannot be read.
-const NOT_STARTED: ReadonlySet<unknown> = new Set(['todo_move_not_finished', 'work_running', 'work_unreadable']);
+// The write tool did not start: the work of an earlier move of the same task is open, or cannot be read, or the dates of the task did
+// not come in the time zone of the mailbox. The tool reads them before the change.
+const NOT_STARTED: ReadonlySet<unknown> = new Set(['todo_move_not_finished', 'work_running', 'work_unreadable', 'todo_dates_not_in_zone']);
 
 type Fields = Readonly<Record<string, unknown>>;
 

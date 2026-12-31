@@ -17,7 +17,7 @@ Do it when `check` gives `storeSetUp: false`: the store has no source, so `colle
 
 ## 2. More sources, at the end of the first run
 
-1. First tell the owner in plain words what the run did and why: "To start fast, I copied only the last 3 days of your mail, calendar, tasks and chats to this computer. Each run adds the new items, so this copy grows by itself. When a draft needs an older mail or document, I search it live." Do not use "sync", "store" or "background" alone in this message: say what happens.
+1. First tell the owner in plain words what the run did and why: "To start fast, I copied only the last 3 days of your mail, calendar, tasks and chats to this computer. Each run adds the new items, so this copy grows by itself. When a draft needs an older mail or document, I search it live." With a copy older than this run, leave out its first sentence, and say that the copy was there already. Do not use "sync", "store" or "background" alone in this message: say what happens.
 2. Then ask one choice question with more than one answer permitted. No choice is also a valid answer. Ask: "Do you also want a local copy of these sources?" Give no "(Recommended)" option.
 
    | Option | Its line | Flags |
@@ -79,10 +79,10 @@ The steps:
 2. Run the dry run: `<ask-marcel> store-prune --workspace <workspace> --days 30 --keep-folder "<own action folder>" --keep-folder "<waiting for others folder>"`. It deletes nothing and keeps no setting. `summary` gives each source's counts to prune and keep, and size to free.
 3. Tell the owner in plain words what the limit does, what stays, and the lines of `summary`. Say that a OneNote page nobody edited for `<n>` days leaves the store. Say that no clean-up deletes the owner's own words, and where such notes go (the list above). Then ask one choice question: "Keep only the last 30 days on this computer, in each source: mail, calendar, tasks, chats, team posts, group inboxes, OneNote pages and files? The older items stay in Microsoft 365." Options: "30 days (Recommended)", "90 days", "No limit".
 4. The yes holds only for the number and folders of the dry run. For others, do a new dry run and ask again.
-5. On a yes, run the same command with `--apply`. It prunes, and keeps the setting in `.marcel/store-prune.json`. Tell the owner the lines "pruned" and "freed" of `summary`. Then `collect` prunes after each store update that is done: its result has the row `{ "source": "prune", "status": "done" }`.
+5. On a yes, run the same command with `--apply`. It prunes, and keeps the setting in `.marcel/store-prune.json`. Tell the owner the lines "pruned" and "freed" of `summary`, and that a source added later goes back only `<n>` days too. Then `collect` prunes after each store update that is done: its result has the row `{ "source": "prune", "status": "done" }`.
 6. For no limit, run `<ask-marcel> store-prune --off --workspace <workspace>`. It deletes nothing.
 
-`store-prune` refuses while a store sync runs, and on a store with no source: offer it again at the next run. A prune that fails keeps no setting. With a limit, a later `store-setup` copies no item older than the limit.
+`store-prune` refuses while a store sync runs, and on a store with no source: offer it again at the next run. A prune that fails keeps no setting.
 
 `changes` gives `pruned`: the count of the mails that a prune removed. No pruned item of any kind is news or an owner's change. `check` gives `store`: `megabytes`, `pruneDays` (`null` with no limit) and `keptSkip`.
 
