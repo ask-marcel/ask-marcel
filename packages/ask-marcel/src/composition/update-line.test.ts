@@ -2,10 +2,11 @@ import { afterEach, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { Release } from '../domain/release-name.ts';
 import { renderUpdate, renderUpdateLine, renderUpdateQuestion } from '../presenter/render-update.ts';
 import { installFetchMock } from '../test-helpers/fetch-mock.ts';
 import { createProcessesFake } from '../test-helpers/processes-fake.ts';
-import { parseOptions } from './options.ts';
+import { parseOptions, USAGE } from './options.ts';
 import type { Updates } from './updates.ts';
 import { updatesFor, userFolderOf } from './updates.ts';
 
@@ -42,6 +43,8 @@ it('the question of a run and the answer to an owner, on a real disk', async () 
   const { updates, folder } = newUser();
   const { question } = await updates.ask();
   expect(question).toMatchObject({ installed: 'test-2', newest: 'test-3', isNewer: true });
+  expect(await updates.ask()).toMatchObject({ question: { newest: 'test-3' } });
+  expect(await updates.run({ kind: 'later', release: 'test-3' as Release })).toMatchObject({ ok: true });
   expect(await updates.ask()).toEqual({ question: null });
   expect(await updates.run({ kind: 'now' })).toMatchObject({ ok: true, value: { isNewer: true, looked: true } });
   expect(readdirSync(folder)).toEqual(['update.json']);
@@ -68,6 +71,10 @@ it('the command line takes it, alone', () => {
   expect(parseOptions(['update', '--line'], 'C:/here')).toEqual({ ok: true, value: { command: 'update', act: { kind: 'line' } } });
   expect(parseOptions(['update', '--line', '--off'], 'C:/here').ok).toBe(false);
   expect(JSON.parse(renderUpdateLine({ line: null }))).toEqual({ line: null });
+
+  expect(parseOptions(['update', '--later', '1.4.0'], 'C:/here')).toEqual({ ok: true, value: { command: 'update', act: { kind: 'later', release: '1.4.0' as Release } } });
+  for (const flag of ['--line', '--ask', '--now', '--later <version>']) expect(USAGE).toContain(flag);
+  for (const wrong of [['--later'], ['--later', 'soon!'], ['--later', '1.4.0', '--skip', '1.4.0']]) expect(parseOptions(['update', ...wrong], 'C:/here').ok).toBe(false);
 
   for (const kind of ['ask', 'now']) expect(parseOptions(['update', `--${kind}`], 'C:/here')).toMatchObject({ ok: true, value: { command: 'update', act: { kind } } });
   expect(JSON.parse(renderUpdateQuestion({ question: null }))).toEqual({ question: null });

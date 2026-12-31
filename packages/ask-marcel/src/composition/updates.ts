@@ -30,6 +30,7 @@ export const mayAskOf = (isPackage: boolean, environment: Environment): boolean 
 
 const act = async (notice: UpdateNotice, wanted: UpdateAct): Promise<Result<UpdateAnswer, StepError>> => {
   if (wanted.kind === 'skip') return notice.skip(wanted.release);
+  if (wanted.kind === 'later') return notice.later(wanted.release);
   if (wanted.kind === 'on' || wanted.kind === 'off') return notice.turn(wanted.kind);
   if (wanted.kind === 'now') return notice.now();
   return wanted.kind === 'check' ? notice.check() : notice.tell();

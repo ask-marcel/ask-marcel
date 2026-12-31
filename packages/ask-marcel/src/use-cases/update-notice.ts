@@ -45,15 +45,18 @@ export type UpdateNotice = {
   readonly look: () => Promise<{ readonly notice: Release | null; readonly isDue: boolean }>;
   // The check in the background.
   readonly check: () => Promise<Result<UpdateAnswer, StepError>>;
-  // The owner hears about the version now: the quiet days start here, and only here.
+  // The owner hears about the version now: the quiet days start here, and with `now` and `later`.
   readonly tell: () => Promise<Result<UpdateAnswer, StepError>>;
   // One line for the last message of a scheduled run, or null. It waits for the check itself: an app that ends the programs of a command
   // with it cuts the check in the background. What fails here gives null, never an error: such a run has nobody who could do something.
   readonly line: () => Promise<UpdateLine>;
-  // The question at the end of a run with the owner, or null. It looks like the line, and starts the quiet days when it asks.
+  // The question at the end of a run with the owner, or null. It looks like the line. It starts no quiet days: a run that
+  // cannot ask would use them up, and the owner would never hear of the version.
   readonly ask: () => Promise<UpdateQuestion>;
   // The owner asks if there is a newer version: it looks each time, also after a look of today, and says if GitHub answered.
   readonly now: () => Promise<Result<UpdateAnswer, StepError>>;
+  // The owner heard the question and wants no answer now: the quiet days of this version start.
+  readonly later: (release: Release) => Promise<Result<UpdateAnswer, StepError>>;
   readonly skip: (release: Release) => Promise<Result<UpdateAnswer, StepError>>;
   readonly turn: (checks: 'on' | 'off') => Promise<Result<UpdateAnswer, StepError>>;
 };
@@ -122,27 +125,24 @@ const answered = async (deps: UpdateDeps, change: (state: UpdateState) => Update
   return state.ok ? ok(answerOf(deps, state.value)) : state;
 };
 
-type Choice = (state: UpdateState, installed: Release, today: string) => Release | null;
-type Heard = { readonly release: Release; readonly state: UpdateState };
-
-// The version that a run names now, with its note in the file. Two runs at the same moment: the second one finds the note of the first.
-// Undefined: nothing to say, or no note, because then the same words would come again in each run of the day.
-const heardInRun = async (deps: UpdateDeps, pick: Choice, note: (state: UpdateState, release: Release, now: Date) => UpdateState): Promise<Heard | undefined> => {
-  if (!deps.mayAsk) return undefined;
-  await askOnce(deps, { isDue: isRunLookDue, notes: ['triedOn', 'runTriedOn'] });
-  const now = deps.clock.now();
-  const found: { release: Release | null } = { release: null };
-  const noted = await changeState(deps, (state) => {
-    found.release = pick(state, deps.installed, localDay(now));
-    return found.release === null ? state : note(state, found.release, now);
-  });
-  return found.release !== null && noted.ok ? { release: found.release, state: noted.value } : undefined;
+// The own look of a run. False: the file cannot hold its note, so an answer of the owner could not be kept either.
+const lookInRun = async (deps: UpdateDeps): Promise<boolean> => {
+  if (!deps.mayAsk) return false;
+  const asked = await askOnce(deps, { isDue: isRunLookDue, notes: ['triedOn', 'runTriedOn'] });
+  return asked.ok;
 };
 
 const lineNow = async (deps: UpdateDeps): Promise<UpdateLine> => {
-  const heard = await heardInRun(deps, lineOf, (state, release, now) => namedOf(state, release, localDay(now)));
-  if (heard === undefined) return { line: null };
-  return { line: `A new version of Ask Marcel is ready: ${heard.release}. You have ${deps.installed}. Say "update Ask Marcel" if you want it.` };
+  if (!(await lookInRun(deps))) return { line: null };
+  const today = localDay(deps.clock.now());
+  const found: { release: Release | null } = { release: null };
+  const noted = await changeState(deps, (state) => {
+    found.release = lineOf(state, deps.installed, today);
+    return found.release === null ? state : namedOf(state, found.release, today);
+  });
+  // With no note, the same line would come again in each run of the day.
+  if (found.release === null || !noted.ok) return { line: null };
+  return { line: `A new version of Ask Marcel is ready: ${found.release}. You have ${deps.installed}. Say "update Ask Marcel" if you want it.` };
 };
 
 const tellNow = async (deps: UpdateDeps): Promise<Result<UpdateAnswer, StepError>> =>
@@ -170,8 +170,9 @@ export const createUpdateNotice = (deps: UpdateDeps): UpdateNotice => ({
   },
   line: async () => lineNow(deps),
   ask: async () => {
-    const heard = await heardInRun(deps, noticeOf, toldOf);
-    return { question: heard === undefined ? null : answerOf(deps, heard.state) };
+    const state = (await lookInRun(deps)) ? await readState(deps) : undefined;
+    if (state?.ok !== true || noticeOf(state.value, deps.installed, localDay(deps.clock.now())) === null) return { question: null };
+    return { question: answerOf(deps, state.value) };
   },
   now: async () => {
     const asked = await askOnce(deps, { isDue: () => true, notes: ['triedOn'] });
@@ -179,6 +180,7 @@ export const createUpdateNotice = (deps: UpdateDeps): UpdateNotice => ({
     const told = await tellNow(deps);
     return told.ok ? ok({ ...told.value, looked: asked.value.looked }) : told;
   },
+  later: async (release) => answered(deps, (state) => toldOf(state, release, deps.clock.now())),
   skip: async (release) => answered(deps, (state) => ({ ...state, skipped: release })),
   turn: async (checks) => answered(deps, (state) => ({ ...state, checks })),
 });

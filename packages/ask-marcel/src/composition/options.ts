@@ -154,13 +154,14 @@ export type Options =
 // `wait`: run the sync and wait for its end. `background`: start it in a new process and return at once.
 // `child`: that process, with the start time of its sync (`--sync-child <time>`, given by `--background` only).
 export type SetupRun = { readonly kind: 'wait' } | { readonly kind: 'background' } | { readonly kind: 'child'; readonly startedAt: string };
-export type UpdateAct = { readonly kind: 'tell' | 'now' | 'check' | 'on' | 'off' } | { readonly kind: 'skip'; readonly release: Release };
+export type UpdateAct = { readonly kind: 'tell' | 'now' | 'check' | 'on' | 'off' } | { readonly kind: 'skip' | 'later'; readonly release: Release };
 export type OptionsError = { readonly message: string };
 
 export const USAGE = [
   'Usage: ask-marcel --version',
   '       ask-marcel paths [--tz <zone>]',
   '       ask-marcel update [--skip <version> | --off | --on]',
+  '         (in a run: update --ask | --later <version> | --line, and when the owner asks: update --now)',
   '       ask-marcel plugins [--workspace <folder>] [--draft <name>] [--catalog [<name>]] [--refuse <name> --shown <fingerprint>]',
   '       ask-marcel plugins approve <name> [<name>]... [--shown <fingerprint>] [--workspace <folder>]',
   '       ask-marcel check [--workspace <folder>] [--store <folder>] [--accept <file>]...',
@@ -432,11 +433,12 @@ const UPDATE_ACTS = ['check', 'on', 'off', 'line', 'ask', 'now'] as const;
 
 const updateOptions = ({ flags }: Context): Result<Options, OptionsError> => {
   const acts = UPDATE_ACTS.filter((kind) => flags.includes(`--${kind}`));
-  const isSkip = flags.includes('--skip');
-  if (acts.length + Number(isSkip) > 1) return refuse('update takes one of --skip, --off and --on, not two');
-  if (!isSkip) return ok({ command: 'update', act: { kind: acts[0] ?? 'tell' } });
-  const release = releaseOf(flagOf(flags, '--skip', ''));
-  return release === undefined ? refuse('update --skip needs a version, for example test-2 or 0.1.0') : ok({ command: 'update', act: { kind: 'skip', release } });
+  const answers = (['skip', 'later'] as const).filter((kind) => flags.includes(`--${kind}`));
+  const [answer] = answers;
+  if (acts.length + answers.length > 1) return refuse('update takes one of --skip, --off and --on, not two');
+  if (answer === undefined) return ok({ command: 'update', act: { kind: acts[0] ?? 'tell' } });
+  const release = releaseOf(flagOf(flags, `--${answer}`, ''));
+  return release === undefined ? refuse(`update --${answer} needs a version, for example test-2 or 0.1.0`) : ok({ command: 'update', act: { kind: answer, release } });
 };
 
 const backgroundOptions = ({ flags, workspace, home, store, marker }: Context): Result<Options, OptionsError> => {
