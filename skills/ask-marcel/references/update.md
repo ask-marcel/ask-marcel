@@ -41,7 +41,7 @@ Run `update`. When `isNewer` is true, add this line under the sources: "A new ve
 - **With a zip:** `INSTALL.md`.
 - **After the update**, each plugin stays on, also one that starts Ask Marcel. Only a change between the normal zip and the Bun zip turns that one off: show it and ask again (`plugins.md`, section 1). This is only on Windows, because the command must change there. One that is off all the same is in `waiting` of `plugins`, in `waitingPlugins` of `collect`, and in the plan. Name it. The owner says: "Ask Marcel, switch on the plugin <name>" (`plugins.md`, section 1).
 
-When the owner asks what the check sends: at most once a day it reads one public file on GitHub. GitHub sees the internet address of the computer, as at a download. Nothing goes to the people who make Ask Marcel.
+When the owner asks what the check sends: once a day it reads one public file on GitHub, or a second time when the first one gave no answer. GitHub sees the internet address of the computer, as at a download. Nothing goes to the people who make Ask Marcel.
 
 ## 5. Before the old program goes
 

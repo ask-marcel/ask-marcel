@@ -4,7 +4,7 @@ import type { Release } from '../domain/release-name.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { UpdateState } from '../domain/update-state.ts';
-import { isCheckDue, lineOf, localDay, namedOf, NEW_STATE, newerThan, noticeOf, stateOf, toldOf } from '../domain/update-state.ts';
+import { isCheckDue, isLineDue, lineOf, localDay, namedOf, NEW_STATE, newerThan, noticeOf, stateOf, toldOf } from '../domain/update-state.ts';
 import type { Alone } from './alone.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
@@ -72,14 +72,18 @@ const changeState = async (deps: UpdateDeps, change: (state: UpdateState) => Upd
     return written.ok ? ok(after) : failed(`cannot write ${deps.stateFile}: ${written.error.message}`);
   });
 
-// The day is written before the question goes out: a check that fails, or that a kill cuts, is not done again on that day. The
-// question runs outside the lock, so an answer of the owner never waits for GitHub.
-const askOnce = async (deps: UpdateDeps, isDue: (state: UpdateState, today: string) => boolean): Promise<Result<UpdateState, StepError>> => {
+type DayNote = 'triedOn' | 'lineTriedOn';
+type Ask = { readonly isDue: (state: UpdateState, today: string) => boolean; readonly notes: ReadonlyArray<DayNote> };
+
+// The day is written before the question goes out: a check that fails, or that a kill cuts, is not done again on that day. Only
+// the line of a scheduled run has its own note, so it can ask after a check that was cut: two questions on such a day. The question
+// runs outside the lock, so an answer of the owner never waits for GitHub.
+const askOnce = async (deps: UpdateDeps, { isDue, notes }: Ask): Promise<Result<UpdateState, StepError>> => {
   const today = localDay(deps.clock.now());
   const claim = { isOurs: false };
   const claimed = await changeState(deps, (state) => {
     claim.isOurs = deps.mayAsk && isDue(state, today);
-    return claim.isOurs ? { ...state, triedOn: today } : state;
+    return claim.isOurs ? { ...state, ...Object.fromEntries(notes.map((note) => [note, today])) } : state;
   });
   if (!claimed.ok || !claim.isOurs) return claimed;
   const text = await deps.feed.read();
@@ -108,7 +112,7 @@ const answered = async (deps: UpdateDeps, change: (state: UpdateState) => Update
 
 const lineNow = async (deps: UpdateDeps): Promise<UpdateLine> => {
   if (!deps.mayAsk) return { line: null };
-  await askOnce(deps, isCheckDue);
+  await askOnce(deps, { isDue: isLineDue, notes: ['triedOn', 'lineTriedOn'] });
   const today = localDay(deps.clock.now());
   const found: { release: Release | null } = { release: null };
   // Two runs at the same moment: the second one finds the note of the first.
@@ -130,12 +134,12 @@ export const createUpdateNotice = (deps: UpdateDeps): UpdateNotice => ({
     return { notice: noticeOf(state.value, deps.installed, today), isDue: isCheckDue(state.value, today) };
   },
   check: async () => {
-    const state = await askOnce(deps, isCheckDue);
+    const state = await askOnce(deps, { isDue: isCheckDue, notes: ['triedOn'] });
     return state.ok ? ok(answerOf(deps, state.value)) : state;
   },
   // An owner who asks for it gets an answer also after "stop", but not a second question to GitHub on the same day.
   tell: async () => {
-    const state = await askOnce(deps, ({ triedOn }, today) => triedOn !== today);
+    const state = await askOnce(deps, { isDue: ({ triedOn }, today) => triedOn !== today, notes: ['triedOn'] });
     if (!state.ok) return state;
     return answered(deps, (now) => {
       const newer = newerThan(deps.installed, now);

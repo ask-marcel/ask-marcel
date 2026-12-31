@@ -19,15 +19,16 @@ type World = {
   readonly notice: UpdateNotice;
   readonly asked: () => number;
   readonly kept: () => unknown;
-  readonly set: { news: Result<string, ReleaseFeedError>; now: Date };
+  readonly set: { news: Result<string, ReleaseFeedError>; now: Date; isCut: boolean };
 };
 const newWorld = (more: Partial<UpdateDeps> = {}, seed: FilesFakeSeed = {}): World => {
   const files = createFilesFake(seed);
-  const set: World['set'] = { news: ON_GITHUB, now: new Date(2026, 11, 30, 7) };
+  const set: World['set'] = { news: ON_GITHUB, now: new Date(2026, 11, 30, 7), isCut: false };
   const count = { asked: 0 };
   const feed: UpdateDeps['feed'] = {
     read: async () => {
       count.asked += 1;
+      if (set.isCut) throw new Error('the app ended the program');
       return set.news;
     },
   };
@@ -42,6 +43,15 @@ const newWorld = (more: Partial<UpdateDeps> = {}, seed: FilesFakeSeed = {}): Wor
     mayAsk: true,
   };
   return { notice: createUpdateNotice({ ...deps, ...more }), asked: () => count.asked, set, kept: () => stateOf(files.written[FILE] ?? '') };
+};
+
+// The app ends the check in the background right after its note of the day: no answer of GitHub is kept.
+const cut = async ({ notice, set, kept }: World, day: number): Promise<void> => {
+  set.now = new Date(2026, 11, day, 7);
+  set.isCut = true;
+  await expect(notice.check()).rejects.toThrow('the app ended the program');
+  set.isCut = false;
+  expect(kept()).toMatchObject({ triedOn: `2026-12-${String(day)}` });
 };
 
 describe('the line of a scheduled run', () => {
@@ -85,6 +95,52 @@ describe('the line of a scheduled run', () => {
 
     for (const { notice } of [skipped, stopped, same, forbidden]) expect(await notice.line()).toEqual(NOTHING);
     expect([stopped.asked(), forbidden.asked()]).toEqual([0, 0]);
+  });
+});
+
+describe('the app ends the check in the background right after its note of the day', () => {
+  it('the line asks by itself, and comes on two days one after the other', async () => {
+    const world = newWorld();
+    for (const [day, requests] of [
+      [30, 2],
+      [31, 4],
+    ] as const) {
+      await cut(world, day);
+      expect(await world.notice.line()).toEqual(NEWS);
+      expect(await world.notice.line()).toEqual(NOTHING);
+      expect(world.asked()).toBe(requests);
+    }
+  });
+
+  it('with GitHub away, two lines on one day ask one time, and the next day asks again', async () => {
+    const world = newWorld();
+    await cut(world, 30);
+    world.set.news = err({ kind: 'not-reached', message: 'offline' });
+    expect(await world.notice.line()).toEqual(NOTHING);
+    world.set.news = ON_GITHUB;
+    expect(await world.notice.line()).toEqual(NOTHING);
+    expect(world.asked()).toBe(2);
+
+    await cut(world, 31);
+    expect(await world.notice.line()).toEqual(NEWS);
+  });
+
+  it('after an answer of today, the line does not ask, and after a line no check is due', async () => {
+    const [checked, lined] = [newWorld(), newWorld()];
+    await checked.notice.check();
+    expect(await checked.notice.line()).toEqual(NEWS);
+
+    lined.set.news = err({ kind: 'not-reached', message: 'offline' });
+    await lined.notice.line();
+    await lined.notice.check();
+    expect(await lined.notice.look()).toEqual({ notice: null, isDue: false });
+    expect([checked.asked(), lined.asked()]).toEqual([1, 1]);
+  });
+
+  it('after "stop" the line never asks', async () => {
+    const world = newWorld({}, { texts: { [FILE]: '{"checks":"off","triedOn":"2026-12-30"}' } });
+    expect(await world.notice.line()).toEqual(NOTHING);
+    expect(world.asked()).toBe(0);
   });
 });
 
