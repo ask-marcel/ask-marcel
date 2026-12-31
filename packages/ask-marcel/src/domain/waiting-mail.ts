@@ -117,23 +117,35 @@ export const waitingMailAfter = (before: string, now: ReadonlyArray<WaitingMail>
 
 export const closedWaitingMail = (before: string, startedAt: string): string => textOf(parsed(before).map((one) => asClosed(one, startedAt)));
 
+// The counts of what the update did not come to. The first page of a long plan has them too, because new mail can be missing.
+export const notReadLines = (text: string, { startedAt }: Pick<Run, 'startedAt'>): ReadonlyArray<string> =>
+  parsed(text)
+    .filter(({ shownIn, isCount }) => isCount && shownIn === startedAt)
+    .map(({ line }) => line);
+
 // The lines for the plan of this run. `changes` marked them.
 export const waitingMailLines = (text: string, { startedAt }: Pick<Run, 'startedAt'>): ReadonlyArray<string> => {
   const mails = parsed(text);
   const told = mails.filter(({ shownIn }) => shownIn === startedAt);
   const later = mails.filter(({ shownIn, waits }) => waits && shownIn === null).length;
   const more = later === 0 ? [] : [`- **Not complete in your copy:** and ${later} more. The next plan names them.`];
-  const inOrder = [...told.filter(({ isCount }) => isCount), ...told.filter(({ isCount }) => !isCount)];
-  return [...inOrder.map(({ line }) => line), ...more];
+  return [...notReadLines(text, { startedAt }), ...told.filter(({ isCount }) => !isCount).map(({ line }) => line), ...more];
 };
 
 // Also when a plan told it before: the mail of this plan is then not complete.
 export const hasWaitingMail = (text: string): boolean => parsed(text).some(({ waits }) => waits);
 
-export const withWaitingMail = (digest: string, lines: ReadonlyArray<string>): string => {
+// The sync tool gives only the number of the folders, so the agent finds their new mail live.
+const LOOK_LIVE = [
+  'The update did not read all mail, so look live before the triage, as `references/folder-roles.md`, section 3, says: list all mail folders with their counts, and read the new mail that the copy does not have.',
+  'Only read. Start with the folders that have new mail, and name in the plan what you did not look at.',
+  '',
+];
+
+export const withWaitingMail = (digest: string, lines: ReadonlyArray<string>, hasNotRead: boolean): string => {
   if (lines.length === 0) return digest;
   const live = 'When this run needs one of these conversations, read it live with `ask-marcel-office-read`.';
   const plan = 'Do not stop this run as one with nothing new: make the plan.';
-  const section = ['## Tell the owner: mail that is not complete in the copy', '', ...lines, '', live, plan].join('\n');
+  const section = ['## Tell the owner: mail that is not complete in the copy', '', ...lines, '', ...(hasNotRead ? LOOK_LIVE : []), live, plan].join('\n');
   return digest.replace('\n\n', () => `\n\n${section}\n\n`);
 };

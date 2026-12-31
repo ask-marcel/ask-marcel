@@ -6,6 +6,7 @@ import { createFilesFake } from '../test-helpers/files-fake.ts';
 import type { FilesFake } from '../test-helpers/files-fake.ts';
 import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
+import { LATER } from '../test-helpers/week-world.ts';
 import { createDone } from './done.ts';
 import { createPlan } from './plan.ts';
 
@@ -26,6 +27,8 @@ const SOURCES = [
   { source: 'ask-marcel-office-sync', status: 'done', seconds: 1 },
   { source: 'commits', status: 'done', seconds: 1 },
 ];
+// The items of a plan that is long enough for a first page.
+const LONG_LIST = JSON.stringify({ nextId: 9999, items: LATER });
 const PUMPS = { source_kind: 'group', source: 'Pumps' };
 
 const lineOf = (name: string, read: number): string =>
@@ -287,6 +290,39 @@ describe('mail that an update did not reach', () => {
 
     await world.update(at(8), [slow('Page changed', 40), ...counts]);
     expect(await toldBy(world, at(8))).toEqual(lines);
+  });
+
+  it.each([
+    ['folders', [left(35, 'folders')]],
+    ['conversations of a group', [slow('Page changed', 12), left(12, 'threads', PUMPS)]],
+  ])('makes the digest ask for a live look, and only for reading: %s', async (_, rows) => {
+    const world = newWorld();
+    await world.update(at(7), rows);
+
+    const { digest } = await world.changes(at(7));
+
+    expect(digest).toContain(
+      '\n\nThe update did not read all mail, so look live before the triage, as `references/folder-roles.md`, section 3, says: list all mail folders with their counts, and read the new mail that the copy does not have.\nOnly read. Start with the folders that have new mail, and name in the plan what you did not look at.\n\nWhen this run needs'
+    );
+  });
+
+  it('is on the first page of a long plan and in its annex, and a conversation is only in the annex', async () => {
+    const world = newWorld();
+    await world.files.writeText(`${HOME}/items.json`, LONG_LIST);
+    await world.update(at(7), [slow('Page changed', 12), left(35, 'folders')]);
+    await world.changes(at(7));
+
+    const count = leftLine('35 folders of your mailbox');
+    expect(await world.plan(at(7))).toEqual([count, count, lineOf('Page changed', 12)]);
+  });
+
+  it('is not on the first page when the last update read all', async () => {
+    const world = newWorld();
+    await world.files.writeText(`${HOME}/items.json`, LONG_LIST);
+    await world.update(at(7), [slow('Page changed', 12)]);
+    await world.changes(at(7));
+
+    expect(await world.plan(at(7))).toEqual([lineOf('Page changed', 12)]);
   });
 });
 

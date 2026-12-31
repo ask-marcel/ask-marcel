@@ -30,3 +30,15 @@ The folder with the waiting-for-others role is only a view: at each clean-up, th
 3. Write `memory/folder-rules.md` with the owner's answers. Delete the draft file after the owner's yes.
 
 **An old `folder-rules.md` with no Role column:** ask the role of each folder one time, then write the file again with the Role column.
+
+## 3. Mail that an update did not read
+
+The digest says "Not read yet" with a number of folders or conversations. The update gives no names, so look live with `ask-marcel-office-read`, before the triage. Only read: move nothing, and mark nothing as read.
+
+1. `list-mail-folders-delta` gives all the folders at each depth, with their counts. Follow `next-page`. If it fails, use `list-mail-folders`, and `list-mail-child-folders` for each folder that has some.
+2. `list-mail-messages --filter "receivedDateTime ge <since>" --select id,subject,from,receivedDateTime,conversationId,parentFolderId,bodyPreview --orderby "receivedDateTime desc" --top 200` gives the new mail of all folders in one list. `<since>` is the value of `changes`. `parentFolderId` tells the folder of step 1. Use `next-page` at most 4 times.
+3. Leave out Sent Items, Drafts, Outbox, Deleted Items and Junk Email, and each mail that the digest or the store has (the same sender, subject and time). Give the others to the triage as news.
+4. If step 2 fails or has still more pages: take the folders one by one with `list-mail-folder-messages --mail-folder-id <folder>` and the same options. First the folders that the last plan names as not looked at, for the last 7 days. Then those with unread mail, the highest count first. At most 20 folders in one run.
+5. Write in "Need to know" which folders you did not look at: at most 5 names, then the number of the others. If you looked at all, say so.
+
+For a group: `list-group-threads`, the newest first, and only the threads after `<since>`.

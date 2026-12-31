@@ -1,5 +1,5 @@
 import type { WaitingMail } from '../domain/waiting-mail.ts';
-import { closedWaitingMail, hasWaitingMail, waitingMailAfter, waitingMailLines, waitingNow, withWaitingMail } from '../domain/waiting-mail.ts';
+import { closedWaitingMail, hasWaitingMail, notReadLines, waitingMailAfter, waitingMailLines, waitingNow, withWaitingMail } from '../domain/waiting-mail.ts';
 import { lastUpdateOf } from './failed-sources.ts';
 import type { Files } from './ports/files.ts';
 import { problemsAfter } from './small-fetch.ts';
@@ -43,13 +43,13 @@ export const waitingMailNews = async ({ files, store, home }: Places, startedAt:
   const after = waitingMailAfter(before, now, { startedAt, pending: await textAt(files, `${home}/pending-run.json`) });
   await files.writeText(pathOf(home), after);
   const lines = waitingMailLines(after, { startedAt });
-  return { isTold: lines.length > 0, inDigest: (digest) => withWaitingMail(digest, lines) };
+  return { isTold: lines.length > 0, inDigest: (digest) => withWaitingMail(digest, lines, notReadLines(after, { startedAt }).length > 0) };
 };
 
-type MailForPlan = { readonly waitingMail: ReadonlyArray<string>; readonly hasWaitingMail: boolean };
+type MailForPlan = { readonly waitingMail: ReadonlyArray<string>; readonly notReadMail: ReadonlyArray<string>; readonly hasWaitingMail: boolean };
 export const waitingMailForPlan = async (files: Files, home: string, startedAt: string): Promise<MailForPlan> => {
   const text = await textAt(files, pathOf(home));
-  return { waitingMail: waitingMailLines(text, { startedAt }), hasWaitingMail: hasWaitingMail(text) };
+  return { waitingMail: waitingMailLines(text, { startedAt }), notReadMail: notReadLines(text, { startedAt }), hasWaitingMail: hasWaitingMail(text) };
 };
 
 // After the close of a run: the owner heard it.
