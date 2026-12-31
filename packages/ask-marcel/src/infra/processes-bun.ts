@@ -97,6 +97,12 @@ const stopTree = async (pid: number): Promise<void> => {
 type Running = { readonly pids: Set<number>; readonly isStopped: () => boolean };
 const never = async (): Promise<never> => Promise.withResolvers<never>().promise;
 
+// The last words of a program that was stopped can say what it was doing.
+const timedOut = (timeoutMs: number, text: string): ProcessError => {
+  const output = text.trim().slice(-OUTPUT_LIMIT);
+  return { kind: 'timed-out', message: `stopped after ${timeoutMs / MS_IN_SECOND} seconds`, ...(output !== '' && { output }) };
+};
+
 // The time limit is hard: at the limit, the call stops the program with the programs that it started, closes the pipes
 // and returns, also when one of them lives on. A program that ended by itself can leave one that keeps the pipes (a
 // helper of git or ssh): the call then returns after a short wait, and does not stop it.
@@ -120,10 +126,7 @@ const runProcess = async (resolve: Resolve, running: Running, command: ReadonlyA
     // With the pipes closed, a program that did not stop does not keep this one alive.
     child.unref();
     const [stdout = '', stderr = ''] = pipes.map((pipe) => pipe.text());
-    if (exitCode === LATE) {
-      const output = `${stdout}\n${stderr}`.trim().slice(-OUTPUT_LIMIT);
-      return err({ kind: 'timed-out', message: `stopped after ${options.timeoutMs / MS_IN_SECOND} seconds`, ...(output !== '' && { output }) });
-    }
+    if (exitCode === LATE) return err(timedOut(options.timeoutMs, `${stdout}\n${stderr}`));
     return ok({ exitCode, output: options.wholeStdout === true ? stdout : shortOf(`${stdout}${stderr}`, exitCode) });
   } catch (error) {
     return err({ kind: 'not-started', message: formatError(error) });
