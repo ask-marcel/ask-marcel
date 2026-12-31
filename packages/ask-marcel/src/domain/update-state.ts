@@ -15,9 +15,12 @@ export type UpdateState = {
   readonly quietUntil: string | null;
   // The owner said "not this version".
   readonly skipped: Release | null;
+  // The last line of a scheduled run: this version, on this day. It starts no quiet days.
+  readonly named: Release | null;
+  readonly namedOn: string | null;
 };
 
-export const NEW_STATE: UpdateState = { checks: 'on', checkedOn: null, triedOn: null, newest: null, told: null, quietUntil: null, skipped: null };
+export const NEW_STATE: UpdateState = { checks: 'on', checkedOn: null, triedOn: null, newest: null, told: null, quietUntil: null, skipped: null, named: null, namedOn: null };
 
 const QUIET_DAYS = 7;
 const MS_IN_DAY = 86_400_000;
@@ -39,6 +42,8 @@ export const stateOf = (text: string): UpdateState => {
     told: releaseOf(fields['told']) ?? null,
     quietUntil: dayOf(fields['quietUntil']),
     skipped: releaseOf(fields['skipped']) ?? null,
+    named: releaseOf(fields['named']) ?? null,
+    namedOn: dayOf(fields['namedOn']),
   };
 };
 
@@ -66,3 +71,10 @@ export const toldOf = (state: UpdateState, release: Release, now: Date): UpdateS
   const until = new Date(now.getFullYear(), now.getMonth(), now.getDate() + QUIET_DAYS);
   return { ...state, told: release, quietUntil: localDay(until) };
 };
+
+// The version that a scheduled run names in its last message: the one of the notice, one time a day.
+export const lineOf = (state: UpdateState, installed: Release, today: string): Release | null => {
+  const newer = noticeOf(state, installed, today);
+  return newer === state.named && state.namedOn === today ? null : newer;
+};
+export const namedOf = (state: UpdateState, release: Release, today: string): UpdateState => ({ ...state, named: release, namedOn: today });
