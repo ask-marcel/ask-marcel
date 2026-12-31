@@ -1,3 +1,4 @@
+import { isNear, nearDay } from './deadline.ts';
 import type { Item } from './items.ts';
 import { readerWords } from './reader-words.ts';
 import type { Result } from './result.ts';
@@ -54,8 +55,8 @@ const listChecks = Object.fromEntries(
 
 export const isFirstPageForm = (value: unknown): boolean => isRowOf(value, listChecks);
 
-const EMPTY: FirstPage = { now: [], decide: [], notes: [], team: [] };
-export const firstPageOf = (value: unknown): FirstPage => ({ ...EMPTY, ...(value as Partial<FirstPage>) });
+export const NO_ROWS: FirstPage = { now: [], decide: [], notes: [], team: [] };
+export const firstPageOf = (value: unknown): FirstPage => ({ ...NO_ROWS, ...(value as Partial<FirstPage>) });
 
 export const idsOf = (page: FirstPage): ReadonlyArray<number> => [...[...page.now, ...page.decide, ...page.notes].map((row) => row.id), ...page.team.flatMap((row) => row.ids)];
 
@@ -113,6 +114,24 @@ const placesOf = (page: FirstPage, items: ReadonlyArray<Item>): ReadonlyArray<st
   ];
 };
 
+// What the page has room for (`week-file.ts`). `decisions` and `others`: so many near deadlines at least. `isWhole`: also all that is due.
+export type Room = { readonly decisions: number; readonly others: number; readonly isWhole: boolean };
+const NO_DEADLINES: Room = { decisions: 0, others: 0, isWhole: true };
+
+// The program names all the missing ones, and the agent chooses which of them get the rows, when not all can.
+const lostDeadlines = (page: FirstPage, items: ReadonlyArray<Item>, today: string, room: Room): ReadonlyArray<string> => {
+  const shown = new Set(idsOf(page));
+  const near = items.filter((item) => isNear(item, today));
+  return [true, false].flatMap((isForDecide) => {
+    const group = near.filter((item) => isDecision(item) === isForDecide);
+    const missing = group.filter((item) => !shown.has(item.id)).map((item) => item.id);
+    const count = (isForDecide ? room.decisions : room.others) - (group.length - missing.length);
+    const place = isForDecide ? 'in decide' : 'on the page';
+    const problem = `has a deadline by ${nearDay(today)} and no row: put ${count} of these ${place}, and take out less urgent rows if it is full`;
+    return count > 0 ? lineFor(missing, problem) : [];
+  });
+};
+
 const isOpenBy = (item: Item, today: string): boolean => item.state === 'open' && item.due !== null && item.due <= today;
 
 // While the page has room for it, a decision that is due, or a thing to do today, must not be in the annex alone. An old late
@@ -146,8 +165,14 @@ const withOpen = (page: FirstPage, items: ReadonlyArray<Item>): FirstPage => {
 export const refusedPage = (problems: ReadonlyArray<string>): Result<never, Problem> => err({ message: `firstPage: ${problems.join('. ')}` });
 
 // All the problems at once, so that one correction is enough.
-export const checkFirstPage = (given: FirstPage, items: ReadonlyArray<Item>, today: string): Result<FirstPage, Problem> => {
+export const checkFirstPage = (given: FirstPage, items: ReadonlyArray<Item>, today: string, room: Room = NO_DEADLINES): Result<FirstPage, Problem> => {
   const page = withOpen(given, items);
-  const problems = [...placesOf(page, items), ...forgottenOf(page, items, today), ...doubleChats(page.team), ...sizesOf(page)];
+  const problems = [
+    ...placesOf(page, items),
+    ...lostDeadlines(page, items, today, room),
+    ...(room.isWhole ? forgottenOf(page, items, today) : []),
+    ...doubleChats(page.team),
+    ...sizesOf(page),
+  ];
   return problems.length === 0 ? ok(page) : refusedPage(problems);
 };
