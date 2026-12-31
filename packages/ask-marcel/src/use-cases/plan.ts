@@ -211,7 +211,7 @@ const placeOf = (deps: PlanDeps, now: Date, zone: string, startedAt: string): Pl
   return { run, file: `${deps.workspace}/${planFileName(weekStart)}`, before: `${run}/plan-before.md`, weekStart, today: localOf(now.toISOString(), zone).day };
 };
 
-type CheckedText = Checked & Pick<PlanSummary, 'oldWords'>;
+type CheckedText = Checked & { readonly oldWords: ReadonlyArray<string> | undefined };
 
 // The text of the agent against the days that the plan shows, then its clean-up.
 const checkedText = async (
@@ -224,7 +224,7 @@ const checkedText = async (
   const old = outside === undefined ? await oldPlanWords(deps.files, deps.home, { folder: place.run, text, zone, today: place.today }) : { problem: outside };
   if (old.problem !== undefined) return err({ step: STEP, cause: 'invalid-text', message: `cannot use the plan text in ${textFile}: ${old.problem}` });
   const checked = await checkedCleanUp(deps, text, place.run, mail);
-  return checked.ok ? ok({ ...checked.value, ...(old.words !== undefined && { oldWords: old.words }) }) : checked;
+  return checked.ok ? ok({ ...checked.value, oldWords: old.words }) : checked;
 };
 
 const pluginsNow = async (deps: PlanDeps): Promise<{ readonly offPlugins: ReadonlyArray<OffPlugin>; readonly hasPlugins: boolean }> => ({

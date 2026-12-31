@@ -75,6 +75,8 @@ describe('the words of an earlier plan', () => {
       },
     };
 
+    const table = '| Work | Day |\n|:---|:---|\n| The offer | due today |\n| The budget | 2026-12-09 |';
+    expect(copiedWords(textOf({ sections: [{ title: 'Offers', body: table }] }), textOf({ sections: [{ title: 'Old', body: table }] }))).toHaveLength(1);
     expect(copiedIn(texts)).toEqual(['learned', 'fyi', 'rows', 'meetingNotes', 'sections', 'cleanUp', 'firstPage', 'firstPage', 'firstPage']);
   });
 });
