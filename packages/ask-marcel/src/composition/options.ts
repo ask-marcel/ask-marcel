@@ -18,8 +18,9 @@ export type Options =
   | { readonly command: 'version' }
   // `zone`: the zone of the owner, when the agent knows it and no work folder does.
   | { readonly command: 'paths'; readonly zone?: string }
-  // `update`: what is known about a newer version, or the owner's answer on it. `check` is the check in the background.
-  | { readonly command: 'update'; readonly act: UpdateAct }
+  // `update`: what is known about a newer version, or the owner's answer on it. `check` is the check in the background, and `line` is
+  // for the last message of a scheduled run.
+  | { readonly command: 'update'; readonly act: UpdateAct | { readonly kind: 'line' } }
   | { readonly command: 'plugins'; readonly pluginsFolder: string }
   // `plugins approve`: the owner's yes for these plugins.
   // With `shown`, one plugin, and only when its text is still the one with this fingerprint.
@@ -427,7 +428,7 @@ const pathsOptions = ({ flags }: Context): Result<Options, OptionsError> => {
   return isZoneName(zone) ? ok({ command: 'paths', zone }) : refuse('paths --tz needs a zone name such as Asia/Shanghai');
 };
 
-const UPDATE_ACTS = ['check', 'on', 'off'] as const;
+const UPDATE_ACTS = ['check', 'on', 'off', 'line'] as const;
 
 const updateOptions = ({ flags }: Context): Result<Options, OptionsError> => {
   const acts = UPDATE_ACTS.filter((kind) => flags.includes(`--${kind}`));
