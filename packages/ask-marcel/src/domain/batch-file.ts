@@ -181,7 +181,12 @@ const OPEN: ReadonlySet<LineState> = new Set(['planned', 'failed', 'stayed']);
 // A line that this start can write: it never changed Microsoft 365.
 export const isOpen = (line: FileLine): boolean => OPEN.has(line.state);
 
-const keyOf = (line: FileLine): string => JSON.stringify([line.command, line.options, line.op, line.messages.map((message) => message.id)]);
+// An agent writes the fields of a task new in each run: their order says nothing. The order of a list does.
+const byName = (_name: string, value: unknown): unknown => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value).toSorted(([one], [other]) => one.localeCompare(other)));
+};
+const keyOf = (line: FileLine): string => JSON.stringify([line.command, line.options, line.op, line.messages.map((message) => message.id)], byName);
 
 const REPEATS: Readonly<Partial<Record<LineState, string>>> = {
   done: 'did this line',
