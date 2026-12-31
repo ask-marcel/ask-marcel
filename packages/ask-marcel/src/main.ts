@@ -52,7 +52,7 @@ import { renderReadiness } from './presenter/render-readiness.ts';
 import { renderSnapshot } from './presenter/render-snapshot.ts';
 import { renderStoreSetup, renderStoreSetupStart } from './presenter/render-store-setup.ts';
 import { renderTidy } from './presenter/render-tidy.ts';
-import { renderUpdate, renderUpdateLine } from './presenter/render-update.ts';
+import { renderUpdate, renderUpdateLine, renderUpdateQuestion } from './presenter/render-update.ts';
 import { renderWriteApply } from './presenter/render-write-apply.ts';
 import { renderWritePlan } from './presenter/render-write-plan.ts';
 import { renderWriteUndo } from './presenter/render-write-undo.ts';
@@ -226,6 +226,7 @@ const runOwn = async (options: OwnOptions): Promise<number> => {
   if (options.command === 'update') {
     const { act } = options;
     if (act.kind === 'line') return answer({ ok: true, value: await updates.line() }, renderUpdateLine, () => EXIT_DONE);
+    if (act.kind === 'ask') return answer({ ok: true, value: await updates.ask() }, renderUpdateQuestion, () => EXIT_DONE);
     return answer(await updates.run(act), renderUpdate, () => EXIT_DONE);
   }
   if (isPluginYes(options)) return runPluginYes(options);

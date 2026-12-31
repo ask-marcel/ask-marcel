@@ -145,7 +145,7 @@ describe('the app ends the check in the background right after its note of the d
     expect(owner.asked()).toBe(1);
 
     await scheduled.notice.line();
-    expect(scheduled.kept()).toMatchObject({ lineTriedOn: '2026-12-30', named: null, namedOn: null });
+    expect(scheduled.kept()).toMatchObject({ runTriedOn: '2026-12-30', named: null, namedOn: null });
   });
 
   it('after "stop" the line never asks', async () => {
@@ -186,5 +186,88 @@ describe('what fails gives no line and no error', () => {
 
     for (const { notice } of worlds) expect(await notice.line()).toEqual(NOTHING);
     expect(await newWorld({}, known).notice.line()).toEqual(NEWS);
+  });
+});
+
+const NO_QUESTION = { question: null };
+const QUESTION = { question: { installed: '1.0.0', newest: '1.2.0', isNewer: true, checks: 'on' } };
+const OFFLINE = err({ kind: 'not-reached', message: 'offline' } as const);
+
+describe('the question of a run with the owner', () => {
+  it('comes also after a check that was cut, on two days, and starts the seven quiet days', async () => {
+    const later = newWorld();
+    for (const day of [30, 31]) {
+      const world = newWorld();
+      await cut(world, day);
+      expect(await world.notice.ask()).toMatchObject(QUESTION);
+      expect(world.asked()).toBe(2);
+    }
+    expect(await later.notice.ask()).toMatchObject(QUESTION);
+    expect(later.kept()).toMatchObject({ told: '1.2.0', quietUntil: '2027-01-06', named: null });
+    later.set.now = new Date(2027, 0, 5, 7);
+    expect(await later.notice.ask()).toEqual(NO_QUESTION);
+    later.set.now = new Date(2027, 0, 6, 7);
+    expect(await later.notice.ask()).toMatchObject(QUESTION);
+  });
+
+  it('comes on the day of the line too, with one look for both', async () => {
+    const { notice, asked } = newWorld();
+    expect(await notice.line()).toEqual(NEWS);
+    expect(await notice.ask()).toMatchObject(QUESTION);
+    expect(asked()).toBe(1);
+  });
+
+  it('with GitHub away says nothing, and line and question together look one time a day', async () => {
+    const world = newWorld();
+    await cut(world, 30);
+    world.set.news = OFFLINE;
+    expect(await world.notice.ask()).toEqual(NO_QUESTION);
+    expect(await world.notice.line()).toEqual(NOTHING);
+    expect(await world.notice.ask()).toEqual(NO_QUESTION);
+    expect(world.asked()).toBe(2);
+    expect(world.kept()).toMatchObject({ told: null, quietUntil: null });
+  });
+
+  it('stays away after "not this version" and "stop", with no newer version, where nothing may ask, and with no note', async () => {
+    const [skipped, stopped, same] = [newWorld(), newWorld(), newWorld({ installed: '1.2.0' as Release })];
+    await skipped.notice.skip('1.2.0' as Release);
+    await stopped.notice.turn('off');
+    const known = { texts: { [FILE]: '{"checks":"on","newest":"1.2.0"}' } };
+    const forbidden = newWorld({ mayAsk: false }, known);
+    const full = newWorld({}, { ...known, failWriteAt: [FILE] });
+
+    for (const { notice } of [skipped, stopped, same, forbidden, full]) expect(await notice.ask()).toEqual(NO_QUESTION);
+    expect([stopped.asked(), forbidden.asked()]).toEqual([0, 0]);
+  });
+});
+
+describe('the owner asks if there is a newer version', () => {
+  it('looks each time, also after a look of today, after "not this version" and after "stop"', async () => {
+    const { notice, asked, set, kept } = newWorld({}, { texts: { [FILE]: '{"checks":"off","skipped":"1.2.0"}' } });
+    set.news = ok('{"format":1,"version":"1.0.0"}');
+    expect(await notice.now()).toMatchObject({ ok: true, value: { isNewer: false, newest: '1.0.0', looked: true, checks: 'off' } });
+    set.news = ON_GITHUB;
+    expect(await notice.now()).toMatchObject({ ok: true, value: { isNewer: true, newest: '1.2.0', looked: true, checkedOn: '2026-12-30' } });
+    expect(asked()).toBe(2);
+    expect(kept()).toMatchObject({ checks: 'off', told: '1.2.0', quietUntil: '2027-01-06', triedOn: '2026-12-30' });
+  });
+
+  it('with no answer it says so, also when an answer of today said that nothing is newer', async () => {
+    const { notice, set } = newWorld({ installed: '1.2.0' as Release });
+    await notice.check();
+    for (const news of [OFFLINE, ok('<html>Sign in to the network</html>')]) {
+      set.news = news;
+      expect(await notice.now()).toMatchObject({ ok: true, value: { isNewer: false, looked: false, checkedOn: '2026-12-30' } });
+    }
+  });
+
+  it('asks nobody where nothing may ask, and tells of a file that it cannot use', async () => {
+    const forbidden = newWorld({ mayAsk: false });
+    expect(await forbidden.notice.now()).toMatchObject({ ok: true, value: { looked: false, checks: 'off' } });
+    expect(forbidden.asked()).toBe(0);
+    expect(await newWorld({}, { failWriteAt: [FILE] }).notice.now()).toMatchObject({ ok: false, error: { cause: 'state' } });
+
+    // The disk is full right after the note of the day, or right after the answer.
+    for (const times of [1, 2]) expect(await newWorld({}, { failWriteAfter: { [FILE]: times } }).notice.now()).toMatchObject({ ok: false, error: { cause: 'state' } });
   });
 });

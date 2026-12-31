@@ -4,7 +4,7 @@ import type { Release } from '../domain/release-name.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { UpdateState } from '../domain/update-state.ts';
-import { isCheckDue, isLineDue, lineOf, localDay, namedOf, NEW_STATE, newerThan, noticeOf, stateOf, toldOf } from '../domain/update-state.ts';
+import { isCheckDue, isRunLookDue, lineOf, localDay, namedOf, NEW_STATE, newerThan, noticeOf, stateOf, toldOf } from '../domain/update-state.ts';
 import type { Alone } from './alone.ts';
 import type { Clock } from './ports/clock.ts';
 import type { Files } from './ports/files.ts';
@@ -33,9 +33,12 @@ export type UpdateAnswer = {
   readonly checks: 'on' | 'off';
   // The day on which GitHub gave its last answer. A try that failed does not change it.
   readonly checkedOn: string | null;
+  // Only for `now`: GitHub gave an answer to this very question. False: nobody may say that there is no newer version.
+  readonly looked?: boolean;
 };
 
 export type UpdateLine = { readonly line: string | null };
+export type UpdateQuestion = { readonly question: UpdateAnswer | null };
 
 export type UpdateNotice = {
   // For `paths`: the version that the owner should hear about, and if a check is due. It reads one file and asks nobody.
@@ -47,6 +50,10 @@ export type UpdateNotice = {
   // One line for the last message of a scheduled run, or null. It waits for the check itself: an app that ends the programs of a command
   // with it cuts the check in the background. What fails here gives null, never an error: such a run has nobody who could do something.
   readonly line: () => Promise<UpdateLine>;
+  // The question at the end of a run with the owner, or null. It looks like the line, and starts the quiet days when it asks.
+  readonly ask: () => Promise<UpdateQuestion>;
+  // The owner asks if there is a newer version: it looks each time, also after a look of today, and says if GitHub answered.
+  readonly now: () => Promise<Result<UpdateAnswer, StepError>>;
   readonly skip: (release: Release) => Promise<Result<UpdateAnswer, StepError>>;
   readonly turn: (checks: 'on' | 'off') => Promise<Result<UpdateAnswer, StepError>>;
 };
@@ -72,23 +79,28 @@ const changeState = async (deps: UpdateDeps, change: (state: UpdateState) => Upd
     return written.ok ? ok(after) : failed(`cannot write ${deps.stateFile}: ${written.error.message}`);
   });
 
-type DayNote = 'triedOn' | 'lineTriedOn';
+type DayNote = 'triedOn' | 'runTriedOn';
+type Asked = { readonly state: UpdateState; readonly looked: boolean };
 type Ask = { readonly isDue: (state: UpdateState, today: string) => boolean; readonly notes: ReadonlyArray<DayNote> };
 
 // The day is written before the question goes out: a check that fails, or that a kill cuts, is not done again on that day. Only
-// the line of a scheduled run has its own note, so it can ask after a check that was cut: two questions on such a day. The question
+// the own look of a run has another note, so it can ask after a check that was cut: two questions on such a day. The question
 // runs outside the lock, so an answer of the owner never waits for GitHub.
-const askOnce = async (deps: UpdateDeps, { isDue, notes }: Ask): Promise<Result<UpdateState, StepError>> => {
+const askOnce = async (deps: UpdateDeps, { isDue, notes }: Ask): Promise<Result<Asked, StepError>> => {
   const today = localDay(deps.clock.now());
   const claim = { isOurs: false };
   const claimed = await changeState(deps, (state) => {
     claim.isOurs = deps.mayAsk && isDue(state, today);
     return claim.isOurs ? { ...state, ...Object.fromEntries(notes.map((note) => [note, today])) } : state;
   });
-  if (!claimed.ok || !claim.isOurs) return claimed;
+  if (!claimed.ok) return claimed;
+  const without = ok({ state: claimed.value, looked: false });
+  if (!claim.isOurs) return without;
   const text = await deps.feed.read();
   const newest = text.ok ? releaseInFile(text.value) : undefined;
-  return newest === undefined ? claimed : changeState(deps, (state) => ({ ...state, newest, checkedOn: today }));
+  if (newest === undefined) return without;
+  const kept = await changeState(deps, (state) => ({ ...state, newest, checkedOn: today }));
+  return kept.ok ? ok({ state: kept.value, looked: true }) : kept;
 };
 
 const answerOf = (deps: UpdateDeps, state: UpdateState): UpdateAnswer => {
@@ -110,20 +122,37 @@ const answered = async (deps: UpdateDeps, change: (state: UpdateState) => Update
   return state.ok ? ok(answerOf(deps, state.value)) : state;
 };
 
-const lineNow = async (deps: UpdateDeps): Promise<UpdateLine> => {
-  if (!deps.mayAsk) return { line: null };
-  await askOnce(deps, { isDue: isLineDue, notes: ['triedOn', 'lineTriedOn'] });
-  const today = localDay(deps.clock.now());
-  const found: { release: Release | null } = { release: null };
-  // Two runs at the same moment: the second one finds the note of the first.
+type Choice = (state: UpdateState, installed: Release, today: string) => Release | null;
+type Heard = { readonly release: Release; readonly state: UpdateState };
+
+// The version that a run names now, with its note in the file. Two runs at the same moment: the second one finds the note of the first.
+// Undefined: nothing to say, or no note, because then the same words would come again in each run of the day.
+const heardInRun = async (deps: UpdateDeps, pick: Choice, note: (state: UpdateState, release: Release, now: Date) => UpdateState): Promise<Heard | undefined> => {
+  if (!deps.mayAsk) return undefined;
+  await askOnce(deps, { isDue: isRunLookDue, notes: ['triedOn', 'runTriedOn'] });
+  const now = deps.clock.now();
+  const picked = new Set<Release>();
   const noted = await changeState(deps, (state) => {
-    found.release = lineOf(state, deps.installed, today);
-    return found.release === null ? state : namedOf(state, found.release, today);
+    const release = pick(state, deps.installed, localDay(now));
+    if (release === null) return state;
+    picked.add(release);
+    return note(state, release, now);
   });
-  // With no note, the line would come again in each run of the day.
-  if (!noted.ok || found.release === null) return { line: null };
-  return { line: `A new version of Ask Marcel is ready: ${found.release}. You have ${deps.installed}. Say "update Ask Marcel" if you want it.` };
+  const [release] = picked;
+  return release !== undefined && noted.ok ? { release, state: noted.value } : undefined;
 };
+
+const lineNow = async (deps: UpdateDeps): Promise<UpdateLine> => {
+  const heard = await heardInRun(deps, lineOf, (state, release, now) => namedOf(state, release, localDay(now)));
+  if (heard === undefined) return { line: null };
+  return { line: `A new version of Ask Marcel is ready: ${heard.release}. You have ${deps.installed}. Say "update Ask Marcel" if you want it.` };
+};
+
+const tellNow = async (deps: UpdateDeps): Promise<Result<UpdateAnswer, StepError>> =>
+  answered(deps, (state) => {
+    const newer = newerThan(deps.installed, state);
+    return newer === null ? state : toldOf(state, newer, deps.clock.now());
+  });
 
 export const createUpdateNotice = (deps: UpdateDeps): UpdateNotice => ({
   look: async () => {
@@ -135,18 +164,24 @@ export const createUpdateNotice = (deps: UpdateDeps): UpdateNotice => ({
   },
   check: async () => {
     const state = await askOnce(deps, { isDue: isCheckDue, notes: ['triedOn'] });
-    return state.ok ? ok(answerOf(deps, state.value)) : state;
+    return state.ok ? ok(answerOf(deps, state.value.state)) : state;
   },
   // An owner who asks for it gets an answer also after "stop", but not a second question to GitHub on the same day.
   tell: async () => {
     const state = await askOnce(deps, { isDue: ({ triedOn }, today) => triedOn !== today, notes: ['triedOn'] });
-    if (!state.ok) return state;
-    return answered(deps, (now) => {
-      const newer = newerThan(deps.installed, now);
-      return newer === null ? now : toldOf(now, newer, deps.clock.now());
-    });
+    return state.ok ? tellNow(deps) : state;
   },
   line: async () => lineNow(deps),
+  ask: async () => {
+    const heard = await heardInRun(deps, noticeOf, toldOf);
+    return { question: heard === undefined ? null : answerOf(deps, heard.state) };
+  },
+  now: async () => {
+    const asked = await askOnce(deps, { isDue: () => true, notes: ['triedOn'] });
+    if (!asked.ok) return asked;
+    const told = await tellNow(deps);
+    return told.ok ? ok({ ...told.value, looked: asked.value.looked }) : told;
+  },
   skip: async (release) => answered(deps, (state) => ({ ...state, skipped: release })),
   turn: async (checks) => answered(deps, (state) => ({ ...state, checks })),
 });
