@@ -30,29 +30,48 @@ export const linksOf = (item: Item): string => {
   return links === '' ? '' : ` (${links})`;
 };
 
+// The deadline of an item, when it is another day than the one in its row.
+export const deadlineWords = ({ due, deadline }: Item): string => (typeof deadline === 'string' && deadline !== due ? ` (deadline ${deadline})` : '');
+
 export const isDueBy = (item: Item, today: string): boolean => (item.due ?? '9999') <= today;
 
 // The list under the table of today: the actions and tasks due today or before, the oldest first.
 export const actionsToday = (items: ReadonlyArray<Item>, today: string): string => {
   const due = sortedBy(items, (item) => isToDo(item) && isDueBy(item, today));
   const late = (item: Item): string => (item.due !== null && item.due < today ? ` (due ${item.due})` : '');
-  const lines = due.map((item) => `- #${item.id} ${item.title}${late(item)}${linksOf(item)}`);
+  const lines = due.map((item) => `- #${item.id} ${item.title}${late(item)}${deadlineWords(item)}${linksOf(item)}`);
   return ['Actions today:', ...(lines.length === 0 ? ['- None.'] : lines)].join('\n');
 };
 
 const tableOrLine = (rows: ReadonlyArray<ReadonlyArray<string>>, head: ReadonlyArray<string>, none: string): string => (rows.length === 0 ? none : tableOf(head, rows));
 
 export const tasksSection = (items: ReadonlyArray<Item>, today: string): string => {
-  const rows = sortedBy(items, (item) => isToDo(item) && !isDueBy(item, today)).map((item) => [`#${item.id}`, item.due ?? '', `${item.title}${linksOf(item)}`, item.who ?? '']);
+  const rows = sortedBy(items, (item) => isToDo(item) && !isDueBy(item, today)).map((item) => [
+    `#${item.id}`,
+    item.due ?? '',
+    `${item.title}${deadlineWords(item)}${linksOf(item)}`,
+    item.who ?? '',
+  ]);
   return sectionOf('Your tasks — next days', tableOrLine(rows, ['Id', 'Date', 'Task', 'With / note'], 'No task.'));
 };
 
 export const decisionsSection = (items: ReadonlyArray<Item>): string => {
-  const rows = sortedBy(items, (item) => item.kind === 'decision').map((item) => [`#${item.id}`, `${item.title}${linksOf(item)}`, item.who ?? '', item.due ?? '', item.why ?? '']);
+  const rows = sortedBy(items, (item) => item.kind === 'decision').map((item) => [
+    `#${item.id}`,
+    `${item.title}${deadlineWords(item)}${linksOf(item)}`,
+    item.who ?? '',
+    item.due ?? '',
+    item.why ?? '',
+  ]);
   return sectionOf('Decisions for you', tableOrLine(rows, ['Id', 'Question', 'Who', 'By', 'Why'], 'No open decision.'));
 };
 
 export const waitingSection = (items: ReadonlyArray<Item>): string => {
-  const rows = sortedBy(items, (item) => item.kind === 'waiting').map((item) => [`#${item.id}`, item.due ?? '', item.who ?? '', `${item.title}${linksOf(item)}`]);
+  const rows = sortedBy(items, (item) => item.kind === 'waiting').map((item) => [
+    `#${item.id}`,
+    item.due ?? '',
+    item.who ?? '',
+    `${item.title}${deadlineWords(item)}${linksOf(item)}`,
+  ]);
   return sectionOf('Waiting on others', tableOrLine(rows, ['Id', 'Chase on', 'Who', 'What'], 'No waiting item.'));
 };
