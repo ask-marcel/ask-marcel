@@ -59,3 +59,64 @@ describe('a refusal that names deadlines', () => {
     expect(tries.some((page) => refusalOf(items, page, { meetings }) === 'none')).toBe(true);
   });
 });
+
+// An agent that does only what the message says: it puts the first numbers in the part, and takes out the last rows when the part is
+// full. It knows no more of the items.
+const LIMIT = { now: 7, decide: 10, team: 7 };
+type Named = { readonly ids: ReadonlyArray<number>; readonly part: keyof typeof LIMIT };
+const NAMED = /((?:#\d+(?:, )?)+) has a deadline by \S+ and no row: put (\d+) of these in (now|decide|team)/g;
+const namedIn = (message: string): ReadonlyArray<Named> =>
+  Array.from(message.matchAll(NAMED), ([, names = '', count = '', part = '']) => ({
+    ids: names
+      .split(', ')
+      .slice(0, Number(count))
+      .map((name) => Number(name.slice(1))),
+    part: part as Named['part'],
+  }));
+const withNamed = (page: FirstPage, { ids, part }: Named): FirstPage => {
+  const people = ids.map((id) => ({ who: `P${id}`, ids: [id] }));
+  if (part === 'team') return { ...page, team: [...people, ...page.team].slice(0, LIMIT.team) };
+  const rows = ids.map((id) => ({ id, ...(part === 'decide' && { advice: 'Yes' }) }));
+  return { ...page, [part]: [...rows, ...page[part]].slice(0, LIMIT[part]) };
+};
+const refusalsOf = (items: ReadonlyArray<Item>, first: FirstPage): number => {
+  let page = first;
+  for (let refusals = 0; refusals < 4; refusals += 1) {
+    const message = refusalOf(items, page);
+    if (message === 'none') return refusals;
+    for (const named of namedIn(message)) page = withNamed(page, named);
+  }
+  return 4;
+};
+const nearOnes = (count: number, first: number, kind: ItemKind): ReadonlyArray<Item> =>
+  Array.from({ length: count }, (_, at) => itemOf(first + at, { kind, who: `P${first + at}`, deadline: TOMORROW }));
+const nowOf = (ids: ReadonlyArray<number>): FirstPage => ({ now: ids.map((id) => ({ id })), decide: [], notes: [], team: [] });
+
+describe('an agent that takes the first numbers of the refusal', () => {
+  it('is told the part that has room, when Now is full of deadlines and one waiting item has no row', () => {
+    const items = [...nearOnes(9, 1, 'action'), ...nearOnes(1, 10, 'waiting'), ...LATER];
+    const page = nowOf([1, 2, 3, 4, 5, 6, 7]);
+
+    expect(refusalOf(items, page)).toBe('firstPage: #10 has a deadline by 2026-12-09 and no row: put 1 of these in team, and take out less urgent rows if it is full');
+    expect(refusalsOf(items, page)).toBe(1);
+  });
+
+  it.each([
+    [9, 0, 1],
+    [1, 12, 0],
+    [9, 12, 9],
+    [3, 2, 8],
+  ])('has a page that passes after one refusal: %p actions, %p decisions, %p waiting', (actions, decisions, waiting) => {
+    const items = [...nearOnes(actions, 1, 'action'), ...nearOnes(decisions, 100, 'decision'), ...nearOnes(waiting, 200, 'waiting'), ...LATER];
+    const others = LATER.slice(0, 7).map(({ id }) => id);
+
+    expect(refusalsOf(items, nowOf([]))).toBe(1);
+    expect(refusalsOf(items, nowOf(others))).toBe(1);
+  });
+
+  it('can put an action in Team, or a waiting item in Now: it counts as shown', () => {
+    const items = [...nearOnes(1, 1, 'action'), ...nearOnes(1, 2, 'waiting'), ...LATER];
+
+    expect(refusalOf(items, { ...nowOf([2]), team: [{ who: 'P1', ids: [1] }] })).toBe('none');
+  });
+});

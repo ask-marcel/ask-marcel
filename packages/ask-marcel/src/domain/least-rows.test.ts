@@ -83,7 +83,7 @@ describe('a page of the agent and the room that it has', () => {
     const end = 'and take out less urgent rows if it is full';
 
     expect(weekWith(items, {})).toBe(
-      `firstPage: #3 has a deadline by 2026-12-09 and no row: put 1 of these in decide, ${end}. #1, #2 has a deadline by 2026-12-09 and no row: put 2 of these on the page, ${end}`
+      `firstPage: #3 has a deadline by 2026-12-09 and no row: put 1 of these in decide, ${end}. #1, #2 has a deadline by 2026-12-09 and no row: put 2 of these in now, ${end}`
     );
   });
 

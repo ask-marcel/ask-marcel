@@ -114,20 +114,25 @@ const placesOf = (page: FirstPage, items: ReadonlyArray<Item>): ReadonlyArray<st
   ];
 };
 
-// What the page has room for (`week-file.ts`). `decisions` and `others`: so many near deadlines at least. `isWhole`: also all that is due.
-export type Room = { readonly decisions: number; readonly others: number; readonly isWhole: boolean };
-const NO_DEADLINES: Room = { decisions: 0, others: 0, isWhole: true };
+// What the page has room for (`week-file.ts`): so many near deadlines at least in each part. `isWhole`: also all that is due.
+type Part = 'decide' | 'now' | 'team';
+export type Room = Readonly<Record<Part, number>> & { readonly isWhole: boolean };
+const NO_DEADLINES: Room = { decide: 0, now: 0, team: 0, isWhole: true };
 
-// The program names all the missing ones, and the agent chooses which of them get the rows, when not all can.
+// The part that is the place of an item. The agent can put an action in Team, and it still counts for Now.
+const PARTS: Readonly<Record<Item['kind'], Part>> = { decision: 'decide', action: 'now', task: 'now', waiting: 'team' };
+export const partOf = (item: Item): Part => PARTS[item.kind];
+
+// The program names all the missing ones, and the agent chooses which of them get the rows, when not all can. Each part has its own
+// number, so that the agent never takes an item out of Now for one that has room only in Team.
 const lostDeadlines = (page: FirstPage, items: ReadonlyArray<Item>, today: string, room: Room): ReadonlyArray<string> => {
   const shown = new Set(idsOf(page));
   const near = items.filter((item) => isNear(item, today));
-  return [true, false].flatMap((isForDecide) => {
-    const group = near.filter((item) => isDecision(item) === isForDecide);
+  return (['decide', 'now', 'team'] as const).flatMap((part) => {
+    const group = near.filter((item) => partOf(item) === part);
     const missing = group.filter((item) => !shown.has(item.id)).map((item) => item.id);
-    const count = (isForDecide ? room.decisions : room.others) - (group.length - missing.length);
-    const place = isForDecide ? 'in decide' : 'on the page';
-    const problem = `has a deadline by ${nearDay(today)} and no row: put ${count} of these ${place}, and take out less urgent rows if it is full`;
+    const count = room[part] - (group.length - missing.length);
+    const problem = `has a deadline by ${nearDay(today)} and no row: put ${count} of these in ${part}, and take out less urgent rows if it is full`;
     return count > 0 ? lineFor(missing, problem) : [];
   });
 };
