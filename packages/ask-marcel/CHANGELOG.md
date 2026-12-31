@@ -6,6 +6,10 @@ read is a major change.
 
 ## 1.3.0 - not public yet
 
+- **The deadlines of today and tomorrow always have a place on the first page.** Marcel now keeps the deadline of an item beside the day
+  to do it, and shows both. The page is made again when such a deadline has no row and there is room. When not all of them fit,
+  one line on top gives their number and their ids. On a Friday, Monday counts as tomorrow. Marcel can only use a deadline that he found
+  in a mail, a chat or a file. The first run with this version looks for the deadlines of your open items.
 - **A slow plugin can rest.** With `every_hours: 6` in its file, `collect` starts it only when its last run began 6 hours ago or more. The
   plan then uses its last files, and says from when they are. A failed run is tried again at once. Without the line, nothing changes.
 - **Plugins can run side by side.** A plugin with `side_by_side: <word>` runs beside the others, three at most. Plugins with the same word

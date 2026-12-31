@@ -30,6 +30,7 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `kind` | `action` and `task` (the owner does it), `decision` (the owner chooses), `waiting` (another person does it). An `update` changes it and keeps the rest: only for open items, not when an open or `no-answer` item of that kind has the same key. |
 | `title` | The text of the plan row. |
 | `due` | `YYYY-MM-DD` or null. For `waiting`, the chase day. For `decision`, the day the answer is needed. |
+| `deadline` | The last day that still helps, when a source names one, also for a decision. `YYYY-MM-DD` or null. |
 | `who`, `why` | A text. `who` can be null. |
 | `keys` | The ids of the data: `thread`, `message`, `draft`, `task`, `event`, `chat` (the chat id), `chatMessage` (the `message_id` in the chat day note), `recording` (the id that its source gives). Give each key that you have. |
 | `links` | `draft` (the `webLink`) and `context` (the path of the context file). |
@@ -38,8 +39,8 @@ The code writes the plan file from data. Never edit the plan file, except the se
 | `by` | For `done`, always: `mail` (the owner replied by mail), `chat` (a chat message of the owner) or `other` (a closed task, a delivery, the owner's word). `chat` and `other` need `why`. |
 | `sent` | Only with `by: "mail"`: the `internetMessageId` of the sent mail, when the answer is not in the thread of the item, or when the item has no mail key. |
 
-- Use `add` for each new item. An open or `no-answer` item of the same kind can have one same key. Then `items` changes that item (`updated` or `reopened`), and makes no new one. `chat` and `recording` do not count for this. A `task` that is `waiting` already gives `already-waiting`: its text and date stay. Tell the owner `taskDue`, an earlier date.
-- **`by: "mail"` needs a proof.** The store must have a sent mail of the owner in the thread of the item, after the ask. If it has none, `items` refuses the file: the reply is still a draft, or it is newer than the last collect. For a newer mail, run `collect` and `changes` again, then close the item. Never write `other` to pass this check: when no sent mail is there, the item stays open.
+- Use `add` for each new item. With one same key as an open or `no-answer` item of its kind, it changes that item (`updated` or `reopened`). `chat` and `recording` do not count for this. A `task` that is `waiting` already gives `already-waiting`: its text and date stay. Tell the owner `taskDue`, an earlier date.
+- **`by: "mail"` needs a proof.** The store must have a sent mail of the owner in the thread of the item, after the ask. Without one, `items` refuses the file: the reply is still a draft, or it is newer than the last collect. For a newer mail, run `collect` and `changes` again, then close the item. Never write `other` to pass this check: with no sent mail, the item stays open.
 - A deleted draft: `close` with `no-answer`. A newer received mail in the thread opens it again: `add` with the same `thread` key.
 - Also give each open row of `memory/follow-ups.md` as a `waiting` item, with the `thread` or `message` key of the row.
 - An `add` with no key, or with only `chat` or `recording`, always makes a new item. For such a row, read `<run>/items-open.json` first. When an open item has it, use `update` with its id.
@@ -108,7 +109,7 @@ Never write a count or a message id: `plan` takes both from the store, and write
 
 `plan` prints `cleanUp` (`ok`, `missing`, `not checked: <why>`, or `none: the copy has no mail`: then there is nothing to sort, and `plan` leaves out each move) and `inboxThreads`.
 
-`plan` prints `firstPage` (`chosen` or `by date`) only when the file starts with the page. The full plan is below "# Annex".
+`plan` prints `firstPage` (`chosen` or `by date`) only when the file starts with the page.
 
 `plan` prints `leftOut` when the old week file had a section that the new one does not have. Read it in `<run>/plan-before.md`, or in the file of `previous` at the first plan of a week. If the owner wrote it, put it back as an entry of `sections`, run `plan` again, and tell the owner that "Your notes" is the place that each run keeps.
 
