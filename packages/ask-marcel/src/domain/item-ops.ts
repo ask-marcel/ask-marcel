@@ -28,12 +28,15 @@ export type ItemOperation =
   | (CloseFields & { readonly op: 'close'; readonly id: number });
 
 // `already-waiting`: the add of a task whose open item waits for a person. `taskDue`: the date of the add, when it comes before the
-// chase date of that item, or when the item has none.
+// chase date of that item, or when the item has none. `deadlineWas`: the deadline that this operation replaced. `laterDeadline`: the one of
+// the add of such a task, when it is later than the deadline of the item, which stays.
 export type ItemChange = {
   readonly op: ItemOperation['op'];
   readonly id: number;
   readonly result: 'created' | 'updated' | 'reopened' | 'closed' | 'already-waiting';
   readonly taskDue?: string;
+  readonly deadlineWas?: string;
+  readonly laterDeadline?: string;
 };
 
 const CLOSED_STATES: ReadonlyArray<CloseFields['state']> = ['done', 'no-answer', 'dropped'];
@@ -210,15 +213,29 @@ type Add = Extract<ItemOperation, { readonly op: 'add' }>;
 
 // A task of To Do or Planner that waits for a person now is still one piece of work. An add of this task makes no second item, and
 // it changes neither the title nor the chase date, nor a key that the item has (the thread of the chase): the answer names the item, and an earlier date of the task.
-// A deadline goes to an item that has none: it must not get lost.
+// The earlier deadline counts, and the answer names the other one: neither is lost with no word.
 const waitingTaskOf = ({ items }: ItemBook, { kind, keys }: Pick<Add, 'kind' | 'keys'>): Item | undefined =>
   kind === 'task' && keys?.task !== undefined ? items.find((item) => item.kind === 'waiting' && item.state === 'open' && item.keys.task === keys.task) : undefined;
 
+const replacedDeadline = (before: Item, after: Item): Pick<ItemChange, 'deadlineWas'> =>
+  typeof before.deadline === 'string' && before.deadline !== after.deadline ? { deadlineWas: before.deadline } : {};
+
 const alreadyWaiting = (book: ItemBook, item: Item, { due, deadline, keys, links }: ItemFields, now: string): Step => {
   const isEarlier = typeof due === 'string' && (item.due === null || due < item.due);
-  const missing = typeof item.deadline === 'string' ? {} : { deadline };
-  const after = withFields(item, { ...missing, keys: { ...keys, ...item.keys }, links: { ...links, ...item.links } }, now);
-  return { book: { ...book, items: replaced(book, after) }, change: { op: 'add', id: item.id, result: 'already-waiting', ...(isEarlier && { taskDue: due }) } };
+  const isLater = typeof deadline === 'string' && typeof item.deadline === 'string' && deadline > item.deadline;
+  const isTaken = typeof deadline === 'string' ? !isLater : typeof item.deadline !== 'string';
+  const after = withFields(item, { ...(isTaken && { deadline }), keys: { ...keys, ...item.keys }, links: { ...links, ...item.links } }, now);
+  return {
+    book: { ...book, items: replaced(book, after) },
+    change: {
+      op: 'add',
+      id: item.id,
+      result: 'already-waiting',
+      ...(isEarlier && { taskDue: due }),
+      ...replacedDeadline(item, after),
+      ...(isLater && { laterDeadline: deadline }),
+    },
+  };
 };
 
 // The add of an item that is there already, or undefined for a new one.
@@ -229,7 +246,7 @@ const addedAgain = (book: ItemBook, operation: Add, now: string): Step | undefin
   if (same === undefined) return undefined;
   const reopened = same.state === 'no-answer';
   const item = { ...withFields(same, operation, now), ...(reopened && { state: 'open' as const, closed: null }) };
-  return { book: { ...book, items: replaced(book, item) }, change: { op: 'add', id: same.id, result: reopened ? 'reopened' : 'updated' } };
+  return { book: { ...book, items: replaced(book, item) }, change: { op: 'add', id: same.id, result: reopened ? 'reopened' : 'updated', ...replacedDeadline(same, item) } };
 };
 
 const added = (book: ItemBook, operation: Add, now: string): Checked<Step> => {
@@ -278,7 +295,7 @@ const updated = (book: ItemBook, item: Item, operation: Extract<ItemOperation, {
     const same = book.items.find((one) => one.id !== item.id && sameItem(one, kind, after.keys));
     if (same !== undefined) return err(sameWorkError(same, kind, item));
   }
-  return ok({ book: { ...book, items: replaced(book, after) }, change: { op: 'update', id: item.id, result: 'updated' } });
+  return ok({ book: { ...book, items: replaced(book, after) }, change: { op: 'update', id: item.id, result: 'updated', ...replacedDeadline(item, after) } });
 };
 
 const step = (book: ItemBook, operation: ItemOperation, now: string, mail: MailIndex | undefined): Checked<Step> => {

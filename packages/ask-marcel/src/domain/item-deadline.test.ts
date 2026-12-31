@@ -12,6 +12,11 @@ const after = (book: ItemBook, ...operations: ReadonlyArray<unknown>): ItemBook 
   return applied.value.book;
 };
 const itemIn = (book: ItemBook): Item | undefined => book.items[0];
+const answerTo = (...operations: ReadonlyArray<unknown>): unknown => {
+  const parsed = parseOperations(JSON.stringify({ operations }));
+  const applied = parsed.ok ? applyOperations(EMPTY_BOOK, parsed.value, NOW) : parsed;
+  return applied.ok ? applied.value.changes.at(-1) : applied;
+};
 const OFFER = { op: 'add', kind: 'action', title: 'Reply on the offer', due: '2026-12-08', deadline: '2026-12-09', keys: { thread: 'C1' } };
 
 describe('the deadline of an item', () => {
@@ -31,13 +36,31 @@ describe('the deadline of an item', () => {
     expect(itemIn(after(book, { op: 'update', id: 1, deadline: null }))).toHaveProperty('deadline', null);
   });
 
-  it('of a task that waits for a person already goes to that item, when it has none', () => {
+  it('of a task that waits for a person already goes to that item, when it has none or a later one', () => {
     const waiting = { op: 'add', kind: 'waiting', title: 'Waiting for the figures', keys: { task: 'T1' } };
     const task = { op: 'add', kind: 'task', title: 'Figures', deadline: '2026-12-09', keys: { task: 'T1' } };
 
     expect(after(EMPTY_BOOK, waiting, task).items).toMatchObject([{ kind: 'waiting', title: 'Waiting for the figures', deadline: '2026-12-09' }]);
-    expect(itemIn(after(EMPTY_BOOK, { ...waiting, deadline: '2026-12-14' }, task))).toHaveProperty('deadline', '2026-12-14');
+    expect(itemIn(after(EMPTY_BOOK, { ...waiting, deadline: '2026-12-14' }, task))).toHaveProperty('deadline', '2026-12-09');
+    expect(itemIn(after(EMPTY_BOOK, { ...waiting, deadline: null }, task))).toHaveProperty('deadline', '2026-12-09');
+    for (const deadline of ['2026-12-14', null, undefined]) {
+      expect(itemIn(after(EMPTY_BOOK, { ...waiting, deadline: '2026-12-08' }, { ...task, deadline }))).toHaveProperty('deadline', '2026-12-08');
+    }
     expect(itemIn(after(EMPTY_BOOK, waiting, { ...task, deadline: undefined }))).not.toHaveProperty('deadline');
+  });
+
+  it('that changes is told with the old one, and a later one that does not count is told too', () => {
+    const waiting = { op: 'add', kind: 'waiting', title: 'Waiting for the figures', due: '2026-12-08', deadline: '2026-12-14', keys: { task: 'T1' } };
+    const task = { op: 'add', kind: 'task', title: 'Figures', keys: { task: 'T1' } };
+    const again = { op: 'add', id: 1, result: 'already-waiting' };
+
+    expect(answerTo(waiting, { ...task, deadline: '2026-12-09' })).toEqual({ ...again, deadlineWas: '2026-12-14' });
+    expect(answerTo(waiting, { ...task, deadline: '2026-12-15' })).toEqual({ ...again, laterDeadline: '2026-12-15' });
+    for (const deadline of ['2026-12-14', null, undefined]) expect(answerTo(waiting, { ...task, deadline })).toEqual(again);
+    expect(answerTo({ ...waiting, deadline: undefined }, { ...task, deadline: '2026-12-09' })).toEqual(again);
+    expect(answerTo(OFFER, { ...OFFER, deadline: '2026-12-15' })).toEqual({ op: 'add', id: 1, result: 'updated', deadlineWas: '2026-12-09' });
+    expect(answerTo(OFFER, { op: 'update', id: 1, deadline: null })).toEqual({ op: 'update', id: 1, result: 'updated', deadlineWas: '2026-12-09' });
+    expect(answerTo(OFFER, { op: 'update', id: 1, title: 'Reply' })).toEqual({ op: 'update', id: 1, result: 'updated' });
   });
 
   it.each(['tomorrow', '2026-02-30', 9, ''])('must be a day: %p', (deadline) => {
