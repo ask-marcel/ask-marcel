@@ -24,6 +24,7 @@ export type ReadinessView = {
   readonly missingTools: ReadonlyArray<string>;
   readonly tools: ReadonlyArray<{ readonly tool: string; readonly path: string; readonly place: string; readonly version: string; readonly command: ReadonlyArray<string> }>;
   readonly missingMemory: ReadonlyArray<string>;
+  readonly itemsUnread?: string;
   readonly invalidPlugins: ReadonlyArray<{ readonly file: string; readonly reason: string }>;
   readonly waitingPlugins?: ReadonlyArray<WaitingPluginView>;
   readonly overLimit: ReadonlyArray<{ readonly file: string; readonly size: number; readonly limit: number; readonly unit: string }>;

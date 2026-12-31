@@ -5,6 +5,7 @@ import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import type { WaitingPlugin } from '../domain/plugin-approval.ts';
 import type { InvalidPlugin, PluginList } from './list-plugins.ts';
+import { readItemBook } from './items.ts';
 import { staleIn } from './memory-sizes.ts';
 import type { MoveNews } from './move-news.ts';
 import { readMoveNews } from './move-news.ts';
@@ -63,6 +64,8 @@ export type Readiness = {
   // Each tool of the package that a run can start: its path, its place (package or PATH) and its version.
   readonly tools: ReadonlyArray<FoundTool>;
   readonly missingMemory: ReadonlyArray<string>;
+  // Why the open work cannot be read, only when it cannot: no plan can come then, so `ready` is false.
+  readonly itemsUnread?: string;
   // The day and the hour of the owner: an agent knows only the ones of its computer.
   readonly ownerNow?: OwnerNow;
   readonly invalidPlugins: ReadonlyArray<InvalidPlugin>;
@@ -196,6 +199,13 @@ const copyStateOf = async (deps: CheckWorkspaceDeps, storeSetUp: boolean, { sync
   };
 };
 
+const itemsUnreadIn = async (deps: CheckWorkspaceDeps): Promise<Pick<Readiness, 'itemsUnread'>> => {
+  const items = await readItemBook(deps.files, deps.home);
+  return items.ok ? {} : { itemsUnread: items.error.message };
+};
+
+const waitingIn = ({ waiting = [] }: PluginList): Pick<Readiness, 'waitingPlugins'> => (waiting.length > 0 ? { waitingPlugins: waiting } : {});
+
 export const createCheckWorkspace =
   (deps: CheckWorkspaceDeps): CheckWorkspace =>
   async (plugins) => {
@@ -210,7 +220,13 @@ export const createCheckWorkspace =
     const store = await storeSizeOf(deps);
     const oldWorkspace = deps.leftBehind === undefined ? await oldWorkspaceOf(deps) : deps.leftBehind;
     const moved = await readMoveNews(deps.files, deps.home);
-    const ready = storeSetUp && !firstCopy.isMailMissing && oldWorkspace === null && [missingTools, missingMemory, plugins.invalid].every((list) => list.length === 0);
+    const unread = await itemsUnreadIn(deps);
+    const ready =
+      unread.itemsUnread === undefined &&
+      storeSetUp &&
+      !firstCopy.isMailMissing &&
+      oldWorkspace === null &&
+      [missingTools, missingMemory, plugins.invalid].every((list) => list.length === 0);
     deps.logger.info('workspace.checked', { ready, missingTools: missingTools.length, missingMemory: missingMemory.length, invalidPlugins: plugins.invalid.length });
     return ok({
       ready,
@@ -224,8 +240,9 @@ export const createCheckWorkspace =
       missingTools,
       tools,
       missingMemory,
+      ...unread,
       invalidPlugins: plugins.invalid,
-      ...(plugins.waiting !== undefined && plugins.waiting.length > 0 && { waitingPlugins: plugins.waiting }),
+      ...waitingIn(plugins),
       overLimit,
       noProof: plugins.noProof,
       staleFollowUps: await staleIn(deps.files, deps.memoryFolder, now),

@@ -6,6 +6,7 @@ import type { MailIndex } from '../domain/reply-proof.ts';
 import { notesByConversation } from '../domain/reply-proof.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
+import { isJson } from '../domain/utilities/json-fields.ts';
 import type { Alone } from './alone.ts';
 import { noMailOf } from './first-copy.ts';
 import type { Clock } from './ports/clock.ts';
@@ -44,7 +45,10 @@ export const readItemBook = async (files: Files, home: string): Promise<Result<I
   const text = await files.readText(path);
   if (!text.ok) return text.error.kind === 'not-found' ? ok(EMPTY_BOOK) : err({ step: STEP, cause: text.error.kind, message: text.error.message });
   const book = parseItemBook(text.value);
-  return book.ok ? book : err({ step: STEP, cause: 'invalid-items', message: `cannot read the items in ${path}: ${book.error.message}` });
+  if (book.ok) return book;
+  // A write that was cut, or a disk fault, leaves a text that is no JSON: no field in it is wrong.
+  const why = isJson(text.value) ? book.error.message : 'the file is damaged or cut';
+  return err({ step: STEP, cause: 'invalid-items', message: `cannot read the items in ${path}: ${why}` });
 };
 
 const countOf = (changes: ReadonlyArray<ItemChange>, result: ItemChange['result']): number => changes.filter((change) => change.result === result).length;
