@@ -28,6 +28,7 @@ read is a major change.
 - **Marcel remembers a no to a plugin.** The plugin stays off, and he asks again only when its file changes. Before, each plan said that it
   waits for your yes. You can say yes later: "Ask Marcel, switch on the plugin week-ahead".
 - **A To Do task stands one time in the plan.** When a task waited for another person, the next run could put it there a second time.
+  And a task with a date that Marcel already made in Microsoft To Do or Planner is not made again when a later run proposes the same one.
 - **Marcel says "nothing changed" when that is sure.** When Microsoft did not give the dates of a To Do task in your time zone, he
   said that the task was possibly changed. It was not. Marcel now tries it again by himself before he asks you to look.
 - **Two things that Marcel did not say before.** With a limit of 30 days, he tells you that a source you add later goes back only 30

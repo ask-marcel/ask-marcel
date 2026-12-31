@@ -192,7 +192,11 @@ const REPEATS: Readonly<Partial<Record<LineState, string>>> = {
   'undo-partial': 'did a part of this line',
 };
 
-// Why a line must not be written again: a different batch of the same run did it, or possibly did it.
+// A new task with a date. The same one again, in a batch of any run, is a copy: Microsoft 365 makes it a second time.
+export const isDatedAdd = ({ command, op, options }: FileLine): boolean =>
+  command === 'create-planner-task' ? options['due'] !== undefined : op?.['op'] === 'add' && op['due'] !== undefined;
+
+// Why a line must not be written again: a different batch did it, or possibly did it.
 export const repeatOf = (line: FileLine, others: ReadonlyArray<Batch>): string | undefined => {
   const key = keyOf(line);
   for (const other of others) {

@@ -56,7 +56,7 @@ Write your texts in `<run>/writes/<group>/teams-texts.md` (`<package>/references
 
 ## The input of the write batch
 
-- **Tasks:** one op for each promise of the owner and each dated task (list or plan, title, date, reason). No merge in a shared plan.
+- **Tasks:** one op for each promise of the owner and each dated task (list or plan, title, date, reason). First look at the open tasks: a promise that has its task gets no second one. No merge in a shared plan.
 - **Calendar drafts:** the prep and actions blocks of each meeting of your group: a free slot checked with `get-schedule` of the read tool, no attendees, and no names of attendees in the body. For a meeting that the owner must set up: the same, and the people to invite go in your report, for the plan row. Look up each meeting by its `event_id` in `<workspace>/.marcel/store/Calendar/_agenda.jsonl`. When its `sensitivity` is `private`, `personal` or `confidential`, the subject of each of its blocks, before and after the meeting, is only "[DRAFT] Preparation", with no body and no file: colleagues can see the calendar. When you cannot find the meeting, do the same.
 
 Write them in one file, `<run>/writes/<group>/ops.json`, in the form of `<package>/references/writes.md`, section 4. Each entry needs a `why`. The batch refuses a delete, a remove, a series and a notice to other persons: write such a need in your report.

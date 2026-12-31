@@ -437,3 +437,18 @@ describe('write apply: a batch that it cannot use', () => {
     expect([ran.started, ran.files.written]).toEqual([[], {}]);
   });
 });
+
+it('a new task with a date that a batch of an earlier run made is not made a second time', async () => {
+  const folder = `${HOME}/writes`;
+  const dated = { ...TASK, op: { ...OP, due: '2026-12-18' } };
+  const applyAfter = async (state: string, due = '2026-12-18'): Promise<unknown> => {
+    const earlier = batchText([{ ...dated, op: { ...OP, due }, state }], { id: 'friday', run: `${HOME}/runs/2026-12-16T08-00-00Z` });
+    const entries = { [folder]: [{ name: 'friday.json', isFolder: false, modifiedAt: NOW }] };
+    const ran = await run({ seed: { ...withBatch([dated], { [`${folder}/friday.json`]: earlier }), entries } });
+    return ran.result;
+  };
+
+  expect(await applyAfter('done')).toMatchObject({ ok: true, value: { notDone: [{ n: 1, state: 'refused', reason: 'the batch friday did this line' }] } });
+  for (const result of [await applyAfter('failed'), await applyAfter('undone'), await applyAfter('done', '2026-12-11')])
+    expect(result).toMatchObject({ ok: true, value: { counts: { done: 1 }, notDone: [] } });
+});

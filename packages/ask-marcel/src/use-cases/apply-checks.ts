@@ -1,5 +1,5 @@
 import type { Batch, FileLine } from '../domain/batch-file.ts';
-import { isOpen, leaveOut, parseBatch, repeatOf, resumed } from '../domain/batch-file.ts';
+import { isDatedAdd, isOpen, leaveOut, parseBatch, repeatOf, resumed } from '../domain/batch-file.ts';
 import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import { commandsOff } from '../domain/write-answer.ts';
@@ -81,7 +81,7 @@ export const busyText = (id: string, pid: number): string =>
 
 export const busyStop = (batch: Applying): Result<never, StepError> => stop('busy', busyText(batch.id, batch.apply.pid));
 
-// The other batches of the same run. A file that is not a batch of this version was never applied.
+// The other batches of the workspace. A file that is not a batch of this version was never applied.
 const otherBatches = async (deps: CheckDeps, batch: Batch): Promise<Result<ReadonlyArray<Batch>, StepError>> => {
   const folder = `${deps.home}/writes`;
   const entries = await deps.files.listEntries(folder);
@@ -92,7 +92,7 @@ const otherBatches = async (deps: CheckDeps, batch: Batch): Promise<Result<Reado
     const text = await deps.files.readText(`${folder}/${name}`);
     if (!text.ok) return stop(text.error.kind, text.error.message);
     const other = parseBatch(text.value);
-    if (other.ok && other.value.run === batch.run) others.push(other.value);
+    if (other.ok) others.push(other.value);
   }
   return ok(others);
 };
@@ -103,8 +103,10 @@ export const prepared = async (deps: CheckDeps, read: Batch, without: ReadonlyAr
   if (!left.ok) return stop('wrong-lines', left.error.message);
   const others = await otherBatches(deps, left.value);
   if (!others.ok) return others;
+  const ofRun = others.value.filter((other) => other.run === read.run);
   const lines = left.value.lines.map((line): FileLine => {
-    const repeat = isOpen(line) ? repeatOf(line, others.value) : undefined;
+    const batches = isDatedAdd(line) ? others.value : ofRun;
+    const repeat = isOpen(line) ? repeatOf(line, batches) : undefined;
     return repeat === undefined ? line : { ...line, state: 'refused', reason: repeat };
   });
   return ok({ ...left.value, lines });

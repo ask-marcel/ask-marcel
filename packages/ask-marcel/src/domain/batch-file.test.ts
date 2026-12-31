@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Batch, FileLine } from './batch-file.ts';
-import { isOpen, leaveOut, parseBatch, repeatOf, resumed } from './batch-file.ts';
+import { isDatedAdd, isOpen, leaveOut, parseBatch, repeatOf, resumed } from './batch-file.ts';
 
 const OP = { op: 'add', list: 'Tasks', title: 'Send the offer' };
 const NO_MAIL = { thread: null, from: null, last: null, messages: [] };
@@ -181,4 +181,15 @@ describe('a batch after write undo', () => {
 
     expect(reasons).toEqual([undefined, 'the batch other possibly did this line', 'the batch other did a part of this line']);
   });
+});
+
+const taskLine = (fields: object): FileLine => ({ ...TASK, ...NOT_WRITTEN, ...fields }) as FileLine;
+
+it('a new task with a date is one of To Do or of Planner; a task with no date, a change of a task and a calendar draft are not', () => {
+  const planner = { op: null, command: 'create-planner-task', options: { title: 'Send the offer', due: '2026-12-18' } };
+  const update = { ...planner, command: 'update-planner-task' };
+
+  expect([{ op: { ...OP, due: '2026-12-18' } }, planner].map((fields) => isDatedAdd(taskLine(fields)))).toEqual([true, true]);
+  const others = [{}, { op: { ...OP, op: 'update', due: '2026-12-18' } }, { ...planner, options: { title: 'Send the offer' } }, update, DRAFT];
+  expect(others.map((fields) => isDatedAdd(taskLine(fields)))).toEqual([false, false, false, false, false]);
 });
