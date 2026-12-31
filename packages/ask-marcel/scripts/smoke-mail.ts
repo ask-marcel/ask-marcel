@@ -31,9 +31,12 @@ const report = (name: string, ok: boolean, output: string): void => {
   console.log(`\n== ${name}: ${ok ? 'ok' : 'FAILED'}\n${output.slice(0, 4000)}`);
 };
 
-// A certificate for the address of Microsoft, which only the programs of this run trust.
+// A certificate for the address of Microsoft, which only the programs of this run trust. It has a folder of its own with a plain name: Bun
+// on Windows cannot open the file of NODE_EXTRA_CA_CERTS when its path has a letter such as é.
+const madePlain = mkdtempSync(path.join(tmpdir(), 'ask-marcel-certificate-'));
+const plain = realpathSync.native(madePlain);
 const OPENSSL = Bun.which('openssl') ?? (isWindows ? String.raw`C:\Program Files\Git\usr\bin\openssl.exe` : '');
-const [key, certificate, settings] = ['key.pem', 'certificate.pem', 'openssl.cnf'].map((name) => path.join(root, name)) as [string, string, string];
+const [key, certificate, settings] = ['key.pem', 'certificate.pem', 'openssl.cnf'].map((name) => path.join(plain, name)) as [string, string, string];
 writeFileSync(
   settings,
   `[req]\ndistinguished_name = name\nx509_extensions = more\nprompt = no\n[name]\nCN = ${HOST}\n[more]\nsubjectAltName = DNS:${HOST}\nbasicConstraints = critical, CA:TRUE\n`
@@ -197,6 +200,7 @@ for (const zip of zips) {
 }
 const passed = results.every(Boolean);
 if (!passed) console.log(`\nwhat the programs asked of this script:\n${asked.join('\n')}`);
+rmSync(plain, { recursive: true, force: true });
 // Windows can hold a program for a moment after its end.
 for (let tries = 0; tries < 20 && existsSync(root); tries += 1) {
   try {
