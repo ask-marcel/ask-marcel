@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'bun:test';
+import { applyOperations, parseOperations } from './item-ops.ts';
+import type { Item, ItemBook } from './items.ts';
+import { EMPTY_BOOK, parseItemBook, renderItemBook } from './items.ts';
+
+const NOW = '2026-12-08T02:00:00.000Z';
+const after = (book: ItemBook, ...operations: ReadonlyArray<unknown>): ItemBook => {
+  const parsed = parseOperations(JSON.stringify({ operations }));
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  const applied = applyOperations(book, parsed.value, NOW);
+  if (!applied.ok) throw new Error(applied.error.message);
+  return applied.value.book;
+};
+const itemIn = (book: ItemBook): Item | undefined => book.items[0];
+const OFFER = { op: 'add', kind: 'action', title: 'Reply on the offer', due: '2026-12-08', deadline: '2026-12-09', keys: { thread: 'C1' } };
+
+describe('the deadline of an item', () => {
+  it('is kept beside the day to do it, in the file too', () => {
+    const book = after(EMPTY_BOOK, OFFER);
+
+    expect(itemIn(book)).toMatchObject({ due: '2026-12-08', deadline: '2026-12-09' });
+    expect(parseItemBook(renderItemBook(book))).toEqual({ ok: true, value: book });
+  });
+
+  it('stays when an update or a second add does not name it, changes with a new day, and goes with null', () => {
+    const book = after(EMPTY_BOOK, OFFER);
+
+    expect(itemIn(after(book, { op: 'update', id: 1, due: '2026-12-10' }))).toMatchObject({ due: '2026-12-10', deadline: '2026-12-09' });
+    expect(itemIn(after(book, { op: 'add', kind: 'action', title: 'Reply', keys: { thread: 'C1' } }))).toMatchObject({ title: 'Reply', deadline: '2026-12-09' });
+    expect(itemIn(after(book, { op: 'update', id: 1, deadline: '2026-12-14' }))).toHaveProperty('deadline', '2026-12-14');
+    expect(itemIn(after(book, { op: 'update', id: 1, deadline: null }))).toHaveProperty('deadline', null);
+  });
+
+  it.each(['tomorrow', '2026-02-30', 9, ''])('must be a day: %p', (deadline) => {
+    expect(parseOperations(JSON.stringify({ operations: [{ op: 'update', id: 1, deadline }] }))).toEqual({
+      ok: false,
+      error: { message: 'operation 1: deadline must be a day YYYY-MM-DD' },
+    });
+  });
+
+  it('is not in a file of an older version, which is read and written as it is', () => {
+    const { deadline, ...old } = itemIn(after(EMPTY_BOOK, OFFER)) ?? {};
+    const text = renderItemBook({ nextId: 2, items: [old as Item] });
+    const book = parseItemBook(text);
+
+    expect(deadline).toBe('2026-12-09');
+    expect(book.ok && renderItemBook(book.value)).toBe(text);
+    expect(text).not.toContain('deadline');
+  });
+
+  it('that is no text in the file makes it unreadable, as each other field', () => {
+    const [item] = after(EMPTY_BOOK, OFFER).items;
+
+    expect(parseItemBook(JSON.stringify({ nextId: 2, items: [{ ...item, deadline: 9 }] }))).toEqual({ ok: false, error: { message: 'item 1 cannot be read' } });
+    expect(parseItemBook(JSON.stringify({ nextId: 2, items: [{ ...item, deadline: null }] }))).toHaveProperty('ok', true);
+  });
+});

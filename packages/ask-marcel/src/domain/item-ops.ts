@@ -11,6 +11,7 @@ import { jsonFieldsOf } from './utilities/json-fields.ts';
 type ItemFields = {
   readonly title?: string;
   readonly due?: string | null;
+  readonly deadline?: string | null;
   readonly who?: string | null;
   readonly keys?: ItemKeys;
   readonly links?: ItemLinks;
@@ -62,6 +63,7 @@ const scalarError = (raw: Fields, needTitle: boolean): string | undefined => {
   const rules: ReadonlyArray<readonly [boolean, string]> = [
     [titleOk(raw['title'], needTitle), 'title must be a text'],
     [nullable(raw['due'], isDayText), 'due must be a day YYYY-MM-DD'],
+    [nullable(raw['deadline'], isDayText), 'deadline must be a day YYYY-MM-DD'],
     [nullable(raw['who'], (who) => typeof who === 'string'), 'who must be a text'],
     [raw['why'] === undefined || typeof raw['why'] === 'string', 'why must be a text'],
   ];
@@ -75,7 +77,7 @@ const fieldsOf = (raw: Fields, needTitle: boolean): Checked<ItemFields> => {
   if (!keys.ok) return keys;
   const links = textMap(raw['links'], LINK_NAMES, 'links');
   if (!links.ok) return links;
-  const given = { title: raw['title'], due: raw['due'], who: raw['who'], why: raw['why'], keys: keys.value, links: links.value };
+  const given = { title: raw['title'], due: raw['due'], deadline: raw['deadline'], who: raw['who'], why: raw['why'], keys: keys.value, links: links.value };
   return ok(Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined)) as ItemFields);
 };
 
@@ -136,8 +138,8 @@ const OPERATIONS: Readonly<Record<string, (raw: Fields) => Checked<ItemOperation
 // The fields of each operation, beside `op`. Each other field is refused: without that, the answer says "updated" for a field
 // that changed nothing.
 const FIELD_NAMES: Readonly<Record<string, ReadonlyArray<string>>> = {
-  add: ['id', 'kind', 'title', 'due', 'who', 'keys', 'links', 'why'],
-  update: ['id', 'kind', 'title', 'due', 'who', 'keys', 'links', 'why'],
+  add: ['id', 'kind', 'title', 'due', 'deadline', 'who', 'keys', 'links', 'why'],
+  update: ['id', 'kind', 'title', 'due', 'deadline', 'who', 'keys', 'links', 'why'],
   close: ['id', 'state', 'by', 'sent', 'why'],
 };
 // What to do instead, for the two fields that an item has and an operation cannot give.
@@ -192,6 +194,7 @@ const withFields = (item: Item, fields: ItemFields, now: string): Item => ({
   ...item,
   ...(fields.title !== undefined && { title: fields.title }),
   ...(fields.due !== undefined && { due: fields.due }),
+  ...(fields.deadline !== undefined && { deadline: fields.deadline }),
   ...(fields.who !== undefined && { who: fields.who }),
   ...(fields.why !== undefined && { why: fields.why }),
   keys: { ...item.keys, ...fields.keys },

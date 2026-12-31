@@ -26,6 +26,8 @@ export type Item = {
   readonly title: string;
   // A day `YYYY-MM-DD`: do on, read by, or chase on.
   readonly due: string | null;
+  // The last day on which the work still helps, as a source names it. Not there: not known, also in each file of an older version.
+  readonly deadline?: string | null;
   readonly who: string | null;
   readonly keys: ItemKeys;
   readonly links: ItemLinks;
@@ -56,6 +58,7 @@ const ITEM_CHECKS: ReadonlyArray<(fields: Fields) => boolean> = [
   (fields) => isOneOf(ITEM_STATES, fields['state']),
   (fields) => ['title', 'since', 'updated'].every((name) => typeof fields[name] === 'string'),
   (fields) => ['due', 'who', 'closed', 'why'].every((name) => isTextOrNull(fields[name])),
+  (fields) => fields['deadline'] === undefined || isTextOrNull(fields['deadline']),
   (fields) => isMap(fields['keys'], KEY_NAMES) && isMap(fields['links'], LINK_NAMES),
 ];
 
