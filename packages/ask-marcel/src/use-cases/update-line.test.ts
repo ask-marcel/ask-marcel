@@ -194,7 +194,7 @@ const QUESTION = { question: { installed: '1.0.0', newest: '1.2.0', isNewer: tru
 const OFFLINE = err({ kind: 'not-reached', message: 'offline' } as const);
 
 describe('the question of a run with the owner', () => {
-  it('comes also after a check that was cut, on two days, and starts the seven quiet days', async () => {
+  it('comes also after a check that was cut, on two days, and only the answer "later" starts the seven quiet days', async () => {
     const later = newWorld();
     for (const day of [30, 31]) {
       const world = newWorld();
@@ -203,7 +203,12 @@ describe('the question of a run with the owner', () => {
       expect(world.asked()).toBe(2);
     }
     expect(await later.notice.ask()).toMatchObject(QUESTION);
-    expect(later.kept()).toMatchObject({ told: '1.2.0', quietUntil: '2027-01-06', named: null });
+    expect(later.kept()).toMatchObject({ told: null, quietUntil: null, named: null });
+    expect(await later.notice.ask()).toMatchObject(QUESTION);
+    expect(later.asked()).toBe(1);
+
+    expect(await later.notice.later('1.2.0' as Release)).toMatchObject({ ok: true, value: { newest: '1.2.0' } });
+    expect(later.kept()).toMatchObject({ told: '1.2.0', quietUntil: '2027-01-06' });
     later.set.now = new Date(2027, 0, 5, 7);
     expect(await later.notice.ask()).toEqual(NO_QUESTION);
     later.set.now = new Date(2027, 0, 6, 7);

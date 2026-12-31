@@ -16,7 +16,7 @@ const OF_RUN = { ...STORED, '--collect': 'value' } as const satisfies Flags;
 const KNOWN: Readonly<Record<string, Flags>> = {
   '--version': {},
   paths: { ...PLACE, '--tz': 'value' },
-  update: { ...PLACE, '--skip': 'value', '--on': 'switch', '--off': 'switch', '--check': 'switch', '--line': 'switch', '--ask': 'switch', '--now': 'switch' },
+  update: { ...PLACE, '--skip': 'value', '--later': 'value', '--on': 'switch', '--off': 'switch', '--check': 'switch', '--line': 'switch', '--ask': 'switch', '--now': 'switch' },
   plugins: { ...PLACE, '--draft': 'value', '--catalog': 'option', '--refuse': 'value', '--shown': 'value' },
   'plugins approve': { ...PLACE, '--shown': 'value' },
   check: { ...STORED, '--accept': 'values' },
