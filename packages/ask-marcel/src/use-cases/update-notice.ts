@@ -131,15 +131,12 @@ const heardInRun = async (deps: UpdateDeps, pick: Choice, note: (state: UpdateSt
   if (!deps.mayAsk) return undefined;
   await askOnce(deps, { isDue: isRunLookDue, notes: ['triedOn', 'runTriedOn'] });
   const now = deps.clock.now();
-  const picked = new Set<Release>();
+  const found: { release: Release | null } = { release: null };
   const noted = await changeState(deps, (state) => {
-    const release = pick(state, deps.installed, localDay(now));
-    if (release === null) return state;
-    picked.add(release);
-    return note(state, release, now);
+    found.release = pick(state, deps.installed, localDay(now));
+    return found.release === null ? state : note(state, found.release, now);
   });
-  const [release] = picked;
-  return release !== undefined && noted.ok ? { release, state: noted.value } : undefined;
+  return found.release !== null && noted.ok ? { release: found.release, state: noted.value } : undefined;
 };
 
 const lineNow = async (deps: UpdateDeps): Promise<UpdateLine> => {
