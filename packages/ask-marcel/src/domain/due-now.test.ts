@@ -40,7 +40,7 @@ const textFor = (count: number): string =>
 describe('the digest of a new day', () => {
   it('names the items first, each with its days and on one line, and says that they are no news', () => {
     const items = [
-      itemOf(1, { title: 'Send\nthe offer', due: MONDAY, deadline: TUESDAY }),
+      itemOf(1, { title: ' Send\nthe offer ', due: MONDAY, deadline: TUESDAY }),
       itemOf(2, { title: 'Call Robin', due: null, deadline: '2026-12-01' }),
       itemOf(3, { title: 'Read', due: MONDAY }),
     ];
