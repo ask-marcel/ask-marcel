@@ -34,10 +34,10 @@ In this text, "ask the owner" means a choice question, and "a helper agent" mean
 - `<ask-marcel>`: `bin/ask-marcel.exe` (Windows) or `bin/ask-marcel` (Linux, Mac). Find it in this order: in `<package>`, then in the per-user folder of this version (`INSTALL.md`), then on the PATH. If you find none, read `INSTALL.md`. With only `bin/ask-marcel.js` on Windows, `<ask-marcel>` is the whole command of `references/bun.md`: never shorten it.
 - A tool as a command (`ask-marcel-office-sync get <address>`, `ask-marcel-office-read <command>`): start the `command` array of that tool in the output of `paths`, then the arguments. That is `<ask-marcel> tool <tool> <arguments>`. Give the array in each brief that uses a tool.
 - `<workspace>`: the folder where the owner starts the run. Its data is in `<workspace>/.marcel/`.
-- `<run>`: `<workspace>/.marcel/runs/<stamp>/`, the work folder of this run (kept 2 days). `<stamp>` is the start of the collect in UTC, for example `2026-11-17T08-00-00Z`.
+- `<run>`: `<workspace>/.marcel/runs/<stamp>/`, the work folder of this run (kept 2 days). `<stamp>` is the start of the collect in UTC.
 - `<collect-file>`: until `changes` ran, `<workspace>/.marcel/collect-last.json`. After it, `<run>/collect.json`: `changes` writes it.
 - `<writes-log>`: `<workspace>/.marcel/writes.jsonl`, one line for each write of this package (`references/writes.md`, section 5).
-- `<pending-file>`: `<workspace>/.marcel/pending-run.json`. Phase 1 of a morning run writes it, and phase 2 deletes it ("Two phases").
+- `<pending-file>`: `<workspace>/.marcel/pending-run.json`. Phase 1 writes it, and phase 2 deletes it.
 
 Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each command prints one JSON document on stdout. **Before the first command of a run, read `references/commands.md`**: the flags, the fields and the exit codes that this table leaves out.
 
@@ -61,16 +61,16 @@ Run each command as `<ask-marcel> <command> --workspace <workspace>`. Each comma
 | `new-places [--yes <id>] [--no <id>]` | New teams, groups, plans and sites not in the copy, and the owner's answers (`references/new-places.md`). |
 | `plan --collect <collect-file> --text <file>` | Writes the week file again. |
 | `done --collect <collect-file> [--plugins <file>]` | Moves the cursor to the end of the collect. Exit 1 = refused: the cursor stays. `moved: false` = the cursor stays too. |
-| `write plan --collect <collect-file>` | After `plan`: a dry run of the tasks, calendar drafts and mail moves of the run, in one batch. Changes nothing in Microsoft 365. |
+| `write plan --collect <collect-file>` | After `plan`: a dry run of the tasks, calendar drafts and mail moves of the run, in one batch. |
 | `write apply`, `write undo` | Writes the batch after the owner's yes, or puts it back (`references/writes.md`, section 1). |
 | `snapshot --collect <collect-file> --input <file>` | Saves the drafts and the moves that the run proposed. |
 | `diff --collect <collect-file>` | Compares each open draft with the store now. |
 
-Microsoft 365: read the local store (`<workspace>/.marcel/store/`, made by `ask-marcel-office-sync`) first, then `ask-marcel-office-read` for live data. Write mail drafts with `ask-marcel-office-write`. The tasks, calendar drafts and mail moves go through the write batch. An attachment, a mail mark, a series and an assignment with a notice are **separate writes**: they get their own yes (`references/writes.md`, section 6).
+Microsoft 365: read the local store (`<workspace>/.marcel/store/`, made by `ask-marcel-office-sync`) first, then `ask-marcel-office-read` for live data. Write mail drafts with `ask-marcel-office-write`. An attachment, a mail mark, a series and an assignment with a notice are **separate writes**: they get their own yes (`references/writes.md`, section 6).
 
 ## Plugins
 
-Plugins are optional. A plugin is one `.md` file in `<workspace>/.marcel/plugins/`. The owner writes it, or you build it with him (`references/offer.md`). It is on after the owner's yes: to turn it off, move it out. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
+A plugin is one `.md` file in `<workspace>/.marcel/plugins/`. The owner writes it, or you build it with him (`references/offer.md`). It is on after the owner's yes: to turn it off, move it out. `references/plugins.md` gives the format, and `references/plugin-samples.md` a sample of each.
 
 Four kinds: `script` and `agent` (sources), `tool` (research) and `rule` (a way to do the steps that its `steps:` line names).
 
@@ -95,7 +95,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
    - `missingTools`: stop. Tell the owner how to install it. Never install a tool yourself.
    - Sign-in: run `<ask-marcel> tool ask-marcel-office-auth status`. If the owner is not signed in, or a tool message asks for a sign-in, run the login command it names (`login`, or `login --renew`) of that tool with the owner. One sign-in serves all tools. With `browser_missing`: `references/browser.md`. Linux with no screen: the same page, before `login` and `collect`. When `endsInSeconds` of its `session` is under 9000 or missing: `references/start-check.md`, last section. In phase 1, never run `login`.
    - `missingMemory`: ask the owner for each file before the run continues. **Folder roles first** (first start: during the sync): the plan, the moves and the clean-up need them. Do section 2 of `references/folder-roles.md`. For the other files, do section 4 of `references/memory.md`.
-   - `waitingPlugins`: these plugins are off. Show each one, and ask one yes for each (`references/plugins.md`, section 1). In phase 1, write each one in `questions.md`, and name it in the closing answer. `plan` names them.
+   - `waitingPlugins`: these plugins are off. Show each one, and ask one yes for each (`references/plugins.md`, section 1). In phase 1, write each one in `questions.md`, and name it in the closing answer.
    - `storeSetUp: false`: the store has no source. Do the 3-day first sync with no question (`references/store-setup.md`, section 1), never in phase 1. Tell the owner that the run waits. Then run `check` again.
    - Write commands: run `config --list` of `ask-marcel-office-write`. If a mail draft command is off, ask the owner, then turn it on (`references/write-help.md`, section 1).
    - `storeSync`, `notCopied`, `setUpAgain`: `references/store-setup.md`, section 3.
@@ -135,13 +135,13 @@ Write the first version of the plan at once with the urgent items (`references/p
 
 ### 6. Research, only when necessary
 
-Research an item only when a draft or a decision needs a fact. The triage line, the thread and the memory files do not give it with High certainty. Also research before a draft asks a person for a fact, or before a context file or plan row says "not checked". The draft asks only what the search did not find. Give each researcher and drafter the first day of the store. Start one researcher for each batch (`agents/researcher.md`, fast model), all at the same time. Give each one the `research` list of the plugins, and the rule plugins of this step (`steps: research`). Read each `summary-<N>.md` and `decisions-<N>.tsv`. Of each `result-<N>.md`, read only the fields "People", "Findings" and "No access", and the full section of an item that a question or a plan section needs (a 1:1, an agenda, an approval). Give the facts about persons to `people --input`.
+Research an item only when a draft or a decision needs a fact that the triage line, the thread and the memory files do not give with High certainty. Also research before a draft asks a person for a fact, or before a context file or plan row says "not checked". The draft asks only what the search did not find. Give each researcher and drafter the first day of the store. Start one researcher for each batch (`agents/researcher.md`, fast model), all at the same time. Give each one the `research` list of the plugins. Read each `summary-<N>.md` and `decisions-<N>.tsv`. Of each `result-<N>.md`, read only the fields "People", "Findings" and "No access", and the full section of an item that a question or a plan section needs (a 1:1, an agenda, an approval). Give the facts about persons to `people --input`.
 
 ### 7. Decisions
 
 Follow `references/decisions.md`, and obey the rule plugins of this step (`steps: decisions`). Search `memory/decisions.md` first. Ask the owner each open decision as soon as its research is ready, before the draft.
 
-In phase 1 of a morning run, ask nothing: write each question to `<run>/questions.md` ("Two phases"). Record each answer in `memory/decisions.md` at once.
+In phase 1, ask nothing ("Two phases"). Record each answer in `memory/decisions.md` at once.
 
 ### 8. Mail clean-up
 
@@ -151,7 +151,7 @@ Also list the files with no access (`noAccessFile` of `changes`), and give their
 
 ### 9. Write agents
 
-First save the signature one time: `get-mail-signature --output-path <run>/sig.html`. Start one drafter for each topic group (`agents/drafter.md`, fast model), all at the same time. One writer for each draft. They write the mail drafts and their context files, and the Teams texts. They also write the `ops.json` files of the tasks and the calendar drafts (`agents/drafter.md`). Documents: `references/drafts.md`, section 7.
+First save the signature one time: `get-mail-signature --output-path <run>/sig.html`. Start one drafter for each topic group (`agents/drafter.md`, fast model), all at the same time. One writer for each draft. They write the mail drafts and their context files, the Teams texts, and the `ops.json` files of the tasks and the calendar drafts. Documents: `references/drafts.md`, section 7.
 
 When they are back, join their Teams texts (`references/teams-texts.md`), do step 7 for each `decisions.tsv`, and move a block when two took the same time.
 
@@ -176,7 +176,7 @@ Read the Inbox, Sent Items and the drafts again right before the last write. The
 
 ## Two phases
 
-A scheduled run starts with no owner. Phase 1 asks nothing.
+A scheduled run starts with no owner.
 
 **Phase 1** ("run Ask Marcel phase 1"):
 
@@ -198,7 +198,7 @@ A scheduled run starts with no owner. Phase 1 asks nothing.
 
 ## Modes
 
-- **Full run** (first run of the day or "make the plan"): all steps in one session. Ask each question as soon as it is ready.
+- **Full run** (first run of the day or "make the plan"): all steps in one session.
 - **Refresh** ("update the plan", same day): the new things only: `references/checks.md`, section 6.
 - **One mail** ("answer this mail"): no collect and no plan. Research, decision, one drafter, snapshot. No plugin receipt. No write batch: `write plan` needs a `plan`. Give its tasks and moves to the owner as text.
 - **A question in a run**: answer it by `references/one-question.md`, sections 4 and 5, then continue the run.
@@ -209,18 +209,18 @@ A scheduled run starts with no owner. Phase 1 asks nothing.
 
 | File | Read it when |
 |:---|:---|
-| `references/plan.md` | You decide what is an action, and you write the plan and the clean-up. |
+| `references/plan.md` | You decide what is an action, or write the plan or the clean-up. |
 | `references/drafts.md` | You write or brief a mail draft, a Teams text or a document. |
 | `references/decisions.md` | An item needs a choice of the owner, or the run has open questions. |
 | `references/learn-loop.md` | Step 4, and each time the owner corrects an output. |
 | `references/memory.md` | Step 1, and each time you write a memory file. |
-| `references/folder-roles.md` | You sort the mail, you write the plan, or `folder-rules.md` is missing. |
+| `references/folder-roles.md` | You sort the mail, write the plan, or `folder-rules.md` is missing. |
 | `references/plan-commands.md` | You run `items` or `plan`. |
 | `references/writes.md` | Any write other than a mail draft. |
 | `references/write-help.md` | A write command is off, or a `write` command does not exit with 0. |
 | `references/permissions.md` | A delete, a remove, a command that is off, or "do it by hand". |
 | `references/store-setup.md` | `check` gives `storeSetUp: false` or `storeSync`, and at the end of the first run. |
-| `references/checks.md` | You read an item in full, you write a context file or a plan row, or you do a refresh. |
+| `references/checks.md` | You read an item in full, write a context file or a plan row, or do a refresh. |
 | `references/access.md` | Step 8, and each time a read gives "access denied". |
 | `references/plugins.md` | The owner adds or changes a plugin, or `check` lists an invalid plugin. |
 | `references/offer.md` | Step 11, when a request of the owner will come back. He wants to make, change or list plugins. |
