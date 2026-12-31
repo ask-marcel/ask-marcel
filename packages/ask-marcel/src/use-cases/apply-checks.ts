@@ -5,7 +5,7 @@ import { err, ok } from '../domain/result.ts';
 import { commandsOff } from '../domain/write-answer.ts';
 import { DRY_RUN_LIMIT_MS, TOOL } from './dry-run.ts';
 import type { Clock } from './ports/clock.ts';
-import type { Files } from './ports/files.ts';
+import type { Files, FilesError } from './ports/files.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
 import { STEP } from './write-line.ts';
@@ -81,16 +81,16 @@ export const busyText = (id: string, pid: number): string =>
 
 export const busyStop = (batch: Applying): Result<never, StepError> => stop('busy', busyText(batch.id, batch.apply.pid));
 
-// The other batches of the workspace. A file that is not a batch of this version was never applied.
-const otherBatches = async (deps: CheckDeps, batch: Batch): Promise<Result<ReadonlyArray<Batch>, StepError>> => {
-  const folder = `${deps.home}/writes`;
-  const entries = await deps.files.listEntries(folder);
-  if (!entries.ok) return entries.error.kind === 'not-found' ? ok([]) : stop(entries.error.kind, entries.error.message);
-  const names = entries.value.map((entry) => entry.name).filter((name) => name.endsWith('.json') && name !== `${batch.id}.json`);
+// The batches of the workspace, without the one with the name `but`. A file that is not a batch of this version was never applied.
+export const batchesIn = async (files: Files, home: string, but?: string): Promise<Result<ReadonlyArray<Batch>, FilesError>> => {
+  const folder = `${home}/writes`;
+  const entries = await files.listEntries(folder);
+  if (!entries.ok) return entries.error.kind === 'not-found' ? ok([]) : entries;
+  const names = entries.value.map((entry) => entry.name).filter((name) => name.endsWith('.json') && name !== `${but}.json`);
   const others: Batch[] = [];
   for (const name of names) {
-    const text = await deps.files.readText(`${folder}/${name}`);
-    if (!text.ok) return stop(text.error.kind, text.error.message);
+    const text = await files.readText(`${folder}/${name}`);
+    if (!text.ok) return text;
     const other = parseBatch(text.value);
     if (other.ok) others.push(other.value);
   }
@@ -101,8 +101,8 @@ const otherBatches = async (deps: CheckDeps, batch: Batch): Promise<Result<Reado
 export const prepared = async (deps: CheckDeps, read: Batch, without: ReadonlyArray<number>): Promise<Result<Batch, StepError>> => {
   const left = leaveOut(resumed(read), without);
   if (!left.ok) return stop('wrong-lines', left.error.message);
-  const others = await otherBatches(deps, left.value);
-  if (!others.ok) return others;
+  const others = await batchesIn(deps.files, deps.home, read.id);
+  if (!others.ok) return stop(others.error.kind, others.error.message);
   const ofRun = others.value.filter((other) => other.run === read.run);
   const lines = left.value.lines.map((line): FileLine => {
     const repeat = isOpen(line) ? (repeatOf(line, ofRun) ?? madeBefore(line, others.value)) : undefined;

@@ -186,7 +186,9 @@ const byName = (_name: string, value: unknown): unknown => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
   return Object.fromEntries(Object.entries(value).toSorted(([one], [other]) => one.localeCompare(other)));
 };
-const keyOf = (line: FileLine): string => JSON.stringify([line.command, line.options, line.op, line.messages.map((message) => message.id)], byName);
+// What a line writes: two lines with the same key are the same write.
+type SameWrite = Pick<FileLine, 'command' | 'options' | 'op' | 'messages'>;
+const keyOf = (line: SameWrite): string => JSON.stringify([line.command, line.options, line.op, line.messages.map((message) => message.id)], byName);
 
 const REPEATS: Readonly<Partial<Record<LineState, string>>> = {
   done: 'did this line',
@@ -198,7 +200,7 @@ const REPEATS: Readonly<Partial<Record<LineState, string>>> = {
 };
 
 // A new task with a date.
-const isDatedAdd = ({ command, op, options }: FileLine): boolean =>
+const isDatedAdd = ({ command, op, options }: SameWrite): boolean =>
   command === 'create-planner-task' ? options['due'] !== undefined : op?.['op'] === 'add' && op['due'] !== undefined;
 
 // Why a line must not be written again: a different batch did it, or possibly did it.
@@ -215,7 +217,7 @@ const MADE: ReadonlySet<LineState> = new Set(['done', 'partial']);
 
 // Why a new task with a date must not be made again: a batch of an earlier run made exactly this one, and Microsoft 365 does not look for a
 // copy. Only a write that was made counts, not one with no sure answer. The owner can want it again after he deleted it.
-export const madeBefore = (line: FileLine, others: ReadonlyArray<Batch>): string | undefined => {
+export const madeBefore = (line: SameWrite, others: ReadonlyArray<Batch>): string | undefined => {
   if (!isDatedAdd(line)) return undefined;
   const key = keyOf(line);
   const other = others.find(({ lines }) => lines.some((one) => MADE.has(one.state) && keyOf(one) === key));
