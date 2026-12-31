@@ -113,8 +113,8 @@ describe('the operations file of the agent', () => {
   });
 
   it('refuses a field that the operation does not have, with its name and what the operation can hold', () => {
-    const canAdd = 'add can hold id, kind, title, due, who, keys, links and why';
-    const canUpdate = 'update can hold id, kind, title, due, who, keys, links and why';
+    const canAdd = 'add can hold id, kind, title, due, deadline, who, keys, links and why';
+    const canUpdate = 'update can hold id, kind, title, due, deadline, who, keys, links and why';
     const canClose = 'close can hold id, state, by, sent and why';
     const kindStays = 'Only update changes the kind';
     const refused: ReadonlyArray<readonly [unknown, string]> = [
