@@ -7,3 +7,12 @@ export const jsonFieldsOf = (text: string): Readonly<Record<string, unknown>> =>
     return {};
   }
 };
+
+export const isJson = (text: string): boolean => {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
