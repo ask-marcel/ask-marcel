@@ -137,6 +137,17 @@ describe('the app ends the check in the background right after its note of the d
     expect([checked.asked(), lined.asked()]).toEqual([1, 1]);
   });
 
+  it('an owner who asks two times with GitHub away causes one request, and a line with no news notes no version', async () => {
+    const [owner, scheduled] = [newWorld(), newWorld()];
+    for (const { set } of [owner, scheduled]) set.news = err({ kind: 'not-reached', message: 'offline' });
+    await owner.notice.tell();
+    await owner.notice.tell();
+    expect(owner.asked()).toBe(1);
+
+    await scheduled.notice.line();
+    expect(scheduled.kept()).toMatchObject({ lineTriedOn: '2026-12-30', named: null, namedOn: null });
+  });
+
   it('after "stop" the line never asks', async () => {
     const world = newWorld({}, { texts: { [FILE]: '{"checks":"off","triedOn":"2026-12-30"}' } });
     expect(await world.notice.line()).toEqual(NOTHING);
