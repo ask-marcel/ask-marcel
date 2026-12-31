@@ -9,8 +9,10 @@ const partOf = (text: string, from: string, to: string): string => text.split(fr
 const [words, run, question] = [textOf('references/update.md'), textOf('INSTRUCTIONS.md'), textOf('references/one-question.md')];
 
 describe('the words on a new version', () => {
-  it('a scheduled run says nothing and starts no quiet days', () => {
-    expect(words).toContain('**A scheduled run (phase 1):** say nothing, write nothing about it, and do not run `update`. Phase 2 asks.');
+  it('a scheduled run says one line and starts no quiet days', () => {
+    expect(words).toContain(
+      '**A scheduled run (phase 1):** last, run `update --line`. When it gives `line`, add it to the closing message. Ask nothing, and write nothing about it. Phase 2 asks.'
+    );
     const phases = partOf(run, '## Two phases', '## Modes');
     expect(phases).toContain('**Phase 1**');
     expect(phases).not.toContain('`update`');

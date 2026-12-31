@@ -5,11 +5,13 @@
 ## 1. When to say it
 
 - **A run with the owner:** one question, the last one of step 11. The batch of writes and each other question come first: a yes sends the owner away to install. Not in a run that asked for the background update.
+  - With nothing to write, there is no batch. Run `paths` again at the same place, and with `update` ask this question.
+  - A run that finds nothing new stops at step 3. First tell the owner that nothing is new. Then run `paths` again, and with `update` ask this question.
 - **One question:** one line, after the answer. Never before it.
-- **A scheduled run (phase 1):** say nothing, write nothing about it, and do not run `update`. Phase 2 asks.
-- One time in a conversation. Not in a conversation with a plugin offer (`offer.md`). When `update` fails here, or an older program does not know it, say nothing and go on. When the owner asked for it, section 4 counts.
+- **A scheduled run (phase 1):** last, run `update --line`. When it gives `line`, add it to the closing message. Ask nothing, and write nothing about it. Phase 2 asks. Say the line in the language of the owner. Do this also when the run stops at step 3, but not when it stops after step 1. With `null`, or when the command fails or is not known, say nothing about it: it is no fault of the run. Never run `update` without `--line` here.
+- One time in a conversation. The line of phase 1 does not count: phase 2 can be in the same conversation. Not in a conversation with a plugin offer (`offer.md`). When `update` fails here, or an older program does not know it, say nothing and go on. When the owner asked for it, section 4 counts.
 
-`<ask-marcel> update` starts seven quiet days for this version. Run it only right before you tell the owner.
+`<ask-marcel> update` starts seven quiet days for this version. Run it only right before you tell the owner. `update --line` starts none, and gives its line one time a day.
 
 ## 2. In a run
 
