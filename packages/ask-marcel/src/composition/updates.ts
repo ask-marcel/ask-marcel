@@ -11,7 +11,7 @@ import { createAlone } from '../use-cases/alone.ts';
 import type { PathsDeps } from '../use-cases/paths.ts';
 import type { Processes } from '../use-cases/ports/processes.ts';
 import type { StepError } from '../use-cases/ports/step-error.ts';
-import type { UpdateAnswer, UpdateLine, UpdateNotice } from '../use-cases/update-notice.ts';
+import type { UpdateAnswer, UpdateLine, UpdateNotice, UpdateQuestion } from '../use-cases/update-notice.ts';
 import { createUpdateNotice } from '../use-cases/update-notice.ts';
 import type { UpdateAct } from './options.ts';
 
@@ -31,6 +31,7 @@ export const mayAskOf = (isPackage: boolean, environment: Environment): boolean 
 const act = async (notice: UpdateNotice, wanted: UpdateAct): Promise<Result<UpdateAnswer, StepError>> => {
   if (wanted.kind === 'skip') return notice.skip(wanted.release);
   if (wanted.kind === 'on' || wanted.kind === 'off') return notice.turn(wanted.kind);
+  if (wanted.kind === 'now') return notice.now();
   return wanted.kind === 'check' ? notice.check() : notice.tell();
 };
 
@@ -45,10 +46,11 @@ export type UpdatesOptions = {
 export type Updates = NonNullable<PathsDeps['updates']> & {
   readonly run: (wanted: UpdateAct) => Promise<Result<UpdateAnswer, StepError>>;
   readonly line: () => Promise<UpdateLine>;
+  readonly ask: () => Promise<UpdateQuestion>;
 };
 
-// A scheduled run waits two seconds at most for another start, and not the twenty seconds of an answer of the owner.
-const LINE_TRIES = 2;
+// The end of a run waits two seconds at most for another start, and not the twenty seconds of an answer of the owner.
+const RUN_TRIES = 2;
 
 export const updatesFor = ({ processes, self, isPackage, release, isBun = false }: UpdatesOptions): Updates => {
   const folder = userFolderOf(process.platform, process.env);
@@ -59,6 +61,7 @@ export const updatesFor = ({ processes, self, isPackage, release, isBun = false 
       start: () => {},
       run: async () => err({ step: 'update', cause: 'no-folder', message }),
       line: async () => ({ line: null }),
+      ask: async () => ({ question: null }),
     };
   }
   const files = createBunFiles();
@@ -75,10 +78,10 @@ export const updatesFor = ({ processes, self, isPackage, release, isBun = false 
     mayAsk: mayAskOf(isPackage, process.env),
   };
   const notice = createUpdateNotice(deps);
-  const scheduled = createUpdateNotice({ ...deps, alone: createAlone({ ...lock, tries: LINE_TRIES }) });
+  const inRun = createUpdateNotice({ ...deps, alone: createAlone({ ...lock, tries: RUN_TRIES }) });
   // Not from the folder of the skill or of the work: Windows does not let anybody move or replace a folder that a program runs in.
   const start = (): void => {
     processes.start([...self, 'update', '--check'], { cwd: path.parse(folder).root });
   };
-  return { look: notice.look, start, run: async (wanted) => act(notice, wanted), line: scheduled.line };
+  return { look: notice.look, start, run: async (wanted) => act(notice, wanted), line: inRun.line, ask: inRun.ask };
 };

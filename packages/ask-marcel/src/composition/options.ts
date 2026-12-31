@@ -20,7 +20,7 @@ export type Options =
   | { readonly command: 'paths'; readonly zone?: string }
   // `update`: what is known about a newer version, or the owner's answer on it. `check` is the check in the background, and `line` is
   // for the last message of a scheduled run.
-  | { readonly command: 'update'; readonly act: UpdateAct | { readonly kind: 'line' } }
+  | { readonly command: 'update'; readonly act: UpdateAct | { readonly kind: 'line' } | { readonly kind: 'ask' } }
   | { readonly command: 'plugins'; readonly pluginsFolder: string }
   // `plugins approve`: the owner's yes for these plugins.
   // With `shown`, one plugin, and only when its text is still the one with this fingerprint.
@@ -154,7 +154,7 @@ export type Options =
 // `wait`: run the sync and wait for its end. `background`: start it in a new process and return at once.
 // `child`: that process, with the start time of its sync (`--sync-child <time>`, given by `--background` only).
 export type SetupRun = { readonly kind: 'wait' } | { readonly kind: 'background' } | { readonly kind: 'child'; readonly startedAt: string };
-export type UpdateAct = { readonly kind: 'tell' | 'check' | 'on' | 'off' } | { readonly kind: 'skip'; readonly release: Release };
+export type UpdateAct = { readonly kind: 'tell' | 'now' | 'check' | 'on' | 'off' } | { readonly kind: 'skip'; readonly release: Release };
 export type OptionsError = { readonly message: string };
 
 export const USAGE = [
@@ -428,7 +428,7 @@ const pathsOptions = ({ flags }: Context): Result<Options, OptionsError> => {
   return isZoneName(zone) ? ok({ command: 'paths', zone }) : refuse('paths --tz needs a zone name such as Asia/Shanghai');
 };
 
-const UPDATE_ACTS = ['check', 'on', 'off', 'line'] as const;
+const UPDATE_ACTS = ['check', 'on', 'off', 'line', 'ask', 'now'] as const;
 
 const updateOptions = ({ flags }: Context): Result<Options, OptionsError> => {
   const acts = UPDATE_ACTS.filter((kind) => flags.includes(`--${kind}`));

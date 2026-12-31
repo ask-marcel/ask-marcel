@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { renderUpdateLine } from '../presenter/render-update.ts';
+import { renderUpdate, renderUpdateLine, renderUpdateQuestion } from '../presenter/render-update.ts';
 import { installFetchMock } from '../test-helpers/fetch-mock.ts';
 import { createProcessesFake } from '../test-helpers/processes-fake.ts';
 import { parseOptions } from './options.ts';
@@ -38,6 +38,15 @@ it('the line of a scheduled run, on a real disk: one time, and no lock stays', a
   expect(JSON.parse(readFileSync(`${folder}/update.json`, 'utf8'))).toMatchObject({ named: 'test-3', told: null });
 });
 
+it('the question of a run and the answer to an owner, on a real disk', async () => {
+  const { updates, folder } = newUser();
+  const { question } = await updates.ask();
+  expect(question).toMatchObject({ installed: 'test-2', newest: 'test-3', isNewer: true });
+  expect(await updates.ask()).toEqual({ question: null });
+  expect(await updates.run({ kind: 'now' })).toMatchObject({ ok: true, value: { isNewer: true, looked: true } });
+  expect(readdirSync(folder)).toEqual(['update.json']);
+});
+
 it('waits only a moment for another start that has the lock', async () => {
   const { updates, folder } = newUser();
   mkdirSync(folder, { recursive: true });
@@ -52,10 +61,16 @@ it('on a computer that names no folder for the user, there is no line', async ()
   delete process.env[BASE];
   const updates = updatesFor({ processes: createProcessesFake(), self: ['ask-marcel'], isPackage: true, release: 'test-2' });
   expect(await updates.line()).toEqual({ line: null });
+  expect(await updates.ask()).toEqual({ question: null });
 });
 
 it('the command line takes it, alone', () => {
   expect(parseOptions(['update', '--line'], 'C:/here')).toEqual({ ok: true, value: { command: 'update', act: { kind: 'line' } } });
   expect(parseOptions(['update', '--line', '--off'], 'C:/here').ok).toBe(false);
   expect(JSON.parse(renderUpdateLine({ line: null }))).toEqual({ line: null });
+
+  for (const kind of ['ask', 'now']) expect(parseOptions(['update', `--${kind}`], 'C:/here')).toMatchObject({ ok: true, value: { command: 'update', act: { kind } } });
+  expect(JSON.parse(renderUpdateQuestion({ question: null }))).toEqual({ question: null });
+  const answer = { installed: 'test-2', newest: null, isNewer: false, page: '', zip: null, steps: [], checks: 'on', checkedOn: null, looked: false } as const;
+  expect(JSON.parse(renderUpdate(answer))).toEqual(answer);
 });

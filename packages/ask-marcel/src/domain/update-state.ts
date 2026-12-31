@@ -9,8 +9,8 @@ export type UpdateState = {
   // The day of the last answer of GitHub, and the day of the last try, also of one that failed.
   readonly checkedOn: string | null;
   readonly triedOn: string | null;
-  // The day on which the line of a scheduled run asked by itself. `triedOn` does not say if the check in the background came to its end.
-  readonly lineTriedOn: string | null;
+  // The day on which a run waited for its own look, for its line or its question. `triedOn` does not say if the check in the background came to its end.
+  readonly runTriedOn: string | null;
   readonly newest: Release | null;
   // The notice of version `told` waits until this day.
   readonly told: Release | null;
@@ -26,7 +26,7 @@ export const NEW_STATE: UpdateState = {
   checks: 'on',
   checkedOn: null,
   triedOn: null,
-  lineTriedOn: null,
+  runTriedOn: null,
   newest: null,
   told: null,
   quietUntil: null,
@@ -51,7 +51,7 @@ export const stateOf = (text: string): UpdateState => {
     checks: fields['checks'] === 'on' ? 'on' : 'off',
     checkedOn: dayOf(fields['checkedOn']),
     triedOn: dayOf(fields['triedOn']),
-    lineTriedOn: dayOf(fields['lineTriedOn']),
+    runTriedOn: dayOf(fields['runTriedOn']),
     newest: releaseOf(fields['newest']) ?? null,
     told: releaseOf(fields['told']) ?? null,
     quietUntil: dayOf(fields['quietUntil']),
@@ -63,8 +63,8 @@ export const stateOf = (text: string): UpdateState => {
 
 // One check a day at most, also when the last one failed.
 export const isCheckDue = (state: UpdateState, today: string): boolean => state.checks === 'on' && state.triedOn !== today;
-// The line asks when no answer came today, one time a day too: an app can end the check in the background right after its note.
-export const isLineDue = (state: UpdateState, today: string): boolean => state.checks === 'on' && state.checkedOn !== today && state.lineTriedOn !== today;
+// A run looks by itself when no answer came today, one time a day for its line and its question together: an app can end the check in the background right after its note.
+export const isRunLookDue = (state: UpdateState, today: string): boolean => state.checks === 'on' && state.checkedOn !== today && state.runTriedOn !== today;
 
 export const newerThan = (installed: Release, state: UpdateState): Release | null => (state.newest !== null && isNewer(state.newest, installed) ? state.newest : null);
 
