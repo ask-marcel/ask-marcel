@@ -38,9 +38,10 @@ describe('a newer version in each kind of run', () => {
     for (const flag of ['--ask', '--now']) expect(parseOptions(['update', flag], 'C:/work').ok).toBe(true);
   });
 
-  it('only the answer "Later" starts the quiet days of the question', () => {
-    expect(when).toContain('`update --ask` starts none: only the answer "Later" does.');
+  it('only an answer starts the quiet days of the question', () => {
+    expect(when).toContain('`update --ask` starts none: only an answer does.');
     expect(partOf(words, '## 2. In a run', '## 3.')).toContain('| Later | `update --later <newest>`.');
+    expect(partOf(words, '| Yes |', '\n')).toContain('Then `update --later <newest>`');
     expect(parseOptions(['update', '--later', '1.4.0'], 'C:/work').ok).toBe(true);
   });
 

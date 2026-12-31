@@ -4,26 +4,25 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
-## 1.3.0 - 2026-12-31
+## 1.3.0 - 2027-01-01
 
 - **The deadlines of today and tomorrow always have a place on the first page.** Marcel now keeps the deadline of an item beside the day
   to do it, and shows both. The page is made again when such a deadline has no row and there is room. When not all of them fit,
   one line on top gives their number and their ids. On a Friday, Monday counts as tomorrow. Marcel can only use a deadline that he found
-  in a mail, a chat or a file. The first run with this version looks for the deadlines of your open items.
+  in a mail, a chat or a file. The first run with this version looks for the deadlines of your open items. When a task that waits for a
+  person comes again with another deadline, the earlier one counts, and he tells you both.
 - **A new day with nothing new has its own plan.** Before, Marcel said "nothing new" and kept the plan of the day before, also when work was
   due that day. Now he makes the page of today when something is late, or due by the next working day, and names it. A second run
   on the same day with nothing new stays short.
-- **An earlier deadline is not lost.** When a task that waits for a person comes again with an earlier deadline, Marcel takes that one. He
-  tells you both, and also when a later one came that he did not take.
 - **A slow plugin can rest.** With `every_hours: 6` in its file, `collect` starts it only when its last run began 6 hours ago or more. The
   plan then uses its last files, and says from when they are. A failed run is tried again at once. Without the line, nothing changes.
 - **Plugins can run side by side.** A plugin with `side_by_side: <word>` runs beside the others, three at most. Plugins with the same word
   never run together: the word names what they share, such as a site or a sign-in. Two plugins with one output folder never do either.
   Each new line needs one yes for its file, as each change does.
 - **A `collect` that is stopped stops its plugins too.** Before, a plugin went on after Ctrl+C or a stop by the AI app, and the next run
-  started it a second time beside the first one. When an AI app on Linux or Mac asks
-  `collect` to end, a sign-in or an update of the copy that runs goes on to its end. Ctrl+C, and a hard end, can cut them. `kill -9`,
-  and each stop on Windows but Ctrl+C, can still leave a program of a plugin.
+  started it a second time beside the first one. When an AI app on Linux or Mac asks `collect` to end, a sign-in or an update of the
+  copy that runs goes on to its end. Ctrl+C, and a hard end, can cut them. `kill -9`, and each stop on Windows but Ctrl+C, can still
+  leave a program of a plugin.
 - **The page for today names the sections of your plugins.** They stand only in the annex of a long plan, and nothing said so. Now
   one line does, for example "Also in the annex: Week ahead".
 - **Marcel remembers a no to a plugin.** The plugin stays off, and he asks again only when its file changes. Before, each plan said that it
@@ -37,7 +36,7 @@ read is a major change.
   one. Now its last message has one line, one time a day, until a run with you asked the question. A run with you asks also when it found
   nothing new or had nothing to write. Some AI apps end the check for a new version too early: each run then looks by
   itself, and waits a few seconds at most. What fails there gives no message and does not stop the run. When you ask "is there a new
-  version?", Marcel looks each time, and he says when he could not look. The seven quiet days start only when you say "later".
+  version?", Marcel looks each time, and he says when he could not look. The seven quiet days start only with your answer.
 
 ## 1.2.1 - 2026-12-31
 
