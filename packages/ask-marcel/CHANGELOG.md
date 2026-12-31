@@ -4,6 +4,10 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.4.0 - not public yet
+
+No change yet.
+
 ## 1.3.0 - 2027-01-01
 
 - **The deadlines of today and tomorrow always have a place on the first page.** Marcel now keeps the deadline of an item beside the day
