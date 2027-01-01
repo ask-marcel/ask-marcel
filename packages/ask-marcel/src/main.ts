@@ -72,6 +72,7 @@ import { createContextFile } from './use-cases/context-file.ts';
 import type { Alone } from './use-cases/alone.ts';
 import { createAlone } from './use-cases/alone.ts';
 import { createItems, createItemsAlone } from './use-cases/items.ts';
+import { createItemsGuarded } from './use-cases/lost-items.ts';
 import { answerNewPlaces, showNewPlaces } from './use-cases/new-places.ts';
 import { createPeople } from './use-cases/people.ts';
 import { applyPeopleInput } from './use-cases/people-input.ts';
@@ -325,7 +326,8 @@ const runBackup = async ({ order, ...options }: Extract<Options, { readonly comm
 };
 
 const runItems = async (options: Extract<Options, { readonly command: 'items' }>): Promise<number> => {
-  const items = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
+  const all = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
+  const items = createItemsGuarded({ files, home: options.home, workspace: path.dirname(options.home) }, all);
   const alone = createItemsAlone(aloneOn(options.home, 'items', 'items'), items);
   if (options.inputFile === '')
     return answer(
