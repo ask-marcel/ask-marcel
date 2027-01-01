@@ -56,7 +56,7 @@ it('a Mac that blocks the first start does not count as a new version that does 
 });
 
 it('a new session finds the batch of an undo', () => {
-  expect(textOf('references', 'writes.md')).toContain('With no id, for exit 3, and for the plan after it: `write-help.md`, section 3.');
+  expect(textOf('references', 'writes.md')).toContain('Then, with no id, or for the plan: `write-help.md`, section 3.');
   expect(textOf('references', 'write-help.md')).toContain('each `<workspace>/.marcel/writes/<id>.json` is a batch');
 });
 
@@ -69,9 +69,12 @@ it('a new session finds the undo, and after it the plan does not propose the sam
 
 it('an item in the list and in the last plan takes what the plan shows, when the plan is the newer one', () => {
   const text = textOf('references', 'start-check.md');
-  expect(text).toContain('Only when the plan was made after `lastList.at`');
-  expect(text).toContain('with an `update`, give the item the title, the date and the kind that the plan shows. The title is without the words of the deadline and the links.');
+  expect(text).toContain('The plan is newer only when the time at "Updated" in its head is after `lastList.at`. Never take "Made"');
+  expect(text).toContain('give the item with an `update` the title, the date and the kind that the plan shows. The title is without the words of the deadline and the links.');
   expect(text).toContain('With an older plan, only the list counts');
+  expect(text).toContain('With `lastList: null` there is no list, so the plan counts');
+  // The head of a plan really has both words.
+  expect(readFileSync(path.join(import.meta.dir, '..', 'src', 'domain', 'plan-view.ts'), 'utf8')).toMatch(/`- Made: .* · Updated: \*\*/);
 });
 
 it('the way back: a fixed question on what to take back, the wait at the move, and what to try after a failure', () => {
