@@ -2,6 +2,8 @@ import type { Background, Hours, Moment } from '../domain/background.ts';
 import { backgroundText, momentOf, parseBackground } from '../domain/background.ts';
 import type { BackgroundLog, BackgroundRun, StoppedAt } from '../domain/background-log.ts';
 import { NO_LOG, parseBackgroundLog, stoppedWords, withoutOwnerFailures } from '../domain/background-log.ts';
+import type { SkippedStarts } from '../domain/background-skips.ts';
+import { skippedOf } from '../domain/background-skips.ts';
 import { parseStart, silentSince, silentWords } from '../domain/background-start.ts';
 import type { PlanSignIn } from '../domain/plan-sign-in.ts';
 import type { Result } from '../domain/result.ts';
@@ -9,6 +11,7 @@ import { err, ok } from '../domain/result.ts';
 import { localOf } from '../domain/zone-time.ts';
 import { isAtWork } from './alone.ts';
 import type { BackgroundJob } from './background-job.ts';
+import { skipsAt } from './background-skips.ts';
 import type { HolderDeps } from './lock-holder.ts';
 import { zoneOf } from './plan-inputs.ts';
 import type { Files } from './ports/files.ts';
@@ -60,6 +63,8 @@ export type BackgroundStatus = {
   readonly job: 'there' | 'missing' | 'not-needed' | 'not-possible';
   // When it switched itself off, because nobody used Ask Marcel for 14 days.
   readonly restedAt?: string;
+  // The starts of the last day that did no update, and why. Only when there are some.
+  readonly skipped?: ReadonlyArray<SkippedStarts>;
 };
 
 const stateOf = (background: Background | undefined, moment: Moment, isRunning: boolean): BackgroundStatus['state'] => {
@@ -85,6 +90,7 @@ const statusOf = async (deps: BackgroundDeps & JobPlace): Promise<BackgroundStat
   const [background, log, zone, now] = [await backgroundAt(deps), await backgroundLogAt(deps), await zoneOfOwner(deps), deps.clock.now()];
   const isRunning = await isAtWork({ ...deps, name: BACKGROUND });
   const moment = momentOf(background, now, zone);
+  const skipped = skippedOf(await skipsAt(deps, now));
   return {
     state: stateOf(background, moment, isRunning),
     hours: background === undefined ? null : { days: background.days, from: background.from, to: background.to },
@@ -95,6 +101,7 @@ const statusOf = async (deps: BackgroundDeps & JobPlace): Promise<BackgroundStat
     stopped: await stoppedOf(deps, background, await currentLog(deps, log, background, zone), { now, zone }),
     job: await jobOf(deps, background),
     ...(background?.restedAt !== undefined && { restedAt: background.restedAt }),
+    ...(skipped.length > 0 && { skipped }),
   };
 };
 

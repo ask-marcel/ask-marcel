@@ -27,7 +27,7 @@ It ran for a whole working day on Linux, with a real account. That was version 1
 
 | You want | Say |
 |:---|:---|
-| To know if it works | "Ask Marcel, is the background update on?" |
+| To know if it works, and why a start was skipped | "Ask Marcel, is the background update on?" |
 | A pause for some days | "Ask Marcel, pause the background update until Monday" |
 | To stop it | "Ask Marcel, switch off the background update" |
 | To start it again | "Ask Marcel, switch on the background update" |
