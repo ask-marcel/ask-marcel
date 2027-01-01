@@ -10,9 +10,9 @@ read is a major change.
   offers the list of his last run or a backup. He keeps that list until you chose. A new work folder starts as before.
 - **The better choice stands first.** When a backup has each item that can still be read, and nothing was written after it, Marcel recommends
   the backup. He does it too when nothing can be read any more.
-- **New work gets no number that a backup or an old list still shows for other work.** When the last plan cannot be read at that moment, Marcel
-  changes nothing and says it.
-- **Two items never share one draft after a rescue.** When a damaged file had two items with one number, the older one gets a new number. It no
+- **After a rescue, new work gets no number that the last plan or the last list still shows for other work.** When you keep what can be read, this
+  counts for the newest backup too. When the last plan cannot be read at that moment, Marcel changes nothing and says it.
+- **Two items with one number come apart after a rescue.** When a damaged file had two items with one number, the older one gets a new number. It no
   longer names the draft and the task of the newer one.
 - **The plan says what was done.** After your yes to the list of changes, Marcel makes the plan again. The mail clean-up says "done", or how many
   moves are done, and a calendar draft with a new time says so. Before, both stayed "proposed" until the next run.
