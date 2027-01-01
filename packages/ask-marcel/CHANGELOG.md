@@ -10,6 +10,8 @@ read is a major change.
   and "+21 more". A near deadline of this person always stays in the row. When the page is still full, its texts get shorter before a near deadline loses its row.
 - **The agent is told when it forgot to choose the rows of the first page.** The step that writes the plan names them now, and `plan` says it
   in `chooseRows`. The plan is still written.
+- **After an update from an old version, the deadlines come in parts.** `items` names 20 items in one run, the nearest first, and the count of
+  the others. Before, it named all of them at once, and after the first answer never again.
 
 ## 1.4.0 - 2027-01-01
 
