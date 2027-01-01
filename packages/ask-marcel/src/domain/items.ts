@@ -1,6 +1,6 @@
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
-import { jsonFieldsOf } from './utilities/json-fields.ts';
+import { isJson, jsonFieldsOf } from './utilities/json-fields.ts';
 
 // `.marcel/items.json`: each item of the plan, with a number that never changes and its state. The plan file is a
 // view of it. The code writes the whole file at each change.
@@ -62,7 +62,7 @@ const ITEM_CHECKS: ReadonlyArray<(fields: Fields) => boolean> = [
   (fields) => isMap(fields['keys'], KEY_NAMES) && isMap(fields['links'], LINK_NAMES),
 ];
 
-const itemOf = (value: unknown): Item | undefined => {
+export const itemOf = (value: unknown): Item | undefined => {
   const fields = (typeof value === 'object' && value !== null ? value : {}) as Fields;
   return ITEM_CHECKS.every((check) => check(fields)) ? (fields as Item) : undefined;
 };
@@ -75,6 +75,13 @@ export const parseItemBook = (text: string): Result<ItemBook, { readonly message
   const bad = items.indexOf(undefined);
   if (bad !== -1) return err({ message: `item ${bad + 1} cannot be read` });
   return ok({ nextId: fields.nextId, items: items as ReadonlyArray<Item> });
+};
+
+// Why a text is no item file, for a person. A write that was cut, or a disk fault, leaves a text that is no JSON: no field in it is wrong.
+export const itemsFaultOf = (text: string): string | undefined => {
+  const book = parseItemBook(text);
+  if (book.ok) return undefined;
+  return isJson(text) ? book.error.message : 'the file is damaged or cut';
 };
 
 export const renderItemBook = (book: ItemBook): string => `${JSON.stringify(book, undefined, 2)}\n`;
