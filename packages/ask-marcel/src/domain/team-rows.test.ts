@@ -77,6 +77,26 @@ describe('the count of the others of a person', () => {
 
     expect(rowsFor(team, items)).toEqual(['+3 more', '+3 more']);
   });
+
+  it('knows the chat of a row by its items, when the row names none', () => {
+    const items = [...inChat(1, 2, 'a'), ...inChat(10, 4, 'b')];
+    const team = [
+      { who: 'Kim', ids: [1] },
+      { who: 'Kim B.', ids: [10] },
+    ];
+
+    expect(rowsFor(team, items)).toEqual(['+1 more', '+3 more']);
+  });
+
+  it('gives an item that was taken out to its own row, not to the first one of the person', () => {
+    const items = [...waiting(1, 1, 'Kim'), ...waiting(30, 5, 'Kim', { due: '2026-12-30' })];
+    const team = [
+      { who: 'Kim', chat: 'a', ids: [1] },
+      { who: 'Kim', chat: 'b', ids: [30, 31, 32, 33, 34] },
+    ];
+
+    expect(rowsFor(team, items)).toEqual(['none', '+2 more']);
+  });
 });
 
 it('a part Team with no row says how to chase somebody, and one with a row does not', () => {
