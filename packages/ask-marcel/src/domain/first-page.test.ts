@@ -181,7 +181,12 @@ describe('a field of a row that is null', () => {
     expect(read({ now: [{ id: null, text: null }], decide: [{ id: 2, advice: null }] })).toBe(
       'firstPage: id is null in row 1 of now: the row needs it. text is null in row 1 of now: give it a text, or leave the field out. advice is null in row 1 of decide: give it a text, or leave the field out'
     );
-    expect(read({ team: [null, { who: 'Ann', ids: [1], title: null }] })).toBe('firstPage: title is null in row 2 of team: give it a text, or leave the field out');
+    expect(read({ team: [null, { who: 'Ann', ids: [1], title: null }] })).toBe('firstPage: title is null in row 2 of team: this row has no such field, leave it out');
+    expect(read({ now: [{ id: 1, advice: null }] })).toBe('firstPage: advice is null in row 1 of now: this row has no such field, leave it out');
+    expect(parsePlanText('{"firstPage":{"now":[{"id":1,"__proto__":null}]}}')).toEqual({
+      ok: false,
+      error: { message: 'firstPage: __proto__ is null in row 1 of now: this row has no such field, leave it out' },
+    });
   });
 
   it('is no matter in the other fields of the text', () => {
