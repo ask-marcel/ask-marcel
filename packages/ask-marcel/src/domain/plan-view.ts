@@ -1,6 +1,6 @@
 import type { AgendaRow } from './agenda.ts';
 import { isShown, meetingType } from './agenda.ts';
-import type { CleanUpCounts, CleanUpState } from './clean-up.ts';
+import type { CleanUp, CleanUpCounts, CleanUpState } from './clean-up.ts';
 import { cleanUpCounts } from './clean-up.ts';
 import type { CopyAge } from './copy-age.ts';
 import { copyAgeLines } from './copy-age.ts';
@@ -17,6 +17,7 @@ import { offPluginLines } from './off-plugins.ts';
 import { LATER_TITLE, withPlainHeadings } from './plan-file.ts';
 import { movesToWords } from './moved-draft.ts';
 import type { Written } from './written-lines.ts';
+import { INBOX, moveKey } from './written-lines.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanRow, PlanText } from './plan-text.ts';
@@ -147,12 +148,14 @@ const cleanUpLine = (view: PlanView): string => {
 };
 
 // The moves wait for the last question of the run, so the plan says "proposed". After the batch, it is made again and says what was done.
-const cleanUpTitle = ({ written, now, zone }: PlanView): string => {
+// A move that is not done and is no more in the text does not count: the owner took it back.
+const cleanUpTitle = ({ moves: fromInbox, otherMoves }: CleanUp, { written, now, zone }: PlanView): string => {
   const time = localOf(now.toISOString(), zone.zone).time;
-  const moves = written?.moves.values().toArray() ?? [];
-  if (moves.length === 0) return `Mail clean-up (proposed ${time})`;
-  const done = moves.filter((told) => told === 'done').length;
-  return done === moves.length ? `Mail clean-up (done ${time})` : `Mail clean-up (${done} of ${moves.length} moves done ${time})`;
+  const named = new Set([...fromInbox.map(({ thread }) => ({ from: INBOX, thread })), ...otherMoves].map((move) => moveKey(move)));
+  const asked = [...(written?.moves ?? [])].filter(([key, told]) => told !== 'not-done' || named.has(key));
+  if (asked.length === 0) return `Mail clean-up (proposed ${time})`;
+  const done = asked.filter(([, told]) => told === 'done').length;
+  return done === asked.length ? `Mail clean-up (done ${time})` : `Mail clean-up (${done} of ${asked.length} moves done ${time})`;
 };
 
 // The clean-up as a table.
@@ -166,7 +169,7 @@ const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
     ['**Inbox**', `**${cleanUp.inbox}**`, checked],
     ...cleanUp.otherMoves.map((move) => [`${move.from} → ${move.folder}`, String(move.count), 'other folder']),
   ];
-  return [sectionOf(cleanUpTitle(view), tableOf(['Where', 'Threads', 'Why'], rows))];
+  return [sectionOf(cleanUpTitle(view.text.cleanUp, view), tableOf(['Where', 'Threads', 'Why'], rows))];
 };
 
 export const stoppedLines = (stopped: PlanView['stopped']): ReadonlyArray<string> => (typeof stopped === 'string' ? [`**${stopped}**`, ''] : []);

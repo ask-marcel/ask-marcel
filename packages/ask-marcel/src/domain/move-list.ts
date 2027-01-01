@@ -7,7 +7,7 @@ import { err, ok } from './result.ts';
 import { isTime } from './run-state.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
 import type { Written } from './written-lines.ts';
-import { moveKey, NOTHING_WRITTEN } from './written-lines.ts';
+import { INBOX, moveKey, NOTHING_WRITTEN } from './written-lines.ts';
 
 // `<run>/moves.json`: each mail move that the run proposes, with the ids of its messages. The agent names the thread
 // and the target. The code finds the messages in the index of the store: no person and no agent matches a subject.
@@ -47,7 +47,7 @@ const moveOf = ({ choice, source }: Asked, messages: ReadonlyArray<IndexedMessag
 };
 
 const askedIn = ({ moves, otherMoves }: CleanUp, inboxFolders: ReadonlyArray<string>): ReadonlyArray<Asked> => [
-  ...moves.map((choice) => ({ choice, source: { name: 'Inbox', folders: inboxFolders } })),
+  ...moves.map((choice) => ({ choice, source: { name: INBOX, folders: inboxFolders } })),
   ...otherMoves.map((choice) => ({ choice, source: { name: choice.from, folders: [choice.from] } })),
 ];
 

@@ -34,10 +34,13 @@ const moveLine = (n: number, state: string): object => ({
 });
 const batchOf = (lines: ReadonlyArray<object>, run = RUN): string => JSON.stringify({ version: 1, id: BATCH, run, collectStartedAt: NOW, collectedAt: NOW, apply: null, lines });
 
-const planWith = async (batch: string): Promise<ReadonlyArray<string>> => {
+const RULES = '# Folder rules\n\n## Folders\n\n| Folder | Role | Name |\n|---|---|---|\n| Inbox | inbox | x |\n| Archive | archive | x |\n';
+const moveIn = (n: number): object => ({ thread: `Mailbox/${n}.md`, folder: 'Archive', summary: 'News, closed' });
+const planWith = async (batch: string, moves = [moveIn(2), moveIn(3)]): Promise<ReadonlyArray<string>> => {
   const texts = {
     [COLLECT]: JSON.stringify({ ok: true, startedAt: NOW, endedAt: NOW, agentPlugins: [], sources: [] }),
-    [TEXT]: JSON.stringify({ cleanUp: { moves: [], stay: [], otherMoves: [] } }),
+    [TEXT]: JSON.stringify({ cleanUp: { moves, stay: [], otherMoves: [] } }),
+    [`${HOME}/memory/folder-rules.md`]: RULES,
     [`${HOME}/memory/profile.md`]: '- Time zone: Asia/Shanghai\n',
     [`${STORE}/Calendar/_agenda.jsonl`]: JSON.stringify(EVENT),
     [`${RUN}/writes/calls/ops.json`]: JSON.stringify(OPS),
@@ -49,7 +52,13 @@ const planWith = async (batch: string): Promise<ReadonlyArray<string>> => {
   };
   const files = createFilesFake({ folders: { [WORKSPACE]: [] }, texts, entries });
   const places = { workspace: WORKSPACE, home: HOME, store: STORE, version: '1.4.2', computerZone: 'Europe/Paris' };
-  await createPlan({ files, reader: createStoreFake({ indexes: {} }), clock: createClockFake(NOW, 0), logger: createLoggerFake(), ...places })(COLLECT, TEXT);
+  await createPlan({
+    files,
+    reader: createStoreFake({ indexes: { [`${STORE}/Mailbox/_meta/messages.jsonl`]: [] } }),
+    clock: createClockFake(NOW, 0),
+    logger: createLoggerFake(),
+    ...places,
+  })(COLLECT, TEXT);
   return (files.written[PLAN] ?? '').split('\n').filter((line) => line.startsWith('## Mail clean-up') || line.includes(SUBJECT));
 };
 const draftRow = (words: string): string => `| 15:30–16:00 | Draft | ${SUBJECT}${words} |`;
@@ -59,7 +68,7 @@ it('with no answer yet, or with the batch of another run, or one that cannot be 
   const proposed = [draftRow(ASKS), '## Mail clean-up (proposed 09:00)'];
 
   for (const batch of [batchOf([draftLine('planned'), moveLine(2, 'planned')]), batchOf([draftLine('done'), moveLine(2, 'done')], `${HOME}/runs/2027-01-11T01-00-00Z`), '{'])
-    expect(await planWith(batch)).toEqual(proposed);
+    expect(await planWith(batch, [])).toEqual(proposed);
 });
 
 it('after the batch, it says what was done', async () => {
@@ -69,5 +78,17 @@ it('after the batch, it says what was done', async () => {
 
   expect(await planWith(done)).toEqual([draftRow(': this run changed its time, see your calendar'), '## Mail clean-up (done 09:00)']);
   expect(await planWith(inPart)).toEqual([draftRow(''), '## Mail clean-up (1 of 2 moves done 09:00)']);
-  expect(await planWith(unsure)).toEqual([draftRow(': this run asked to change its time, look at it in your calendar'), '## Mail clean-up (0 of 1 moves done 09:00)']);
+  expect(await planWith(unsure, [moveIn(2)])).toEqual([draftRow(': this run asked to change its time, look at it in your calendar'), '## Mail clean-up (0 of 1 moves done 09:00)']);
+});
+
+const titleOf = async (lines: ReadonlyArray<object>, moves: object[]): Promise<string | undefined> => {
+  const shown = await planWith(batchOf([draftLine('done'), ...lines]), moves);
+  return shown.at(-1);
+};
+
+it('a move that the owner took back, and that is no more in the text, does not count. One that is done, or that nobody knows, counts always', async () => {
+  expect(await titleOf([moveLine(2, 'undone')], [])).toBe('## Mail clean-up (proposed 09:00)');
+  expect(await titleOf([moveLine(2, 'done'), moveLine(3, 'undone')], [moveIn(2)])).toBe('## Mail clean-up (done 09:00)');
+  expect(await titleOf([moveLine(2, 'done'), moveLine(3, 'undone')], [moveIn(2), moveIn(3)])).toBe('## Mail clean-up (1 of 2 moves done 09:00)');
+  expect(await titleOf([moveLine(2, 'done'), moveLine(3, 'unknown')], [])).toBe('## Mail clean-up (1 of 2 moves done 09:00)');
 });

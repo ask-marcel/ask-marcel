@@ -23,9 +23,11 @@ it('an old version with a cut program never counts as one: it must print its num
 
 // The word comes from the text and goes to the program: a word that no program knows would make each good old version count as broken.
 it('the word that starts an old program is one that the program knows, and it prints the version', () => {
-  const words = [update, back].flatMap((text) => Array.from(text.matchAll(/(?:start it with|Start that program with|only this one and) `([^`]+)`/g), ([, word = '']) => word));
+  const words = [update, back].flatMap((text) =>
+    Array.from(text.matchAll(/(?:start it with|start the new program with|Start that program with|only this one and) `([^`]+)`/g), ([, word = '']) => word)
+  );
 
-  expect(words).toHaveLength(3);
+  expect(words).toHaveLength(4);
   for (const word of words) expect(parseOptions([word], '/work')).toEqual({ ok: true, value: { command: 'version' } });
   expect(parseOptions(['version'], '/work')).toMatchObject({ ok: false });
 });
@@ -33,6 +35,26 @@ it('the word that starts an old program is one that the program knows, and it pr
 it('after an update, the owner hears where the way back goes, and when the background update starts again', () => {
   expect(update).toContain('Tell the owner that the way back goes to this one, with its number.');
   expect(update).toContain('the background update, when it was on, starts again at that run');
+});
+
+it('the new version must print its number before the version that worked until then is moved or deleted', () => {
+  const look = update.indexOf('Then start the new program with `--version`, and with nothing else: it must print the number of its `VERSION.json`');
+
+  expect(look).toBeGreaterThan(update.indexOf('3. Move `<new>/ask-marcel` into the skills folder.'));
+  for (const later of ['If the new place is good', 'move `<new>/old` there with this name', 'delete `<new>` with the old folder in it'])
+    expect(update.indexOf(later)).toBeGreaterThan(look);
+  expect(update).toContain('do as when step 3 fails: the version that worked until now is still in `<new>/old/`');
+});
+
+it('a new session finds the undo, and after it the plan does not propose the same move again', () => {
+  expect(textOf('SKILL.md')).toContain('Undo a write: `references/writes.md`');
+  const help = textOf('references', 'write-help.md');
+  expect(help).toContain('take each thread that came back out of `moves` and put it in `stay`, with the reason "you took it back"');
+  expect(help).toContain('Take one of `otherMoves` out, and put it nowhere');
+});
+
+it('an item in the list and in the last plan takes what the plan shows', () => {
+  expect(textOf('references', 'start-check.md')).toContain('with an `update`, give it the title, the date and the kind that the plan shows');
 });
 
 it('the way back: a fixed question on what to take back, the wait at the move, and what to try after a failure', () => {
