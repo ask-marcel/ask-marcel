@@ -19,9 +19,9 @@ const teamOf = (items: ReadonlyArray<Item>, today: string): ReadonlyArray<TeamRo
   Map.groupBy(items, (item) => item.keys.chat ?? `who: ${item.who ?? ''}`)
     .values()
     .map((group) => {
-      const { shown, more } = shownInRow(group, today);
+      const { shown, cut } = shownInRow(group, today);
       const text = cutWords(shown.map((item) => item.title).join('; '), LIMITS.team.words);
-      return { who: group[0]?.who ?? 'Not known', ids: shown.map((item) => item.id), text, ...(more > 0 && { more }) };
+      return { who: group[0]?.who ?? 'Not known', ids: shown.map((item) => item.id), text, ...(cut.length > 0 && { cut }) };
     })
     .toArray();
 

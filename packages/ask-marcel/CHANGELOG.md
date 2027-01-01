@@ -20,6 +20,11 @@ read is a major change.
 - **An update keeps the version before it.** It stays in `ask-marcel-old`, beside the skills folder, until the new version made a full run.
   Then Marcel asks if he shall delete it. There is never more than one.
 - **More than 7 near deadlines all have a row.** While the first page has less than 700 words, "Now" shows each deadline of today and tomorrow.
+- **Team on the first page counts right.** "+21 more" has all late items of the person, also those without a row. With no row at all, the page
+  says how to chase somebody from the chat.
+- **The near deadlines over 7 stand in a short list** under the rows of "Now", with the words "Also due by tomorrow".
+- **`plan` names the near deadlines that have no room on the first page** (`deadlinesWithNoRow`). When the program chooses the rows, the
+  decisions stand by their day, the earliest first.
 
 ## 1.4.0 - 2027-01-01
 

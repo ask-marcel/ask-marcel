@@ -41,6 +41,54 @@ describe('a person with many items', () => {
   });
 });
 
+const rowsFor = (team: NonNullable<Parameters<typeof textWith>[0]['team']>, items: ReadonlyArray<Item>): ReadonlyArray<string> =>
+  teamIn(pageOf({ items: [...items, ...LATER], text: textWith({ team }) })).map((row) => /\+\d+ more/.exec(row)?.[0] ?? 'none');
+const inChat = (first: number, count: number, chat: string): ReadonlyArray<Item> => waiting(first, count, 'Kim', { keys: { chat } });
+
+describe('the count of the others of a person', () => {
+  it('has also the late items that the agent did not name, but not what is for a later day', () => {
+    const items = [...waiting(1, 9, 'Kim'), ...waiting(20, 2, 'Lee'), ...waiting(30, 3, 'Kim', { due: '2026-12-30' }), ...waiting(40, 1, 'Kim', { due: null, deadline: TOMORROW })];
+
+    expect(
+      rowsFor(
+        [
+          { who: 'kim ', ids: [1, 2, 40] },
+          { who: 'Lee', ids: [20, 21] },
+        ],
+        items
+      )
+    ).toEqual(['+7 more', 'none']);
+  });
+
+  it('has each item that the program took out of the row, also one for a later day', () => {
+    expect(rowsFor([{ who: 'Kim', ids: [30, 31, 32, 33, 34] }], waiting(30, 5, 'Kim', { due: '2026-12-30' }))).toEqual(['+2 more']);
+  });
+
+  it('knows the person by the items too, when the row has a short name', () => {
+    expect(rowsFor([{ who: 'K.', ids: [1] }], waiting(1, 4, 'Kim'))).toEqual(['+3 more']);
+  });
+
+  it('counts an item one time: for the row of its chat, and else for the first row of the person', () => {
+    const items = [...inChat(1, 2, 'a'), ...inChat(10, 4, 'b'), ...inChat(20, 2, 'c')];
+    const team = [
+      { who: 'Kim', chat: 'a', ids: [1] },
+      { who: 'Kim', chat: 'b', ids: [10] },
+    ];
+
+    expect(rowsFor(team, items)).toEqual(['+3 more', '+3 more']);
+  });
+});
+
+it('a part Team with no row says how to chase somebody, and one with a row does not', () => {
+  const items = [...waiting(1, 2, 'Kim'), ...LATER];
+  const noRows = pageOf({ items, text: textWith({}) });
+  const how = 'To chase somebody, say the number in the chat, for example "chase #1": I write the text, and you send it.';
+
+  expect(sectionIn(noRows, 'Team')).toBe(`Also to chase today or late: **2**, in the [annex](#annex), "Waiting on others".\n\n${how}`);
+  expect(pageOf({ items })).not.toContain('To chase somebody');
+  expect(pageOf({ items: LATER })).not.toContain('To chase somebody');
+});
+
 describe('the near deadlines of a page that is full', () => {
   const near = Array.from({ length: 7 }, (_, at) => itemOf(at + 1, { title: LONG, due: '2026-12-07', deadline: TOMORROW }));
   const decisions = Array.from({ length: 8 }, (_, at) => itemOf(at + 20, { kind: 'decision', title: LONG, due: '2026-12-07' }));
