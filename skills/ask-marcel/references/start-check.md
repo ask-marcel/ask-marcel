@@ -15,22 +15,29 @@ Step 1 of `INSTRUCTIONS.md` runs `check`. Do the line of each list that is there
 Only with the owner in the chat. In phase 1, and in any run without him, only say that the file is damaged, with the reason. Ask nothing and change nothing.
 
 1. Run `<ask-marcel> items --damaged --workspace <workspace>`. It changes nothing. When it stops, say its reason and change nothing by hand. With `runOpen: true`, end that run first, or wait two hours after its start.
-2. Ask one question, in his language. The parts in [ ] only when they are true. With `lostAtLeast: true`, say "At least <lost> items cannot be read", or with `lost: 0` "I cannot see how many items are lost":
+2. Ask one question, in his language. The parts in [ ] only when they are true:
 
-   "The file with your open work is damaged. I can still read <readable.all> of <readable.all + lost> items, <readable.open> of them open. Up to <lost> items cannot be read. [There is a backup of <day of backup.at>, <backup.days> days old, with <backup.items.all> items, <backup.items.open> of them open. It also brings back the older memory.] [I cannot read these files in the backup folder: <file>, <reason>.] What shall I do? The damaged file stays in any case, under a new name."
+   "The file with your open work is damaged. <What is left.> [There is a backup of <day of backup.at>, <backup.days> days old, with <backup.items.all> items, <backup.items.open> of them open. It also brings back the older memory.] [I found no backup in this work folder.] [I cannot read these files in the backup folder: <file>, <reason>.] What shall I do? I never delete the damaged file."
+
+   <What is left> is one of these. Never mix them:
+   - `lostAtLeast: false`: "I can still read <readable.all> of <readable.all + lost> items, <readable.open> of them open." With `lost` over 0, also: "Up to <lost> items are lost."
+   - `lostAtLeast: true`: "I can still read <readable.all> items, <readable.open> of them open." With `lost` over 0, then "At least <lost> more are lost.", else "I cannot see how many are lost." Never say "of" a total here.
+
+   The choices:
 
    - "Keep what can be read (Recommended)". With `readable.all: 0`: "Start with an empty list".
    - "Put the backup of <day> back", only with `backup`.
    - "Change nothing now", for example because a backup is in another place.
-3. Do what he chose. No clear answer changes nothing: stop, as with "Change nothing now".
+3. Do what he chose. No clear answer changes nothing: it is "Change nothing now".
    - Keep: run the same command with `--apply`. Then tell him `kept`, the damaged file under its new name. With `renumbered`, name both numbers of each pair: it can be the same work two times.
+   - Nothing now: say "I changed nothing, and I make no plan while the file is damaged. Your mail questions work as usual. With a backup from another place, put it into `backups/` and start me again. I ask you again at the next start." Then stop.
    - Backup: `backup.md`, section 2, with `backup.file`. It shows what comes and what goes, and asks for its own yes.
-4. With `lookBack: true`, say: "I look at the last 14 days of mail again. Mails that still ask you something come back into the plan. Older work, work that is in no mail, and what you wait for from others do not come back by themselves."
+4. With `lookBack: true`, say: "I look again at the last 14 days of mail, your last plan, your open To Do tasks and your unsent drafts. What still asks you something comes back into the plan. Work that stands in none of them does not come back by itself."
 5. Run `check` again, and go on with the run.
 
 ## The look at the last 14 days
 
-The digest asks for it after items were lost, in each run until one made its plan. The news of the run comes as usual. Also list the mail live and choose the threads as in `store-setup.md`, section 4. Compare each one with all items of `.marcel/items.json`, also the closed ones: work that is there gets no second item. Look also if Marcel already made its task or draft. In phase 2, leave out a question that names an item that is not there any more, and tell the owner.
+The digest asks for it after items were lost, in each run until one made its plan. The news of the run comes as usual. Also list the mail live and choose the threads as in `store-setup.md`, section 4. Compare each one with all items of `.marcel/items.json`, also the closed ones: work that is there gets no second item. The mail does not show all: read also the annex of the last plan (`<run>/plan-before.md`, or the newest `ask-marcel-plan-*.md`), the open To Do tasks and the unsent drafts. An open row there that is not in the file comes back with an `add` and its old `id`. Name each such item to the owner: he can have closed it. In phase 2, leave out a question that names an item that is not there any more, and tell the owner.
 
 ## The sign-in ends soon
 
