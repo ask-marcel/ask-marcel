@@ -1,7 +1,7 @@
 import type { CleanUp } from './clean-up.ts';
 import { cleanUpOf, isCleanUpForm } from './clean-up.ts';
 import type { FirstPage } from './first-page.ts';
-import { firstPageOf, isFirstPageForm } from './first-page.ts';
+import { firstPageOf, isFirstPageForm, nullFieldsIn } from './first-page.ts';
 import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 
@@ -79,7 +79,9 @@ export const parsePlanText = (text: string): Result<PlanText, { readonly message
   const fields = objectOf(text);
   if (fields === undefined) return err({ message: 'the text file is not a JSON object' });
   for (const [name, check, form] of CHECKS) {
-    if (fields[name] !== undefined && !check(fields[name])) return err({ message: `${name} must be ${form}` });
+    if (fields[name] === undefined || check(fields[name])) continue;
+    const nulls = name === 'firstPage' ? nullFieldsIn(fields[name]) : undefined;
+    return err({ message: nulls === undefined ? `${name} must be ${form}` : `${name}: ${nulls}` });
   }
   const given = Object.fromEntries(CHECKS.map(([name]) => [name, fields[name]]).filter(([, value]) => value !== undefined));
   const parsed = { ...DEFAULTS, ...given } as PlanText;
