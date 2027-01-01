@@ -78,6 +78,13 @@ describe('a start of the background update that did no update', () => {
     expect(await skippedIn(disk)).toBeUndefined();
   });
 
+  it('is the only one in its file after the first one', async () => {
+    const disk = diskWith(PLAN);
+    await tick(disk);
+
+    expect(JSON.parse(disk.texts.get(SKIPS) ?? '')).toEqual({ skips: [{ at: NOW, result: 'plan-open' }] });
+  });
+
   it('changes nothing else when it cannot be written', async () => {
     expect(await tick(diskWith(PLAN, { write: SKIPS }))).toBe('plan-open');
   });
