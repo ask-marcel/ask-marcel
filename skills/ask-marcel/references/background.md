@@ -82,14 +82,14 @@ Never promise more than "ready when the app is open and the computer is awake".
 
 **"Remove Ask Marcel"** or "uninstall": keep this order, because without the program nothing can switch off the update, and a program outside the skill folder goes on reading the mail:
 
-1. **Ask first.** Say what goes and what stays (the last line), and ask for one yes. Until then, only read: the background update goes on, and it must go on after a "no".
+1. **Ask first.** Say what goes and what stays (the last line), and ask for one yes. Until then, only read: the background update must go on after a "no".
 2. The work folders are in `folders` of `background-job.json`, in `%LOCALAPPDATA%\ask-marcel` (Windows) or `~/.local/share/ask-marcel`. Run `background off --workspace <folder>` for each one that is still there. Skip a folder that was deleted: the command would make it again. Wait until `state` is `off`, not `running`.
 3. Switch off each scheduled task that says "run Ask Marcel phase 1".
-4. Look if the job is gone. Is it there? Delete it:
-   - Windows, in PowerShell: `Unregister-ScheduledTask -TaskName ("Ask Marcel background update " + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) -Confirm:$false`. The name ends with the id of the user, because another user of the computer can have a job too. An error that finds no such task: it is gone. In Git Bash, put the command in single quotes after `powershell -NoProfile -Command`.
+4. Look if the job is gone. If not, delete it:
+   - Windows, in PowerShell: `Unregister-ScheduledTask -TaskName ("Ask Marcel background update " + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) -Confirm:$false`. The name ends with the id of the user: another user can have a job too. No such task: it is gone. In Git Bash, put the command in single quotes after `powershell -NoProfile -Command`.
    - Linux: `systemctl --user disable --now ask-marcel-background.timer`, then the files `ask-marcel-background.timer` and `.service` in `~/.config/systemd/user/`.
    - Mac: `launchctl bootout gui/$(id -u)/com.ask-marcel.background`, then `~/Library/LaunchAgents/com.ask-marcel.background.plist`.
 5. `<ask-marcel> tool ask-marcel-office-auth logout` ends the sign-in on this computer.
-6. Delete the skill folder `ask-marcel` in each skills folder, `ask-marcel-old/` beside it and each `ask-marcel-aside*/`, then the folder of step 2 with the programs.
+6. Delete the skill folder `ask-marcel` in each skills folder, `ask-marcel-old/` beside it and each `ask-marcel-aside*/`, then the folder of step 2 with the programs. Is anything but `ask-marcel/` in an `ask-marcel-aside*/`? Leave that folder, and name it.
 
 What stays: the work folder, with the plans and the copy of the mail in `.marcel/`, and `~/.ask-marcel/`. Never delete them yourself: name them, and the owner decides.
