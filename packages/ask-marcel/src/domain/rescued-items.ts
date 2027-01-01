@@ -55,15 +55,17 @@ const fieldsOf = (block: string): Readonly<Record<string, unknown>> => {
 const versionsOf = (items: ReadonlyArray<Item>): ReadonlyArray<Item> =>
   items.filter((item, at) => items.slice(0, at).every((earlier) => !Bun.deepEquals(earlier, item))).toSorted((one, other) => other.updated.localeCompare(one.updated));
 
-// A draft and a task belong to one item. When the older one of two items with one number names the same draft or task as the newer one,
-// closing it, or a change of it, would count for the draft of the other work. What only the older one names stays.
-const withoutSame = <T extends Readonly<Record<string, string>>>(own: T, kept: Readonly<Record<string, string>>, names: ReadonlyArray<string>): T =>
-  Object.fromEntries(Object.entries(own).filter(([name, value]) => !names.includes(name) || kept[name] !== value)) as T;
-const apartFrom = (item: Item, kept: Item): Item => ({
-  ...item,
-  keys: withoutSame(item.keys, kept.keys, ['draft', 'task']),
-  links: withoutSame(item.links, kept.links, ['draft']),
-});
+// A draft and a task belong to one item. When the older one of the items with one number names the same draft or task as a newer one,
+// closing it, or a change of it, would count for the draft of the other work. What only the older one names stays. The link goes with
+// its draft, also when it has another form.
+const without = <T extends object>(from: T, name: string): T => Object.fromEntries(Object.entries(from).filter(([one]) => one !== name)) as T;
+const apartFrom = (item: Item, newer: ReadonlyArray<Item>): Item => {
+  const isShared = (one: 'draft' | 'task'): boolean => item.keys[one] !== undefined && newer.some(({ keys }) => keys[one] === item.keys[one]);
+  const isSameLink = item.links.draft !== undefined && newer.some(({ links }) => links.draft === item.links.draft);
+  const keys = isShared('task') ? without(item.keys, 'task') : item.keys;
+  if (!isSameLink && !isShared('draft')) return { ...item, keys };
+  return { ...item, keys: without(keys, 'draft'), links: without(item.links, 'draft') };
+};
 
 type Numbered = Pick<RescuedItems, 'items' | 'nextId' | 'renumbered'>;
 const withOwnNumbers = (items: ReadonlyArray<Item>, nextId: number): Numbered => {
@@ -71,7 +73,7 @@ const withOwnNumbers = (items: ReadonlyArray<Item>, nextId: number): Numbered =>
     .values()
     .map((same) => versionsOf(same))
     .toArray();
-  const others = versions.flatMap((same) => same.slice(1).map((item) => apartFrom(item, same[0] ?? item)));
+  const others = versions.flatMap((same) => same.slice(1).map((item, at) => apartFrom(item, same.slice(0, at + 1))));
   return {
     items: [...versions.flatMap((same) => same.slice(0, 1)), ...others.map((item, at) => ({ ...item, id: nextId + at }))],
     nextId: nextId + others.length,
