@@ -17,6 +17,8 @@ read is a major change.
 - **The background update says why it skipped a start.** "Is the background update on?" names the skipped starts of the last day and the reason.
 - **The guide says what Linux does.** The first background update of a day comes only after you signed in to the computer. Marcel can offer
   the setting that changes this, and sets it only after your yes.
+- **An update keeps the version before it.** It stays in `ask-marcel-old`, beside the skills folder, until the new version made a full run.
+  Then Marcel asks if he shall delete it. There is never more than one.
 
 ## 1.4.0 - 2027-01-01
 

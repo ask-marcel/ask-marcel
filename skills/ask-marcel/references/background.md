@@ -90,6 +90,6 @@ Never promise more than "ready when the app is open and the computer is awake".
    - Linux: `systemctl --user disable --now ask-marcel-background.timer`, then the files `ask-marcel-background.timer` and `.service` in `~/.config/systemd/user/`.
    - Mac: `launchctl bootout gui/$(id -u)/com.ask-marcel.background`, then `~/Library/LaunchAgents/com.ask-marcel.background.plist`.
 5. `<ask-marcel> tool ask-marcel-office-auth logout` ends the sign-in on this computer.
-6. Delete the skill folder `ask-marcel` in each skills folder, then the folder of step 2 with the programs.
+6. Delete the skill folder `ask-marcel` in each skills folder, `ask-marcel-old/` beside it, then the folder of step 2 with the programs.
 
 What stays: the work folder, with the plans and the copy of the mail in `.marcel/`, and `~/.ask-marcel/`. Never delete them yourself: name them, and the owner decides.
