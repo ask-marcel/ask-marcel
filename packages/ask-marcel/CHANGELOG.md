@@ -4,6 +4,10 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
+## 1.4.2 - not public yet
+
+No change yet.
+
 ## 1.4.1 - 2027-01-01
 
 - **Long rows of your team take no place from a near deadline.** On the first page, a person with many items has a row with three of them
