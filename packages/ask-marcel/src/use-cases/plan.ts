@@ -94,6 +94,8 @@ export type PlanSummary = {
   readonly slowPlugins?: string;
   // Only when the plan is long, so that the file starts with a first page: who chose its rows.
   readonly firstPage?: 'chosen' | 'by date';
+  // The items with a deadline by the next working day that the first page has no room for.
+  readonly deadlinesWithNoRow?: ReadonlyArray<number>;
   // Only for a long plan whose text chose no rows: what the agent does now.
   readonly chooseRows?: string;
   // The words of an earlier plan that name a day, and that came again after the one refusal (`old-plan-words.ts`).
@@ -247,7 +249,7 @@ const withNoList = async <T>(files: Files, { run }: Place, failed: T): Promise<T
 
 // A page by date has no advice, and it cannot know what is urgent. No refusal: a run must never end with no plan.
 const CHOOSE_ROWS =
-  'The text file has no `firstPage`, so the rows of the first page stand by date, with no advice. Choose them (`references/plan-commands.md`, "The first page") and run `plan` again. Only when `plan` refused your rows three times in this run, leave it.';
+  'The text file has no `firstPage`, so the rows of the first page stand by date, with no advice. Choose them (`references/plan-commands.md`, "The first page") and run `plan` again. In the first version of step 5, leave it. Also when `plan` refused your rows three times in this run.';
 const chooseRowsIn = ({ firstPage }: PlanText, form: PlanSummary['firstPage']): Pick<PlanSummary, 'chooseRows'> =>
   form === 'by date' && firstPage === undefined ? { chooseRows: CHOOSE_ROWS } : {};
 
