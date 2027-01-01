@@ -56,7 +56,21 @@ const listChecks = Object.fromEntries(
   SECTIONS.map((name) => [name, (value: unknown): boolean => value === undefined || (Array.isArray(value) && value.every((row) => isRowOf(row, FORMS[name])))])
 );
 
+const nullNamesOf = (row: unknown): ReadonlyArray<string> => (isFields(row) ? Object.keys(row).filter((name) => row[name] === null) : []);
+const adviceOn = (check: Checks[string] | undefined): string => (check?.(undefined) === false ? 'the row needs it' : 'give it a text, or leave the field out');
+
 export const isFirstPageForm = (value: unknown): boolean => isRowOf(value, listChecks);
+
+// The fields of the rows that are null, in words, or undefined. An agent writes null for a chat that it does not know.
+export const nullFieldsIn = (value: unknown): string | undefined => {
+  if (!isFields(value)) return undefined;
+  const faults = SECTIONS.flatMap((section) => {
+    const rows: unknown = value[section];
+    if (!Array.isArray(rows)) return [];
+    return rows.flatMap((row: unknown, at) => nullNamesOf(row).map((name) => `${name} is null in row ${at + 1} of ${section}: ${adviceOn(FORMS[section][name])}`));
+  });
+  return faults.length === 0 ? undefined : faults.join('. ');
+};
 
 export const NO_ROWS: FirstPage = { now: [], decide: [], notes: [], team: [] };
 export const firstPageOf = (value: unknown): FirstPage => ({ ...NO_ROWS, ...(value as Partial<FirstPage>) });

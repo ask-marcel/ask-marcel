@@ -167,3 +167,24 @@ describe('the check of the first page against the items', () => {
     );
   });
 });
+
+describe('a field of a row that is null', () => {
+  it('is named with its row, and with what to do', () => {
+    expect(
+      read({
+        team: [
+          { who: 'Ann', ids: [1] },
+          { who: 'Bob', chat: null, ids: [2] },
+        ],
+      })
+    ).toBe('firstPage: chat is null in row 2 of team: give it a text, or leave the field out');
+    expect(read({ now: [{ id: null, text: null }], decide: [{ id: 2, advice: null }] })).toBe(
+      'firstPage: id is null in row 1 of now: the row needs it. text is null in row 1 of now: give it a text, or leave the field out. advice is null in row 1 of decide: give it a text, or leave the field out'
+    );
+    expect(read({ team: [null, { who: 'Ann', ids: [1], title: null }] })).toBe('firstPage: title is null in row 2 of team: give it a text, or leave the field out');
+  });
+
+  it('is no matter in the other fields of the text', () => {
+    expect(parsePlanText('{"rows":[{"chat":null}]}')).toEqual({ ok: false, error: { message: 'rows must be a list of rows with start, type and text (end is optional)' } });
+  });
+});
