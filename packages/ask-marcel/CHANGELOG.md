@@ -32,6 +32,8 @@ read is a major change.
   mail, the last plan, your open tasks and your drafts, so that what still asks you something comes back.
 - **A full disk leaves no empty lock.** Before, such a file could stop the next starts for some minutes.
 - **A backup names the right reason for a damaged item file.** `backup` and `backup restore` say that the file is damaged or cut.
+- **Team says why an item is there today.** A chase of today with a deadline in two weeks shows "today", and not the far deadline.
+- **`plan` names the row and the field that is null** on the first page, for example an unknown `chat`, and says to leave the field out.
 
 ## 1.4.0 - 2027-01-01
 

@@ -90,9 +90,9 @@ The first line that fits gives the place of an item:
 
 - The most urgent on top: first each deadline of today or tomorrow, also one only in the title. Then what is due today or tomorrow, a customer who waits, and a risk, also with no date. Then what is late. On a Friday, Monday is tomorrow. Each `decision` that is due, and each item to do today or tomorrow, must have a row while `decide` and `now` have room.
 - At most 7 rows in `now`, 10 in `decide`, 5 in `notes`, 7 in `team`. At most 25 words in a row, and 35 in `decide` with the advice.
-- Run `items` first: take each `id` from its answer or `items-open.json`.
+- Take each `id` from `items` or `items-open.json`.
 
-A missing field is empty. One field of the wrong form refuses the file.
+A missing field is empty. Leave out an unknown `chat`, never null. One wrong field refuses the file.
 
 Never write a count or a message id: `plan` takes both from the store, and writes `<run>/moves.json`.
 
