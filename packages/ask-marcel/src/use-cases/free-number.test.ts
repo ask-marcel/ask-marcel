@@ -3,6 +3,8 @@ import { bookOf, HOME, WORK } from '../test-helpers/backup-world.ts';
 import type { RestoreWorld } from '../test-helpers/restore-world.ts';
 import { restore, restoreWorld, zipOf } from '../test-helpers/restore-world.ts';
 import { createItemsDamaged } from './items-damaged.ts';
+import { itemsFaultAt, missingFaultAt } from './lost-items.ts';
+import type { Files } from './ports/files.ts';
 
 // New work never gets a number that the last plan, a list of a run, the damaged file or a backup still shows for other work.
 const ITEMS = `${HOME}/items.json`;
@@ -68,4 +70,40 @@ it('with no item file, a last plan that cannot be read stops the repair too', as
 
   expect(await createItemsDamaged({ ...world.deps, files: { ...files, readText } })(true)).toMatchObject({ ok: false, error: { cause: 'plan-unread' } });
   expect(world.disk.text(ITEMS)).toBeUndefined();
+});
+
+const withBusyPlan = ({ disk, deps }: RestoreWorld): RestoreWorld => {
+  const { files } = deps;
+  const readText: typeof files.readText = async (path) => (path === PLAN ? { ok: false, error: { kind: 'read-failed', path, message: 'busy' } } : files.readText(path));
+  return { disk, deps: { ...deps, files: { ...files, readText } } };
+};
+
+it('a restore in place of a file that is gone stops too while the last plan cannot be read, and with a good file here it goes on', async () => {
+  const lost = withBusyPlan(worldWith(undefined, { [PLAN]: ROWS }));
+  const message = `the last plan cannot be read now: ${PLAN} (busy). Try again, or move this plan to another folder. Nothing is changed`;
+  expect(await restore(lost)).toMatchObject({ cause: 'plan-unread', message });
+  expect(lost.disk.text(ITEMS)).toBeUndefined();
+
+  const good = withBusyPlan(worldWith('{"nextId":30,"items":[]}', { [PLAN]: ROWS }));
+  expect(await restore(good)).toMatchObject({ applied: true });
+});
+
+it('new work after a file that is gone is over the newest backup', async () => {
+  const world = worldWith(undefined, { [PLAN]: ROWS, [`${WORK}/backups/a.zip`]: zipOf({ 'items.json': bookOf([15, 'done', 'Read']) }) });
+
+  expect(await createItemsDamaged(world.deps)(true)).toMatchObject({ ok: true });
+  expect(numberIn(world)).toBe(16);
+});
+
+const busyFolder: Files['listFileNames'] = async (path) => ({ ok: false, error: { kind: 'read-failed', path, message: 'busy' } });
+const noFolder: Files['listFileNames'] = async (path) => ({ ok: false, error: { kind: 'not-found', path, message: 'gone' } });
+it('with no item file, a last plan that cannot be read is a fault for each command, and no plan is a new folder', async () => {
+  const world = worldWith(undefined, { [PLAN]: ROWS });
+  const { deps } = withBusyPlan(world);
+  const message = `there is no file ${ITEMS}, and the last plan cannot be read now: ${PLAN} (busy). So nobody knows if this folder had open work. Try again, or move this plan to another folder`;
+
+  expect(await itemsFaultAt(deps)).toBe(message);
+  expect(await missingFaultAt(deps)).toMatchObject({ step: 'items', cause: 'items-missing' });
+  expect(await itemsFaultAt({ ...deps, files: { ...deps.files, listFileNames: busyFolder } })).toContain(`cannot be read now: ${WORK} (busy)`);
+  expect(await itemsFaultAt({ ...deps, files: { ...deps.files, listFileNames: noFolder } })).toBeUndefined();
 });
