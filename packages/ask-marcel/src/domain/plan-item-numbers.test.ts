@@ -17,6 +17,14 @@ describe('the numbers of the items in a plan', () => {
     expect(itemNumbersIn(`${DAY}\n\n- #77 a ticket\n\nActions today:\n\n- #8 Call Kim\n- #456 Read it, see - #99 there`)).toEqual([8, 456]);
   });
 
+  it('come from that list also when it stands right under the day', () => {
+    expect(itemNumbersIn(`${DAY}\nActions today:\n- #8 Call Kim\n`)).toEqual([8]);
+  });
+
+  it('a row with a number in another column is no row of an item', () => {
+    expect(itemNumbersIn('## Waiting on others\n\n| Kim | #55 | x |\n')).toEqual([]);
+  });
+
   it('a day without that list has none, also when its last line looks like one', () => {
     expect(itemNumbersIn(`${DAY}\n\n- #76 a ticket\n- #77 a ticket`)).toEqual([]);
   });
