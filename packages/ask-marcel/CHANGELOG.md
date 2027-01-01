@@ -43,6 +43,8 @@ No change yet.
   where both versions are, so that you can go on when he stops in the middle.
   Marcel asks to delete the old version only after a full run that reached Microsoft 365.
 - **A run with no connection takes nothing for a change of yours.** The copy is old then, so Marcel does not compare your drafts with it.
+- **A missing file of your open work is told too.** Before, the plan came with almost no open work and no warning. Now Marcel stops first, and
+  offers the list of his last run or a backup. He keeps that list until you chose. A new work folder starts as before.
 
 ## 1.4.0 - 2027-01-01
 

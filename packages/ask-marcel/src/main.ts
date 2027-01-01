@@ -422,6 +422,7 @@ const runWithPlugins = async (options: PluginOptions, list: PluginList, workspac
       marker: options.marker,
       home: options.home,
       oldHome: options.oldHome,
+      workspace: path.dirname(options.oldHome),
       ...workspace,
       computerZone: computerZoneNow(),
     };

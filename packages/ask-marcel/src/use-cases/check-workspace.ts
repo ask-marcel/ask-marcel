@@ -5,7 +5,7 @@ import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
 import type { WaitingPlugin } from '../domain/plugin-approval.ts';
 import type { InvalidPlugin, PluginList } from './list-plugins.ts';
-import { readItemBook } from './items.ts';
+import { itemsFaultAt } from './lost-items.ts';
 import { staleIn } from './memory-sizes.ts';
 import type { MoveNews } from './move-news.ts';
 import { readMoveNews } from './move-news.ts';
@@ -130,6 +130,8 @@ export type CheckWorkspaceDeps = {
   readonly marker: string;
   // The workspace folder `.marcel/`, and the old folder `.auto-chef/`.
   readonly home: string;
+  // The folder of the plans. Not given: no plan tells that there was open work.
+  readonly workspace?: string;
   readonly oldHome: string;
   // The old folder that is there beside the new one, as the move at the start of the command saw it.
   readonly leftBehind?: string | null;
@@ -200,8 +202,8 @@ const copyStateOf = async (deps: CheckWorkspaceDeps, storeSetUp: boolean, { sync
 };
 
 const itemsUnreadIn = async (deps: CheckWorkspaceDeps): Promise<Pick<Readiness, 'itemsUnread'>> => {
-  const items = await readItemBook(deps.files, deps.home);
-  return items.ok ? {} : { itemsUnread: items.error.message };
+  const itemsUnread = await itemsFaultAt(deps);
+  return itemsUnread === undefined ? {} : { itemsUnread };
 };
 
 const waitingIn = ({ waiting = [] }: PluginList): Pick<Readiness, 'waitingPlugins'> => (waiting.length > 0 ? { waitingPlugins: waiting } : {});

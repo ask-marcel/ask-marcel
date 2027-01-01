@@ -4,7 +4,7 @@ Step 1 of `INSTRUCTIONS.md` runs `check`. Do the line of each list that is there
 
 - `moved`: `.auto-chef/` is `.marcel/` now. Show the owner `moved.page` and the files of `moved.look`, then delete `.marcel/moved.json`. Never delete it before the owner saw them. In phase 1, only write it in `questions.md`. The file stays: phase 2 shows the news, then deletes it.
 - `oldWorkspace`: `.auto-chef/` is beside `.marcel/`. Show the owner both. After a yes, move the old one out of the workspace.
-- `itemsUnread`: `.marcel/items.json` cannot be read, so no plan can come. Tell the owner this and the reason, in phase 1 in the closing message, and stop before step 2: no collect, no plan, no `<pending-file>`. Each later start looks again. Never write or delete `items.json` yourself. With the owner in the chat, do "The open work is damaged" below: a backup goes back with `references/backup.md`, only after his yes. A question of the owner on his mail still gets its answer.
+- `itemsUnread`: `.marcel/items.json` cannot be read, or it is not there although this folder had open work. So no plan can come. Tell the owner this and the reason, in phase 1 in the closing message, and stop before step 2: no collect, no plan, no `<pending-file>`. Each later start looks again. Never write or delete `items.json` yourself. With the owner in the chat, do "The open work is damaged" below: a backup goes back with `references/backup.md`, only after his yes. A question of the owner on his mail still gets its answer.
 - `invalidPlugins`: show each file and its reason. Ask the owner: repair it, or move it out. Continue with the rest. In phase 1, ask nothing and change no file: write each file and its reason in "Need to know" of the plan, and the question in `questions.md` for phase 2.
 - `missingResearchTools`: one line for each tool in "Need to know".
 - `overLimit`: a warning, not a stop (`references/memory.md`, "Over the limit").
@@ -36,6 +36,14 @@ Only with the owner in the chat. In phase 1, and in any run without him, only sa
    - Backup: `backup.md`, section 2, with `backup.file`. It shows what comes and what goes, and asks for its own yes.
 4. With `lookBack: true`, say: "I look again at the last 14 days of mail, your last plan, your open To Do tasks and your unsent drafts. What still asks you something comes back into the plan. Items that you closed before the last plan do not come back, so it can be fewer than were lost. One that you closed after it can come back: I name it, and you tell me. Work that stands in none of them does not come back by itself."
 5. Run `check` again, and go on with the run.
+
+### When the file is not there, or a folder is in its place
+
+`itemsUnread` says it. A new work folder has no such message. Never begin with an empty list by yourself.
+
+- **A folder in its place:** the program changes nothing. Ask the owner to move this folder, or do it after his clear yes: to a new name beside it, never delete it. Then run step 1 again.
+- **The file is not there:** steps 1 to 5 above, with other words. `lastList` is the list of the last run (`at`), and `readable` counts it. Say: "The file with your open work is gone. I have the list of my run of <day of lastList.at>, with <readable.all> open items." Then the parts on the backup, and "What shall I do?" The first choice is "Take the list of <day>": `--apply`. With `lastList: null`, say "I have no list of it, but your last plan still shows the work", and the first choice is "Start with an empty list, and fill it from my last plan". In "Change nothing now", say "missing" and not "damaged".
+- After `--apply`, also read `lastPlan`, as in the next section: it is newer than the list.
 
 ## The look at the last 14 days
 
