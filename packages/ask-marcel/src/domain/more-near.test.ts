@@ -36,7 +36,15 @@ describe('more than 7 near deadlines on one day', () => {
     const page = pageOf({ items, text: textWith({ now: items.slice(2, 9).map(({ id }) => ({ id, text: 'Call the bank' })) }) });
 
     expect(idsIn(page, 'Now')).toEqual([...numbers(3, 9), '#1', '#2']);
-    expect(page).toContain('| #1 | Item 1 (');
+    expect(page).toContain('\n\nAlso due by tomorrow:\n\n- #1 Item 1 (deadline 2026-12-09)\n- #2 Item 2 (deadline 2026-12-09)\n\n');
+  });
+
+  it('name the day on a Friday, and give no such list when 7 rows have them all', () => {
+    const friday = { now: new Date('2026-12-11T02:00:00.000Z') };
+    const items = [...near(8, { deadline: '2026-12-14' }), ...LATER];
+
+    expect(pageOf({ items, ...friday })).toContain('\n\nAlso due by 2026-12-14:\n\n- #8 Item 8 (deadline 2026-12-14)\n');
+    expect(pageOf({ items: items.slice(1), ...friday })).not.toContain('Also due by');
   });
 
   it('are the only rows over 7: what is only due today has none', () => {

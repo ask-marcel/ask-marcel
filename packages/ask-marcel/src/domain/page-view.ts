@@ -121,13 +121,21 @@ const restOf = ({ rest }: Page, kinds: ReadonlyArray<ItemKind>): ReadonlyArray<I
 const dueOf = (page: Page, kinds: ReadonlyArray<ItemKind>): ReadonlyArray<Item> => restOf(page, kinds).filter((item) => isDueBy(item, page.local.day));
 const countLine = (words: string, count: number, place: string, more = ''): string => (count === 0 ? '' : `${words}: **${count}**, ${more}in the ${ANNEX}, "${place}".`);
 
+// More than 7 deadlines can be near on one day. The others stand in a list under the rows that count most.
+const alsoNearOf = (page: Page): string => {
+  const { rows, local } = page;
+  const lines = shownOf(page, rows.alsoNear ?? []).map(({ row, item }) => `- #${item.id} ${textOf(row.text, [item])}${datesOf([item], local.day)}${linksOf(item)}`);
+  const [near, tomorrow] = [nearDay(local.day), tomorrowOf(local.day)];
+  return lines.length === 0 ? '' : blocksOf([`Also due by ${near === tomorrow ? 'tomorrow' : near}:`, lines.join('\n')]);
+};
+
 const nowOf = (page: Page): string => {
   const rows = shownOf(page, page.rows.now).map(({ row, item }) => [`#${item.id}`, `${textOf(row.text, [item])}${datesOf([item], page.local.day)}`, linkListOf(item)]);
   const due = dueOf(page, ['action', 'task']);
   const today = due.filter((item) => item.due === page.local.day).length;
   const more = countLine('Also due today or late', due.length, 'Actions today', today === 0 ? '' : `${today} of them today, `);
   const table = rows.length === 0 ? '' : tableOf(['Id', 'Do', 'Ready'], rows);
-  return sectionOf('Now', blocksOf([table, more]) || 'Nothing is due today.');
+  return sectionOf('Now', blocksOf([table, alsoNearOf(page), more]) || 'Nothing is due today.');
 };
 
 const decideOf = (page: Page): string => {
@@ -164,6 +172,9 @@ const teamOf = (page: Page): string => {
     const more = count === 0 ? '' : `, +${count} more`;
     return [row.who, `${textOf(row.text, items)}${datesOf(items, local.day)}${more}`, row.ids.map((id) => `#${id}`).join(' ')];
   });
+  // With no row, nothing else says what the owner can do with them.
+  const first = rows.team.length === 0 ? dueOf(page, ['waiting']).slice(0, 1) : [];
+  const ask = first.map(({ id }) => `To chase somebody, say the number in the chat, for example "chase #${id}": I write the text, and you send it.`).join('');
   const texts = view.textsFile === undefined ? '' : `The texts are ready to post: [${view.textsFile}](${view.textsFile}).`;
   const more = countLine('Also to chase today or late', dueOf(page, ['waiting']).length, 'Waiting on others');
   const body = blocksOf([texts, table.length === 0 ? '' : tableOf(['Who', 'What', 'Items'], table), more, ask]);
@@ -172,9 +183,6 @@ const teamOf = (page: Page): string => {
 
 // The sections that a plugin asked for stand only in the annex: one line names them, so that the owner knows that they are there.
 // A title with no space is one word, however long it is, so the letters count too.
-  // With no row, nothing else says what the owner can do with them.
-  const first = rows.team.length === 0 ? dueOf(page, ['waiting']).slice(0, 1) : [];
-  const ask = first.map(({ id }) => `To chase somebody, say the number in the chat, for example "chase #${id}": I write the text, and you send it.`).join('');
 const shortTitle = (title: string): string => {
   const text = cutWords(oneLine(withNoLinks(title)), WORDS.title);
   const letters = [...text];
