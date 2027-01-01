@@ -108,14 +108,17 @@ const datesOf = (item: Item, today: string): string => {
   const days = daysOf(item, today);
   return days.length === 0 ? '' : ` (${days.join('; ')})`;
 };
-// Each number of a row with its date: the deadline when that is near or over, else the day to chase it. When all are for today, the
-// numbers alone say it.
+// The date that says why an item is in a row: the deadline when that is near or over, else the day to chase it. Empty for an item of today:
+// a deadline in two weeks would hide that.
+const reasonOf = (item: Item, today: string): string => {
+  const isPressing = isUrgent(item, today);
+  if (!isPressing && item.due === today) return '';
+  const [date = ''] = daysOf(isPressing ? { ...item, due: null } : item, today);
+  return date;
+};
+// Each number of a row with its date. When all are for today, the numbers alone say it.
 const numbersOf = (items: ReadonlyArray<Item>, today: string): string => {
-  const dates = items.map((item) =>
-    daysOf(isUrgent(item, today) ? { ...item, due: null } : item, today)
-      .slice(0, 1)
-      .join('')
-  );
+  const dates = items.map((item) => reasonOf(item, today));
   if (dates.every((date) => date === '')) return items.map(({ id }) => `#${id}`).join(' ');
   return items.map(({ id, due }, at) => `#${id} (${[dates[at], due === null ? 'no date' : 'today'].find((words) => words !== '')})`).join(', ');
 };
