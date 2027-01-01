@@ -38,6 +38,12 @@ it(
     }
     expect(existsSync(items)).toBe(false);
 
+    // A folder in its place: each command says it in the words of `check`.
+    mkdirSync(items);
+    for (const args of [['check'], ['items'], ['items', '--input', input], ['plan', '--collect', collect, '--text', text]])
+      expect(run(...args).out).toContain('items.json is a folder, and the open work must be a file: move this folder to another place');
+    rmSync(items, { recursive: true });
+
     // The same folder with no such plan is a new one.
     rmSync(plan);
     expect(run('items', '--input', input).code).toBe(0);
