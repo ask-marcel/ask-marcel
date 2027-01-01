@@ -10,7 +10,7 @@ import { dataOn, restoreWorld } from '../test-helpers/restore-world.ts';
 import type { Items } from './items.ts';
 import { createItems } from './items.ts';
 import { createItemsDamaged } from './items-damaged.ts';
-import { createItemsGuarded, itemsFaultAt, lastListsAt } from './lost-items.ts';
+import { createItemsGuarded, itemsFaultAt, lastListsAt, missingFaultAt } from './lost-items.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { createTidy } from './tidy.ts';
 
@@ -165,6 +165,11 @@ it('a folder in the place of the item file stops each command in plain words', a
   expect(await faultIn(world)).toBe(message);
   expect(await items.open()).toEqual({ ok: false, error: { step: 'items', cause: 'not-a-file', message } });
   expect(await items.apply('ops.json')).toMatchObject({ ok: false, error: { message } });
+
+  // With open work in the last plan too, each command still says the folder, as `check` does.
+  const withPlan = goneWorld({ [`${ITEMS}/a.txt`]: 'x', [PLAN]: PLAN_TEXT });
+  expect(await faultIn(withPlan)).toBe(message);
+  expect(await missingFaultAt({ files: withPlan.deps.files, home: HOME, workspace: WORK })).toBeUndefined();
 });
 
 describe('tidy', () => {

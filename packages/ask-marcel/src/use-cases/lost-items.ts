@@ -51,11 +51,18 @@ const tracesAt = async (places: Places): Promise<Traces> => {
   return { lists, plan, unread, highest: Math.max(plan?.highest ?? 0, ...inLists) };
 };
 
-// Undefined: the file is there, or this folder had no open work. With no list, a last plan that cannot be read now is no new folder.
+// A folder in the place of the file is there too: the reader of the items says it, in the same words as `check`.
+const isThere = async (files: Files, file: string): Promise<boolean> => {
+  const text = await files.readText(file);
+  if (text.ok || text.error.kind !== 'not-found') return true;
+  const folder = await files.listEntries(file);
+  return folder.ok;
+};
+
+// Undefined: the file is there, or a folder in its place, or this folder had no open work. With no list, a last plan that cannot be read now is no new folder.
 export const lostItemsAt = async (places: Places): Promise<LostItems | undefined> => {
   const file = itemsPath(places.home);
-  const text = await places.files.readText(file);
-  if (text.ok || text.error.kind !== 'not-found') return undefined;
+  if (await isThere(places.files, file)) return undefined;
   const { lists, plan, unread, highest } = await tracesAt(places);
   if (highest === 0) {
     if (unread === undefined) return undefined;
