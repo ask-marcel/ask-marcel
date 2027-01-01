@@ -1,4 +1,5 @@
 import type { Change, FileChange } from './changes.ts';
+import { folderLine, fullFoldersIn } from './full-folders.ts';
 import type { PluginChange } from './plugin-receipt.ts';
 import type { NewTaskList } from './todo-rewrite.ts';
 import type { DayFix } from './task-days.ts';
@@ -49,12 +50,13 @@ const lineOf = (change: Change): string => {
 // The UTC day of a change. After a holiday the changes of each day stay together.
 const dayOf = (change: Change): string => change.at.slice(0, 10);
 
-const dayLines = (day: string, changes: ReadonlyArray<Change>): ReadonlyArray<string> => [
-  `### ${day}`,
-  '',
-  ...changes.filter((change) => dayOf(change) === day).map((change) => lineOf(change)),
-  '',
-];
+const dayLines = (day: string, changes: ReadonlyArray<Change>): ReadonlyArray<string> => {
+  const ofDay = changes.filter((change) => dayOf(change) === day);
+  const full = fullFoldersIn(ofDay);
+  const inFolder = new Set<Change>(full.flatMap(({ files }) => files));
+  // The folders last: a mail of a person stands before 120 files.
+  return [`### ${day}`, '', ...ofDay.filter((change) => !inFolder.has(change)).map((change) => lineOf(change)), ...full.map((folder) => folderLine(folder)), ''];
+};
 
 const sectionOf = (title: string, changes: ReadonlyArray<Change>): ReadonlyArray<string> => {
   const days = [...new Set(changes.map((change) => dayOf(change)))].toSorted((left, right) => left.localeCompare(right));
