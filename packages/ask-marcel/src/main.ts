@@ -41,6 +41,7 @@ import { commandOf, createBunTools, ownProgramOf, toolVersionsOf } from './infra
 import { renderChanges } from './presenter/render-changes.ts';
 import { renderCollect } from './presenter/render-collect.ts';
 import { renderContextFile } from './presenter/render-context-file.ts';
+import { localOf } from './domain/zone-time.ts';
 import { renderItems, renderOpenItems } from './presenter/render-items.ts';
 import { renderNewPlaces } from './presenter/render-new-places.ts';
 import { renderPeople, renderPeopleInput } from './presenter/render-people.ts';
@@ -344,7 +345,12 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
   if (options.command === 'items') {
     const items = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
     const alone = createItemsAlone(aloneOn(options.home, 'items', 'items'), items);
-    if (options.inputFile === '') return answer(await alone.open(), renderOpenItems, () => EXIT_DONE);
+    if (options.inputFile === '')
+      return answer(
+        await alone.open(),
+        (view) => renderOpenItems(view, localOf(createSystemClock().now().toISOString(), computerZoneNow()).day),
+        () => EXIT_DONE
+      );
     return answer(await alone.apply(options.inputFile), renderItems, () => EXIT_DONE);
   }
   if (options.command === 'people') return runPeople(options);
