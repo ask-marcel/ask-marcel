@@ -17,6 +17,7 @@ Never start a write of the batch with the write tool itself: the batch checks ea
 4. **Apply.** After that yes: `<ask-marcel> write apply --batch <id>`, or `<ask-marcel> write apply --batch <id> --without 3,7` without the lines that the owner took out. Never in phase 1.
    - Exit 3 = some lines are not done: tell the owner each line of `notDone`, as `write-help.md`, section 2, says.
    - Exit 1 = it stopped: the message gives the cause (often a sign-in, or a command that is off). Correct it, then run the same command again: it continues with the open lines.
+   - **Then make the plan again.** In `plan-text.json`, correct each text that still says "proposed", or the new date of a line that is not done. Then run `plan`, also after an undo.
 5. **Undo.** `<ask-marcel> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. For the whole batch, `--all` in place of `--lines`. Exit 3 = a line did not come back: `write-help.md`, section 3.
 
 **When your harness refuses a write**, do not try it another way. Tell the owner, and keep an open `action` item "Refused: <write>" until the write is done or the owner says no. Put it in the next run: a mail move in `cleanUp`, a separate write in the question of section 6, a mail draft again at step 9, any other write in `ops.json`. Ask no other question for it.
@@ -30,7 +31,7 @@ Never start a write of the batch with the write tool itself: the batch checks ea
 | To Do task | The batch | Add, new date, close (with evidence), move. A delete: `permissions.md`. A merge in the owner's own lists closes the duplicate. Each task has a date. |
 | Planner task | The batch. An assignment of another person: separate (section 6) | Add, new date, close. **No merge and no close of a duplicate in a shared plan**: other people see it. Give it a new date. Assigning another person can send a notice: get the owner's yes for each assignee. The dry run refuses a person who is not a member of the plan (`planner_assignee_not_in_plan`): tell the owner, and assign nobody. |
 | Calendar draft | The batch. A series: separate (section 6) | The prep block before each meeting and the actions block after it. A draft event with NO attendees and the subject prefix `[DRAFT] `. No names of attendees in the body: they go in the plan row. The owner sends the invite. Update only the drafts that these commands made. A series (`--repeat`) only on the owner's ask. To delete an old calendar draft, ask the owner (`permissions.md`): its undo does not bring back its files, the format of its body, or the changes of single dates of a series. |
-| Attachment on a draft | Separate (section 6) | Only on an unsent mail draft or a calendar draft of this tool, only files that the owner named or confirmed (for example a deck; never on a block of a private event). To remove a file: `permissions.md`, section 6. |
+| Attachment on a draft | Separate (section 6) | Only on an unsent mail draft or a calendar draft of this tool, only files that the owner named or confirmed (never on a block of a private event). To remove a file: `permissions.md`, section 6. |
 
 ## 3. What the run never does
 
@@ -82,15 +83,13 @@ Start `ask-marcel-office-write` with its `command` array from `paths` (`INSTRUCT
 
 ## 8. Mail moves: three levels
 
-The owner approves rules, not each mail. Each proposed move gets one level:
+Each proposed move gets one level:
 
 | Level | When | What the run does |
 |:---|:---|:---|
 | 1, rule | The move matches a move rule of `folder-rules.md`. | One line in the question: the rule and its count. |
 | 2, one yes | The run is sure (High certainty), and no rule matches. | One line in the question for each target folder. |
 | 3, stays | The run is not sure. | The mail stays where it is. The plan shows the proposed folder beside it. No question. |
-
-**Moves with no rule.** A sure move needs no rule: a rule only saves a line in the question.
 
 **A sure move.** The run picks the target folder by its role in `folder-rules.md`, never by its name. A move is sure when the thread matches a row with High certainty. If not, it is level 3:
 
@@ -100,7 +99,7 @@ The owner approves rules, not each mail. Each proposed move gets one level:
 | It is closed, or it is for information only (a newsletter, a notification, a thread that ended). | The archive role, with the one-sentence summary (`plan.md`, section 4). |
 | The owner must act on it. | The own-action role. |
 
-A folder with no role is never a target. When the owner has no folder for a role, skip that role. Say so one time in the clean-up section.
+A folder with no role is never a target. With no folder for a role, skip it, and say so one time in the clean-up section.
 
 **The question.** Ask one question for the full batch, last in the run. With nothing to write, ask no question: the last line of the answer gives the counts of `cleanUp`.
 

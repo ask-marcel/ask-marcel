@@ -14,6 +14,8 @@ read is a major change.
   changes nothing and says it.
 - **Two items never share one draft after a rescue.** When a damaged file had two items with one number, the older one gets a new number. It no
   longer names the draft and the task of the newer one.
+- **The plan says what was done.** After your yes to the list of changes, Marcel makes the plan again. The mail clean-up says "done", or how many
+  moves are done, and a calendar draft with a new time says so. Before, both stayed "proposed" until the next run.
 
 ## 1.4.1 - 2027-01-01
 

@@ -172,7 +172,7 @@ Read the Inbox, Sent Items and the drafts again right before the last write. The
 5. At the end of the first run, offer the other sources and the size limit (`references/store-setup.md`, sections 2 and 5). In each run: `references/new-places.md`, section 1. Then, in each run: `references/background.md`, section 1.
    - **The offer.** Did the owner ask for anything beside the plan in this conversation, like a question on his mail? Read `references/offer.md` now, section 7 first. Its question comes after the batch of item 7, and then item 7 ends there. Say in it what was written.
 6. Do the separate writes that wait, after their own yes (`references/writes.md`, section 6).
-7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply` (`references/writes.md`, sections 1 and 8). After the batch, run `paths` again. With `update`: `references/update.md`. Without it, or with nothing to write, too. Is `ask-marcel-old/` beside the skills folder: section 6 of that file.
+7. Last, run `write plan`, ask the one question of the batch, and only on a yes to it run `write apply`, then `plan` again (`references/writes.md`, sections 1 and 8). After the batch, run `paths` again. With `update`: `references/update.md`. Without it, or with nothing to write, too. Is `ask-marcel-old/` beside the skills folder: section 6 of that file.
 
 ## Two phases
 
