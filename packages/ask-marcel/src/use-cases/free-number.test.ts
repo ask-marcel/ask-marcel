@@ -1,0 +1,45 @@
+import { expect, it } from 'bun:test';
+import { bookOf, HOME, WORK } from '../test-helpers/backup-world.ts';
+import type { RestoreWorld } from '../test-helpers/restore-world.ts';
+import { restore, restoreWorld, zipOf } from '../test-helpers/restore-world.ts';
+import { createItemsDamaged } from './items-damaged.ts';
+
+// New work never gets a number that the last plan, a list of a run, the damaged file or a backup still shows for other work.
+const ITEMS = `${HOME}/items.json`;
+const PLAN = `${WORK}/ask-marcel-plan-2026-12-07.md`;
+const LIST = `${HOME}/runs/2026-12-07T08-00-00Z/items-open.json`;
+const ROWS = '## Waiting on others\n\n| #9 | 2026-12-07 | Kim | Read it |\n';
+const numberIn = ({ disk }: RestoreWorld): unknown => (JSON.parse(disk.text(ITEMS) ?? '{}') as { readonly nextId?: unknown }).nextId;
+const worldWith = (items: string | undefined, texts: Readonly<Record<string, string>>): RestoreWorld => {
+  const world = restoreWorld({ texts });
+  if (items === undefined) world.disk.bytes.delete(ITEMS);
+  else world.disk.put(ITEMS, items);
+  return world;
+};
+const afterRestore = async (items: string | undefined, texts: Readonly<Record<string, string>>): Promise<unknown> => {
+  const world = worldWith(items, texts);
+  expect(await restore(world)).toMatchObject({ applied: true });
+  return numberIn(world);
+};
+
+it('after a restore in place of a file that is gone or damaged, the next number is over the plan and the lists', async () => {
+  expect(await afterRestore(undefined, { [PLAN]: ROWS })).toBe(10);
+  expect(await afterRestore(undefined, { [PLAN]: ROWS, [LIST]: bookOf([12, 'open', 'Call']) })).toBe(13);
+  expect(await afterRestore('{"nextId": 20, "items": [', { [PLAN]: ROWS })).toBe(20);
+});
+
+it('with nothing higher, or with a good file here, the backup comes as it is', async () => {
+  expect(await afterRestore(undefined, {})).toBe(2);
+  expect(await afterRestore('{"nextId":30,"items":[]}', { [PLAN]: ROWS })).toBe(2);
+});
+
+it('after the readable items are kept, it is over the plan and over the newest backup', async () => {
+  const zip = zipOf({ 'items.json': bookOf([1, 'open', 'Call'], [15, 'done', 'Read']) });
+  const world = worldWith('{"nextId": ', { [PLAN]: ROWS });
+  expect(await createItemsDamaged(world.deps)(true)).toMatchObject({ ok: true });
+  expect(numberIn(world)).toBe(10);
+
+  const withBackup = restoreWorld({ texts: { [PLAN]: ROWS, [ITEMS]: '{"nextId": ', [`${WORK}/backups/a.zip`]: zip } });
+  expect(await createItemsDamaged(withBackup.deps)(true)).toMatchObject({ ok: true });
+  expect(numberIn(withBackup)).toBe(16);
+});
