@@ -71,7 +71,7 @@ const withOwnNumbers = (items: ReadonlyArray<Item>, nextId: number): Numbered =>
     .values()
     .map((same) => versionsOf(same))
     .toArray();
-  const others = versions.flatMap(([kept, ...older]) => (kept === undefined ? [] : older.map((item) => apartFrom(item, kept))));
+  const others = versions.flatMap((same) => same.slice(1).map((item) => apartFrom(item, same[0] ?? item)));
   return {
     items: [...versions.flatMap((same) => same.slice(0, 1)), ...others.map((item, at) => ({ ...item, id: nextId + at }))],
     nextId: nextId + others.length,
