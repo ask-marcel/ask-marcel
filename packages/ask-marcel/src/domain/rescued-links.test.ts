@@ -33,6 +33,34 @@ it('the item with the new number loses the draft and the task that the other one
   ]);
 });
 
+it('of three items, none shares a draft with another one, also not the two older ones', () => {
+  const items = [
+    itemWith('2026-12-08T08:00:00Z', 'A', { draft: 'dr-a' }, { draft: 'https://mail.example/a' }),
+    itemWith('2026-12-07T08:00:00Z', 'B', { draft: 'dr-b', task: 'ta-b' }, { draft: 'https://mail.example/b' }),
+    itemWith('2026-12-06T08:00:00Z', 'C', { draft: 'dr-b', task: 'ta-c' }, { draft: 'https://mail.example/b' }),
+  ];
+
+  expect(rescueItems(JSON.stringify({ nextId: 2, items })).items.map(({ title, keys, links }) => ({ title, keys, links }))).toEqual([
+    { title: 'A', keys: { draft: 'dr-a' }, links: { draft: 'https://mail.example/a' } },
+    { title: 'B', keys: { draft: 'dr-b', task: 'ta-b' }, links: { draft: 'https://mail.example/b' } },
+    { title: 'C', keys: { task: 'ta-c' }, links: {} },
+  ]);
+});
+
+it('the link goes with its draft when it has another form, and the draft goes with the same link', () => {
+  const context = 'context/a.md';
+  const newer = [{ draft: 'dr-1' }, { draft: 'https://mail.example/1' }] as const;
+  const afterwards = (older: readonly [object, object]): unknown => rescued(newer, older);
+
+  expect(afterwards([{ draft: 'dr-1' }, { draft: 'https://mail.example/1?new', context }])).toContainEqual({ id: 2, title: 'Old piece', keys: {}, links: { context } });
+  expect(afterwards([{ thread: 'th-1' }, { draft: 'https://mail.example/1', context }])).toContainEqual({
+    id: 2,
+    title: 'Old piece',
+    keys: { thread: 'th-1' },
+    links: { context },
+  });
+});
+
 it('a draft or a task of its own stays with it', () => {
   const own = [{ draft: 'dr-2', task: 'ta-2' }, { draft: 'https://mail.example/2' }] as const;
 
