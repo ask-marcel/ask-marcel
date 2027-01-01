@@ -1,7 +1,7 @@
 import type { Backup } from '../domain/backup-file.ts';
-import { MOST_BACKUP_BYTES } from '../domain/backup-file.ts';
+import { MOST_BACKUP_BYTES, textIn } from '../domain/backup-file.ts';
 import type { Item } from '../domain/items.ts';
-import { renderItemBook } from '../domain/items.ts';
+import { parseItemBook, renderItemBook } from '../domain/items.ts';
 import { lookBackText } from '../domain/look-back.ts';
 import type { RescuedItems } from '../domain/rescued-items.ts';
 import { rescueItems } from '../domain/rescued-items.ts';
@@ -42,9 +42,11 @@ type Seen = {
 type FoundBackup = { readonly file: string; readonly at: string; readonly days: number; readonly items: Counts };
 // `isLater`: another try can read it, so nothing is changed before.
 type UnreadBackup = { readonly file: string; readonly reason: string; readonly isLater: boolean };
-type Backups = { readonly backup: FoundBackup | null; readonly backupsUnread: ReadonlyArray<UnreadBackup> };
+type Backups = { readonly backup: FoundBackup | null; readonly backupsUnread: ReadonlyArray<UnreadBackup>; readonly book: ReadonlyArray<Item> };
 
-export type DamagedShown = Seen & Backups & { readonly applied: false; readonly runOpen: boolean };
+// `advice`: the choice to recommend. `backup`: nothing can be read, or it has each item that can still be read and nothing was written
+// after it.
+export type DamagedShown = Seen & Omit<Backups, 'book'> & { readonly applied: false; readonly advice: 'keep' | 'backup'; readonly runOpen: boolean };
 export type DamagedDone = Seen & {
   readonly applied: true;
   // The damaged file under its new name. Null: there was no file.
@@ -97,6 +99,11 @@ const damageOf = async (deps: DamagedDeps): Promise<Result<Damage, StepError>> =
 const FOR_GOOD: ReadonlySet<string> = new Set(['invalid-backup', 'not-plain', 'too-large']);
 const wordsOf = ({ message }: StepError): string => message.replace(`. ${NOTHING_CHANGED}`, '');
 
+const itemsOf = ({ files }: Backup): ReadonlyArray<Item> => {
+  const book = files.filter(({ path }) => path === 'items.json').map(({ data }) => parseItemBook(textIn(data) ?? ''))[0];
+  return book?.ok ? book.value.items : [];
+};
+
 type Looked = { readonly file: string; readonly zip: Result<Backup, StepError> };
 const foundIn = ({ file, zip }: Looked, now: Date): ReadonlyArray<FoundBackup> => {
   const seen: BackupSeen | undefined = zip.ok ? seenOf(zip.value, now) : undefined;
@@ -111,12 +118,13 @@ const backupsOf = async (deps: DamagedDeps): Promise<Backups> => {
   // The folder can be a link of the owner to another disk.
   const real = await deps.plain.realOf(folder);
   const listed = await deps.plain.list(real.ok ? real.value : folder);
-  if (!listed.ok) return { backup: null, backupsUnread: listed.error.kind === 'not-found' ? [] : [{ file: folder, reason: listed.error.message, isLater: true }] };
+  if (!listed.ok) return { backup: null, backupsUnread: listed.error.kind === 'not-found' ? [] : [{ file: folder, reason: listed.error.message, isLater: true }], book: [] };
   const looked: Looked[] = [];
   const zips = listed.value.filter(({ name }) => /\.zip$/i.test(name));
   for (const { name } of zips) looked.push({ file: `${folder}/${name}`, zip: await readZipAt(deps, `${folder}/${name}`) });
   const found = looked.flatMap((one) => foundIn(one, deps.clock.now())).toSorted((one, other) => other.at.localeCompare(one.at));
-  return { backup: found[0] ?? null, backupsUnread: looked.flatMap((one) => unreadIn(one)) };
+  const best = looked.filter(({ file }) => file === found[0]?.file).flatMap(({ zip }) => (zip.ok ? itemsOf(zip.value) : []));
+  return { backup: found[0] ?? null, backupsUnread: looked.flatMap((one) => unreadIn(one)), book: best };
 };
 
 const keepDamaged = async (deps: DamagedDeps, data: Uint8Array): Promise<Result<string, StepError>> => {
@@ -171,9 +179,23 @@ const keepReadable = async (deps: DamagedDeps): Promise<Result<DamagedDone, Step
   return ok({ applied: true, ...seen, kept: kept.value, lookBack });
 };
 
+const adviceOf = async ({ folders }: DamagedDeps, { seen, rescued }: Damage, { backup, book }: Backups): Promise<'keep' | 'backup'> => {
+  if (backup === null) return 'keep';
+  // An old backup is more than an empty list.
+  if (rescued.items.length === 0) return 'backup';
+  const changed = seen.lastList === undefined ? await folders.modifiedAt(seen.file) : ok(seen.lastList?.at ?? '');
+  const versions = new Map(book.map(({ id, updated }) => [id, updated]));
+  const hasAll = rescued.items.every(({ id, updated }) => (versions.get(id) ?? '') >= updated);
+  if (!hasAll || !changed.ok) return 'keep';
+  return Date.parse(backup.at) < Date.parse(changed.value) ? 'keep' : 'backup';
+};
+
 const look = async (deps: DamagedDeps): Promise<Result<DamagedShown, StepError>> => {
   const damage = await damageOf(deps);
-  return damage.ok ? ok({ applied: false, ...damage.value.seen, ...(await backupsOf(deps)), runOpen: await isRunOpen(deps) }) : damage;
+  if (!damage.ok) return damage;
+  const { book, ...backups } = await backupsOf(deps);
+  const advice = await adviceOf(deps, damage.value, { ...backups, book });
+  return ok({ applied: false, ...damage.value.seen, ...backups, advice, runOpen: await isRunOpen(deps) });
 };
 
 // With no `apply`, it shows what is wrong and what can still be read, and changes nothing.

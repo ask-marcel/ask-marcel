@@ -27,9 +27,11 @@ Only with the owner in the chat. In phase 1, and in any run without him, only sa
 
    The choices:
 
-   - "Keep what can be read (Recommended)". With `readable.all: 0`: "Start with an empty list".
+   - "Keep what can be read". With `readable.all: 0`: "Start with an empty list".
    - "Put the backup of <day> back", only with `backup`.
    - "Change nothing now", for example because a backup is in another place.
+
+   `advice` names the one that stands first, with "(Recommended)": `keep` the first, `backup` the second. With `backup`, say why: "The backup has each item that I can still read, and nothing was written after it", or with `readable.all: 0` "I can read nothing any more, and the backup has <backup.items.all> items. What is newer than it is missing there".
 3. Do what he chose. No clear answer changes nothing: it is "Change nothing now".
    - Keep: run the same command with `--apply`. Then tell him `kept`, the damaged file under its new name. With `renumbered`, name both numbers of each pair: it can be the same work two times.
    - Nothing now: make the folder `<workspace>/backups/` when it is not there. Then say "I changed nothing, and I make no plan while the file is damaged. Your mail questions work as usual. With a backup from another place, put it into <full path of this folder> and start me again. I ask you again at the next start." Then stop.
