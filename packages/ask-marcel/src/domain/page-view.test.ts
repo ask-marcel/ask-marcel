@@ -312,3 +312,17 @@ describe('what the first page never hides', () => {
     expect(sectionIn(pageOf({ items }), 'Decide')).toEndWith('Other decisions: **4**, 2 of them due today or late, in the [annex](#annex), "Decisions for you".');
   });
 });
+
+const teamFor = (...items: ReadonlyArray<Item>): string => {
+  const text = textWith({ team: [{ who: 'Ann', text: 'Points', ids: items.map(({ id }) => id) }] });
+  return sectionIn(pageOf({ items: [...items, ...LATER], text }), 'Team');
+};
+
+it('an item of Team that is there because of today says so, and not its deadline in two weeks', () => {
+  const far = { kind: 'waiting', who: 'Ann', deadline: '2026-12-22' } as const;
+  const mixed = [itemOf(1, { ...far, due: TODAY }), itemOf(2, { ...far, due: '2026-12-04' }), itemOf(3, { ...far, due: null })];
+
+  expect(teamFor(...mixed)).toContain('| #1 (today), #2 (due 2026-12-04, late), #3 (deadline 2026-12-22) |');
+  expect(teamFor(itemOf(1, { ...far, due: TODAY }))).toContain('| Points | #1 |');
+  expect(teamFor(itemOf(1, { ...far, due: TODAY, deadline: '2026-12-09' }))).toContain('| #1 (deadline 2026-12-09) |');
+});
