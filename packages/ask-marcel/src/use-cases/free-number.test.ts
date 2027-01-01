@@ -33,6 +33,10 @@ it('with nothing higher, or with a good file here, the backup comes as it is', a
   expect(await afterRestore('{"nextId":30,"items":[]}', { [PLAN]: ROWS })).toBe(2);
 });
 
+it('a backup that is already higher than all that is known keeps its own number', async () => {
+  expect(await afterRestore('{"nextId": ', {})).toBe(2);
+});
+
 it('after the readable items are kept, it is over the plan and over the newest backup', async () => {
   const zip = zipOf({ 'items.json': bookOf([1, 'open', 'Call'], [15, 'done', 'Read']) });
   const world = worldWith('{"nextId": ', { [PLAN]: ROWS });
