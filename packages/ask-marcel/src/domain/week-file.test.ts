@@ -91,7 +91,7 @@ describe('the first page that the program makes by date', () => {
     expect(sectionIn(page, 'Team').split('\n').slice(2)).toEqual([
       '| Nina | Item 7; Item 9 | #7 #9 |',
       '| Not known | Item 10 | #10 |',
-      '| Nina | Item 8 (due 2026-12-03, late) | #8 |',
+      '| Nina | Item 8 | #8 (due 2026-12-03, late) |',
     ]);
     expect(page).not.toContain('## Notes to self');
   });

@@ -1,6 +1,6 @@
 import { meetingType } from './agenda.ts';
 import { copyAgeLines } from './copy-age.ts';
-import { isNear, mostUrgentFirst, nearDay, tomorrowOf } from './deadline.ts';
+import { isNear, isUrgent, mostUrgentFirst, nearDay, tomorrowOf } from './deadline.ts';
 import { shownNameOf } from './failed-part.ts';
 import type { FirstPage, PageRow } from './first-page.ts';
 import { idsOf } from './first-page.ts';
@@ -98,19 +98,26 @@ const textOf = (given: string | undefined, items: ReadonlyArray<Item>): string =
 
 const isBefore = (due: string | null, today: string): boolean => due !== null && due < today;
 const dateOf = (word: string, day: string, today: string): string => `${word} ${day}${isBefore(day, today) ? ', late' : ''}`;
-// The deadline has its own words when it is another day than the one before it.
+// The day to do it, and the deadline. When both are one day, it is the deadline.
 const daysOf = ({ due, deadline }: Item, today: string): ReadonlyArray<string> => {
-  const given = due === null || due === today ? [] : [dateOf('due', due, today)];
-  const isSaid = given.length > 0 && deadline === due;
-  return typeof deadline === 'string' && !isSaid ? [...given, dateOf('deadline', deadline, today)] : given;
+  const given = due === null || [today, deadline].includes(due) ? [] : [dateOf('due', due, today)];
+  return typeof deadline === 'string' ? [...given, dateOf('deadline', deadline, today)] : given;
 };
-// The deadline of each item of a row, and its date when it is not due today: a short text can lose them. With more than one item, its number too.
-const datesOf = (items: ReadonlyArray<Item>, today: string): string => {
-  const dates = items
-    .map((item) => ({ id: item.id, days: daysOf(item, today) }))
-    .filter(({ days }) => days.length > 0)
-    .map(({ id, days }) => (items.length === 1 ? days.join('; ') : `#${id} ${days.join(', ')}`));
-  return dates.length === 0 ? '' : ` (${dates.join('; ')})`;
+// A short text can lose the dates of its item.
+const datesOf = (item: Item, today: string): string => {
+  const days = daysOf(item, today);
+  return days.length === 0 ? '' : ` (${days.join('; ')})`;
+};
+// Each number of a row with its date: the deadline when that is near or over, else the day to chase it. When all are for today, the
+// numbers alone say it.
+const numbersOf = (items: ReadonlyArray<Item>, today: string): string => {
+  const dates = items.map((item) =>
+    daysOf(isUrgent(item, today) ? { ...item, due: null } : item, today)
+      .slice(0, 1)
+      .join('')
+  );
+  if (dates.every((date) => date === '')) return items.map(({ id }) => `#${id}`).join(' ');
+  return items.map(({ id, due }, at) => `#${id} (${[dates[at], due === null ? 'no date' : 'today'].find((words) => words !== '')})`).join(', ');
 };
 
 type Shown = { readonly row: PageRow; readonly item: Item };
@@ -124,13 +131,13 @@ const countLine = (words: string, count: number, place: string, more = ''): stri
 // More than 7 deadlines can be near on one day. The others stand in a list under the rows that count most.
 const alsoNearOf = (page: Page): string => {
   const { rows, local } = page;
-  const lines = shownOf(page, rows.alsoNear ?? []).map(({ row, item }) => `- #${item.id} ${textOf(row.text, [item])}${datesOf([item], local.day)}${linksOf(item)}`);
+  const lines = shownOf(page, rows.alsoNear ?? []).map(({ row, item }) => `- #${item.id} ${textOf(row.text, [item])}${datesOf(item, local.day)}${linksOf(item)}`);
   const [near, tomorrow] = [nearDay(local.day), tomorrowOf(local.day)];
   return lines.length === 0 ? '' : blocksOf([`Also due by ${near === tomorrow ? 'tomorrow' : near}:`, lines.join('\n')]);
 };
 
 const nowOf = (page: Page): string => {
-  const rows = shownOf(page, page.rows.now).map(({ row, item }) => [`#${item.id}`, `${textOf(row.text, [item])}${datesOf([item], page.local.day)}`, linkListOf(item)]);
+  const rows = shownOf(page, page.rows.now).map(({ row, item }) => [`#${item.id}`, `${textOf(row.text, [item])}${datesOf(item, page.local.day)}`, linkListOf(item)]);
   const due = dueOf(page, ['action', 'task']);
   const today = due.filter((item) => item.due === page.local.day).length;
   const more = countLine('Also due today or late', due.length, 'Actions today', today === 0 ? '' : `${today} of them today, `);
@@ -159,7 +166,7 @@ const meetingsOf = ({ view, local }: Page): string => {
 };
 
 const notesOf = (page: Page): string => {
-  const lines = shownOf(page, page.rows.notes).map(({ row, item }) => `- #${item.id} ${textOf(row.text, [item])}${datesOf([item], page.local.day)}${linksOf(item)}`);
+  const lines = shownOf(page, page.rows.notes).map(({ row, item }) => `- #${item.id} ${textOf(row.text, [item])}${datesOf(item, page.local.day)}${linksOf(item)}`);
   return lines.length === 0 ? '' : sectionOf('Notes to self', lines.join('\n'));
 };
 
@@ -170,7 +177,7 @@ const teamOf = (page: Page): string => {
     const items = row.ids.flatMap((id) => page.items.get(id) ?? []);
     const [count = 0] = others.slice(at);
     const more = count === 0 ? '' : `, +${count} more`;
-    return [row.who, `${textOf(row.text, items)}${datesOf(items, local.day)}${more}`, row.ids.map((id) => `#${id}`).join(' ')];
+    return [row.who, textOf(row.text, items), `${numbersOf(items, local.day)}${more}`];
   });
   // With no row, nothing else says what the owner can do with them.
   const first = rows.team.length === 0 ? dueOf(page, ['waiting']).slice(0, 1) : [];

@@ -92,9 +92,9 @@ describe('what the page says of deadlines', () => {
     expect(page).toContain('| Item 1 (deadline 2026-12-09) |');
     expect(page).toContain('| Item 2 (deadline 2026-12-08) |');
     expect(page).toContain('| Item 3 (due 2026-12-07, late; deadline 2026-12-04, late) |');
-    expect(page).toContain('| Item 4 (due 2026-12-09) |');
+    expect(page).toContain('| Item 4 (deadline 2026-12-09) |');
     expect(page).toContain('| #5 | Item 5 (deadline 2026-12-09) |');
-    expect(page).toContain('(#7 due 2026-12-07, late, deadline 2026-12-08; #6 deadline 2026-12-09)');
+    expect(page).toContain('#7 (deadline 2026-12-08), #6 (deadline 2026-12-09) |');
   });
 });
 

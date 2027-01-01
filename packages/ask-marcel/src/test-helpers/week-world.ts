@@ -29,8 +29,8 @@ export const LATER = manyItems(60).map((item): Item => ({ ...item, id: item.id +
 export const rowIds = (page: string): ReadonlyArray<string> => {
   const team = page.split('\n## Team\n', 2)[1] ?? '';
   const own = Array.from(page.matchAll(/^(?:\| |- )(#\d+) /gm), ([, id = '']) => id);
-  const cells = Array.from(team.matchAll(/ \| ((?:#\d+ ?)+) \|$/gm), ([, ids = '']) => ids);
-  return [...own, ...cells.flatMap((ids) => ids.split(' '))];
+  const cells = Array.from(team.matchAll(/ \| (#\d[^|]*) \|$/gm), ([, ids = '']) => ids);
+  return [...own, ...cells.flatMap((ids) => ids.match(/#\d+/g) ?? [])];
 };
 export const countsIn = (page: string): number =>
   page.matchAll(/^(?:Also due today or late|Other decisions|Also to chase today or late|Later|With no date): \*\*(\d+)\*\*/gm).reduce((sum, [, count]) => sum + Number(count), 0);
