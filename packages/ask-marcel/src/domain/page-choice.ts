@@ -69,6 +69,13 @@ export const nearWithNoRow = (page: FirstPage, items: ReadonlyArray<Item>, today
   return mostUrgentFirst(missing, today).map((item) => rowOf(item, SHORT));
 };
 
+// On a page by date, the decisions stand by their day, the earliest first. The choice above was by what is urgent.
+export const decideByDay = (page: FirstPage, items: ReadonlyArray<Item>): FirstPage => {
+  const days = new Map(items.map((item) => [item.id, item.due ?? '9999']));
+  const dayOf = ({ id }: PageRow): string => days.get(id) ?? '';
+  return { ...page, decide: page.decide.toSorted((one, other) => dayOf(one).localeCompare(dayOf(other))) };
+};
+
 // The same rows for a page by date, which has no advice.
 export const shortRows = (items: ReadonlyArray<Item>, today: string): FirstPage => {
   const least = leastRows(items, today);

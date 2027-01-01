@@ -1,7 +1,7 @@
 import { isNear } from './deadline.ts';
 import type { FirstPage, PageSection, Room } from './first-page.ts';
 import { checkFirstPage, idsOf, NO_ROWS, PAGE_WORDS, partOf, refusedPage } from './first-page.ts';
-import { chooseByDate, leastRows, nearWithNoRow, shortRows, withOneLess } from './page-choice.ts';
+import { chooseByDate, decideByDay, leastRows, nearWithNoRow, shortRows, withOneLess } from './page-choice.ts';
 import { renderPage } from './page-view.ts';
 import { withShortTeam } from './team-rows.ts';
 import type { PlanView } from './plan-view.ts';
@@ -14,8 +14,8 @@ import { localOf } from './zone-time.ts';
 
 // The week file: the plan alone, or, when it is long, one page for today with the same plan under it as the annex.
 
-export type WeekFile = { readonly plan: string; readonly firstPage?: 'chosen' | 'by date' };
-type Page = { readonly text: string; readonly how: 'chosen' | 'by date' };
+export type WeekFile = { readonly plan: string; readonly firstPage?: 'chosen' | 'by date'; readonly deadlinesWithNoRow?: ReadonlyArray<number> };
+type Page = Fitted & { readonly how: 'chosen' | 'by date' };
 
 // A plan that had the first page loses it only under this count, so that the form of the file does not change each day.
 const BACK_UNDER = 500;
@@ -59,7 +59,8 @@ const pageByDate = (view: PlanView, today: string): Page => {
     return view.items.filter((item) => isNear(item, today) && shown.has(item.id)).length;
   };
   const [whole, short] = [chooseByDate(view.items, today), shortRows(view.items, today)].map((rows) => withMoreNear(view, fitted(view, rows, today), today)) as [Fitted, Fitted];
-  return { text: nearIn(short) > nearIn(whole) ? short.text : whole.text, how: 'by date' };
+  const rows = decideByDay((nearIn(short) > nearIn(whole) ? short : whole).rows, view.items);
+  return { rows, text: renderPage(view, rows), how: 'by date' };
 };
 
 // Only what has room can be asked for: else the agent could never give a page that passes.
@@ -77,7 +78,7 @@ const chosenPage = (view: PlanView, given: FirstPage, today: string): Result<Pag
   const rows = withShortTeam(checked.value, view.items, today);
   const text = renderPage(view, rows);
   const words = readerWords(text);
-  if (words <= PAGE_WORDS) return ok({ text: withMoreNear(view, { rows, text }, today).text, how: 'chosen' });
+  if (words <= PAGE_WORDS) return ok({ ...withMoreNear(view, { rows, text }, today), how: 'chosen' });
   // A day full of meetings can fill the page alone. Then no choice of rows can pass.
   const hasRoom = readerWords(renderPage(view, NO_ROWS)) <= PAGE_WORDS;
   return hasRoom ? refusedPage([`the page has ${words} words, and ${PAGE_WORDS} is the most: take out ${words - PAGE_WORDS} words`]) : ok(pageByDate(view, today));
@@ -95,5 +96,8 @@ export const renderWeek = (view: PlanView, old: string): Result<WeekFile, { read
   const today = localOf(view.now.toISOString(), view.zone.zone).day;
   const { firstPage } = view.text;
   const page = firstPage === undefined ? ok(pageByDate(view, today)) : chosenPage(view, firstPage, today);
-  return page.ok ? ok({ plan: withAnnex(page.value.text, view), firstPage: page.value.how }) : page;
+  if (!page.ok) return page;
+  const shown = new Set(idsOf(page.value.rows));
+  const missing = view.items.filter((item) => isNear(item, today) && !shown.has(item.id)).map(({ id }) => id);
+  return ok({ plan: withAnnex(page.value.text, view), firstPage: page.value.how, ...(missing.length > 0 && { deadlinesWithNoRow: missing }) });
 };
