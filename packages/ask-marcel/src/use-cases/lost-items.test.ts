@@ -15,7 +15,7 @@ import { createTidy } from './tidy.ts';
 
 const ITEMS = `${HOME}/items.json`;
 const PLAN = `${WORK}/ask-marcel-plan-2026-12-07.md`;
-const PLAN_TEXT = '# Plan\n\n| Id | Do |\n|---|---|\n| #41 | Call #99 |\n\n- #40 Read it\n';
+const PLAN_TEXT = '# Plan\n\n| Id | Do |\n|---|---|\n| #41 | Call - #99 now |\n\n- #40 Read it\n';
 const RUN = '2026-12-07T08-00-00Z';
 const LIST = `${HOME}/runs/${RUN}/items-open.json`;
 const OPEN = bookOf([1, 'open', 'Send the offer'], [3, 'open', 'Read the contract']);

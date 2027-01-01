@@ -16,7 +16,8 @@ const ROW = /^(?:\| |- )#(\d{1,9}) /gm;
 
 export const lastListAt = async (files: Files, home: string): Promise<LastList | undefined> => {
   const runs = await files.listEntries(`${home}/runs`);
-  const names = runs.ok ? runs.value.map(({ name }) => name).toSorted((one, other) => other.localeCompare(one)) : [];
+  if (!runs.ok) return undefined;
+  const names = runs.value.map(({ name }) => name).toSorted((one, other) => other.localeCompare(one));
   for (const run of names) {
     const file = `${home}/runs/${run}/items-open.json`;
     const text = await files.readText(file);
@@ -28,7 +29,8 @@ export const lastListAt = async (files: Files, home: string): Promise<LastList |
 const lastPlanAt = async ({ files, workspace }: Places): Promise<{ readonly path: string; readonly highest: number } | undefined> => {
   if (workspace === undefined) return undefined;
   const names = await files.listFileNames(workspace);
-  const name = latestPlanName(names.ok ? names.value.filter((one) => isPlanName(one)) : []);
+  if (!names.ok) return undefined;
+  const name = latestPlanName(names.value.filter((one) => isPlanName(one)));
   if (name === undefined) return undefined;
   const text = await files.readText(`${workspace}/${name}`);
   const numbers = text.ok ? Array.from(text.value.matchAll(ROW), ([, digits]) => Number(digits)) : [];
