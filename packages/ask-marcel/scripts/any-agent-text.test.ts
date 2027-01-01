@@ -16,9 +16,7 @@ describe('the AI agents that the texts name', () => {
     expect(readme).toContain('Tried with Claude, Hermes and Kimi Code.');
     expect(readme).toContain('Cowork, web chats and cloud agents do not work.');
     expect(guide).toContain('Tried with Claude, Hermes and Kimi Code.');
-    expect(guide).toContain(
-      'in a first short use: Hermes on Linux, Kimi Code on Windows. Both worked with no problem. A daily plan by itself (a scheduled run) was not tried there. |'
-    );
+    expect(guide).toContain('Used on Linux (Hermes) and on Windows (Kimi Code). Start the daily plan yourself there. |');
     expect(guide).toContain('It blocks the internet for programs until you allow it.');
   });
 

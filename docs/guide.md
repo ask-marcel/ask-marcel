@@ -29,11 +29,11 @@ Marcel is made for any AI agent, not for one brand. He is a skill: a folder with
 | Agent | What we know |
 |:---|:---|
 | Claude desktop app, **Code** tab with **Local** | We tried it. This guide shows its steps. |
-| Hermes, Kimi Code | Tried on 29 December 2026 by one person, in a first short use: Hermes on Linux, Kimi Code on Windows. Both worked with no problem. A daily plan by itself (a scheduled run) was not tried there. |
-| Codex | Nobody has tried Marcel there yet. It blocks the internet for programs until you allow it. |
+| Hermes, Kimi Code | Used on Linux (Hermes) and on Windows (Kimi Code). Start the daily plan yourself there. |
+| Codex | Not on our list yet. It blocks the internet for programs until you allow it. |
 | Cowork, a web chat, a normal chat, a cloud agent | Does not work: Marcel's sign-in cannot open its window on your screen from there. |
 
-Does your agent run its programs in a container or on another computer? Then it does not work: choose this computer in its settings. With an agent that is not Claude, you are one of the first users. Start with one question, not with the daily plan.
+Does your agent run its programs in a container or on another computer? Then it does not work: choose this computer in its settings. With an agent that is not Claude, start with one question, not with the daily plan.
 
 **Keep the questions on.** Use no mode in which your agent decides without you, such as "Never Ask" in Kimi Code: Marcel's questions need your answer.
 
@@ -60,7 +60,7 @@ The program has no signature yet, so your computer does not know who made it. **
 
 The words can be different on your computer. If you cannot go on, stop and ask your IT team. Never turn off your virus protection.
 
-**On a Mac, you are one of the first.** We have not tried it on a real Mac with a real sign-in.
+**On a Mac,** each version is started and tested automatically. We have no report of a real sign-in yet, so start with one question. Does it work, or does it stop? [Tell us](https://github.com/ask-marcel/ask-marcel/issues).
 
 ## Ask a first question
 
@@ -79,7 +79,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 1. Marcel asks a few questions: your languages, and if he may make mail drafts.
 2. He copies the last 3 days of your mail, calendar, tasks and chats to your folder. **This can take from some minutes to some hours**, and stops after 4 hours at the latest. The plan names what is not there yet, and the next runs ask for it again. You can do other work.
 3. During the copy, he asks what each of your mail folders is for.
-4. He writes the plan into your folder, in the file `ask-marcel-plan-<day>.md`. With many open points, it starts with one page for today, and the full plan stands below it.
+4. He writes the plan into your folder, in the file `ask-marcel-plan-<day>.md`. With many open points, it starts with one page for today, and the full plan stands below it. Look there too: Marcel can use only a deadline that he found in a mail, a chat or a file, and he can miss one or read it wrong.
 5. At the end, he asks if you also want a copy of team spaces, files, OneNote notes or Planner plans. For a first try, choose nothing.
 6. He asks if the copy may keep only the last 30 or 90 days. This deletes older notes of the copy on your computer. The originals at Microsoft stay. You can say "No limit".
 7. At the very end, he asks if he may keep your copy up to date by himself: [the background update](background-update.md). You can say no: all the rest works without it. After a yes, he also asks if your daily plan shall be ready each morning.
@@ -101,7 +101,7 @@ Say **"first Ask Marcel run"**. Keep the computer on and the app open.
 - A conversation with hundreds of very large automatic mails can take many updates. New mail comes first, and your plan tells you one time which conversation waits. Until it is complete, read it in Outlook.
 - Correct him during the plan ("Shorter, please"), and he keeps the rule. He also compares his drafts with what you sent.
 - Keep your own remarks in a file of your own, not in the notes of `.marcel/store`. Marcel can write a note there again.
-- When you get a new team, group or Planner plan, Marcel asks one time, at the end of a plan, if it shall go into your copy. Without your yes, he copies nothing of it. He asks only about the kinds that you copy already. A new channel in a team that you copy, or a new library in a site that you copy, comes in by itself, and your plan names it in one line.
+- When you get a new team, group or Planner plan, Marcel asks one time, at the end of a plan, if it shall go into your copy. Without your yes, he copies nothing of it. He asks only about the kinds that you copy already. A new channel in a team that you copy, or a new library in a site that you copy, comes in by itself, and your plan names it in one line. His first look names nothing as new: he says only how many places are not in your copy. He looks about once a day, and that update can take some minutes longer.
 - Plans and drafts need the app open and the computer awake.
 
 ## Teach him a habit
@@ -116,7 +116,7 @@ A plugin puts one more habit into your plan: a list, a check or a draft, when yo
 
 - **He never sends.** He has no command that sends a mail, posts in Teams or invites a person. Replies wait in your Outlook drafts, and texts for Teams wait in a file.
 - **He asks one time if he may make mail drafts.** After your yes, he makes them with no new question.
-- **He asks before he changes tasks, puts drafts in your calendar or moves mails.** You see a list, and you say yes or no.
+- **He asks before he changes tasks, puts drafts in your calendar or moves mails.** You see a list, and you say yes or no. The list names a task that he made before, when it has the same words and the same date. With other words or another date, he does not see it: look at the list first.
 - **He asks before he deletes something in Microsoft 365.** This is a rule for the AI, not a lock.
 - If you let him give a Planner task to a colleague, Planner can tell that person.
 - To read some files, he can put a copy in your OneDrive for a short time, then remove it. When that fails, the copy can stay in the folder `.ask-marcel-temp`: you can delete it.
@@ -130,6 +130,8 @@ A plugin puts one more habit into your plan: a list, a check or a draft, when yo
 | Your agent does not know Marcel | Open a new session in your Marcel folder. In the Claude desktop app: the **Code** tab, then **Local**. Still not? Then the skill can be in the wrong folder: ask your agent where it reads skills, drop the zip again, and name that folder when it asks where to install |
 | Marcel has no internet | Your agent can block it for programs, as Codex does: allow it in the settings of the agent |
 | Marcel cannot reach Microsoft 365, and on Windows your company gives its certificate with `NODE_EXTRA_CA_CERTS` | Keep that file in a folder with plain letters only. Ask Marcel cannot read it when the path has a letter such as é |
+| Your plan says "Not in your copy yet" | Look in Outlook and Teams yourself, until the plan no longer says it. Does a line say that Marcel looked there live? Then you do not need to |
+| He says that the file of your open points is damaged | He stops before he does any work, and does not repair the file. A single question on your mail still gets its answer. If you have a [backup](your-data.md#make-a-backup), he can put it back after your yes |
 | He says that you must sign in | Say "Ask Marcel, sign in" |
 | The sign-in page refuses you | Your company can block it: ask your IT team |
 | Something else | [Open an issue](https://github.com/ask-marcel/ask-marcel/issues). Everybody can read it: write no names, no mail addresses and no text from your mail, and look at a screenshot before you add it |

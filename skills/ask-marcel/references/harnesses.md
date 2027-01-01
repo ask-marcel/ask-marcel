@@ -57,6 +57,8 @@ After you make the task:
 | Kimi Code | Windows | 29 December 2026: a first short use by one person | Worked, with no problem |
 | Hermes Agent, Kimi Code | All | A scheduled run | Not tried yet |
 | Codex | All | Everything | Not tried yet |
+| Any agent | Mac | A real sign-in | No report yet |
+| Any agent | All | A real sign-in with the zip for Bun | No report yet |
 
 For a harness that is not in this table, tell the owner that it is not on the list, and do one interactive run first.
 

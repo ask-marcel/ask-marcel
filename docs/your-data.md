@@ -32,12 +32,11 @@ Microsoft 365 keeps your mail. It does not keep your open items, your decisions,
 - **The zip has no password.** It names people, and holds your decisions and your private notes. It also holds older texts of your lists of people and words, and the addresses of people and the words that you deleted. Give it to nobody.
 - Your sign-in, the copy of your mailbox and the programs that a plugin starts are not in it.
 - Marcel leaves out a file with a line that looks like a key or a password, and names it. He finds common forms only. An item with such a text stays in the zip, and he tells you its number.
-- In a folder that OneDrive, iCloud, Dropbox, Google Drive, Box or Nextcloud copies, he asks first. He cannot know each cloud.
+- In a folder that OneDrive, iCloud, Dropbox, Google Drive, Box or Nextcloud copies, he asks each time: for a backup, and before he puts one back. He cannot know each cloud.
+- **Look into your backup.** Open the zip and look, before you count on it.
 - He makes a backup only when you say so, or before he puts one back. He deletes none.
 
-To get it back, say **"Ask Marcel, put my backup back"**. He shows what is in the zip and what is there now, and asks. Your items and the memory are then those of the backup. When a plugin has a newer text here, he names it before your yes: the older text comes back. The files from before go to `.marcel/archive/`, which can hold a key too: delete that folder when all is well. Each plugin that comes back needs your yes again, and the next run looks at the last 14 days of mail.
-
-This is new. We tried it with invented data on Linux only.
+To get it back, say **"Ask Marcel, put my backup back"**. He shows what is in the zip and what is there now, and asks. Your items and the memory are then those of the backup. When a plugin has a newer text here, he names it before your yes: the older text comes back. The files from before go to `.marcel/archive/`, which can hold a key too: delete that folder when all is well. Each plugin that comes back needs your yes again, and the next run looks at the last 14 days of mail. Is the backup older than that? Then the plan can miss older mail that came after it: look in Outlook.
 
 ## One sign-in reads and writes
 
