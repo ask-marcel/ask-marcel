@@ -160,7 +160,7 @@ describe('a start that changes nothing', () => {
       expect(await start(world, apply)).toEqual({
         step: 'items',
         cause: 'no-items',
-        message: `there is no file ${ITEMS}: no open work was written in this folder yet, or the file was deleted. Nothing is changed`,
+        message: `there is no file ${ITEMS}: no open work was written in this folder yet. Nothing is changed`,
       });
       world.disk.put(`${ITEMS}/a.txt`, 'x');
       expect(await start(world, apply)).toEqual({

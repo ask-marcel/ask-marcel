@@ -38,11 +38,18 @@ const STEP = 'items';
 
 export const itemsPath = (home: string): string => `${home}/items.json`;
 
+// Each command that reads the open work must say this, and not "no item yet".
+export const notAFile = (path: string): string => `${path} is a folder, and the open work must be a file: move this folder to another place`;
+
 // No item file: no item yet. An item file that cannot be read stops the command: a new file would lose each number.
 export const readItemBook = async (files: Files, home: string): Promise<Result<ItemBook, StepError>> => {
   const path = itemsPath(home);
   const text = await files.readText(path);
-  if (!text.ok) return text.error.kind === 'not-found' ? ok(EMPTY_BOOK) : err({ step: STEP, cause: text.error.kind, message: text.error.message });
+  if (!text.ok && text.error.kind === 'not-found') {
+    const folder = await files.listEntries(path);
+    return folder.ok ? err({ step: STEP, cause: 'not-a-file', message: notAFile(path) }) : ok(EMPTY_BOOK);
+  }
+  if (!text.ok) return err({ step: STEP, cause: text.error.kind, message: text.error.message });
   const book = parseItemBook(text.value);
   if (book.ok) return book;
   return err({ step: STEP, cause: 'invalid-items', message: `cannot read the items in ${path}: ${itemsFaultOf(text.value)}` });
