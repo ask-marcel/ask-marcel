@@ -67,4 +67,4 @@ The items and the memory of the backup take the place of the ones that are there
 
 **A new computer:** install Ask Marcel, open an empty work folder, and put the backup back there before the first run. Then "first Ask Marcel run" signs in and gets the copy of the mailbox.
 
-Nobody has tried a restore from Windows to a Mac, or the zip in the Windows Explorer, yet. Say so when the owner asks if this was tested.
+When the owner asks if this was tested, say: we have no report of a restore from Windows to a Mac, or of the zip in the Windows Explorer.

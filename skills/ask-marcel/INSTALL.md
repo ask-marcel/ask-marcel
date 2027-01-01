@@ -44,7 +44,7 @@ Nothing starts the program before the yes.
 | All | `signer` in `VERSION.json` is `null`: say that the program has no signature, and go on only after a yes. |
 | Windows | `Get-AuthenticodeSignature "<exe>"` must give `Valid`, with the `thumbprint` of `signer`. With `signer` `null`: `NotSigned`. Else stop. |
 | Linux, Mac | `chmod +x <bin>/ask-marcel`. |
-| Mac | Not tested. macOS can block it: after a yes, `xattr -dr com.apple.quarantine "<bin>"`. |
+| Mac | macOS can block it: after a yes, `xattr -dr com.apple.quarantine "<bin>"`. |
 | Linux | The sign-in needs a screen. No Edge and no Chrome: `references/browser.md`. No screen: section "Linux: no screen". |
 
 Say version, folder.

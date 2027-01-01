@@ -29,7 +29,7 @@ After you make the task:
 2. Ask the owner to click "Run now" one time, but only when no run is open in `<workspace>`: after the end of this one, best when new mail is there, because a run with nothing new asks for little. Ask him to stay at the computer, and to answer each prompt with "always allow": for the ask-marcel program, and for each other command that the run starts. Prompts that the owner does not want to allow for each run get a no.
 3. Tell the owner that the app promises to skip most prompts, not all. Look at the first runs on the schedule: a run that waits for an answer has a prompt that needs step 2 again.
 
-**The Codex app** has automations. By its documentation, the app must run and the computer must be on. The automation must be allowed to write files and to use the network. What happens after a missed start is not documented: tell the owner. Nobody tried it yet (section 3).
+**The Codex app** has automations. By its documentation, the app must run and the computer must be on. The automation must be allowed to write files and to use the network. What happens after a missed start is not documented: tell the owner. No report yet (section 3).
 
 **Codex blocks the network** for the programs that it starts, until the owner allows it ("Agent approvals & security", learn.chatgpt.com, read on 29 December 2026). When each source fails with no network there, say this first. The owner changes the setting, not you.
 
@@ -58,7 +58,7 @@ After you make the task:
 | Hermes Agent, Kimi Code | All | A scheduled run | Not tried yet |
 | Codex | All | Everything | Not tried yet |
 
-For a harness that is not in this table, tell the owner that nobody tried it, and do one interactive run first.
+For a harness that is not in this table, tell the owner that it is not on the list, and do one interactive run first.
 
 ## 4. A helper agent stops early
 
