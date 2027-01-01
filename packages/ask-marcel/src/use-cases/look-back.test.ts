@@ -75,7 +75,7 @@ describe('the look at the last 14 days of mail after a loss', () => {
 });
 
 const closeWith = async (mark: string, startedAt: string): Promise<boolean> => {
-  const files = filesOf({ texts: { [MARK]: mark, 'run/moves.json': '{}' } });
+  const files = filesOf({ texts: { [MARK]: mark, 'run/plan-made.json': '{}' } });
   await closeLookBack(files, HOME, { startedAt, folder: 'run' });
   return isMarked(files);
 };
@@ -84,6 +84,13 @@ describe('the mark of the look', () => {
   it('stays after a run that began before the loss', async () => {
     expect(await closeWith(MARK_TEXT, HOUR(6))).toBe(true);
     expect(await closeWith(MARK_TEXT, '2026-12-01T06:30:00.000Z')).toBe(false);
+  });
+
+  it('stays after a run whose plan stopped half-way: it has its moves, and not the mark of the plan', async () => {
+    const files = filesOf({ texts: { [MARK]: MARK_TEXT, 'run/moves.json': '{}' } });
+    await closeLookBack(files, HOME, { startedAt: HOUR(7), folder: 'run' });
+
+    expect(await isMarked(files)).toBe(true);
   });
 
   it('counts also when it cannot be read, and goes with the next plan', async () => {
