@@ -15,6 +15,8 @@ read is a major change.
 - **A copied folder has one line in the digest.** 40 or more changed files of one folder in OneDrive, SharePoint or Loop have one line with
   their count. `changes.jsonl` still has each file.
 - **The background update says why it skipped a start.** "Is the background update on?" names the skipped starts of the last day and the reason.
+- **The guide says what Linux does.** The first background update of a day comes only after you signed in to the computer. Marcel can offer
+  the setting that changes this, and sets it only after your yes.
 
 ## 1.4.0 - 2027-01-01
 
