@@ -72,5 +72,5 @@ An undo worked only when the `status` of each item is `undone` or `already-undon
   - Another reason, for example no access: tell the owner.
 - Another undo is at work: do as for "Another run is at work" in section 2, with the same undo in place of the command.
 - No `items`: the undo did not start, or it gave no clear answer. `reason` says why. Look at the item, then run the same undo again.
-- **The plan after an undo.** Make it again as in `writes.md`, section 1, step 4, only when the batch is of the newest run, and on the day of that run. Else make no plan: an old text would take the place of a newer plan. Tell the owner what came back.
+- **The plan after an undo.** First correct `cleanUp` in `plan-text.json`, or the plan proposes the same move again: take each thread that came back out of `moves` and put it in `stay`, with the reason "you took it back". Take one of `otherMoves` out, and put it nowhere: `stay` is for the Inbox only. Then make the plan again as in `writes.md`, section 1, step 4, only when the batch is of the newest run, and on the day of that run. Else make no plan: an old text would take the place of a newer plan. Tell the owner what came back.
 - A mail that comes back gets a new id. A batch older than 30 days has no undo.

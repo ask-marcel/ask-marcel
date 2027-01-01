@@ -15,6 +15,8 @@ export type Written = {
 
 export const NOTHING_WRITTEN: Written = { drafts: new Map(), moves: new Map() };
 
+// The name of the source of a move out of a folder with the role inbox.
+export const INBOX = 'Inbox';
 // A thread can have mails in two folders: each folder is a move of its own.
 export const moveKey = (move: { readonly from: string | null; readonly thread: string | null }): string => JSON.stringify([move.from, move.thread]);
 
