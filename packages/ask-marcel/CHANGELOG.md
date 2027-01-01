@@ -4,7 +4,7 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
-## 1.4.2 - not public yet
+## 1.4.2 - 2027-01-01
 
 - **A missing file of your open work is told too.** Before, the plan came with almost no open work and no warning. Now Marcel stops first, and
   offers the list of his last run or a backup. He keeps that list until you chose. A new work folder starts as before.
