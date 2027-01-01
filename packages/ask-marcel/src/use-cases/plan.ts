@@ -199,14 +199,12 @@ const withNoMail = (cleanUp: CleanUp | null, now: Date): Checked => ({
   inboxThreads: null,
 });
 
+// `moved`: the moves that a batch of this run did already.
+type MailNow = { readonly now: Date; readonly hasMail: boolean; readonly moved: Written['moves'] };
+
 // The clean-up of the text against the Inbox list of the run (`inbox.json` of `changes`) and the folder table, and the
 // text of the move list. No clean-up gives an empty list, so that a list of an earlier plan of the run never stays.
-const checkedCleanUp = async (
-  deps: PlanDeps,
-  text: PlanText,
-  run: string,
-  { now, hasMail }: { readonly now: Date; readonly hasMail: boolean }
-): Promise<Result<Checked, StepError>> => {
+const checkedCleanUp = async (deps: PlanDeps, text: PlanText, run: string, { now, hasMail, moved }: MailNow): Promise<Result<Checked, StepError>> => {
   if (!hasMail) return ok(withNoMail(text.cleanUp, now));
   const list = await inboxListAt(deps.files, `${run}/inbox.json`);
   const rules = await folderRulesAt(deps.files, `${deps.home}/memory/folder-rules.md`);
@@ -214,7 +212,7 @@ const checkedCleanUp = async (
   if (!checked.ok) return err({ step: STEP, cause: 'invalid-text', message: checked.error.message });
   const messages = await messagesFor(deps, text.cleanUp);
   if (!messages.ok) return messages;
-  const moves = moveListOf(text.cleanUp, messages.value, inboxFoldersOf(rules), now.toISOString());
+  const moves = moveListOf(text.cleanUp, messages.value, inboxFoldersOf(rules), now.toISOString(), moved);
   if (!moves.ok) return err({ step: STEP, cause: 'invalid-text', message: moves.error.message });
   const moveList = moveListText(moves.value);
   return ok({ moveList, state: checked.value, inboxThreads: list === undefined || list.folders.length === 0 ? null : list.threads.length });
@@ -233,7 +231,7 @@ const checkedText = async (
   deps: PlanDeps,
   { text, textFile, zone }: { readonly text: PlanText; readonly textFile: string; readonly zone: string },
   place: Place,
-  mail: { readonly now: Date; readonly hasMail: boolean }
+  mail: MailNow
 ): Promise<Result<CheckedText, StepError>> => {
   const outside = blocksOutside(text.rows, place, zone);
   const old = outside === undefined ? await oldPlanWords(deps.files, deps.home, { folder: place.run, text, zone, today: place.today }) : { problem: outside };
@@ -285,7 +283,8 @@ export const createPlan =
     const zone = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig }, deps.computerZone);
     const place = placeOf(deps, now, zone.zone, collected.value.record.startedAt);
     const firstCopy = await firstCopyForPlan(deps, collected.value.record.startedAt);
-    const cleanUp = await checkedText(deps, { text: text.value, textFile, zone: zone.zone }, place, { now, hasMail: firstCopy.news.noMail === undefined });
+    const batches = await writtenIn(deps.files, deps.home, place.run);
+    const cleanUp = await checkedText(deps, { text: text.value, textFile, zone: zone.zone }, place, { now, hasMail: firstCopy.news.noMail === undefined, moved: batches.moves });
     if (!cleanUp.ok) return cleanUp;
     const carried = await carriedOf(deps, place);
     if (!carried.ok) return carried;
@@ -325,7 +324,7 @@ export const createPlan =
       cleanUp: cleanUp.value.state,
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),
     };
-    const texts = { ...(await textsFileOf(deps, today)), newStarts: await newStartsIn(deps.files, place.run), written: await writtenIn(deps.files, deps.home, place.run) };
+    const texts = { ...(await textsFileOf(deps, today)), newStarts: await newStartsIn(deps.files, place.run), written: batches };
     const data = { ...view, ...texts, items: book.value.items, meetings: agenda.rows, text: text.value, pastDays: parts.pastDays, notes: parts.notes };
     const week = renderWeek(data, carried.value.old);
     if (!week.ok) return wrongText(textFile, week.error.message);

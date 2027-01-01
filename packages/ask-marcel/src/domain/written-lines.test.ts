@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Batch, FileLine, LineState } from './batch-file.ts';
-import { NOTHING_WRITTEN, writtenOf } from './written-lines.ts';
+import { moveKey, NOTHING_WRITTEN, writtenOf } from './written-lines.ts';
 
 const LINE = { op: null, why: '', before: [], reason: null, runId: null, writtenAt: null, changes: [], logged: false, undo: null, title: 'x', n: 1 };
 const NO_MAIL = { thread: null, from: null, last: null, messages: [] };
@@ -33,6 +33,7 @@ const batchOf = (...lines: ReadonlyArray<FileLine>): Batch => ({
   collectedAt: '2026-12-17T08:20:00.000Z',
 });
 const movesIn = (...lines: ReadonlyArray<FileLine>): unknown => writtenOf([batchOf(...lines)]).moves;
+const inbox = (thread: string): string => moveKey({ from: 'Inbox', thread });
 // Each batch has one line on the same calendar draft.
 const draftAfter = (...states: ReadonlyArray<LineState>): unknown => {
   const batches = states.map((state) => batchOf(draftLine('ev-1', state), OTHER));
@@ -48,11 +49,18 @@ describe('what the batches of a run did', () => {
     expect(writtenOf([waiting])).toEqual(NOTHING_WRITTEN);
   });
 
-  it('counts the threads that moved, and all that the run asked to move', () => {
+  it('names each move that the run asked for, and what came of it', () => {
     const lines = [moveLine('a', 'done'), moveLine('b', 'stayed'), moveLine('a', 'done', 'To do'), moveLine('c', 'planned'), OTHER];
 
-    expect(movesIn(...lines)).toEqual({ done: 2, all: 4 });
-    expect(movesIn(OTHER)).toBeUndefined();
+    const moves = new Map([
+      [inbox('a'), 'done'],
+      [inbox('b'), 'not-done'],
+      [moveKey({ from: 'To do', thread: 'a' }), 'done'],
+      [inbox('c'), 'asked'],
+    ]);
+
+    expect(movesIn(...lines)).toEqual(moves);
+    expect(movesIn(OTHER)).toEqual(new Map());
   });
 
   it.each([

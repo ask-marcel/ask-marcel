@@ -149,9 +149,10 @@ const cleanUpLine = (view: PlanView): string => {
 // The moves wait for the last question of the run, so the plan says "proposed". After the batch, it is made again and says what was done.
 const cleanUpTitle = ({ written, now, zone }: PlanView): string => {
   const time = localOf(now.toISOString(), zone.zone).time;
-  const moves = written?.moves;
-  if (moves === undefined) return `Mail clean-up (proposed ${time})`;
-  return moves.done === moves.all ? `Mail clean-up (done ${time})` : `Mail clean-up (${moves.done} of ${moves.all} moves done ${time})`;
+  const moves = written?.moves.values().toArray() ?? [];
+  if (moves.length === 0) return `Mail clean-up (proposed ${time})`;
+  const done = moves.filter((told) => told === 'done').length;
+  return done === moves.length ? `Mail clean-up (done ${time})` : `Mail clean-up (${done} of ${moves.length} moves done ${time})`;
 };
 
 // The clean-up as a table.
