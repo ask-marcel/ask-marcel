@@ -12,6 +12,7 @@ import type { BackupAsks, BackupContent, BackupDeps, BackupMade, MakeBackup } fr
 import { backupPlace, contentOf } from './backup.ts';
 import type { BackupParts } from './backup-parts.ts';
 import { backupPartsOf } from './backup-parts.ts';
+import { lastPlanAt, PLAN_WAY_ON, planUnread } from './last-plan.ts';
 import { freeNumberAt, itemsFaultAt } from './lost-items.ts';
 import { isPlanMade } from './open-plan.ts';
 import type { Processes } from './ports/processes.ts';
@@ -151,11 +152,13 @@ const withPresentAnswers = async ({ files, home }: RestoreDeps, coming: Readonly
 
 // The items of the backup take the place of a file that is damaged or gone. New work must not get a number that the last plan still
 // shows for another item, so the next number is over each one that is known. With a good file here, the backup comes as it is.
-const withFreeNumbers = async (deps: RestoreDeps, file: BackupFile): Promise<BackupFile> => {
+const withFreeNumbers = async (deps: RestoreDeps, file: BackupFile): Promise<Result<BackupFile, StepError>> => {
   const book = parseItemBook(textIn(file.data) ?? '');
-  if (!book.ok || (await itemsFaultAt(deps)) === undefined) return file;
+  if (!book.ok || (await itemsFaultAt(deps)) === undefined) return ok(file);
+  const plan = await lastPlanAt(deps.files, deps.workspace);
+  if (!plan.ok) return stopRestore('plan-unread', `${planUnread(plan.error)}. ${PLAN_WAY_ON}. ${NOTHING_CHANGED}`);
   const nextId = await freeNumberAt(deps);
-  return nextId <= book.value.nextId ? file : { ...file, data: new TextEncoder().encode(renderItemBook({ ...book.value, nextId })) };
+  return ok(nextId <= book.value.nextId ? file : { ...file, data: new TextEncoder().encode(renderItemBook({ ...book.value, nextId })) });
 };
 
 // Each path that changes: the items, the memory as one folder, the plugins one by one, and the old state, which only goes away.
@@ -190,8 +193,10 @@ const changeOf = async (deps: RestoreDeps, backup: Backup): Promise<Result<Chang
   if (!approvals.ok) return approvals;
   const records = await withPresentAnswers(deps, recordsIn(backup));
   if (!records.ok) return records;
-  const items = await Promise.all(files.filter(({ path }) => path === 'items.json').map(async (file) => withFreeNumbers(deps, file)));
-  const coming = [...items, ...files.filter(({ path }) => isMemory(path)), ...records.value, ...plugins, ...approvals.value];
+  const old = files.find(({ path }) => path === 'items.json');
+  const items = old === undefined ? ok(undefined) : await withFreeNumbers(deps, old);
+  if (!items.ok) return items;
+  const coming = [...(items.value === undefined ? [] : [items.value]), ...files.filter(({ path }) => isMemory(path)), ...records.value, ...plugins, ...approvals.value];
   const swaps = await swapsOf(deps, coming);
   return swaps.ok ? ok({ coming, swaps: swaps.value, news }) : swaps;
 };

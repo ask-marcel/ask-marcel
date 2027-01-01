@@ -10,8 +10,8 @@ import { err, ok } from '../domain/result.ts';
 import type { BackupSeen, RestoreDeps } from './backup-restore.ts';
 import { isRunOpen, readZipAt, seenOf } from './backup-restore.ts';
 import { itemsPath, notAFile, readItemBook } from './items.ts';
-import { numberAfterPlan } from './last-plan.ts';
-import { lastPlanAt, lostItemsAt, numberAfterTraces } from './lost-items.ts';
+import { lastPlanAt, PLAN_WAY_ON, planUnread } from './last-plan.ts';
+import { lostItemsAt, numberAfterTraces } from './lost-items.ts';
 import { lookBackPath } from './look-back.ts';
 import type { FilesError } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -67,8 +67,8 @@ type Damage = { readonly seen: Seen; readonly data: Uint8Array | undefined; read
 // New work, and an item with a new number, get no number that the last plan, a list of a run or the newest backup still shows for other
 // work. A plan that is there and cannot be read stops the repair: its numbers are not known.
 const freeOf = async (deps: DamagedDeps, { book }: Backups): Promise<Result<number, StepError>> => {
-  const plan = await numberAfterPlan(deps.files, deps.workspace);
-  if (!plan.ok) return stop('plan-unread', `the last plan cannot be read now: ${plan.error}. Try again, or move this plan to another folder`);
+  const plan = await lastPlanAt(deps.files, deps.workspace);
+  if (!plan.ok) return stop('plan-unread', `${planUnread(plan.error)}. ${PLAN_WAY_ON}`);
   return ok(Math.max(await numberAfterTraces(deps), ...book.map(({ id }) => id + 1)));
 };
 
@@ -197,10 +197,11 @@ const changedAt = async ({ folders }: DamagedDeps, path: string): Promise<number
 
 // The last plan, when it is newer than a backup made at this time, or when its time is not known.
 const newerPlanAt = async (deps: DamagedDeps, made: number): Promise<string | undefined> => {
-  const plan = await lastPlanAt(deps);
-  if (plan === undefined) return undefined;
-  const isOlder = (await changedAt(deps, plan.path)) <= made;
-  return isOlder ? undefined : plan.path;
+  const plan = await lastPlanAt(deps.files, deps.workspace);
+  if (!plan.ok || plan.value === undefined) return undefined;
+  const { path } = plan.value;
+  const isOlder = (await changedAt(deps, path)) <= made;
+  return isOlder ? undefined : path;
 };
 
 const isComplete = async (deps: DamagedDeps, { seen, rescued }: Damage, book: ReadonlyArray<Item>, made: number): Promise<boolean> => {

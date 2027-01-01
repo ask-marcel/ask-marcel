@@ -1,11 +1,12 @@
-import { itemNumbersIn, isPlanName, latestPlanName } from '../domain/plan-file.ts';
 import { rescueItems } from '../domain/rescued-items.ts';
 import type { Result } from '../domain/result.ts';
-import { err } from '../domain/result.ts';
+import { err, ok } from '../domain/result.ts';
 import { isRunStamp, timeOfStamp } from '../domain/run-stamp.ts';
 import { jsonFieldsOf } from '../domain/utilities/json-fields.ts';
 import type { Items } from './items.ts';
 import { itemsPath, readItemBook } from './items.ts';
+import type { LastPlan } from './last-plan.ts';
+import { lastPlanAt, PLAN_WAY_ON, planUnread } from './last-plan.ts';
 import type { Files } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 
@@ -39,31 +40,28 @@ export const lastListsAt = async (files: Files, home: string): Promise<ReadonlyA
   return [];
 };
 
-type LastPlan = { readonly path: string; readonly highest: number };
-export const lastPlanAt = async ({ files, workspace }: Places): Promise<LastPlan | undefined> => {
-  if (workspace === undefined) return undefined;
-  const names = await files.listFileNames(workspace);
-  if (!names.ok) return undefined;
-  const name = latestPlanName(names.value.filter((one) => isPlanName(one)));
-  if (name === undefined) return undefined;
-  const text = await files.readText(`${workspace}/${name}`);
-  return { path: `${workspace}/${name}`, highest: Math.max(0, ...(text.ok ? itemNumbersIn(text.value) : [])) };
-};
-
-type Traces = { readonly lists: ReadonlyArray<LastList>; readonly plan: LastPlan | undefined; readonly highest: number };
+// `unread`: the last plan is there and cannot be read.
+type Traces = { readonly lists: ReadonlyArray<LastList>; readonly plan: LastPlan | undefined; readonly unread: string | undefined; readonly highest: number };
 const tracesAt = async (places: Places): Promise<Traces> => {
-  const [lists, plan] = [await lastListsAt(places.files, places.home), await lastPlanAt(places)];
+  const { files, home, workspace } = places;
+  const lists = await lastListsAt(files, home);
+  const read = workspace === undefined ? ok(undefined) : await lastPlanAt(files, workspace);
+  const [plan, unread] = read.ok ? [read.value, undefined] : [undefined, read.error];
   const inLists = lists.map(({ text }) => rescueItems(text).nextId - 1);
-  return { lists, plan, highest: Math.max(plan?.highest ?? 0, ...inLists) };
+  return { lists, plan, unread, highest: Math.max(plan?.highest ?? 0, ...inLists) };
 };
 
-// Undefined: the file is there, or this folder had no open work.
+// Undefined: the file is there, or this folder had no open work. With no list, a last plan that cannot be read now is no new folder.
 export const lostItemsAt = async (places: Places): Promise<LostItems | undefined> => {
   const file = itemsPath(places.home);
   const text = await places.files.readText(file);
   if (text.ok || text.error.kind !== 'not-found') return undefined;
-  const { lists, plan, highest } = await tracesAt(places);
-  if (highest === 0) return undefined;
+  const { lists, plan, unread, highest } = await tracesAt(places);
+  if (highest === 0) {
+    if (unread === undefined) return undefined;
+    const reason = `there is no file ${file}, and ${planUnread(unread)}. So nobody knows if this folder had open work. ${PLAN_WAY_ON}`;
+    return { reason, lastList: lists[0], plan: undefined, highest };
+  }
   const seen = plan !== undefined && plan.highest > 0 ? plan.path : (lists.at(-1)?.file ?? '');
   return { reason: `there is no file ${file}, but this folder had open work: ${seen}`, lastList: lists[0], plan: plan?.path, highest };
 };
