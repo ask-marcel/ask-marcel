@@ -186,17 +186,22 @@ const backupBefore = async (deps: RestoreDeps): Promise<Result<RestoreDone['befo
 
 type Change = { readonly coming: ReadonlyArray<BackupFile>; readonly swaps: ReadonlyArray<Swap>; readonly news: Omit<PluginNews, 'plugins'> };
 
-const changeOf = async (deps: RestoreDeps, backup: Backup): Promise<Result<Change, StepError>> => {
+// The file of the items, or none when the backup has none.
+const itemsComing = async (deps: RestoreDeps, { files }: Backup): Promise<Result<ReadonlyArray<BackupFile>, StepError>> => {
+  const file = files.find(({ path }) => path === 'items.json');
+  if (file === undefined) return ok([]);
+  const items = await withFreeNumbers(deps, file);
+  return items.ok ? ok([items.value]) : items;
+};
+
+const changeOf = async (deps: RestoreDeps, backup: Backup, items: ReadonlyArray<BackupFile>): Promise<Result<Change, StepError>> => {
   const { files } = backup;
   const { plugins, ...news } = await pluginNews(deps, files);
   const approvals = await approvalsAfter(deps, news.pluginsToApprove);
   if (!approvals.ok) return approvals;
   const records = await withPresentAnswers(deps, recordsIn(backup));
   if (!records.ok) return records;
-  const old = files.find(({ path }) => path === 'items.json');
-  const items = old === undefined ? ok(undefined) : await withFreeNumbers(deps, old);
-  if (!items.ok) return items;
-  const coming = [...(items.value === undefined ? [] : [items.value]), ...files.filter(({ path }) => isMemory(path)), ...records.value, ...plugins, ...approvals.value];
+  const coming = [...items, ...files.filter(({ path }) => isMemory(path)), ...records.value, ...plugins, ...approvals.value];
   const swaps = await swapsOf(deps, coming);
   return swaps.ok ? ok({ coming, swaps: swaps.value, news }) : swaps;
 };
@@ -217,9 +222,12 @@ const applyBackup = async (deps: RestoreDeps, backup: Backup): Promise<Result<Re
     return stopRestore('run-open', `a run of Ask Marcel is open in this folder. End it, or wait two hours after its start, then try again. ${NOTHING_CHANGED}`);
   const present = await backupPartsOf(deps);
   if (!present.ok) return present;
+  // Before the backup of the present data: a stop here leaves no new zip in the folder of the backups.
+  const items = await itemsComing(deps, backup);
+  if (!items.ok) return items;
   const before = await backupBefore(deps);
   if (!before.ok) return before;
-  const change = await changeOf(deps, backup);
+  const change = await changeOf(deps, backup, items.value);
   if (!change.ok) return change;
   const { files } = backup;
   const plan = await layPlan(
