@@ -12,6 +12,8 @@ read is a major change.
   the backup. He does it too when nothing can be read any more.
 - **New work gets no number that a backup or an old list still shows for other work.** When the last plan cannot be read at that moment, Marcel
   changes nothing and says it.
+- **Two items never share one draft after a rescue.** When a damaged file had two items with one number, the older one gets a new number. It no
+  longer names the draft and the task of the newer one.
 
 ## 1.4.1 - 2027-01-01
 
