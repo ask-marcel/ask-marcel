@@ -76,7 +76,8 @@ const hasKey = ({ title, who, why }: Item): boolean => keyLineOf([title, who, wh
 
 const itemsIn = (file: BackupFile | undefined): Pick<BackupContent, 'items' | 'itemsUnread' | 'itemsWithKey'> => {
   if (file === undefined) return { items: null };
-  const text = textIn(file.data) ?? '';
+  // A file that is no text is not in a backup.
+  const text = new TextDecoder().decode(file.data);
   const book = parseItemBook(text);
   if (!book.ok) return { items: null, itemsUnread: itemsFaultOf(text) ?? book.error.message };
   const { items } = book.value;
