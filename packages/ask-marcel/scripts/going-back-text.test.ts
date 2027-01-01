@@ -37,6 +37,9 @@ describe('the old version after an update', () => {
     expect(order).toEqual(order.toSorted((one, other) => one - other));
     expect(back).toContain('do this only on the order of the owner');
     expect(back).toContain('Run no other command of it there');
+    expect(back).toContain('never delete or overwrite the one that is there');
+    // The texts of the old version do not know the folder, so a later session cannot offer it.
+    expect(back).toContain('When the old one works, you can ask me to delete this folder.');
     expect(back).toContain('2. Finish each undo first, while the new program still runs');
   });
 
