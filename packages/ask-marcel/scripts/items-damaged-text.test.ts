@@ -23,7 +23,9 @@ it('the question on damaged open work has three choices, and comes after a look 
   expect(places).not.toContain(-1);
   expect(places).toEqual(places.toSorted((one, other) => one - other));
   expect(part).toContain('"Start with an empty list"');
-  expect(part).toContain('The damaged file stays in any case, under a new name.');
+  expect(part).toContain('I never delete the damaged file.');
+  expect(part).toContain('[I found no backup in this work folder.]');
+  expect(part).toContain('I changed nothing, and I make no plan while the file is damaged.');
 });
 
 it('no clear answer, and a run without the owner, change nothing', () => {
@@ -39,6 +41,18 @@ it('the digest leads to the page on the look at the mail, which compares with th
   expect(digest).toContain('`references/start-check.md`, "The look at the last 14 days"');
   expect(sectionOf('The look at the last 14 days')).toContain('`store-setup.md`, section 4');
   expect(sectionOf('The look at the last 14 days')).toContain('also the closed ones');
+  for (const place of ['annex of the last plan', 'open To Do tasks', 'unsent drafts']) expect(sectionOf('The look at the last 14 days')).toContain(place);
   expect(textOf('checks.md')).toContain('`start-check.md`, "The open work is damaged"');
   expect(textOf('commands.md')).toContain('`items --damaged [--apply]`');
+});
+
+it('a count that is not sure never stands beside a total', () => {
+  const lines = sectionOf('The open work is damaged')
+    .split('\n')
+    .filter((line) => line.includes('`lostAtLeast: '));
+
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toContain('<readable.all> of <readable.all + lost> items');
+  expect(lines[1]).toContain('At least <lost> more are lost.');
+  expect(lines[1]).not.toContain(' + lost>');
 });
