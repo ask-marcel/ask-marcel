@@ -89,7 +89,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 ### 1. Start check
 
-1. Run `paths`, then `check`. Does the program crash at its start: `references/update.md`, section 6. `ownerNow` is the owner's day and hour: take "today" from it, not this computer. Then, for each list:
+1. Run `paths`, then `check`. Does the program crash at its start: `references/old-version.md`. `ownerNow` is the owner's day and hour: take "today" from it, not this computer. Then, for each list:
    - `itemsUnread`: `references/start-check.md`.
    - `moved`, `oldWorkspace`, `invalidPlugins`, `missingResearchTools`, `overLimit`, `staleFollowUps`: when one is not empty, do its line of `references/start-check.md`.
    - `missingTools`: stop. Tell the owner how to install it. Never install a tool yourself.

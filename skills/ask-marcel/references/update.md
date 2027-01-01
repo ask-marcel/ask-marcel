@@ -67,16 +67,4 @@ Ask at the end of step 11, only when this run was a full run with its plan and `
 | No | Write an empty file `KEEP` in the folder. Nobody asks again until the next update. |
 | No answer | Nothing. The next full run asks again. |
 
-### Put the old version back
-
-For "put the old version back", or when the new version does not work, for example when its program stops at each start. It is in `ask-marcel-old/ask-marcel/`, with its number in `VERSION.json`. Name both versions, and do this only on the order of the owner. Your plan, copy, plugins and sign-in stay.
-
-1. Look that `SKILL.md`, `VERSION.json` and the program are in `ask-marcel-old/ask-marcel/`. If not, change nothing, and say that there is no old version to put back: the owner can install its zip.
-2. Run `background-job --hold` as in step 1 of section 5, with the new program. When that one cannot run, use the program in `ask-marcel-old/ask-marcel/bin/`. Run no other command of it there: `paths` would tie the background update to this place.
-3. Move `ask-marcel/` out of the skills folder into a new empty folder beside it, `ask-marcel-aside/`. Then move `ask-marcel-old/ask-marcel/` into the skills folder. If a move fails, wait one minute and try again. If it still fails, move both back to where they were, run `paths` with the version that is in the skills folder, and stop.
-4. Look at the three parts of step 1 in the skills folder. If one is missing, move both back too.
-5. Delete `ask-marcel-old/`, which is empty now or has only `KEEP`. Never leave it: the next update would take it for an old version.
-6. Run `paths` with the program in the skills folder: the background update starts again.
-7. Say which version is there now, and "run Ask Marcel" in a new session. Offer to delete `ask-marcel-aside/` when that run worked, never before.
-
-An old program can refuse a file that the new one wrote: then say so, and change nothing in that file.
+**"Put the old version back", or the new version does not work:** `old-version.md`.
