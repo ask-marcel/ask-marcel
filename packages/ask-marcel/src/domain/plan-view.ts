@@ -16,6 +16,7 @@ import type { OffPlugin } from './off-plugins.ts';
 import { offPluginLines } from './off-plugins.ts';
 import { LATER_TITLE, withPlainHeadings } from './plan-file.ts';
 import { movesToWords } from './moved-draft.ts';
+import type { Written } from './written-lines.ts';
 import type { PlanSignIn } from './plan-sign-in.ts';
 import { signInLine, signInRequest } from './plan-sign-in.ts';
 import type { PlanRow, PlanText } from './plan-text.ts';
@@ -94,6 +95,8 @@ export type PlanView = {
   readonly textsFile?: string;
   // The new start of each calendar draft that this run proposes to move (`moved-draft.ts`).
   readonly newStarts?: ReadonlyMap<string, string>;
+  // What the batches of this run did already (`written-lines.ts`).
+  readonly written?: Written;
 };
 
 export const NOTES_TITLE = 'Your notes';
@@ -143,7 +146,15 @@ const cleanUpLine = (view: PlanView): string => {
   return view.cleanUp.kind === 'not-checked' ? `not checked (${view.cleanUp.why}) · ${countsLine(cleanUp)}` : countsLine(cleanUp);
 };
 
-// The clean-up as a table. The moves wait for the last question of the run, so the plan says "proposed".
+// The moves wait for the last question of the run, so the plan says "proposed". After the batch, it is made again and says what was done.
+const cleanUpTitle = ({ written, now, zone }: PlanView): string => {
+  const time = localOf(now.toISOString(), zone.zone).time;
+  const moves = written?.moves;
+  if (moves === undefined) return `Mail clean-up (proposed ${time})`;
+  return moves.done === moves.all ? `Mail clean-up (done ${time})` : `Mail clean-up (${moves.done} of ${moves.all} moves done ${time})`;
+};
+
+// The clean-up as a table.
 const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
   if (view.text.cleanUp === null || view.cleanUp.kind === 'no-mail') return [];
   const cleanUp = cleanUpCounts(view.text.cleanUp);
@@ -154,8 +165,7 @@ const cleanUpSection = (view: PlanView): ReadonlyArray<string> => {
     ['**Inbox**', `**${cleanUp.inbox}**`, checked],
     ...cleanUp.otherMoves.map((move) => [`${move.from} → ${move.folder}`, String(move.count), 'other folder']),
   ];
-  const time = localOf(view.now.toISOString(), view.zone.zone).time;
-  return [sectionOf(`Mail clean-up (proposed ${time})`, tableOf(['Where', 'Threads', 'Why'], rows))];
+  return [sectionOf(cleanUpTitle(view), tableOf(['Where', 'Threads', 'Why'], rows))];
 };
 
 export const stoppedLines = (stopped: PlanView['stopped']): ReadonlyArray<string> => (typeof stopped === 'string' ? [`**${stopped}**`, ''] : []);
@@ -208,7 +218,7 @@ const headerOf = (view: PlanView): string => {
 
 const bulletsOf = (lines: ReadonlyArray<string>): string => lines.map((line) => `- ${line}`).join('\n');
 
-const movesOf = (view: PlanView, row: AgendaRow): string => movesToWords(row.start, view.newStarts?.get(row.eventId) ?? '', view.zone.zone);
+const movesOf = (view: PlanView, row: AgendaRow): string => movesToWords(row.start, view.newStarts?.get(row.eventId) ?? '', view.zone.zone, view.written?.drafts.get(row.eventId));
 
 const meetingText = (row: AgendaRow, view: PlanView): string => {
   const note = view.text.meetingNotes[row.eventId];

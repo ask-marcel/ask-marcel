@@ -8,6 +8,9 @@ import { inboxFoldersOf } from '../domain/folder-rules.ts';
 import type { IndexedMessage } from '../domain/message-index.ts';
 import { moveListOf, moveListText } from '../domain/move-list.ts';
 import { newStartsOf } from '../domain/moved-draft.ts';
+import type { Written } from '../domain/written-lines.ts';
+import { NOTHING_WRITTEN, writtenOf } from '../domain/written-lines.ts';
+import { batchesIn } from './apply-checks.ts';
 import type { PlanParts } from '../domain/plan-file.ts';
 import { isThisWeek, leftOutOf, newNameLine, nextWeekLine, planFileName, planPartsOf, previousPlanName } from '../domain/plan-file.ts';
 import { signInOf } from '../domain/plan-sign-in.ts';
@@ -139,6 +142,13 @@ const textsFileOf = async ({ files, workspace }: PlanDeps, today: string): Promi
 const newStartsIn = async (files: Files, run: string): Promise<ReadonlyMap<string, string>> => {
   const writes = await runWrites(files, run);
   return newStartsOf(writes.ok ? writes.value : []);
+};
+
+// What `write apply` did for this run. A batch that cannot be read says nothing: the plan then says "proposed", as before the batch.
+const writtenIn = async (files: Files, home: string, run: string): Promise<Written> => {
+  const batches = await batchesIn(files, home);
+  const stamp = run.slice(run.lastIndexOf('/') + 1);
+  return batches.ok ? writtenOf(batches.value.filter((batch) => batch.run.endsWith(`/${stamp}`))) : NOTHING_WRITTEN;
 };
 
 // The first run of a week: the notes of the week before come back, and that file gets one line to the new file. The file
@@ -315,7 +325,7 @@ export const createPlan =
       cleanUp: cleanUp.value.state,
       receipt: await receiptAt(deps.files, `${deps.home}/plugins-applied.json`),
     };
-    const texts = { ...(await textsFileOf(deps, today)), newStarts: await newStartsIn(deps.files, place.run) };
+    const texts = { ...(await textsFileOf(deps, today)), newStarts: await newStartsIn(deps.files, place.run), written: await writtenIn(deps.files, deps.home, place.run) };
     const data = { ...view, ...texts, items: book.value.items, meetings: agenda.rows, text: text.value, pastDays: parts.pastDays, notes: parts.notes };
     const week = renderWeek(data, carried.value.old);
     if (!week.ok) return wrongText(textFile, week.error.message);
