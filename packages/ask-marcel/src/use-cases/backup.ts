@@ -5,7 +5,7 @@ import { partOf } from '../domain/backup-list.ts';
 import { backupName, isBackupName } from '../domain/backup-name.ts';
 import { cloudOf } from '../domain/cloud-folder.ts';
 import type { Item } from '../domain/items.ts';
-import { parseItemBook } from '../domain/items.ts';
+import { itemsFaultOf, parseItemBook } from '../domain/items.ts';
 import { keyLineOf } from '../domain/key-line.ts';
 import { candidatesOf, commandOfPlugin } from '../domain/plugin-approval.ts';
 import { fromWorkspace } from '../domain/plugin-outputs.ts';
@@ -76,8 +76,9 @@ const hasKey = ({ title, who, why }: Item): boolean => keyLineOf([title, who, wh
 
 const itemsIn = (file: BackupFile | undefined): Pick<BackupContent, 'items' | 'itemsUnread' | 'itemsWithKey'> => {
   if (file === undefined) return { items: null };
-  const book = parseItemBook(textIn(file.data) ?? '');
-  if (!book.ok) return { items: null, itemsUnread: book.error.message };
+  const text = textIn(file.data) ?? '';
+  const book = parseItemBook(text);
+  if (!book.ok) return { items: null, itemsUnread: itemsFaultOf(text) ?? book.error.message };
   const { items } = book.value;
   const withKey = items.filter((item) => hasKey(item)).map(({ id }) => id);
   return { items: { all: items.length, open: items.filter(({ state }) => state === 'open').length }, ...(withKey.length > 0 && { itemsWithKey: withKey }) };
