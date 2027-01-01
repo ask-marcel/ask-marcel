@@ -29,7 +29,7 @@ const bookOf = (...items: ReadonlyArray<Item>): string => JSON.stringify({ nextI
 describe('what can still be read of a damaged item file', () => {
   it('a file that is cut at any byte gives each whole item before the cut, and never a part of one', () => {
     const ends = ITEMS.map(({ id }) => WHOLE.indexOf('\n    }', WHOLE.indexOf(`"id": ${id},`)) + '\n    }'.length);
-    const start = WHOLE.indexOf('4') + 1;
+    const start = WHOLE.indexOf('4,') + '4,'.length;
     for (let cut = 0; cut < WHOLE.length - 1; cut += 1) {
       const { items, nextId, lost, isAtLeast } = rescueItems(WHOLE.slice(0, cut));
       const whole = ITEMS.slice(0, ends.filter((end) => end <= cut).length);
@@ -46,10 +46,30 @@ describe('what can still be read of a damaged item file', () => {
     expect(idsOf(hole.replaceAll('\n', '\r\n'))).toEqual([1, 3]);
   });
 
+  it('a cut in the first two lines never gives a number that is not whole, and says that more can be lost', () => {
+    const long = renderItemBook({ nextId: 1234, items: ITEMS });
+    const end = long.indexOf('1234,') + '1234,'.length;
+    for (let cut = 0; cut <= end; cut += 1) {
+      const { nextId, isAtLeast, items } = rescueItems(long.slice(0, cut));
+      expect([cut, nextId, isAtLeast, items]).toEqual(cut < end ? [cut, 1, true, []] : [cut, 1234, false, []]);
+    }
+  });
+
+  it('the next number is over each number that is seen, also over the one at the start of the file', () => {
+    const low = WHOLE.replace('"nextId": 4', '"nextId": 2').slice(0, -12);
+
+    expect(rescueItems(low)).toMatchObject({ items: ITEMS.slice(0, 2), nextId: 4, lost: 1 });
+    expect(rescueItems(WHOLE.replace('"nextId": 4', '"nextId": 9').slice(0, -3)).nextId).toBe(9);
+    expect(rescueItems('"id": 7,\n"id": 5,').nextId).toBe(8);
+  });
+
   it('two items whose border is gone do not become one', () => {
     const joined = WHOLE.replace('\n    },\n    {\n      "id": 2', ',\n      "id": 2').slice(0, -3);
 
     expect(rescueItems(joined)).toMatchObject({ items: ITEMS.slice(2), lost: 2 });
+
+    const twice = WHOLE.replace('        "thread": "t1"', '        "thread": "t1",\n        "thread": "t2"').slice(0, -3);
+    expect(idsOf(twice)).toEqual([2, 3]);
   });
 
   it('a file with no start counts from the highest number that is seen, and can have lost more', () => {

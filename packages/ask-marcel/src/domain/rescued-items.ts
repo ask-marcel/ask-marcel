@@ -21,8 +21,9 @@ export type RescuedItems = {
 const [START, END] = ['    {', /^ {4}\},?$/];
 // Nine digits at most: a number that the damage made very long must not become the next one.
 const MOST_ID = 999_999_999;
-const NEXT = /"nextId": ?(\d{1,9})(?!\d)/;
-const IDS = /"id": ?(\d{1,9})(?!\d)/g;
+// The comma after it says that the number is whole: a file can be cut in the middle of one.
+const NEXT = /"nextId": ?(\d{1,9}),/;
+const IDS = /"id": ?(\d{1,9}),/g;
 
 const blocksIn = (text: string): ReadonlyArray<string> => {
   const blocks: string[] = [];
@@ -31,7 +32,7 @@ const blocksIn = (text: string): ReadonlyArray<string> => {
     if (line === START) open = [];
     if (open === undefined) continue;
     const isEnd = END.test(line);
-    open.push(isEnd ? '}' : line);
+    open.push(isEnd ? '    }' : line);
     if (!isEnd) continue;
     blocks.push(open.join('\n'));
     open = undefined;
@@ -42,11 +43,12 @@ const blocksIn = (text: string): ReadonlyArray<string> => {
 const wholeIn = (values: ReadonlyArray<unknown>): ReadonlyArray<Item> =>
   values.map((value) => itemOf(value)).filter((item) => item !== undefined && item.id <= MOST_ID) as ReadonlyArray<Item>;
 
-// When the damage took the end of one item and the start of the next one, the rest can look like one item. Then a field stands there twice.
-const FIELD = /^ {6}"/gm;
+// When the damage took the end of one item and the start of the next one, the rest can look like one item. So a block counts only when it
+// is letter for letter what the program writes for these fields: a field that stands there twice, or a seam in a line, is refused.
 const fieldsOf = (block: string): Readonly<Record<string, unknown>> => {
   const fields = jsonFieldsOf(block);
-  return block.matchAll(FIELD).toArray().length === Object.keys(fields).length ? fields : {};
+  const written = JSON.stringify(fields, undefined, 2).replaceAll('\n', '\n    ');
+  return block === `    ${written}` ? fields : {};
 };
 
 // Of the items with one number: each different one a single time, the one with the later change first.
