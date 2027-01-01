@@ -10,8 +10,8 @@ read is a major change.
   and "+21 more". A near deadline of this person always stays in the row. When the page is still full, its texts get shorter before a near deadline loses its row.
 - **The agent is told when it forgot to choose the rows of the first page.** The step that writes the plan names them now, and `plan` says it
   in `chooseRows`. The plan is still written.
-- **After an update from an old version, the deadlines come in parts.** `items` names 20 items in one run, the nearest first, and the count of
-  the others. Before, it named all of them at once, and after the first answer never again.
+- **After an update from an old version, the deadlines come in parts.** `items` names 20 items in one run, the most urgent first, and the count of
+  the others. The next runs go on until each item has an answer. Before, it named all of them at once, and after the first answer never again.
 - **A copied folder has one line in the digest.** 40 or more changed files of one folder in OneDrive, SharePoint or Loop have one line with
   their count. `changes.jsonl` still has each file.
 - **The background update says why it skipped a start.** "Is the background update on?" names the skipped starts of the last day and the reason.
