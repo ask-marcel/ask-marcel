@@ -6,7 +6,12 @@ read is a major change.
 
 ## 1.4.2 - not public yet
 
-No change yet.
+- **A missing file of your open work is told too.** Before, the plan came with almost no open work and no warning. Now Marcel stops first, and
+  offers the list of his last run or a backup. He keeps that list until you chose. A new work folder starts as before.
+- **The better choice stands first.** When a backup has each item that can still be read, and nothing was written after it, Marcel recommends
+  the backup. He does it too when nothing can be read any more.
+- **New work gets no number that a backup or an old list still shows for other work.** When the last plan cannot be read at that moment, Marcel
+  changes nothing and says it.
 
 ## 1.4.1 - 2027-01-01
 
@@ -43,10 +48,6 @@ No change yet.
   where both versions are, so that you can go on when he stops in the middle.
   Marcel asks to delete the old version only after a full run that reached Microsoft 365.
 - **A run with no connection takes nothing for a change of yours.** The copy is old then, so Marcel does not compare your drafts with it.
-- **A missing file of your open work is told too.** Before, the plan came with almost no open work and no warning. Now Marcel stops first, and
-  offers the list of his last run or a backup. He keeps that list until you chose. A new work folder starts as before.
-- **The better choice stands first.** When a backup has each item that can still be read, and nothing was written after it, Marcel recommends
-  the backup. He does it too when nothing can be read any more.
 
 ## 1.4.0 - 2027-01-01
 
