@@ -212,7 +212,7 @@ describe('a restore is refused, and changes nothing', () => {
     expect(dataOn(cut.disk)).toEqual(before);
     expect(cut.disk.text(SAFETY)).toBeUndefined();
     expect(await restore(restoreWorld(), { zip: '/x.zip' })).toMatchObject({ cause: 'not-found', message: 'cannot read /x.zip: not-found /x.zip. Nothing is changed' });
-    const message = `${ZIP}: the items in it cannot be read: nextId must be a whole number. Nothing is changed`;
+    const message = `${ZIP}: the items in it cannot be read: the file is damaged or cut. Nothing is changed`;
     const bad = zipOf({ 'items.json': '{"nextId":' });
     expect(await restore(restoreWorld({}, {}, bad))).toMatchObject({ cause: 'invalid-backup', message });
   });
