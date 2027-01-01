@@ -9,6 +9,8 @@ import type { Alone } from '../use-cases/alone.ts';
 import { createAlone } from '../use-cases/alone.ts';
 import type { Restore, RestoreDeps } from '../use-cases/backup-restore.ts';
 import { createRestore } from '../use-cases/backup-restore.ts';
+import type { ItemsDamaged } from '../use-cases/items-damaged.ts';
+import { createItemsDamaged } from '../use-cases/items-damaged.ts';
 import type { StepError } from '../use-cases/ports/step-error.ts';
 import { RESTORE, settleRestore } from '../use-cases/restore-swap.ts';
 
@@ -23,7 +25,7 @@ export const oneDrivesOf = (environment: Environment): ReadonlyArray<string> => 
 // Each command that changes the items, the memory or the answers on new places has one of these locks. `restore` comes first: `settleRestore` asks for it alone.
 const LOCKS = ['restore', 'items', 'people', 'words', 'new-places', 'write-plan'];
 
-export type Backups = { readonly make: MakeBackup; readonly restore: Restore };
+export type Backups = { readonly make: MakeBackup; readonly restore: Restore; readonly itemsDamaged: ItemsDamaged };
 
 export const backupFor = ({ environment, processes, pid, ...place }: BackupPlace): Backups => {
   type Work<T> = () => Promise<Result<T, StepError>>;
@@ -32,7 +34,8 @@ export const backupFor = ({ environment, processes, pid, ...place }: BackupPlace
   const makeBackup = createBackup(deps);
   const locks = LOCKS.map((name) => createAlone({ ...ports, processes, pid, home: place.home, name, step: RESTORE }));
   const alone: Alone = async <T>(work: Work<T>) => locks.reduceRight<Work<T>>((inner, lock) => async () => lock(inner), work)();
-  return { make: makeBackup, restore: createRestore({ ...deps, processes, pid, alone, makeBackup }) };
+  const own = { ...deps, processes, pid, alone };
+  return { make: makeBackup, restore: createRestore({ ...own, makeBackup }), itemsDamaged: createItemsDamaged(own) };
 };
 
 // Before a command reads the work folder: a restore that was stopped in the middle goes back.
