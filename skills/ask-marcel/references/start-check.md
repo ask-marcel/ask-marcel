@@ -45,7 +45,7 @@ Only with the owner in the chat. In phase 1, and in any run without him, only sa
 
 - **A folder in its place:** the program changes nothing. Ask the owner to move this folder, or do it after his clear yes: to a new name beside it, never delete it. Then run step 1 again.
 - **The file is not there:** steps 1 to 5 above, with other words. `lastList` is the list of the last run (`at`), and `readable` counts it. Say: "The file with your open work is gone. I have the list of my run of <day of lastList.at>, with <readable.all> open items." With `readable.all: 0`, all was closed in that list: say so, and never bring back the work of an older one. Then the parts on the backup, and "What shall I do?" The first choice is "Take the list of <day>": `--apply`. With `lastList: null`, say "I have no list of it, but your last plan still shows the work", and the first choice is "Start with an empty list, and fill it from my last plan". In "Change nothing now", say "missing" and not "damaged".
-- After `--apply`, also read `lastPlan`, as in the next section: it is newer than the list. An item that is in both can have changed after the list: with an `update`, give it the title, the date and the kind that the plan shows. The table of the row tells the kind.
+- After `--apply`, also read `lastPlan`, as in the next section. An item can be in both. Only when the plan was made after `lastList.at` (its head has the time, in the owner's zone; `at` is UTC), the plan is newer: with an `update`, give the item the title, the date and the kind that the plan shows. The title is without the words of the deadline and the links. The table of the row tells the kind. With an older plan, only the list counts: bring nothing back from that plan.
 
 ## The look at the last 14 days
 

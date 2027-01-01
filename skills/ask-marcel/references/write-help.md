@@ -62,6 +62,8 @@ In your words to the owner, give the title of the task and the names of the list
 
 ## 3. The lines that `write undo` did not bring back
 
+**No batch id**, for example in a new session: each `<workspace>/.marcel/writes/<id>.json` is a batch. Its name is its time in UTC, and its `lines` have a `title`, a `kind` and a `state`. Take the newest one with a line that fits the words of the owner. Before you ask for his yes, say the day in his time and the titles. `<ask-marcel>` is in `INSTRUCTIONS.md`, "Paths and commands".
+
 An undo worked only when the `status` of each item is `undone` or `already-undone`. Look at it each time: a separate `undo <runId> --apply` ends with exit 0 also when it put nothing back. Never say "it is back" before that.
 
 - `noUndo`: the write has no run id, for example an `unknown` line. Look at the item, and tell the owner what to change by hand.

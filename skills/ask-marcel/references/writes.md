@@ -17,8 +17,8 @@ Never start a write of the batch with the write tool itself: the batch checks ea
 4. **Apply.** After that yes: `<ask-marcel> write apply --batch <id>`, or `<ask-marcel> write apply --batch <id> --without 3,7` without the lines that the owner took out. Never in phase 1.
    - Exit 3 = some lines are not done: tell the owner each line of `notDone` (`write-help.md`, section 2).
    - Exit 1 = it stopped: the message gives the cause (often a sign-in, or a command that is off). Correct it, then run the same command again: it continues with the open lines.
-   - **Then make the plan again.** In `plan-text.json`, correct each text that still says "proposed", or the new date of a line that is not done. Then run `plan`. After an undo: `write-help.md`, section 3.
-5. **Undo.** `<ask-marcel> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. For the whole batch, `--all` in place of `--lines`. Exit 3 = a line did not come back: `write-help.md`, section 3.
+   - **Then make the plan again.** In `plan-text.json`, correct each text that still says "proposed", or the new date of a line that is not done. Then run `plan`.
+5. **Undo.** `<ask-marcel> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. For the whole batch, `--all` in place of `--lines`. With no id, for exit 3, and for the plan after it: `write-help.md`, section 3.
 
 **When your harness refuses a write**, do not try it another way. Tell the owner, and keep an open `action` item "Refused: <write>" until the write is done or the owner says no. Put it in the next run: a mail move in `cleanUp`, a separate write in the question of section 6, a mail draft again at step 9, any other write in `ops.json`. Ask no other question for it.
 

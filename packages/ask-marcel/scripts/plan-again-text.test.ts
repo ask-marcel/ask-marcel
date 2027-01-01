@@ -10,7 +10,7 @@ it('after the batch, the run makes the plan again: the one before it says "propo
 });
 
 it('an old plan text never takes the place of a newer plan after an undo', () => {
-  expect(textOf('references', 'writes.md')).toContain('Then run `plan`. After an undo: `write-help.md`, section 3.');
+  expect(textOf('references', 'writes.md')).toContain('for the plan after it: `write-help.md`, section 3.');
   expect(textOf('references', 'write-help.md')).toContain('only when the batch is of the newest run, and on the day of that run. Else make no plan');
   expect(textOf('references', 'old-version.md')).toContain('and make no new plan');
 });
