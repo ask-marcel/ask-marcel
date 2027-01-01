@@ -158,7 +158,8 @@ const teamOf = (page: Page): string => {
   const { view, rows, local } = page;
   const table = rows.team.map((row) => {
     const items = row.ids.flatMap((id) => page.items.get(id) ?? []);
-    return [row.who, `${textOf(row.text, items)}${datesOf(items, local.day)}`, row.ids.map((id) => `#${id}`).join(' ')];
+    const more = row.more === undefined ? '' : `, +${row.more} more`;
+    return [row.who, `${textOf(row.text, items)}${datesOf(items, local.day)}${more}`, row.ids.map((id) => `#${id}`).join(' ')];
   });
   const texts = view.textsFile === undefined ? '' : `The texts are ready to post: [${view.textsFile}](${view.textsFile}).`;
   const more = countLine('Also to chase today or late', dueOf(page, ['waiting']).length, 'Waiting on others');

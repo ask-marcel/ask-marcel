@@ -9,7 +9,8 @@ import { err, ok } from './result.ts';
 
 export type PageRow = { readonly id: number; readonly text?: string; readonly advice?: string };
 // One row for each chat: a private chat and a group chat with the same person are two.
-export type TeamRow = { readonly who: string; readonly chat?: string; readonly ids: ReadonlyArray<number>; readonly text?: string };
+// `more`: how many items of the chat the program left out of a long row (`team-rows.ts`). The agent cannot give it.
+export type TeamRow = { readonly who: string; readonly chat?: string; readonly ids: ReadonlyArray<number>; readonly text?: string; readonly more?: number };
 export type FirstPage = {
   readonly now: ReadonlyArray<PageRow>;
   readonly decide: ReadonlyArray<PageRow>;
