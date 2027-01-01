@@ -29,7 +29,8 @@ read is a major change.
   called its deadline.
 - **A way on when the file of your open work is damaged.** Marcel says how many items he can still read, and asks: keep them, put a
   backup back, or change nothing. He never deletes the damaged file. When items were lost, he looks again at the last 14 days of
-  mail, the last plan, your open tasks and your drafts, so that what still asks you something comes back.
+  mail, the last plan, your open tasks and your drafts, so that what still asks you something comes back. New work gets no number that the
+  last plan shows for other work.
 - **A full disk leaves no empty lock.** Before, such a file could stop the next starts for some minutes.
 - **A backup names the right reason for a damaged item file.** `backup` and `backup restore` say that the file is damaged or cut.
 - **Team says why an item is there today.** A chase of today with a deadline in two weeks shows "today", and not the far deadline.
