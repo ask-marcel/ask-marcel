@@ -15,8 +15,8 @@ export type Written = {
 
 export const NOTHING_WRITTEN: Written = { drafts: new Map(), moves: undefined };
 
-const TOLD: Readonly<Record<LineState, Told>> = {
-  planned: 'asked',
+// A planned line is not here: it waits.
+const TOLD: Readonly<Partial<Record<LineState, Told>>> = {
   refused: 'not-done',
   done: 'done',
   partial: 'unsure',
@@ -31,7 +31,7 @@ const TOLD: Readonly<Record<LineState, Told>> = {
 };
 
 // A later batch of the run lists the finished lines again, and the owner takes them out there: what one batch wrote counts.
-const ORDER: ReadonlyArray<Told> = ['done', 'unsure', 'not-done', 'asked'];
+const ORDER: ReadonlyArray<Told> = ['done', 'unsure', 'not-done'];
 const toldOf = (lines: ReadonlyArray<FileLine>): Told => {
   const told = new Set(lines.map(({ state }) => TOLD[state]));
   return ORDER.find((one) => told.has(one)) ?? 'asked';
