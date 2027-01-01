@@ -6,6 +6,8 @@
 
 This way comes with version 1.0.1.
 
+Each version is started and tested automatically on Windows, Linux and Mac. We have no report of a real sign-in with this zip yet.
+
 ## What you need
 
 - Bun 1.4.5 or newer: `bun --version` shows yours.

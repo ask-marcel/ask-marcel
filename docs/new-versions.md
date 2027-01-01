@@ -6,7 +6,7 @@
 
 When you use Ask Marcel, it asks GitHub if there is a newer version: once a day, or a second time when the first one gave no answer. When you ask for a new version, it always looks, and it tells you when it could not. It reads one small public file, [`latest.json`](../latest.json). The request says nothing about you, your company or your version. GitHub sees the internet address of your computer, as at a download, and we receive nothing.
 
-It tells you at the end of a run, or after the answer to a question. A scheduled run has nobody to ask, so its last message only has one line about it, one time a day. It downloads and installs nothing: you get the address of the release page and the name of the zip for your computer. The old test version `test-1` does not have this check: please update it by hand.
+It tells you at the end of a run, or after the answer to a question. A scheduled run has nobody to ask, so its last message only has one line about it, one time a day. Version 1.2.1 and older say nothing in a scheduled run: ask "Ask Marcel, is there a new version?". It downloads and installs nothing: you get the address of the release page and the name of the zip for your computer. The old test version `test-1` does not have this check, and it has a safety fault: it could run code from a prepared file in the folder where you start it. Please update it now, by hand.
 
 | You want | Say |
 |:---|:---|

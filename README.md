@@ -20,7 +20,7 @@ Ask Marcel is an add-on (a "skill") for AI agents that can start programs on you
 
 **You need** a Microsoft 365 work account, an AI agent that can start programs on your computer, and Edge or Chrome. It works on Windows, on a Mac with an Apple chip, and on Linux.
 
-**Which agent?** Tried with Claude, Hermes and Kimi Code. For Claude, you need the [Claude desktop app](https://claude.com/download) with a paid plan. In Hermes and Kimi Code, it was a first short use by one person. Cowork, web chats and cloud agents do not work. [What an agent needs](docs/guide.md#which-ai-agent)
+**Which agent?** Tried with Claude, Hermes and Kimi Code. For Claude, you need the [Claude desktop app](https://claude.com/download) with a paid plan. Cowork, web chats and cloud agents do not work. [What an agent needs](docs/guide.md#which-ai-agent)
 
 1. **Download** the zip for your computer from **[www.ask-marcel.com](https://www.ask-marcel.com/#install)**. Do not unzip it.
 2. **Drop it into your AI agent.** Open a new, empty folder that is not in OneDrive. In the Claude desktop app: the **Code** tab (you write no code there), then **Local** (this computer), then the folder. Drop the zip into the message box and write:
@@ -43,7 +43,7 @@ Ask Marcel is an add-on (a "skill") for AI agents that can start programs on you
 
 You need no GitHub account. The [guide](docs/guide.md) shows each step.
 
-> **Before you install:** ask your IT team, because some companies block it. The program is not signed yet: it has no digital stamp that says who made it, so your computer can show a warning. [What to do then](docs/guide.md#your-computer-shows-a-warning). On a Mac, you are one of the first: we have not tried the sign-in on a real Mac yet.
+> **Before you install:** ask your IT team, because some companies block it. The program is not signed yet: it has no digital stamp that says who made it, so your computer can show a warning. [What to do then](docs/guide.md#your-computer-shows-a-warning). On a Mac, start with one question, and [tell us](https://github.com/ask-marcel/ask-marcel/issues) if the sign-in stops.
 
 ## What he does
 
@@ -89,7 +89,7 @@ Say **"Remove Ask Marcel"** to your AI agent, before you delete a folder. Did yo
 | [ask-marcel-office-cli](https://github.com/ask-marcel/ask-marcel-office-cli) | Developers of AI agents | Microsoft 365 on the command line, for AI agents. |
 | [ask-marcel-office-sync](https://github.com/ask-marcel/ask-marcel-office-sync) | Developers, power users | Your Microsoft 365 as Markdown files, on your computer. |
 | [ask-marcel-landing-page](https://github.com/ask-marcel/ask-marcel-landing-page) | Contributors | The website www.ask-marcel.com. |
-| [ask-marcel-studio](https://github.com/ask-marcel/ask-marcel-studio) | Developers | A desktop app of his own for Marcel. Early work, not released yet. |
+| [ask-marcel-studio](https://github.com/ask-marcel/ask-marcel-studio) | Developers | A desktop app of his own for Marcel. In the making. |
 
 ## Help, safety, license
 

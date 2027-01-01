@@ -28,6 +28,7 @@ He shows you the full text, and it is on only after your yes. Nothing is downloa
 | Away | `travel-day` | Tickets, hotel and addresses of a trip in one table |
 
 - Start with two or three. Each one makes the plan a little longer.
+- In a long plan, look below the first page too: what a plugin adds can stand only in the full plan.
 - "Ask Marcel, which plugins can I add?" gives the list in the chat.
 - `customers-first` and `delegate` need facts of yours: Marcel asks for them first, and your list stays when a new version has a new text.
 - A plugin is a rule, not a lock: an AI can misread it. So read the text before your yes. The texts are in [`catalog/`](../catalog).
@@ -61,5 +62,10 @@ A source plugin has three parts:
 | Research | Gives the researcher read-only commands | The researcher | `## Research` |
 
 A rule plugin (`kind: rule`) names the steps of the plan that it changes, and gives its rules. It starts no program.
+
+A slow plugin can rest for some hours, or run side by side with others:
+
+- **A plugin that rests shows older data.** Do not let it rest when some hours matter, for example for alerts.
+- **Two plugins that use the same website or sign-in must not run side by side**, or the website can refuse one of them. Give both the same word: [how](../skills/ask-marcel/references/slow-plugins.md). Marcel cannot see what a plugin uses, so look at the first runs after such a change.
 
 The complete guide has the front matter, the problems and their causes, and one sample of each kind: [`skills/ask-marcel/references/plugins.md`](../skills/ask-marcel/references/plugins.md). A test of the package runs each sample of the guide through the real parser.
