@@ -49,8 +49,22 @@ When the owner asks what the check sends: once a day it reads one public file on
   1. Run `background-job --hold` with the old program. It stops the background update of the copy, because Windows does not replace a program that runs. On `busy`, an update still runs: run the command again. On `no-job` (no background update is on), on "cannot have a job", or when an older program does not know the command, go on.
   2. Make `<new>/old/`, and move the old folder into it. If it cannot be moved, wait one minute and try again. If it still cannot, move back what was moved, and stop: the old version stays.
   3. Move `<new>/ask-marcel` into the skills folder. If this fails, remove only what this step put there, move the old folder back, and stop. Tell the owner that the old version is there again.
-  4. Look that `SKILL.md`, `VERSION.json` and the program are in the new place. If not, do as when step 3 fails. If they are, delete `<new>` with the old folder in it, and each old `ask-marcel/` in another skills folder that has a yes. When an old folder was there, this was an update: say "run Ask Marcel" in a new session, and never open `first-steps.md`.
+  4. Look that `SKILL.md`, `VERSION.json` and the program are in the new place. If not, do as when step 3 fails. If they are, and no `ask-marcel-old/` is beside the skills folder: move `<new>/old` there with this name, for the day when the new version does not work (section 6), and delete `<new>`. Is one there: keep it, because it made a full run and the version after it perhaps not. Delete only the file `KEEP` in it, and delete `<new>` with the old folder in it. Then delete each old `ask-marcel/` in another skills folder that has a yes. When an old folder was there, this was an update: say "run Ask Marcel" in a new session, and never open `first-steps.md`.
   - After a stop, first see that the old folder is in its place again. Then tell the owner the full path of `<new>`, and offer to delete it. Never delete it while the old version is in it.
   - After a stop, run `paths` with the old program. The first `paths` of the version that stays starts the background update again.
 - **`ask-marcel-auto-chef/`, the old name of this skill,** in any skills folder. Ask a question of its own: "The skill has an old folder: <full path>. These scheduled tasks are of the old name: <names, none, or: I cannot see them>. Did you pause them, and shall I remove the folder?" Wait for the yes: the yes to the install does not count for it. With no yes, leave the folder and the tasks as they are, and say so. After it, remove only this folder. Change or delete no task by yourself: each one must say "run Ask Marcel phase 1", so ask for a yes for each change.
 - **The owner wants to remove Ask Marcel:** `background.md`, section 5. The background update goes first: then no job of it stays on the computer.
+
+## 6. The old version after an update
+
+`ask-marcel-old/` beside the skills folder holds the version before the last update: one version, never two. In git, its name goes into `.gitignore`, after a yes.
+
+Ask at the end of step 11, only when this run was a full run with its plan and `done` worked. Not in phase 1, and not when the file `KEEP` is in the folder. "The new version <version> made a full run. Shall I delete the old version <version> in <full path>? It takes <size>." Options: "Yes, delete it (Recommended)", "No, keep it".
+
+| Answer | Do |
+|:---|:---|
+| Yes | Delete only this folder. When Windows says that a file is in use, say so, and the next run asks again. |
+| No | Write an empty file `KEEP` in the folder. Nobody asks again until the next update. |
+| No answer | Nothing. The next full run asks again. |
+
+**The new version does not work:** say where the old one is. Only on the order of the owner, put it back with steps 1 to 3 of section 5. An old program can refuse a file that the new one wrote: then say so, and change nothing.
