@@ -179,7 +179,7 @@ const answer = <T>(step: Result<T, StepError>, render: (value: T) => string, exi
 // The steps of a run that read the collect file or the store, and need no plugin list.
 type StepOptions = Extract<Options, { readonly command: 'changes' | 'done' | 'snapshot' | 'diff' | 'store-setup' }>;
 // The commands of the workspace files: the context file, the size limit of the store, the items and the plan file.
-type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'people' | 'words' | 'new-places' | 'plan' | 'backup' }>;
+type WorkspaceOptions = Extract<Options, { readonly command: 'context-file' | 'store-prune' | 'items' | 'items-damaged' | 'people' | 'words' | 'new-places' | 'plan' | 'backup' }>;
 // The writes of a run in Microsoft 365, through ask-marcel-office-write.
 type WriteOptions = Extract<Options, { readonly command: 'write-plan' | 'write-apply' | 'write-undo' }>;
 type PluginYes = 'plugins-approve' | 'plugins-refuse' | 'plugins-draft' | 'plugins-catalog';
@@ -188,7 +188,7 @@ type BackgroundOptions = Extract<Options, { readonly command: 'background' }>;
 type PluginOptions = Exclude<Options, StepOptions | WorkspaceOptions | WriteOptions | OwnOptions | BackgroundOptions>;
 
 const STEPS: ReadonlySet<string> = new Set(['changes', 'done', 'snapshot', 'diff', 'store-setup']);
-const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'people', 'words', 'new-places', 'plan', 'backup']);
+const WORKSPACE_COMMANDS: ReadonlySet<string> = new Set(['context-file', 'store-prune', 'items', 'items-damaged', 'people', 'words', 'new-places', 'plan', 'backup']);
 const isStep = (options: Options): options is StepOptions => STEPS.has(options.command);
 const isWorkspace = (options: Options): options is WorkspaceOptions => WORKSPACE_COMMANDS.has(options.command);
 const WRITE_COMMANDS: ReadonlySet<string> = new Set(['write-plan', 'write-apply', 'write-undo']);
@@ -313,11 +313,27 @@ const runWrite = async (options: WriteOptions): Promise<number> => {
   return answer(await writeApply(options.batch, options.without), renderWriteApply, exitCodeOfWriteApply);
 };
 
-const runBackup = async ({ order, ...options }: Extract<Options, { readonly command: 'backup' }>): Promise<number> => {
+const backupsAt = (options: { readonly workspace: string; readonly home: string; readonly store: string }): ReturnType<typeof backupFor> => {
   const places = { workspace: absolute(options.workspace), home: absolute(options.home), store: absolute(options.store) };
   const own = { processes, pid: process.pid, program: packageJson.version, environment: process.env };
-  const backups = backupFor({ ...places, ...own, logger, computerZone: computerZoneNow() });
+  return backupFor({ ...places, ...own, logger, computerZone: computerZoneNow() });
+};
+
+const runBackup = async ({ order, ...options }: Extract<Options, { readonly command: 'backup' }>): Promise<number> => {
+  const backups = backupsAt(options);
   return answer(order.kind === 'restore' ? await backups.restore(order) : await backups.make(order), renderBackup, exitCodeOfBackup);
+};
+
+const runItems = async (options: Extract<Options, { readonly command: 'items' }>): Promise<number> => {
+  const items = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
+  const alone = createItemsAlone(aloneOn(options.home, 'items', 'items'), items);
+  if (options.inputFile === '')
+    return answer(
+      await alone.open(),
+      (view) => renderOpenItems(view, localOf(createSystemClock().now().toISOString(), computerZoneNow()).day),
+      () => EXIT_DONE
+    );
+  return answer(await alone.apply(options.inputFile), renderItems, () => EXIT_DONE);
 };
 
 const runNewPlaces = async (options: Extract<Options, { readonly command: 'new-places' }>): Promise<number> => {
@@ -342,17 +358,8 @@ const runWorkspace = async (options: WorkspaceOptions): Promise<number> => {
     const contextFolder = path.resolve(options.contextFolder).replaceAll(path.sep, '/');
     return answer(await createContextFile({ files, logger, contextFolder })(options.thread), renderContextFile, () => EXIT_DONE);
   }
-  if (options.command === 'items') {
-    const items = createItems({ files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store });
-    const alone = createItemsAlone(aloneOn(options.home, 'items', 'items'), items);
-    if (options.inputFile === '')
-      return answer(
-        await alone.open(),
-        (view) => renderOpenItems(view, localOf(createSystemClock().now().toISOString(), computerZoneNow()).day),
-        () => EXIT_DONE
-      );
-    return answer(await alone.apply(options.inputFile), renderItems, () => EXIT_DONE);
-  }
+  if (options.command === 'items') return runItems(options);
+  if (options.command === 'items-damaged') return answer(await backupsAt(options).itemsDamaged(options.apply), renderBackup, () => EXIT_DONE);
   if (options.command === 'people') return runPeople(options);
   if (options.command === 'words') {
     const deps = { files, store: createOfficeStore(), clock: createSystemClock(), logger, home: options.home, storeFolder: options.store };

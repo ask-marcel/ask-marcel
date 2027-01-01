@@ -34,7 +34,7 @@ const KNOWN: Readonly<Record<string, Flags>> = {
   snapshot: { ...PLACE, '--collect': 'value', '--input': 'value' },
   diff: OF_RUN,
   'context-file': { ...PLACE, '--thread': 'value' },
-  items: { ...STORED, '--input': 'value' },
+  items: { ...STORED, '--input': 'value', '--damaged': 'switch', '--apply': 'switch' },
   people: { ...STORED, '--input': 'value' },
   words: { ...STORED, '--input': 'value' },
   'new-places': { ...STORED, '--yes': 'values', '--no': 'values' },

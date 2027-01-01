@@ -97,6 +97,8 @@ export type Options =
   | { readonly command: 'context-file'; readonly contextFolder: string; readonly thread: string }
   // `inputFile` is '' with no --input: then the command lists the open items.
   | { readonly command: 'items'; readonly home: string; readonly store: string; readonly inputFile: string }
+  // `items --damaged`: what can be read of a damaged item file. With `apply`: the owner said yes to keep it.
+  | { readonly command: 'items-damaged'; readonly workspace: string; readonly home: string; readonly store: string; readonly apply: boolean }
   | { readonly command: 'people'; readonly home: string; readonly store: string; readonly inputFile: string }
   | { readonly command: 'words'; readonly home: string; readonly store: string; readonly inputFile: string }
   // `new-places`: what is new in Microsoft 365 and not in the store. `yes` and `no`: the ids that the owner answered.
@@ -176,6 +178,7 @@ export const USAGE = [
   '       ask-marcel diff --collect <file> [--workspace <folder>] [--store <folder>]',
   '       ask-marcel context-file --thread <conversationId> [--workspace <folder>]',
   '       ask-marcel items [--input <file>] [--workspace <folder>] [--store <folder>]',
+  '         (when items.json cannot be read: items --damaged [--apply])',
   '       ask-marcel people [--input <file>] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel words [--input <file>] [--workspace <folder>] [--store <folder>]',
   '       ask-marcel new-places [--yes <id>]... [--no <id>]... [--workspace <folder>] [--store <folder>]',
@@ -453,6 +456,13 @@ const backupOptions = ({ flags, cwd, workspace, home, store }: Context): Result<
   return ok({ command: 'backup', workspace, home, store, order: backupOrder(flags, flagOf(flags, '--to', ''), cwd) });
 };
 
+const itemsOptions = ({ flags, workspace, home, store }: Context): Result<Options, OptionsError> => {
+  const [isDamaged, apply] = [flags.includes('--damaged'), flags.includes('--apply')];
+  if (isDamaged && flags.includes('--input')) return refuse('items takes --damaged or --input, not both');
+  if (isDamaged) return ok({ command: 'items-damaged', workspace, home, store, apply });
+  return apply ? refuse('items --apply goes with --damaged only') : ok({ command: 'items', home, store, inputFile: flagOf(flags, '--input', '') });
+};
+
 const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, OptionsError>>> = {
   '--version': () => ok({ command: 'version' }),
   // The absolute path of each tool of the package, for the agents that start them.
@@ -476,7 +486,7 @@ const BUILDERS: Readonly<Record<string, (context: Context) => Result<Options, Op
   // The archive months older than 12 months go only with this flag: the owner's yes.
   tidy: (context) => ok({ command: 'tidy', pluginsFolder: context.pluginsFolder, home: context.home, deleteArchives: context.flags.includes('--delete-archives') }),
   'store-prune': storePruneOptions,
-  items: (context) => ok({ command: 'items', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
+  items: itemsOptions,
   people: (context) => ok({ command: 'people', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
   words: (context) => ok({ command: 'words', home: context.home, store: context.store, inputFile: flagOf(context.flags, '--input', '') }),
   'new-places': newPlacesOptions,
