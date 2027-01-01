@@ -14,7 +14,7 @@ const [HOME, STORE] = ['work/.marcel', 'work/.marcel/store'];
 const [COLLECT, MARK, STATE, TEXT, INDEX] = [`${HOME}/collect.json`, `${HOME}/look-back.json`, `${HOME}/state.json`, `${HOME}/text.json`, `${STORE}/Mailbox/_meta/messages.jsonl`];
 const HOUR = (hour: number): string => `2026-12-01T${String(hour).padStart(2, '0')}:00:00.000Z`;
 const MARK_TEXT = JSON.stringify({ at: '2026-12-01T06:30:00.000Z', kept: `${HOME}/items-damaged-a.json` });
-const SECTION = `# Changes since ${HOUR(6)}\n\n## Look at the last 14 days of mail again\n\nThe file with the open work was damaged, and items were lost. The damaged file: ${HOME}/items-damaged-a.json. `;
+const SECTION = `# Changes since ${HOUR(6)}\n\n## Look at the last 14 days of mail again\n\nThe file with the open work was damaged or not there, and items were lost. The damaged file: ${HOME}/items-damaged-a.json. `;
 
 // The fake keeps a file that was removed. Here it is gone, as on a disk.
 const filesOf = (seed: FilesFakeSeed): FilesFake => {
@@ -101,7 +101,7 @@ describe('the mark of the look', () => {
       const news = await lookBackNews(files, HOME);
       expect(news.isTold).toBe(true);
       expect(news.inDigest('# Changes\n\nNothing new.\n')).toStartWith(
-        '# Changes\n\n## Look at the last 14 days of mail again\n\nThe file with the open work was damaged, and items were lost. The damaged file: its name starts with `items-damaged`. '
+        '# Changes\n\n## Look at the last 14 days of mail again\n\nThe file with the open work was damaged or not there, and items were lost. '
       );
       expect(news.inDigest('# Changes\n\nNothing new.\n')).toEndWith('\n\nNothing new.\n');
     }

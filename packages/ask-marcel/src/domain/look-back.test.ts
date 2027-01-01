@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 import { lookBackOf, lookBackText, withLookBack } from './look-back.ts';
 
 const MARK = { at: '2026-12-01T06:30:00.000Z', kept: 'a.json' };
-const NO_NAME = 'its name starts with `items-damaged`';
+const NO_NAME = '';
 
 it('the mark comes back as it was written, and a broken one has no time and no name', () => {
   expect(lookBackOf(lookBackText(MARK))).toEqual(MARK);

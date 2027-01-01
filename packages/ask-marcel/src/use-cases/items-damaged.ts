@@ -9,8 +9,9 @@ import type { Result } from '../domain/result.ts';
 import { err, ok } from '../domain/result.ts';
 import type { BackupSeen, RestoreDeps } from './backup-restore.ts';
 import { isRunOpen, readZipAt, seenOf } from './backup-restore.ts';
-import { itemsPath, readItemBook } from './items.ts';
+import { itemsPath, notAFile, readItemBook } from './items.ts';
 import { numberAfterPlan } from './last-plan.ts';
+import { lostItemsAt } from './lost-items.ts';
 import { lookBackPath } from './look-back.ts';
 import type { FilesError } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -18,7 +19,7 @@ import { lay, NOTHING_CHANGED, TURNS } from './restore-files.ts';
 
 // `items --damaged`: the way on when `items.json` cannot be read. It keeps each item that is whole. The damaged file stays, under a new
 // name in the same folder. First the copy, then the mark for the look back, then the new list in one step: a stop between two of them
-// leaves the damaged file, and the next start begins again.
+// leaves the damaged file, and the next start begins again. When the file is not there any more, the list of the last run takes its place.
 
 export type DamagedDeps = Omit<RestoreDeps, 'makeBackup'>;
 
@@ -33,6 +34,9 @@ type Seen = {
   readonly lostAtLeast: boolean;
   // Two different items had one number: the older one has a new number.
   readonly renumbered: RescuedItems['renumbered'];
+  // Only when the file is not there: the list of the last run, which `readable` counts, and the last plan. Null: there is none.
+  readonly lastList?: { readonly file: string; readonly at: string } | null;
+  readonly lastPlan?: string | null;
 };
 // The newest backup with an item in it.
 type FoundBackup = { readonly file: string; readonly at: string; readonly days: number; readonly items: Counts };
@@ -43,8 +47,8 @@ type Backups = { readonly backup: FoundBackup | null; readonly backupsUnread: Re
 export type DamagedShown = Seen & Backups & { readonly applied: false; readonly runOpen: boolean };
 export type DamagedDone = Seen & {
   readonly applied: true;
-  // The damaged file under its new name.
-  readonly kept: string;
+  // The damaged file under its new name. Null: there was no file.
+  readonly kept: string | null;
   // Only when something was lost: the next runs look at the last 14 days of mail again, until one made its plan.
   readonly lookBack: boolean;
 };
@@ -54,15 +58,27 @@ const stop = (cause: string, message: string): Result<never, StepError> => err({
 
 const countsOf = (items: ReadonlyArray<Item>): Counts => ({ all: items.length, open: items.filter(({ state }) => state === 'open').length });
 
-type Damage = { readonly seen: Seen; readonly data: Uint8Array; readonly rescued: RescuedItems };
+// `data`: the damaged file, when there is one.
+type Damage = { readonly seen: Seen; readonly data: Uint8Array | undefined; readonly rescued: RescuedItems };
 
-const damageOf = async ({ files, folders, plain, home, workspace }: DamagedDeps): Promise<Result<Damage, StepError>> => {
+// The list of a run has only the open items, and it is older than the last changes: something is lost in any case.
+const missingOf = async (deps: DamagedDeps, file: string): Promise<Result<Damage, StepError>> => {
+  const lost = await lostItemsAt(deps);
+  if (lost === undefined) return stop('no-items', `there is no file ${file}: no open work was written in this folder yet`);
+  const { reason, lastList, plan = null, highest } = lost;
+  const rescued = { ...rescueItems(lastList?.text ?? '', highest + 1), isAtLeast: true };
+  const places = { lastList: lastList === undefined ? null : { file: lastList.file, at: lastList.at }, lastPlan: plan };
+  const seen = { file, damaged: reason, readable: countsOf(rescued.items), lost: rescued.lost, lostAtLeast: true, renumbered: rescued.renumbered, ...places };
+  return ok({ seen, data: undefined, rescued });
+};
+
+const damageOf = async (deps: DamagedDeps): Promise<Result<Damage, StepError>> => {
+  const { files, folders, plain, home, workspace } = deps;
   const file = itemsPath(home);
-  // `items` takes both for "no item yet".
   const kind = await folders.kindOf(file);
   if (!kind.ok) return stop(kind.error.kind, `cannot look at ${file}: ${kind.error.message}`);
-  if (kind.value === 'none') return stop('no-items', `there is no file ${file}: no open work was written in this folder yet, or the file was deleted`);
-  if (kind.value === 'folder') return stop('not-a-file', `${file} is a folder, and the open work must be a file: move this folder to another place`);
+  if (kind.value === 'none') return missingOf(deps, file);
+  if (kind.value === 'folder') return stop('not-a-file', notAFile(file));
   const book = await readItemBook(files, home);
   if (book.ok) return stop('not-damaged', `the open work in ${file} can be read, so there is nothing to repair`);
   // A file that the computer does not give is not damaged.
@@ -72,7 +88,7 @@ const damageOf = async ({ files, folders, plain, home, workspace }: DamagedDeps)
   // New work, and an item with a new number, get no number that the last plan still shows for other work.
   const free = await numberAfterPlan(files, workspace);
   if (!free.ok) return stop('plan-unread', `the last plan cannot be read now: ${free.error}. Try again, or move this plan to another folder`);
-  const rescued = rescueItems(new TextDecoder().decode(data.value), free.value);
+  const rescued = rescueItems(new TextDecoder().decode(data.value), 1, free.value);
   const { items, lost, isAtLeast, renumbered } = rescued;
   return ok({ seen: { file, damaged: book.error.message, readable: countsOf(items), lost, lostAtLeast: isAtLeast, renumbered }, data: data.value, rescued });
 };
@@ -121,14 +137,14 @@ const notWritten = (file: string, error: FilesError): Result<never, StepError> =
   isFull(error) ? stop('disk-full', `cannot write ${file}: ${FULL}`) : stop(error.kind, `cannot write ${file}: ${error.message}`);
 
 // The mark and the list, or none of them: after a failure the damaged file is at its place, and the copy and the mark of this start go.
-const writeList = async (deps: DamagedDeps, { items, nextId }: RescuedItems, kept: string, isLost: boolean): Promise<Result<true, StepError>> => {
+const writeList = async (deps: DamagedDeps, { items, nextId }: RescuedItems, kept: string | null, isLost: boolean): Promise<Result<true, StepError>> => {
   const { files, home, clock } = deps;
   const mark = lookBackPath(home);
   const before = await files.readText(mark);
-  const marked = isLost ? await files.writeText(mark, lookBackText({ at: clock.now().toISOString(), kept })) : ok(true as const);
+  const marked = isLost ? await files.writeText(mark, lookBackText({ at: clock.now().toISOString(), kept: kept ?? '' })) : ok(true as const);
   const written = marked.ok ? await files.writeText(itemsPath(home), renderItemBook({ nextId, items })) : marked;
   if (written.ok) return written;
-  await files.remove(kept);
+  if (kept !== null) await files.remove(kept);
   // The mark of an earlier loss stays as it was.
   if (isLost) await (before.ok ? files.writeText(mark, before.value) : files.remove(mark));
   return notWritten(marked.ok ? itemsPath(home) : mark, written.error);
@@ -146,7 +162,7 @@ const keepReadable = async (deps: DamagedDeps): Promise<Result<DamagedDone, Step
     return stop('backup-unread', `a backup cannot be read now: ${names}. Try again, or move it out of ${deps.workspace}/backups`);
   }
   const { seen, data, rescued } = damage.value;
-  const kept = await keepDamaged(deps, data);
+  const kept = data === undefined ? ok(null) : await keepDamaged(deps, data);
   if (!kept.ok) return kept;
   const lookBack = rescued.lost > 0 || rescued.isAtLeast;
   const written = await writeList(deps, rescued, kept.value, lookBack);
