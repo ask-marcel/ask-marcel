@@ -44,6 +44,7 @@ After each command, say in one or two sentences what its answer shows, with each
 
 - `state`: `running`, `waiting` (on, the next start comes within 30 minutes), `outside-hours` (on, the next start comes at the next `from`), `paused` (until `pausedUntil`), `off` or `never-asked`.
 - `lastGood`: the last update that worked, or `null` with none yet. When `stopped` is there, give this sentence: it says why, and what the owner can do.
+- `skipped`: starts of the last day with no update, each with its reason.
 - `job` says something only when it is `missing`: nothing starts the update. Offer to switch it on again. `not-possible`: this computer cannot have it.
 
 When a command fails, say its reason. Never run `background off` for a failed "switch it on" here.

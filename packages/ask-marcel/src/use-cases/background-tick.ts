@@ -3,6 +3,7 @@ import { backgroundLogText, failureForOwner, isWindowHeld, withOtherLogs, withRu
 import type { Background, Moment } from '../domain/background.ts';
 import { isCompleteDue, momentOf } from '../domain/background.ts';
 import { startText } from '../domain/background-start.ts';
+import { keepSkipped } from './background-skips.ts';
 import { plainReason } from '../domain/plain-reason.ts';
 import type { Result } from '../domain/result.ts';
 import { ok } from '../domain/result.ts';
@@ -135,5 +136,7 @@ export const createBackgroundTick = (deps: TickDeps) => async (): Promise<Result
     if (await isHeldBack(deps, log, at)) return ok<TickSummary>({ result: 'needs-owner' });
     return ok(await update(deps, log, at.now, at.background?.since ?? ''));
   });
-  return !done.ok && done.error.cause === 'busy' ? ok({ result: 'busy' }) : done;
+  const ended = !done.ok && done.error.cause === 'busy' ? ok<TickSummary>({ result: 'busy' }) : done;
+  if (ended.ok) await keepSkipped(deps, ended.value.result, first.now);
+  return ended;
 };

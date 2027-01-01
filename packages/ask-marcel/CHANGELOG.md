@@ -14,6 +14,7 @@ read is a major change.
   the others. Before, it named all of them at once, and after the first answer never again.
 - **A copied folder has one line in the digest.** 40 or more changed files of one folder in OneDrive, SharePoint or Loop have one line with
   their count. `changes.jsonl` still has each file.
+- **The background update says why it skipped a start.** "Is the background update on?" names the skipped starts of the last day and the reason.
 
 ## 1.4.0 - 2027-01-01
 
