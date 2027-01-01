@@ -1,7 +1,7 @@
 import { isNear } from './deadline.ts';
 import type { FirstPage, Room } from './first-page.ts';
 import { checkFirstPage, idsOf, NO_ROWS, PAGE_WORDS, partOf, refusedPage } from './first-page.ts';
-import { chooseByDate, leastRows, shortRows, withOneLess } from './page-choice.ts';
+import { chooseByDate, leastRows, nearWithNoRow, shortRows, withOneLess } from './page-choice.ts';
 import { renderPage } from './page-view.ts';
 import { withShortTeam } from './team-rows.ts';
 import type { PlanView } from './plan-view.ts';
@@ -40,13 +40,25 @@ const fitted = (view: PlanView, given: FirstPage, today: string): Fitted => {
   return { rows, text };
 };
 
+// Each other near deadline of Now gets a row too, while the page has words for it. No other row goes for it.
+const withMoreNear = (view: PlanView, page: Fitted, today: string): Fitted => {
+  let best = page;
+  for (const row of nearWithNoRow(page.rows, view.items, today)) {
+    const rows = { ...best.rows, now: [...best.rows.now, row] };
+    const text = renderPage(view, rows);
+    if (readerWords(text) > PAGE_WORDS) break;
+    best = { rows, text };
+  }
+  return best;
+};
+
 // When near deadlines lose their row to long texts, the short form of the rows can have more of them.
 const pageByDate = (view: PlanView, today: string): Page => {
   const nearIn = ({ rows }: Fitted): number => {
     const shown = new Set(idsOf(rows));
     return view.items.filter((item) => isNear(item, today) && shown.has(item.id)).length;
   };
-  const [whole, short] = [fitted(view, chooseByDate(view.items, today), today), fitted(view, shortRows(view.items, today), today)];
+  const [whole, short] = [chooseByDate(view.items, today), shortRows(view.items, today)].map((rows) => withMoreNear(view, fitted(view, rows, today), today)) as [Fitted, Fitted];
   return { text: nearIn(short) > nearIn(whole) ? short.text : whole.text, how: 'by date' };
 };
 
@@ -62,9 +74,10 @@ const roomOf = (view: PlanView, today: string): Room => {
 const chosenPage = (view: PlanView, given: FirstPage, today: string): Result<Page, { readonly message: string }> => {
   const checked = checkFirstPage(given, view.items, today, roomOf(view, today));
   if (!checked.ok) return checked;
-  const text = renderPage(view, withShortTeam(checked.value, view.items, today));
+  const rows = withShortTeam(checked.value, view.items, today);
+  const text = renderPage(view, rows);
   const words = readerWords(text);
-  if (words <= PAGE_WORDS) return ok({ text, how: 'chosen' });
+  if (words <= PAGE_WORDS) return ok({ text: withMoreNear(view, { rows, text }, today).text, how: 'chosen' });
   // A day full of meetings can fill the page alone. Then no choice of rows can pass.
   const hasRoom = readerWords(renderPage(view, NO_ROWS)) <= PAGE_WORDS;
   return hasRoom ? refusedPage([`the page has ${words} words, and ${PAGE_WORDS} is the most: take out ${words - PAGE_WORDS} words`]) : ok(pageByDate(view, today));
