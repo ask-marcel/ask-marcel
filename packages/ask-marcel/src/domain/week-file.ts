@@ -1,5 +1,5 @@
 import { isNear } from './deadline.ts';
-import type { FirstPage, Room } from './first-page.ts';
+import type { FirstPage, PageSection, Room } from './first-page.ts';
 import { checkFirstPage, idsOf, NO_ROWS, PAGE_WORDS, partOf, refusedPage } from './first-page.ts';
 import { chooseByDate, leastRows, nearWithNoRow, shortRows, withOneLess } from './page-choice.ts';
 import { renderPage } from './page-view.ts';
@@ -44,7 +44,7 @@ const fitted = (view: PlanView, given: FirstPage, today: string): Fitted => {
 const withMoreNear = (view: PlanView, page: Fitted, today: string): Fitted => {
   let best = page;
   for (const row of nearWithNoRow(page.rows, view.items, today)) {
-    const rows = { ...best.rows, now: [...best.rows.now, row] };
+    const rows = { ...best.rows, alsoNear: [...(best.rows.alsoNear ?? []), row] };
     const text = renderPage(view, rows);
     if (readerWords(text) > PAGE_WORDS) break;
     best = { rows, text };
@@ -67,7 +67,7 @@ const roomOf = (view: PlanView, today: string): Room => {
   const least = leastRows(view.items, today);
   const { rows } = fitted(view, least, today);
   const near = view.items.filter((item) => isNear(item, today) && idsOf(rows).includes(item.id));
-  const roomIn = (part: keyof FirstPage): number => near.filter((item) => partOf(item) === part).length;
+  const roomIn = (part: PageSection): number => near.filter((item) => partOf(item) === part).length;
   return { decide: roomIn('decide'), now: roomIn('now'), team: roomIn('team'), isWhole: rows === least };
 };
 

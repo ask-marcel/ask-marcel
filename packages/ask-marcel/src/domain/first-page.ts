@@ -16,8 +16,10 @@ export type FirstPage = {
   readonly decide: ReadonlyArray<PageRow>;
   readonly notes: ReadonlyArray<PageRow>;
   readonly team: ReadonlyArray<TeamRow>;
+  // The near deadlines of Now that the program adds under the other rows (`week-file.ts`). The agent cannot give them.
+  readonly alsoNear?: ReadonlyArray<PageRow>;
 };
-export type PageSection = keyof FirstPage;
+export type PageSection = Exclude<keyof FirstPage, 'alsoNear'>;
 type Limit = { readonly rows: number; readonly words: number };
 
 export const PAGE_WORDS = 700;
@@ -59,7 +61,10 @@ export const isFirstPageForm = (value: unknown): boolean => isRowOf(value, listC
 export const NO_ROWS: FirstPage = { now: [], decide: [], notes: [], team: [] };
 export const firstPageOf = (value: unknown): FirstPage => ({ ...NO_ROWS, ...(value as Partial<FirstPage>) });
 
-export const idsOf = (page: FirstPage): ReadonlyArray<number> => [...[...page.now, ...page.decide, ...page.notes].map((row) => row.id), ...page.team.flatMap((row) => row.ids)];
+export const idsOf = (page: FirstPage): ReadonlyArray<number> => [
+  ...[...page.now, ...(page.alsoNear ?? []), ...page.decide, ...page.notes].map((row) => row.id),
+  ...page.team.flatMap((row) => row.ids),
+];
 
 const namesOf = (ids: ReadonlyArray<number>): string => ids.map((id) => `#${id}`).join(', ');
 const lineFor = (ids: ReadonlyArray<number>, problem: string): ReadonlyArray<string> => (ids.length === 0 ? [] : [`${namesOf([...new Set(ids)])} ${problem}`]);
