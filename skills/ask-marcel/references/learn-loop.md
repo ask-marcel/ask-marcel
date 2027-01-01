@@ -37,11 +37,13 @@ At the start of each run (step 4), before any draft is touched, `diff --collect 
 - `draft-recipients`: the owner added, removed or moved persons in To and Cc. It comes beside the fact of the text. The store has no Bcc. These are no pattern: the same name in `added` and in `removed` (one person with another address), the owner's own address, and a group that the owner opened into its members. A pattern ("this person is always in Cc for this customer") is never a rule by its count: section 6, guard 1.
 - `move-changed`: the owner put a proposed move in a different folder.
 
+With `ok: false`, or `Mailbox` in `failedSources`, the copy is old: run no `diff`.
+
 `diff` prints `notCompared` for a draft that it can say nothing about: `pruned` (the size limit of the store can have deleted the sent mail), `unread` (its note cannot be read) or `no-mail` (the copy has no mail). It is not a deleted draft: when its item is still open, look for the mail as for `draft-missing`.
 
 The first `diff` after an update of the package can give many facts of old drafts at once, also of recipients: before the update, `to` and `cc` of a reply to all could miss persons, so an `added` person of that run is no pattern. Use the other facts for the learn loop, and tell the owner only what changes an open item.
 
-A draft fact gives the lines whose words changed, removed and added, up to the signature. Bold text or another mark for a list is no change. A new order of the same lines gives no fact. When `diff` prints `snapshot: null`, no earlier run kept a snapshot: skip path 2. Noise to drop: the changes that the run made after the snapshot.
+A draft fact gives the lines whose words changed, removed and added, up to the signature. Bold text or another mark for a list is no change. A new order of the same lines gives no fact. `snapshot: null`: no earlier run kept a snapshot, skip path 2. Noise to drop: the changes that the run made after the snapshot.
 
 ## 5. From facts to rules (path 2)
 

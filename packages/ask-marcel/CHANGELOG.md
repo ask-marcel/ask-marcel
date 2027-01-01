@@ -34,6 +34,9 @@ read is a major change.
 - **A backup names the right reason for a damaged item file.** `backup` and `backup restore` say that the file is damaged or cut.
 - **Team says why an item is there today.** A chase of today with a deadline in two weeks shows "today", and not the far deadline.
 - **`plan` names the row and the field that is null** on the first page, for example an unknown `chat`, and says to leave the field out.
+- **"Put the old version back" has its own steps.** The agent holds the background update, changes the two versions, and starts the update again.
+  Marcel asks to delete the old version only after a full run that reached Microsoft 365.
+- **A run with no connection takes nothing for a change of yours.** The copy is old then, so Marcel compares your drafts in the next run.
 
 ## 1.4.0 - 2027-01-01
 
