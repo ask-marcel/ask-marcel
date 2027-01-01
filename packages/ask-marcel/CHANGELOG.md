@@ -27,6 +27,10 @@ read is a major change.
   decisions stand by their day, the earliest first.
 - **One number, one date in Team.** Each item of a row stands one time, with its date beside its number. The last day of an item is always
   called its deadline.
+- **A way on when the file of your open work is damaged.** Marcel says how many items he can still read, and asks: keep them, put a
+  backup back, or change nothing. The damaged file always stays, under a new name. When items were lost, he looks at the last 14 days of mail
+  again, so that mails that still ask you something come back into the plan.
+- **A full disk leaves no empty lock.** Before, such a file could stop the next starts for some minutes.
 
 ## 1.4.0 - 2027-01-01
 
