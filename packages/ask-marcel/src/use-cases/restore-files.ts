@@ -10,9 +10,9 @@ import { stopRestore } from './restore-swap.ts';
 type FilesDeps = Pick<BackupDeps, 'plain' | 'files' | 'folders' | 'clock' | 'workspace' | 'home'>;
 
 export const NOTHING_CHANGED = 'Nothing is changed';
-const TURNS = Array.from({ length: 100 }, (_, at) => (at === 0 ? '' : `-${at + 1}`));
+export const TURNS = Array.from({ length: 100 }, (_, at) => (at === 0 ? '' : `-${at + 1}`));
 
-const lay = async ({ plain }: FilesDeps, target: string, data: Uint8Array): Promise<Result<true, StepError>> => {
+export const lay = async ({ plain }: FilesDeps, target: string, data: Uint8Array): Promise<Result<true, StepError>> => {
   const made = await plain.create(target, data);
   if (!made.ok) return stopRestore(made.error.kind, `cannot write ${target}: ${made.error.kind === 'disk-full' ? 'the disk is full' : made.error.message}. ${NOTHING_CHANGED}`);
   const back = await plain.read(target, data.length);

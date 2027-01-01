@@ -74,7 +74,7 @@ const OLD_STATE = ['state.json', 'runs', 'collect-last.json', 'open-plan.json', 
 // The record that is here now never stays beside a table of the zip: each person who came in since would count as taken out by the owner.
 const OLD_TABLE_STATE = TABLE_RECORDS.map(({ record }) => record);
 
-const readZipAt = async ({ plain }: RestoreDeps, zip: string): Promise<Result<Backup, StepError>> => {
+export const readZipAt = async ({ plain }: Pick<RestoreDeps, 'plain'>, zip: string): Promise<Result<Backup, StepError>> => {
   const bytes = await plain.read(zip, MOST_ZIP_BYTES);
   if (!bytes.ok) return stopRestore(bytes.error.kind, `cannot read ${zip}: ${bytes.error.message}. ${NOTHING_CHANGED}`);
   const backup = readBackup(bytes.value);
@@ -84,12 +84,12 @@ const readZipAt = async ({ plain }: RestoreDeps, zip: string): Promise<Result<Ba
   return book?.ok === false ? stopRestore('invalid-backup', `${zip}: the items in it cannot be read: ${book.error.message}. ${NOTHING_CHANGED}`) : backup;
 };
 
-const seenOf = ({ at, program, files, leftOut }: Backup, now: Date): BackupSeen => {
+export const seenOf = ({ at, program, files, leftOut }: Backup, now: Date): BackupSeen => {
   const age = Math.max(0, now.getTime() - Date.parse(at));
   return { at, program, days: Math.floor(age / MS_IN_DAY), tooOldForFirstRun: age > FIRST_RUN_DAYS * MS_IN_DAY, ...contentOf(files), leftOut };
 };
 
-const isRunOpen = async (deps: RestoreDeps): Promise<boolean> => (await isPlanMade(deps)) || isAtWork({ ...deps, name: 'writes' });
+export const isRunOpen = async (deps: Omit<RestoreDeps, 'makeBackup' | 'alone'>): Promise<boolean> => (await isPlanMade(deps)) || isAtWork({ ...deps, name: 'writes' });
 
 const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1, -'.md'.length);
 
