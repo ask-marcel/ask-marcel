@@ -31,7 +31,7 @@ Only with the owner in the chat. In phase 1, and in any run without him, only sa
    - "Put the backup of <day> back", only with `backup`.
    - "Change nothing now", for example because a backup is in another place.
 
-   `advice` names the one that stands first, with "(Recommended)": `keep` the first, `backup` the second. With `backup`, say why: "The backup has each item that I can still read, and nothing was written after it", or with `readable.all: 0` "I can read nothing any more, and the backup has <backup.items.all> items. What is newer than it is missing there".
+   `advice` names the one that stands first, with "(Recommended)": `keep` the first, `backup` the second. With `backup`, say why: "The backup has each item that I can still read, and I know of nothing newer", or with `readable.all: 0` "I can read nothing any more, and the backup has <backup.items.all> items". With `newerPlan`, never say that the backup is complete. Say: "My last plan is newer than this backup. After it is back, I take the newer work from the plan." Then do that right after the restore, before any new item: each open row of `newerPlan` that the backup does not have comes back with an `add` and its old `id`, as in the next section.
 3. Do what he chose. No clear answer changes nothing: it is "Change nothing now".
    - Keep: run the same command with `--apply`. Then tell him `kept`, the damaged file under its new name. With `renumbered`, name both numbers of each pair: it can be the same work two times.
    - Nothing now: make the folder `<workspace>/backups/` when it is not there. Then say "I changed nothing, and I make no plan while the file is damaged. Your mail questions work as usual. With a backup from another place, put it into <full path of this folder> and start me again. I ask you again at the next start." Then stop.
@@ -41,10 +41,10 @@ Only with the owner in the chat. In phase 1, and in any run without him, only sa
 
 ### When the file is not there, or a folder is in its place
 
-`itemsUnread` says it. A new work folder has no such message. Never begin with an empty list by yourself.
+`itemsUnread` says it, and `items` and `plan` stop with the cause `items-missing`, also in phase 2. A new work folder has no such message. Never begin with an empty list by yourself.
 
 - **A folder in its place:** the program changes nothing. Ask the owner to move this folder, or do it after his clear yes: to a new name beside it, never delete it. Then run step 1 again.
-- **The file is not there:** steps 1 to 5 above, with other words. `lastList` is the list of the last run (`at`), and `readable` counts it. Say: "The file with your open work is gone. I have the list of my run of <day of lastList.at>, with <readable.all> open items." Then the parts on the backup, and "What shall I do?" The first choice is "Take the list of <day>": `--apply`. With `lastList: null`, say "I have no list of it, but your last plan still shows the work", and the first choice is "Start with an empty list, and fill it from my last plan". In "Change nothing now", say "missing" and not "damaged".
+- **The file is not there:** steps 1 to 5 above, with other words. `lastList` is the list of the last run (`at`), and `readable` counts it. Say: "The file with your open work is gone. I have the list of my run of <day of lastList.at>, with <readable.all> open items." With `readable.all: 0`, all was closed in that list: say so, and never bring back the work of an older one. Then the parts on the backup, and "What shall I do?" The first choice is "Take the list of <day>": `--apply`. With `lastList: null`, say "I have no list of it, but your last plan still shows the work", and the first choice is "Start with an empty list, and fill it from my last plan". In "Change nothing now", say "missing" and not "damaged".
 - After `--apply`, also read `lastPlan`, as in the next section: it is newer than the list.
 
 ## The look at the last 14 days
