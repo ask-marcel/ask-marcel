@@ -15,6 +15,7 @@ export type PlanSummaryView = {
   readonly leftOut?: ReadonlyArray<string>;
   readonly slowPlugins?: string;
   readonly firstPage?: 'chosen' | 'by date';
+  readonly chooseRows?: string;
   readonly oldWords?: ReadonlyArray<string>;
 };
 

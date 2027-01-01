@@ -159,7 +159,7 @@ Mail drafts and Teams texts need no yes. The tasks, calendar drafts and moves wa
 
 ### 10. Plan file and registers
 
-Write the plan (`references/plan-commands.md`), and obey the rule plugins of this step (`steps: plan`).
+Write the plan (`references/plan-commands.md`), and obey the rule plugins of this step (`steps: plan`). In each plan, choose the rows of the first page (`firstPage`). When the answer gives `chooseRows`, do it.
 
 Read the Inbox, Sent Items and the drafts again right before the last write. Then update `memory/follow-ups.md` (the waiting items), `memory/key-dates.md` (new deadlines), `memory/decisions.md` (answers of this run).
 
