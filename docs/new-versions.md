@@ -28,7 +28,7 @@ For a computer where nothing may ask, set `ASKMARCEL_UPDATE_CHECK=off`.
 
 Do you use the folder on more than one computer? Update each of them.
 
-**Does the new version not work?** Ask your agent to put the version in `ask-marcel-old` back. An older version can refuse a file that the new one wrote: then it says so, and changes nothing.
+**Does the new version not work?** Ask your agent to put the version in `ask-marcel-old` back. The new version then stays in the folder `ask-marcel-aside`, beside the skills folder. Ask your agent to delete it when you do not need it: the old version does not ask. An older version can refuse a file that the new one wrote: then it says so, and changes nothing.
 
 **Do you want to go back to an older version?** Finish each undo first, say "Ask Marcel, switch off the background update", and only then install the old version.
 
