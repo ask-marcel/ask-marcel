@@ -11,6 +11,7 @@ import { deadlineWords, isDueBy, linkListOf, linksOf, sectionOf, tableOf } from 
 import type { PlanView } from './plan-view.ts';
 import { meetingsOn, messagesOf, stoppedLines } from './plan-view.ts';
 import { cutWords, withNoLinks } from './reader-words.ts';
+import { moreInRows } from './team-rows.ts';
 import { receiptBullets } from './receipt-view.ts';
 import type { LocalTime } from './zone-time.ts';
 import { localOf, spanOf } from './zone-time.ts';
@@ -156,19 +157,24 @@ const notesOf = (page: Page): string => {
 
 const teamOf = (page: Page): string => {
   const { view, rows, local } = page;
-  const table = rows.team.map((row) => {
+  const others = moreInRows(rows.team, page.items, page.rest, local.day);
+  const table = rows.team.map((row, at) => {
     const items = row.ids.flatMap((id) => page.items.get(id) ?? []);
-    const more = row.more === undefined ? '' : `, +${row.more} more`;
+    const [count = 0] = others.slice(at);
+    const more = count === 0 ? '' : `, +${count} more`;
     return [row.who, `${textOf(row.text, items)}${datesOf(items, local.day)}${more}`, row.ids.map((id) => `#${id}`).join(' ')];
   });
   const texts = view.textsFile === undefined ? '' : `The texts are ready to post: [${view.textsFile}](${view.textsFile}).`;
   const more = countLine('Also to chase today or late', dueOf(page, ['waiting']).length, 'Waiting on others');
-  const body = blocksOf([texts, table.length === 0 ? '' : tableOf(['Who', 'What', 'Items'], table), more]);
+  const body = blocksOf([texts, table.length === 0 ? '' : tableOf(['Who', 'What', 'Items'], table), more, ask]);
   return body === '' ? '' : sectionOf('Team', body);
 };
 
 // The sections that a plugin asked for stand only in the annex: one line names them, so that the owner knows that they are there.
 // A title with no space is one word, however long it is, so the letters count too.
+  // With no row, nothing else says what the owner can do with them.
+  const first = rows.team.length === 0 ? dueOf(page, ['waiting']).slice(0, 1) : [];
+  const ask = first.map(({ id }) => `To chase somebody, say the number in the chat, for example "chase #${id}": I write the text, and you send it.`).join('');
 const shortTitle = (title: string): string => {
   const text = cutWords(oneLine(withNoLinks(title)), WORDS.title);
   const letters = [...text];
