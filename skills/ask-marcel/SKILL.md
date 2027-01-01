@@ -14,13 +14,13 @@ Sends nothing. Deletes need a yes.
 | **A run**: the name Ask Marcel together with an order to run, or to make or update the owner's daily plan. "first Ask Marcel run", "run Ask Marcel phase 1", "continue Ask Marcel". | Read `INSTRUCTIONS.md` in full. |
 | **One question** about Microsoft 365, or **one mail**. With or without the name. | Read `references/one-question.md`. Do not read `INSTRUCTIONS.md`. |
 | **The background update**: is it on, switch on, pause, off. Or a plan each morning: start no run. | Read `references/background.md`. |
-| **An install**, update, old version back, no program. | `INSTALL.md`. With no zip: `references/update.md`. |
+| **An install**, update, old version back, no program. | `INSTALL.md`. With no zip: `references/update.md`. Back: `references/old-version.md`. |
 | **To sign in, or remove Ask Marcel.** | Read `references/background.md`, section 5. |
 | **A backup.** | Read `references/backup.md`. |
 | **To switch on a plugin.** | Read `references/plugins.md`, section 1. |
 | **To add a plugin** ("add the plugin week-ahead", "which plugins can I add?"). | Read `references/catalog.md`. |
 | **To make, change or list plugins.** | Read `references/offer.md`. |
-| **The name alone.** | Ask what he wants. Start nothing before the answer. |
+| **The name alone.** | Ask him. Start nothing before the answer. |
 
 - Switch off a plugin: `references/offer.md`.
 - When you are not sure, it is a question: start no run.
