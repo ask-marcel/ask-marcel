@@ -21,12 +21,14 @@ For a computer where nothing may ask, set `ASKMARCEL_UPDATE_CHECK=off`.
 1. Did you make a scheduled task for Ask Marcel? Pause it. Wait until no run is in progress, and close the files of the copy.
 2. Delete the old zip in your Downloads folder. Then download the new one from [www.ask-marcel.com](https://www.ask-marcel.com/#install), do not unzip it, and [compare its fingerprint](releases.md#1-compare-the-fingerprint).
 3. Open the same folder as before in your AI agent (in the Claude desktop app: **Code** tab, **Local**), drop the zip into the message box, and write: "Install this skill."
-4. Your agent asks where to install, says that the program has no signature yet, and asks if the new one may take the place of the old one. It can be more than one question: read each one. Without your yes, the old version stays. It compares and checks the new version before it touches the old one, and deletes the old folder `ask-marcel` last. Your copy, your plan, your plugins and your sign-in are in other places: they stay.
+4. Your agent asks where to install, says that the program has no signature yet, and asks if the new one may take the place of the old one. It can be more than one question: read each one. Without your yes, the old version stays. It compares and checks the new version before it touches the old one, and keeps one old version in the folder `ask-marcel-old`, beside the skills folder: the version before, or the one that is there already from an earlier update. After a full run with the new version, Marcel asks if he may delete it. Your copy, your plan, your plugins and your sign-in are in other places: they stay.
 5. Open a new session in the same folder, and say "run Ask Marcel". Then start your scheduled task again. At the end of this first run, Marcel can ask if he may keep your copy up to date by himself: [the background update](background-update.md).
 
 **Did it stop in the middle?** The old version stays, or comes back to its place. Your agent tells you where the unpacked new folder is, and offers to delete it.
 
 Do you use the folder on more than one computer? Update each of them.
+
+**Does the new version not work?** Ask your agent to put the version in `ask-marcel-old` back. An older version can refuse a file that the new one wrote: then it says so, and changes nothing.
 
 **Do you want to go back to an older version?** Finish each undo first, say "Ask Marcel, switch off the background update", and only then install the old version.
 
