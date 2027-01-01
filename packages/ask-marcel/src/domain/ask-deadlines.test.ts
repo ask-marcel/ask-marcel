@@ -61,6 +61,8 @@ describe('the items whose deadline nobody looked for yet', () => {
     ];
 
     expect(askDeadlines(items, TODAY)).toEqual({ noDeadlineYet: [3, 2] });
+    // An entry that does not say its day at all is no item of the file.
+    expect(askDeadlines([...items, { id: 5 }], TODAY)).toEqual({ noDeadlineYet: [3, 2] });
   });
 
   it('are not asked for when each has an answer, or when there is no item', () => {
