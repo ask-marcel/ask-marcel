@@ -1,7 +1,7 @@
 import type { Backup, BackupFile, LeftOut } from '../domain/backup-file.ts';
 import { isWholeRecord, MOST_BACKUP_BYTES, readBackup, textIn } from '../domain/backup-file.ts';
 import { partOf, TABLE_RECORDS } from '../domain/backup-list.ts';
-import { itemsFaultOf } from '../domain/items.ts';
+import { itemsFaultOf, parseItemBook, renderItemBook } from '../domain/items.ts';
 import { ANSWERS_FILE, answersText, answersTogether, isWholeAnswers, parseAnswers } from '../domain/new-places.ts';
 import { approvalsText, parseApprovals, parseRefusals } from '../domain/plugin-approval.ts';
 import type { Result } from '../domain/result.ts';
@@ -12,6 +12,7 @@ import type { BackupAsks, BackupContent, BackupDeps, BackupMade, MakeBackup } fr
 import { backupPlace, contentOf } from './backup.ts';
 import type { BackupParts } from './backup-parts.ts';
 import { backupPartsOf } from './backup-parts.ts';
+import { freeNumberAt, itemsFaultAt } from './lost-items.ts';
 import { isPlanMade } from './open-plan.ts';
 import type { Processes } from './ports/processes.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -148,6 +149,15 @@ const withPresentAnswers = async ({ files, home }: RestoreDeps, coming: Readonly
   return ok([...coming.filter((file) => file !== old), { path: ANSWERS_FILE, data: new TextEncoder().encode(answersText(together)) }]);
 };
 
+// The items of the backup take the place of a file that is damaged or gone. New work must not get a number that the last plan still
+// shows for another item, so the next number is over each one that is known. With a good file here, the backup comes as it is.
+const withFreeNumbers = async (deps: RestoreDeps, file: BackupFile): Promise<BackupFile> => {
+  const book = parseItemBook(textIn(file.data) ?? '');
+  if (!book.ok || (await itemsFaultAt(deps)) === undefined) return file;
+  const nextId = await freeNumberAt(deps);
+  return nextId <= book.value.nextId ? file : { ...file, data: new TextEncoder().encode(renderItemBook({ ...book.value, nextId })) };
+};
+
 // Each path that changes: the items, the memory as one folder, the plugins one by one, and the old state, which only goes away.
 const swapsOf = async ({ folders, home }: RestoreDeps, coming: ReadonlyArray<BackupFile>): Promise<Result<ReadonlyArray<Swap>, StepError>> => {
   const incoming = new Set(coming.map(({ path }) => (isMemory(path) ? 'memory' : path)));
@@ -180,7 +190,8 @@ const changeOf = async (deps: RestoreDeps, backup: Backup): Promise<Result<Chang
   if (!approvals.ok) return approvals;
   const records = await withPresentAnswers(deps, recordsIn(backup));
   if (!records.ok) return records;
-  const coming = [...files.filter(({ path }) => path === 'items.json' || isMemory(path)), ...records.value, ...plugins, ...approvals.value];
+  const items = await Promise.all(files.filter(({ path }) => path === 'items.json').map(async (file) => withFreeNumbers(deps, file)));
+  const coming = [...items, ...files.filter(({ path }) => isMemory(path)), ...records.value, ...plugins, ...approvals.value];
   const swaps = await swapsOf(deps, coming);
   return swaps.ok ? ok({ coming, swaps: swaps.value, news }) : swaps;
 };
