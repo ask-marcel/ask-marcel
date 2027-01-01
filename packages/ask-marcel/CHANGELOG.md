@@ -4,7 +4,7 @@ All notable changes of the ask-marcel package. The version follows semantic vers
 change to the JSON output of a command, or to the workspace files, that an older skill text cannot
 read is a major change.
 
-## 1.4.0 - not public yet
+## 1.4.0 - 2027-01-01
 
 - **Fewer sign-in windows.** When Microsoft asked for your password or your phone and you did not sign in, the background update and the
   morning plan open no window again until you did. Before, the next one could come some hours later, each with a request to your phone.
