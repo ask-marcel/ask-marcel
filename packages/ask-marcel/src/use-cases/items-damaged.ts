@@ -11,7 +11,7 @@ import type { BackupSeen, RestoreDeps } from './backup-restore.ts';
 import { isRunOpen, readZipAt, seenOf } from './backup-restore.ts';
 import { itemsPath, notAFile, readItemBook } from './items.ts';
 import { numberAfterPlan } from './last-plan.ts';
-import { freeNumberAt, lastPlanAt, lostItemsAt } from './lost-items.ts';
+import { lastPlanAt, lostItemsAt, numberAfterTraces } from './lost-items.ts';
 import { lookBackPath } from './look-back.ts';
 import type { FilesError } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -64,23 +64,33 @@ const countsOf = (items: ReadonlyArray<Item>): Counts => ({ all: items.length, o
 // `data`: the damaged file, when there is one.
 type Damage = { readonly seen: Seen; readonly data: Uint8Array | undefined; readonly rescued: RescuedItems };
 
+// New work, and an item with a new number, get no number that the last plan, a list of a run or the newest backup still shows for other
+// work. A plan that is there and cannot be read stops the repair: its numbers are not known.
+const freeOf = async (deps: DamagedDeps, { book }: Backups): Promise<Result<number, StepError>> => {
+  const plan = await numberAfterPlan(deps.files, deps.workspace);
+  if (!plan.ok) return stop('plan-unread', `the last plan cannot be read now: ${plan.error}. Try again, or move this plan to another folder`);
+  return ok(Math.max(await numberAfterTraces(deps), ...book.map(({ id }) => id + 1)));
+};
+
 // The list of a run has only the open items, and it is older than the last changes: something is lost in any case.
-const missingOf = async (deps: DamagedDeps, file: string): Promise<Result<Damage, StepError>> => {
+const missingOf = async (deps: DamagedDeps, file: string, backups: Backups): Promise<Result<Damage, StepError>> => {
+  const free = await freeOf(deps, backups);
+  if (!free.ok) return free;
   const lost = await lostItemsAt(deps);
   if (lost === undefined) return stop('no-items', `there is no file ${file}: no open work was written in this folder yet`);
   const { reason, lastList, plan = null, highest } = lost;
-  const rescued = { ...rescueItems(lastList?.text ?? '', highest + 1), isAtLeast: true };
+  const rescued = { ...rescueItems(lastList?.text ?? '', highest + 1, free.value), isAtLeast: true };
   const places = { lastList: lastList === undefined ? null : { file: lastList.file, at: lastList.at }, lastPlan: plan };
   const seen = { file, damaged: reason, readable: countsOf(rescued.items), lost: rescued.lost, lostAtLeast: true, renumbered: rescued.renumbered, ...places };
   return ok({ seen, data: undefined, rescued });
 };
 
-const damageOf = async (deps: DamagedDeps): Promise<Result<Damage, StepError>> => {
-  const { files, folders, plain, home, workspace } = deps;
+const damageOf = async (deps: DamagedDeps, backups: Backups): Promise<Result<Damage, StepError>> => {
+  const { files, folders, plain, home } = deps;
   const file = itemsPath(home);
   const kind = await folders.kindOf(file);
   if (!kind.ok) return stop(kind.error.kind, `cannot look at ${file}: ${kind.error.message}`);
-  if (kind.value === 'none') return missingOf(deps, file);
+  if (kind.value === 'none') return missingOf(deps, file, backups);
   if (kind.value === 'folder') return stop('not-a-file', notAFile(file));
   const book = await readItemBook(files, home);
   if (book.ok) return stop('not-damaged', `the open work in ${file} can be read, so there is nothing to repair`);
@@ -88,9 +98,8 @@ const damageOf = async (deps: DamagedDeps): Promise<Result<Damage, StepError>> =
   if (book.error.cause !== 'invalid-items') return stop(book.error.cause, `cannot read ${file}: ${book.error.message}`);
   const data = await plain.read(file, MOST_BACKUP_BYTES);
   if (!data.ok) return stop(data.error.kind, `cannot read ${file}: ${data.error.message}`);
-  // New work, and an item with a new number, get no number that the last plan still shows for other work.
-  const free = await numberAfterPlan(files, workspace);
-  if (!free.ok) return stop('plan-unread', `the last plan cannot be read now: ${free.error}. Try again, or move this plan to another folder`);
+  const free = await freeOf(deps, backups);
+  if (!free.ok) return free;
   const rescued = rescueItems(new TextDecoder().decode(data.value), 1, free.value);
   const { items, lost, isAtLeast, renumbered } = rescued;
   return ok({ seen: { file, damaged: book.error.message, readable: countsOf(items), lost, lostAtLeast: isAtLeast, renumbered }, data: data.value, rescued });
@@ -161,23 +170,20 @@ const writeList = async (deps: DamagedDeps, { items, nextId }: RescuedItems, kep
 
 const keepReadable = async (deps: DamagedDeps): Promise<Result<DamagedDone, StepError>> => {
   // Read again under the lock: another start can have put a good file there.
-  const damage = await damageOf(deps);
+  const backups = await backupsOf(deps);
+  const damage = await damageOf(deps, backups);
   if (!damage.ok) return damage;
   if (await isRunOpen(deps)) return stop('run-open', 'a run of Ask Marcel is open in this folder. End it, or wait two hours after its start, then try again');
-  const { backupsUnread, book } = await backupsOf(deps);
-  const waits = backupsUnread.filter(({ isLater }) => isLater);
+  const waits = backups.backupsUnread.filter(({ isLater }) => isLater);
   if (waits.length > 0) {
     const names = waits.map(({ file, reason }) => `${file} (${reason})`).join(', ');
     return stop('backup-unread', `a backup cannot be read now: ${names}. Try again, or move it out of ${deps.workspace}/backups`);
   }
   const { seen, data, rescued } = damage.value;
-  // New work gets no number that the last plan, a list of a run or the backup still shows for other work.
-  const free = await freeNumberAt(deps);
   const kept = data === undefined ? ok(null) : await keepDamaged(deps, data);
   if (!kept.ok) return kept;
   const lookBack = rescued.lost > 0 || rescued.isAtLeast;
-  const nextId = Math.max(rescued.nextId, free, ...book.map(({ id }) => id + 1));
-  const written = await writeList(deps, { ...rescued, nextId }, kept.value, lookBack);
+  const written = await writeList(deps, rescued, kept.value, lookBack);
   if (!written.ok) return written;
   deps.logger.info('items.rescued', { readable: seen.readable.all, lost: seen.lost, renumbered: seen.renumbered.length, lookBack });
   return ok({ applied: true, ...seen, kept: kept.value, lookBack });
@@ -214,11 +220,12 @@ const adviceOf = async (deps: DamagedDeps, damage: Damage, { backup, book }: Bac
 };
 
 const look = async (deps: DamagedDeps): Promise<Result<DamagedShown, StepError>> => {
-  const damage = await damageOf(deps);
+  const backups = await backupsOf(deps);
+  const damage = await damageOf(deps, backups);
   if (!damage.ok) return damage;
-  const { book, ...backups } = await backupsOf(deps);
-  const advice = await adviceOf(deps, damage.value, { ...backups, book });
-  return ok({ applied: false, ...damage.value.seen, ...backups, ...advice, runOpen: await isRunOpen(deps) });
+  const { backup, backupsUnread } = backups;
+  const advice = await adviceOf(deps, damage.value, backups);
+  return ok({ applied: false, ...damage.value.seen, backup, backupsUnread, ...advice, runOpen: await isRunOpen(deps) });
 };
 
 // With no `apply`, it shows what is wrong and what can still be read, and changes nothing.
