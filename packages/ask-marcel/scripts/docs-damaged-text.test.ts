@@ -10,6 +10,7 @@ it.each([
   ['a lost point can stay lost', 'guide.md', 'A point that stands in none of them does not come back.'],
   ['a kept point can be wrong', 'guide.md', 'Look at the points that he kept too: in rare cases, two of them can be mixed into one.'],
   ['one old version stays', 'new-versions.md', 'keeps one old version in the folder `ask-marcel-old`'],
+  ['the version that was put aside stays', 'new-versions.md', 'The new version then stays in the folder `ask-marcel-aside`'],
 ])('the docs say it: %s', (_what, file, words) => {
   expect(textOf(file)).toContain(words);
 });
