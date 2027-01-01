@@ -46,6 +46,20 @@ it('the new version must print its number before the version that worked until t
   expect(update).toContain('do as when step 3 fails: the version that worked until now is still in `<new>/old/`');
 });
 
+it('a Mac that blocks the first start does not count as a new version that does not work', () => {
+  const blocked = update.indexOf('"Permission denied", or a Mac that blocks it, is no fault of the program: do the lines "Linux, Mac" and "Mac" of `INSTALL.md`, "Both cases"');
+  const install = textOf('INSTALL.md');
+
+  expect(blocked).toBeGreaterThan(update.indexOf('Then start the new program with `--version`'));
+  expect(blocked).toBeLessThan(update.indexOf('the version that worked until now is still in `<new>/old/`'));
+  for (const held of ['## Both cases', '| Linux, Mac | `chmod +x', '| Mac | macOS can block it']) expect(install).toContain(held);
+});
+
+it('a new session finds the batch of an undo', () => {
+  expect(textOf('references', 'writes.md')).toContain('With no id, for exit 3, and for the plan after it: `write-help.md`, section 3.');
+  expect(textOf('references', 'write-help.md')).toContain('each `<workspace>/.marcel/writes/<id>.json` is a batch');
+});
+
 it('a new session finds the undo, and after it the plan does not propose the same move again', () => {
   expect(textOf('SKILL.md')).toContain('Undo a write: `references/writes.md`');
   const help = textOf('references', 'write-help.md');
@@ -53,8 +67,11 @@ it('a new session finds the undo, and after it the plan does not propose the sam
   expect(help).toContain('Take one of `otherMoves` out, and put it nowhere');
 });
 
-it('an item in the list and in the last plan takes what the plan shows', () => {
-  expect(textOf('references', 'start-check.md')).toContain('with an `update`, give it the title, the date and the kind that the plan shows');
+it('an item in the list and in the last plan takes what the plan shows, when the plan is the newer one', () => {
+  const text = textOf('references', 'start-check.md');
+  expect(text).toContain('Only when the plan was made after `lastList.at`');
+  expect(text).toContain('with an `update`, give the item the title, the date and the kind that the plan shows. The title is without the words of the deadline and the links.');
+  expect(text).toContain('With an older plan, only the list counts');
 });
 
 it('the way back: a fixed question on what to take back, the wait at the move, and what to try after a failure', () => {
