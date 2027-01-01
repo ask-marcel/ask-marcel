@@ -11,7 +11,7 @@ import type { BackupSeen, RestoreDeps } from './backup-restore.ts';
 import { isRunOpen, readZipAt, seenOf } from './backup-restore.ts';
 import { itemsPath, notAFile, readItemBook } from './items.ts';
 import { numberAfterPlan } from './last-plan.ts';
-import { lostItemsAt } from './lost-items.ts';
+import { freeNumberAt, lastPlanAt, lostItemsAt } from './lost-items.ts';
 import { lookBackPath } from './look-back.ts';
 import type { FilesError } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -45,8 +45,9 @@ type UnreadBackup = { readonly file: string; readonly reason: string; readonly i
 type Backups = { readonly backup: FoundBackup | null; readonly backupsUnread: ReadonlyArray<UnreadBackup>; readonly book: ReadonlyArray<Item> };
 
 // `advice`: the choice to recommend. `backup`: nothing can be read, or it has each item that can still be read and nothing was written
-// after it.
-export type DamagedShown = Seen & Omit<Backups, 'book'> & { readonly applied: false; readonly advice: 'keep' | 'backup'; readonly runOpen: boolean };
+// after it. `newerPlan`: the last plan, when it is newer than the backup, or when its time is not known.
+type Advice = { readonly advice: 'keep' | 'backup'; readonly newerPlan?: string };
+export type DamagedShown = Seen & Omit<Backups, 'book'> & Advice & { readonly applied: false; readonly runOpen: boolean };
 export type DamagedDone = Seen & {
   readonly applied: true;
   // The damaged file under its new name. Null: there was no file.
@@ -163,31 +164,53 @@ const keepReadable = async (deps: DamagedDeps): Promise<Result<DamagedDone, Step
   const damage = await damageOf(deps);
   if (!damage.ok) return damage;
   if (await isRunOpen(deps)) return stop('run-open', 'a run of Ask Marcel is open in this folder. End it, or wait two hours after its start, then try again');
-  const { backupsUnread } = await backupsOf(deps);
+  const { backupsUnread, book } = await backupsOf(deps);
   const waits = backupsUnread.filter(({ isLater }) => isLater);
   if (waits.length > 0) {
     const names = waits.map(({ file, reason }) => `${file} (${reason})`).join(', ');
     return stop('backup-unread', `a backup cannot be read now: ${names}. Try again, or move it out of ${deps.workspace}/backups`);
   }
   const { seen, data, rescued } = damage.value;
+  // New work gets no number that the last plan, a list of a run or the backup still shows for other work.
+  const free = await freeNumberAt(deps);
   const kept = data === undefined ? ok(null) : await keepDamaged(deps, data);
   if (!kept.ok) return kept;
   const lookBack = rescued.lost > 0 || rescued.isAtLeast;
-  const written = await writeList(deps, rescued, kept.value, lookBack);
+  const nextId = Math.max(rescued.nextId, free, ...book.map(({ id }) => id + 1));
+  const written = await writeList(deps, { ...rescued, nextId }, kept.value, lookBack);
   if (!written.ok) return written;
   deps.logger.info('items.rescued', { readable: seen.readable.all, lost: seen.lost, renumbered: seen.renumbered.length, lookBack });
   return ok({ applied: true, ...seen, kept: kept.value, lookBack });
 };
 
-const adviceOf = async ({ folders }: DamagedDeps, { seen, rescued }: Damage, { backup, book }: Backups): Promise<'keep' | 'backup'> => {
-  if (backup === null) return 'keep';
-  // An old backup is more than an empty list.
-  if (rescued.items.length === 0) return 'backup';
-  const changed = seen.lastList === undefined ? await folders.modifiedAt(seen.file) : ok(seen.lastList?.at ?? '');
+// The time of the last change in ms, or NaN when the disk does not give it: then nothing counts as older or newer.
+const changedAt = async ({ folders }: DamagedDeps, path: string): Promise<number> => {
+  const changed = await folders.modifiedAt(path);
+  return changed.ok ? Date.parse(changed.value) : Number.NaN;
+};
+
+// The last plan, when it is newer than a backup made at this time, or when its time is not known.
+const newerPlanAt = async (deps: DamagedDeps, made: number): Promise<string | undefined> => {
+  const plan = await lastPlanAt(deps);
+  if (plan === undefined) return undefined;
+  const isOlder = (await changedAt(deps, plan.path)) <= made;
+  return isOlder ? undefined : plan.path;
+};
+
+const isComplete = async (deps: DamagedDeps, { seen, rescued }: Damage, book: ReadonlyArray<Item>, made: number): Promise<boolean> => {
   const versions = new Map(book.map(({ id, updated }) => [id, updated]));
-  const hasAll = rescued.items.every(({ id, updated }) => (versions.get(id) ?? '') >= updated);
-  if (!hasAll || !changed.ok) return 'keep';
-  return Date.parse(backup.at) < Date.parse(changed.value) ? 'keep' : 'backup';
+  const changed = seen.lastList == null ? await changedAt(deps, seen.file) : Date.parse(seen.lastList.at);
+  return made >= changed && rescued.items.every(({ id, updated }) => (versions.get(id) ?? '') >= updated);
+};
+
+const adviceOf = async (deps: DamagedDeps, damage: Damage, { backup, book }: Backups): Promise<Advice> => {
+  if (backup === null) return { advice: 'keep' };
+  const made = Date.parse(backup.at);
+  const newerPlan = await newerPlanAt(deps, made);
+  // An old backup is more than an empty list. An empty list of the last run is another thing: all its work was closed.
+  const isNothingLeft = damage.rescued.items.length === 0 && damage.seen.lastList == null;
+  const isBackup = isNothingLeft || (newerPlan === undefined && (await isComplete(deps, damage, book, made)));
+  return { advice: isBackup ? 'backup' : 'keep', ...(newerPlan !== undefined && { newerPlan }) };
 };
 
 const look = async (deps: DamagedDeps): Promise<Result<DamagedShown, StepError>> => {
@@ -195,7 +218,7 @@ const look = async (deps: DamagedDeps): Promise<Result<DamagedShown, StepError>>
   if (!damage.ok) return damage;
   const { book, ...backups } = await backupsOf(deps);
   const advice = await adviceOf(deps, damage.value, { ...backups, book });
-  return ok({ applied: false, ...damage.value.seen, ...backups, advice, runOpen: await isRunOpen(deps) });
+  return ok({ applied: false, ...damage.value.seen, ...backups, ...advice, runOpen: await isRunOpen(deps) });
 };
 
 // With no `apply`, it shows what is wrong and what can still be read, and changes nothing.
