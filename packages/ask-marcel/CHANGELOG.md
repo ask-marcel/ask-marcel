@@ -16,6 +16,9 @@ read is a major change.
   longer names the draft and the task of the newer one.
 - **The plan says what was done.** After your yes to the list of changes, Marcel makes the plan again. The mail clean-up says "done", or how many
   moves are done, and a calendar draft with a new time says so. Before, both stayed "proposed" until the next run.
+- **One library that always fails does not stop the question on the old version.** After a full run that read your mailbox, Marcel asks if he
+  shall delete it.
+- **A cut program never counts as an old version.** An update, and the way back, start it one time and look at its number before they trust it.
 
 ## 1.4.1 - 2027-01-01
 

@@ -15,7 +15,7 @@ Never start a write of the batch with the write tool itself: the batch checks ea
 2. **Plan.** After the last `plan` of the run: `<ask-marcel> write plan --collect <collect-file>`. It does a dry run of each line and changes nothing in Microsoft 365. It prints `batch` (the id), `table` (the file for the owner), `planned` and `refused`. Exit 3 = some lines are refused: give each reason with the question. With `planned: 0`, there is nothing to write: ask nothing, and tell the owner each refused line.
 3. **One yes for the batch.** Check each change of the table. Then ask the question of section 8. The owner can take out lines. Only a yes to this question, for this `batch` id, permits step 4. An earlier answer, a yes for a different batch, or an answer to something else never does.
 4. **Apply.** After that yes: `<ask-marcel> write apply --batch <id>`, or `<ask-marcel> write apply --batch <id> --without 3,7` without the lines that the owner took out. Never in phase 1.
-   - Exit 3 = some lines are not done: tell the owner each line of `notDone`, as `write-help.md`, section 2, says.
+   - Exit 3 = some lines are not done: tell the owner each line of `notDone` (`write-help.md`, section 2).
    - Exit 1 = it stopped: the message gives the cause (often a sign-in, or a command that is off). Correct it, then run the same command again: it continues with the open lines.
    - **Then make the plan again.** In `plan-text.json`, correct each text that still says "proposed", or the new date of a line that is not done. Then run `plan`, also after an undo.
 5. **Undo.** `<ask-marcel> write undo --batch <id> --lines 3,7` shows what comes back for these lines. Add `--apply` to do it, after the owner's yes. For the whole batch, `--all` in place of `--lines`. Exit 3 = a line did not come back: `write-help.md`, section 3.
@@ -63,7 +63,7 @@ A yes of the owner does not change this list. A delete or a remove needs the own
 
 `changes` drops each change that `<workspace>/.marcel/writes.jsonl` names. `write apply` and `write undo` add their own lines. The main run adds one line by hand for each other write, right after it: a mail draft created or updated (from the drafts files of the helper agents: `key` is the `internetMessageId`), and each write of section 6. If the digest still shows a write of this package, drop it by hand.
 
-Line format: one JSON object, for example `{"at":"2026-11-30T09:15:00Z","kind":"mail-moved","key":"<id@example.com>","folder":"Archive"}`. `at` is the time of the write in UTC. `kind` says what the run did (`draft-created`, `mail-moved`). `key` is the `internet_message_id` of a mail or a draft. `id` is the id of a task, an event or a draft, from the answer of the write. A task or event that changed again more than 5 minutes later is news. A Planner card says no time: the digest marks its line, so compare the card with what the run wrote. Only a line with `at` after the cursor counts.
+Line format: one JSON object, for example `{"at":"2026-11-30T09:15:00Z","kind":"mail-moved","key":"<id@example.com>","folder":"Archive"}`. `at` is the time of the write in UTC. `kind`: `draft-created` or `mail-moved`. `key` is the `internet_message_id` of a mail or a draft. `id`: of a task, event or draft, from the answer of the write. A task or event that changed again more than 5 minutes later is news. A Planner card says no time: the digest marks its line, so compare the card with what the run wrote. Only a line with `at` after the cursor counts.
 
 ## 6. The separate writes
 
@@ -91,6 +91,8 @@ Each proposed move gets one level:
 | 2, one yes | The run is sure (High certainty), and no rule matches. | One line in the question for each target folder. |
 | 3, stays | The run is not sure. | The mail stays where it is. The plan shows the proposed folder beside it. No question. |
 
+**Moves with no rule.** A sure move needs no rule: a rule only saves a line in the question.
+
 **A sure move.** The run picks the target folder by its role in `folder-rules.md`, never by its name. A move is sure when the thread matches a row with High certainty. If not, it is level 3:
 
 | The thread | Target folder |
@@ -105,7 +107,7 @@ A folder with no role is never a target. With no folder for a role, skip it, and
 
 Show counts, not lists: "3 tasks, 2 calendar drafts, 12 mails to 3 folders", then one line for each target folder (the count and two example subjects), then the link to `table`. The owner can take out a folder or single lines.
 
-Phase 1 does not ask it, and does not write it in `questions.md`: phase 2 asks it one time, at step 11, for the batch that it made.
+Phase 1 does not ask it, and does not write it in `questions.md`: phase 2 asks it at step 11.
 
 **A new rule and a correction:** `learn-loop.md`, section 5.
 
