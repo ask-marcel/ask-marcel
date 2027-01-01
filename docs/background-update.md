@@ -13,15 +13,15 @@ Ask Marcel can keep the copy up to date while you work. It asks you first, and w
 
 ## The sign-in window
 
-About once a day, a browser window for the Microsoft sign-in can open by itself, and it should close again by itself. If nobody answers it, there can be two windows a day, and three on the first day or with very long hours. All your work folders count together. When Microsoft asked for your password or your phone, no other window opens by itself until you signed in: the update waits. Do not type in it, and do not approve a sign-in request on your phone that you did not expect. When Ask Marcel says that you must sign in, say "Ask Marcel, sign in".
+About once a day, a browser window for the Microsoft sign-in can open by itself, and it should close again by itself. If nobody answers it, there can be two windows a day, and three on the first day or with very long hours. All your work folders count together. When Microsoft asked for your password or your phone, no other window opens by itself until you signed in: the update waits. Your copy then gets no new mail when the old sign-in ends, mostly within 2 hours. A window that opens without a word from Marcel closes after about 90 seconds. Do not type in it, and do not approve a sign-in request on your phone that you did not expect. When Ask Marcel says that you must sign in, say "Ask Marcel, sign in".
 
 ## When you stop using Ask Marcel
 
 When nobody used Ask Marcel for 14 days, the background update switches itself off. The days of a pause do not count. The morning plan counts as use: while it comes, the update stays on. When you come back, Ask Marcel tells you and asks one time if it shall be on again, with the same days and hours. After a long holiday, you have to switch it on again.
 
-## This part is new
+## Where it ran
 
-On one Windows computer, the set-up and a first update worked. Nobody has tried it on a normal computer over a whole day yet, nobody has watched the window that opens by itself, and Linux and Mac were not tried.
+It ran for a whole working day on Linux, with a real account. That was version 1.0.0. On one Windows computer, the set-up and a first update worked.
 
 ## Your words for it
 

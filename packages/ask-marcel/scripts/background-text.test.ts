@@ -33,7 +33,7 @@ describe('the words on the background update', () => {
   it('before the yes, the question warns of the sign-in window and says how to stop', () => {
     const asked = partOf(question, 'Ask, with the hours of the owner:', 'Options:');
     const job = [
-      'This is new, and few people have tried it.',
+      // What runs on the computer, and when.
       'a job in the scheduler of your computer',
       'The job stays when your AI app is closed.',
       'while the computer is on and you are signed in to it',
@@ -44,8 +44,8 @@ describe('the words on the background update', () => {
   });
 
   it('nothing says that it was tested on each system', () => {
-    expect(orders).toContain('nobody has tried the update over a whole day, and Linux and Mac were not tried.');
-    expect(project).toContain('Nobody has tried it on a normal computer over a whole day yet');
+    expect(orders).toContain('it ran for one day on Linux with version 1.0.0');
+    expect(project).toContain('It ran for a whole working day on Linux, with a real account.');
   });
 
   it('the owner can say it with no run: the entry of the skill sends to this page', () => {

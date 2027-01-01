@@ -24,5 +24,3 @@ The old test versions `test-1` and `test-2` do not know these words, and have no
 Then delete the folder with the program: `%LOCALAPPDATA%\ask-marcel` on Windows, `~/.local/share/ask-marcel` on Linux and Mac.
 
 To end the sign-in with no program, delete `~/.ask-marcel/token-cache.json` and `~/.ask-marcel/browser-profile/`.
-
-We have not tried the way for Windows on a real computer.
