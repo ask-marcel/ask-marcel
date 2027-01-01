@@ -1,0 +1,80 @@
+import type { Item } from './items.ts';
+import { itemOf } from './items.ts';
+import { jsonFieldsOf } from './utilities/json-fields.ts';
+
+// What can still be read of a damaged item file (`items-damaged.ts`). An item is whole, or it is left out: none is repaired or guessed.
+
+// Two different items had one number, for example with an old piece of the file. This one has a new number now.
+export type Renumbered = { readonly was: number; readonly now: number };
+export type RescuedItems = {
+  // `nextId`: the number after the last one that is seen, so that no number of an old plan comes back for other work.
+  readonly nextId: number;
+  readonly items: ReadonlyArray<Item>;
+  // So many items at most cannot be read: a number can have been left free. With `isAtLeast`, it can be more: the start of the file,
+  // which has the next number, is damaged too.
+  readonly lost: number;
+  readonly isAtLeast: boolean;
+  readonly renumbered: ReadonlyArray<Renumbered>;
+};
+
+// The form in which the program writes the file: each item from a line with this start to a line with this end.
+const [START, END] = ['    {', /^ {4}\},?$/];
+// Nine digits at most: a number that the damage made very long must not become the next one.
+const MOST_ID = 999_999_999;
+const NEXT = /"nextId": ?(\d{1,9})(?!\d)/;
+const IDS = /"id": ?(\d{1,9})(?!\d)/g;
+
+const blocksIn = (text: string): ReadonlyArray<string> => {
+  const blocks: string[] = [];
+  let open: string[] | undefined;
+  for (const line of text.split(/\r?\n/)) {
+    if (line === START) open = [];
+    if (open === undefined) continue;
+    const isEnd = END.test(line);
+    open.push(isEnd ? '}' : line);
+    if (!isEnd) continue;
+    blocks.push(open.join('\n'));
+    open = undefined;
+  }
+  return blocks;
+};
+
+const wholeIn = (values: ReadonlyArray<unknown>): ReadonlyArray<Item> =>
+  values.map((value) => itemOf(value)).filter((item) => item !== undefined && item.id <= MOST_ID) as ReadonlyArray<Item>;
+
+// When the damage took the end of one item and the start of the next one, the rest can look like one item. Then a field stands there twice.
+const FIELD = /^ {6}"/gm;
+const fieldsOf = (block: string): Readonly<Record<string, unknown>> => {
+  const fields = jsonFieldsOf(block);
+  return block.matchAll(FIELD).toArray().length === Object.keys(fields).length ? fields : {};
+};
+
+// Of the items with one number: each different one a single time, the one with the later change first.
+const versionsOf = (items: ReadonlyArray<Item>): ReadonlyArray<Item> =>
+  items.filter((item, at) => items.slice(0, at).every((earlier) => !Bun.deepEquals(earlier, item))).toSorted((one, other) => other.updated.localeCompare(one.updated));
+
+type Numbered = Pick<RescuedItems, 'items' | 'nextId' | 'renumbered'>;
+const withOwnNumbers = (items: ReadonlyArray<Item>, nextId: number): Numbered => {
+  const versions = Map.groupBy(items, ({ id }) => id)
+    .values()
+    .map((same) => versionsOf(same))
+    .toArray();
+  const others = versions.flatMap((same) => same.slice(1));
+  return {
+    items: [...versions.flatMap((same) => same.slice(0, 1)), ...others.map((item, at) => ({ ...item, id: nextId + at }))],
+    nextId: nextId + others.length,
+    renumbered: others.map(({ id }, at) => ({ was: id, now: nextId + at })),
+  };
+};
+
+export const rescueItems = (text: string): RescuedItems => {
+  const { items: listed } = jsonFieldsOf(text);
+  const isList = Array.isArray(listed);
+  const whole = wholeIn(isList ? listed : blocksIn(text).map((block) => fieldsOf(block)));
+  const next = NEXT.exec(text)?.[1];
+  const seen = Math.max(0, ...Array.from(text.matchAll(IDS), ([, digits]) => Number(digits)));
+  const nextId = Math.max(Number(next ?? 1), seen + 1);
+  // With the whole list there, only an item in it can be lost, and not a number that was free before.
+  if (isList) return { ...withOwnNumbers(whole, nextId), lost: listed.length - whole.length, isAtLeast: false };
+  return { ...withOwnNumbers(whole, nextId), lost: nextId - 1 - new Set(whole.map(({ id }) => id)).size, isAtLeast: next === undefined };
+};
