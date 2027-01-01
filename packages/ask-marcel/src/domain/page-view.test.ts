@@ -259,7 +259,9 @@ describe('what the first page never hides', () => {
 
     expect(sectionIn(page, 'Now')).toContain('| #1 | Call the bank (due 2026-12-10) |  |\n| #2 | B (due 2026-12-01, late) |  |\n| #3 | C |  |');
     expect(sectionIn(page, 'Notes to self')).toBe('- #4 D (due 2026-12-11)');
-    expect(sectionIn(page, 'Team')).toContain('| Ann | Three points (#5 due 2026-12-02, late; #7 due 2026-12-12) | #5 #6 #7 |\n| Bob | The order (due 2026-12-03, late) | #8 |');
+    expect(sectionIn(page, 'Team')).toContain(
+      '| Ann | Three points | #5 (due 2026-12-02, late), #6 (today), #7 (due 2026-12-12) |\n| Bob | The order | #8 (due 2026-12-03, late) |'
+    );
   });
 
   it('a row of Team keeps the warnings of its items', () => {

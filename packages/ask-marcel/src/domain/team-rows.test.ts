@@ -18,7 +18,7 @@ describe('a person with many items', () => {
   it('has a row with three of them, the near deadline first, and the count of the others', () => {
     const page = pageOf({ items: [...waiting(1, 23, 'Kim'), itemOf(99, { kind: 'waiting', who: 'Kim', title: 'Ask 99', deadline: TOMORROW }), ...LATER] });
 
-    expect(teamIn(page)).toEqual(['| Kim | Ask 99; Ask 23; Ask 22 (#99 deadline 2026-12-09; #23 due 2026-11-23, late; #22 due 2026-11-22, late), +21 more | #99 #23 #22 |']);
+    expect(teamIn(page)).toEqual(['| Kim | Ask 99; Ask 23; Ask 22 | #99 (deadline 2026-12-09), #23 (due 2026-11-23, late), #22 (due 2026-11-22, late), +21 more |']);
     expect(page).toContain('Also to chase today or late: **21**, in the');
     expect(rowIds(page).length + countsIn(page)).toBe(24 + LATER.length);
   });
@@ -28,7 +28,7 @@ describe('a person with many items', () => {
 
     const [five, three] = [pageOf({ items: [...near, ...LATER] }), pageOf({ items: [...waiting(1, 3, 'Kim'), ...LATER] })].map((page) => teamIn(page)[0]);
 
-    expect(five).toEndWith('| #1 #2 #3 #4 #5 |');
+    expect(five).toContain('Ask 5 | #1 (deadline 2026-12-08), #2 (deadline 2026-12-08), #3 (');
     expect([five, three].join('\n')).not.toContain('more');
   });
 
@@ -37,7 +37,7 @@ describe('a person with many items', () => {
     const items = [...waiting(1, 23, 'Kim'), itemOf(24, { kind: 'waiting', who: 'Kim', deadline: TOMORROW }), ...LATER];
     const page = pageOf({ items, text: textWith({ team: [{ who: 'Kim', ids, text: 'Ask for the open answers' }] }) });
 
-    expect(teamIn(page)).toEqual(['| Kim | Ask for the open answers (#24 deadline 2026-12-09; #1 due 2026-11-01, late; #2 due 2026-11-02, late), +21 more | #24 #1 #2 |']);
+    expect(teamIn(page)).toEqual(['| Kim | Ask for the open answers | #24 (deadline 2026-12-09), #1 (due 2026-11-01, late), #2 (due 2026-11-02, late), +21 more |']);
   });
 });
 
@@ -139,4 +139,12 @@ describe('the near deadlines of a page that is full', () => {
     expect(page).not.toContain('no row here');
     expect(pageOf({ items, ...facts })).toContain('and the day of the delivery (due');
   });
+});
+
+it('an item with no date says so beside one with a date', () => {
+  const items = [itemOf(1, { kind: 'waiting', due: null }), itemOf(2, { kind: 'waiting', due: '2026-12-20', deadline: '2026-12-30' }), ...LATER];
+
+  const page = pageOf({ items, text: textWith({ team: [{ who: 'Kim', ids: [1, 2], text: 'Two points' }] }) });
+
+  expect(teamIn(page)).toEqual(['| Kim | Two points | #1 (no date), #2 (due 2026-12-20) |']);
 });

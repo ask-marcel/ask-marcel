@@ -25,6 +25,8 @@ read is a major change.
 - **The near deadlines over 7 stand in a short list** under the rows of "Now", with the words "Also due by tomorrow".
 - **`plan` names the near deadlines that have no room on the first page** (`deadlinesWithNoRow`). When the program chooses the rows, the
   decisions stand by their day, the earliest first.
+- **One number, one date in Team.** Each item of a row stands one time, with its date beside its number. The last day of an item is always
+  called its deadline.
 
 ## 1.4.0 - 2027-01-01
 
