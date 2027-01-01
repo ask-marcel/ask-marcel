@@ -53,6 +53,8 @@ When a command fails, say its reason. Never run `background off` for a failed "s
 
 When the owner asks if this was tested, say: it ran for one day on Linux with version 1.0.0, and the set-up and a first update worked on one Windows computer. We have no report from a Mac, and none of the window that opens by itself. When the window stays open or disturbs him, offer to pause the update or to switch it off.
 
+On Linux, nothing starts before the owner signs in to the computer. `loginctl enable-linger` changes that, also for his other jobs: offer it, and run it only after his yes.
+
 Offer no morning plan here. It is separate: after "switch it off" or "pause it", say that it still comes, when `memory/profile.md` has its time.
 
 ## 4. The morning plan

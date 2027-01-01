@@ -2,7 +2,7 @@
 
 [Ask Marcel](../README.md) · [Guide](guide.md)
 
-Ask Marcel can keep the copy up to date while you work. It asks you first, and without your yes nothing runs. After a yes, a job in the scheduler of your computer starts it every 30 minutes, in the hours that you chose, also when your AI app is closed. It works while the computer is on and you are signed in to it. It uses no AI, and it changes no mail, no event and no task.
+Ask Marcel can keep the copy up to date while you work. It asks you first, and without your yes nothing runs. After a yes, a job in the scheduler of your computer starts it every 30 minutes, in the hours that you chose, also when your AI app is closed. It works while the computer is on and you are signed in to it: on Linux too, the first update of a day comes only after you signed in to the computer. It uses no AI, and it changes no mail, no event and no task.
 
 **One thing it puts into Microsoft 365:** for slides or an `.rtf` file in a new mail or group post, it puts a copy in the folder `.ask-marcel-temp` of your OneDrive to make a PDF, then deletes it. When that delete fails, the copy can stay there.
 
