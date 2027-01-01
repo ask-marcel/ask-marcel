@@ -17,7 +17,9 @@ Only with the owner in the chat. In phase 1, and in any run without him, only sa
 1. Run `<ask-marcel> items --damaged --workspace <workspace>`. It changes nothing. When it stops, say its reason and change nothing by hand. With `runOpen: true`, end that run first, or wait two hours after its start.
 2. Ask one question, in his language. The parts in [ ] only when they are true:
 
-   "The file with your open work is damaged. <What is left.> [There is a backup of <day of backup.at>, <backup.days> days old, with <backup.items.all> items, <backup.items.open> of them open. It also brings back the older memory.] [I found no backup in this work folder.] [I cannot read these files in the backup folder: <file>, <reason>.] What shall I do? I never delete the damaged file."
+   "The file with your open work is damaged. <What is left.> [There is a backup of <day of backup.at>, <backup.days> days old, with <backup.items.all> items, <backup.items.open> of them open. It also brings back the older memory.] [I found no backup in this work folder.] [I found no backup that I can read.] [I cannot read these files in the backup folder: <file>, <reason>.] What shall I do? I never delete the damaged file."
+
+   "No backup in this work folder" is only for no `backup` and an empty `backupsUnread`. With files in `backupsUnread` and no `backup`, say "no backup that I can read" and name them.
 
    <What is left> is one of these. Never mix them:
    - `lostAtLeast: false`: "I can still read <readable.all> of <readable.all + lost> items, <readable.open> of them open." With `lost` over 0, also: "Up to <lost> items are lost."
@@ -30,9 +32,9 @@ Only with the owner in the chat. In phase 1, and in any run without him, only sa
    - "Change nothing now", for example because a backup is in another place.
 3. Do what he chose. No clear answer changes nothing: it is "Change nothing now".
    - Keep: run the same command with `--apply`. Then tell him `kept`, the damaged file under its new name. With `renumbered`, name both numbers of each pair: it can be the same work two times.
-   - Nothing now: say "I changed nothing, and I make no plan while the file is damaged. Your mail questions work as usual. With a backup from another place, put it into `backups/` and start me again. I ask you again at the next start." Then stop.
+   - Nothing now: make the folder `<workspace>/backups/` when it is not there. Then say "I changed nothing, and I make no plan while the file is damaged. Your mail questions work as usual. With a backup from another place, put it into <full path of this folder> and start me again. I ask you again at the next start." Then stop.
    - Backup: `backup.md`, section 2, with `backup.file`. It shows what comes and what goes, and asks for its own yes.
-4. With `lookBack: true`, say: "I look again at the last 14 days of mail, your last plan, your open To Do tasks and your unsent drafts. What still asks you something comes back into the plan. Work that stands in none of them does not come back by itself."
+4. With `lookBack: true`, say: "I look again at the last 14 days of mail, your last plan, your open To Do tasks and your unsent drafts. What still asks you something comes back into the plan. Items that were closed do not come back, so it can be fewer than were lost. Work that stands in none of them does not come back by itself."
 5. Run `check` again, and go on with the run.
 
 ## The look at the last 14 days
