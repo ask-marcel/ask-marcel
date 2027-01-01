@@ -31,6 +31,7 @@ read is a major change.
   backup back, or change nothing. The damaged file always stays, under a new name. When items were lost, he looks at the last 14 days of mail
   again, so that mails that still ask you something come back into the plan.
 - **A full disk leaves no empty lock.** Before, such a file could stop the next starts for some minutes.
+- **A backup names the right reason for a damaged item file.** `backup` and `backup restore` say that the file is damaged or cut.
 
 ## 1.4.0 - 2027-01-01
 

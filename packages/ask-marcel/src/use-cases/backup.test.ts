@@ -133,7 +133,7 @@ describe('a backup of a work folder', () => {
   it('keeps an item file that cannot be read as it is, and says so; a file that is no text stays out', async () => {
     const world = backupWorld({ texts: { [`${HOME}/items.json`]: '{"nextId":', [`${HOME}/memory/b.md`]: new Uint8Array([0xff, 0xfe]) } });
 
-    expect(await make(world)).toMatchObject({ items: null, itemsUnread: 'nextId must be a whole number', leftOut: [{ path: 'memory/b.md', why: 'no-text' }] });
+    expect(await make(world)).toMatchObject({ items: null, itemsUnread: 'the file is damaged or cut', leftOut: [{ path: 'memory/b.md', why: 'no-text' }] });
     expect(inZip(world.disk)).toMatchObject({ 'items.json': '{"nextId":' });
   });
 

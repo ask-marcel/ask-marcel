@@ -1,7 +1,7 @@
 import type { Backup, BackupFile, LeftOut } from '../domain/backup-file.ts';
 import { isWholeRecord, MOST_BACKUP_BYTES, readBackup, textIn } from '../domain/backup-file.ts';
 import { partOf, TABLE_RECORDS } from '../domain/backup-list.ts';
-import { parseItemBook } from '../domain/items.ts';
+import { itemsFaultOf } from '../domain/items.ts';
 import { ANSWERS_FILE, answersText, answersTogether, isWholeAnswers, parseAnswers } from '../domain/new-places.ts';
 import { approvalsText, parseApprovals, parseRefusals } from '../domain/plugin-approval.ts';
 import type { Result } from '../domain/result.ts';
@@ -80,8 +80,8 @@ export const readZipAt = async ({ plain }: Pick<RestoreDeps, 'plain'>, zip: stri
   const backup = readBackup(bytes.value);
   if (!backup.ok) return stopRestore('invalid-backup', `${zip}: ${backup.error}. ${NOTHING_CHANGED}`);
   const items = backup.value.files.find(({ path }) => path === 'items.json');
-  const book = items === undefined ? undefined : parseItemBook(textIn(items.data) ?? '');
-  return book?.ok === false ? stopRestore('invalid-backup', `${zip}: the items in it cannot be read: ${book.error.message}. ${NOTHING_CHANGED}`) : backup;
+  const fault = items === undefined ? undefined : itemsFaultOf(textIn(items.data) ?? '');
+  return fault === undefined ? backup : stopRestore('invalid-backup', `${zip}: the items in it cannot be read: ${fault}. ${NOTHING_CHANGED}`);
 };
 
 export const seenOf = ({ at, program, files, leftOut }: Backup, now: Date): BackupSeen => {
