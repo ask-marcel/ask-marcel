@@ -30,6 +30,7 @@ import type { OffPlugin } from '../domain/off-plugins.ts';
 import { keepPlacesShown } from './find-no-access.ts';
 import { firstCopyForPlan } from './first-copy-news.ts';
 import { readItemBook } from './items.ts';
+import { missingFaultAt } from './lost-items.ts';
 import { agendaOf, folderRulesAt, inboxListAt, noAccessOf, pluginSecondsOf, receiptAt, sourcesOf, timedSourcesOf, zoneOf } from './plan-inputs.ts';
 import { changedNotesFor, copiesLimit, keptNotesFor } from './changed-notes.ts';
 import type { Clock } from './ports/clock.ts';
@@ -267,6 +268,8 @@ export const createPlan =
     if (!text.ok) return text;
     const book = await readItemBook(deps.files, deps.home);
     if (!book.ok) return book;
+    const missing = await missingFaultAt(deps);
+    if (missing !== undefined) return err(missing);
     const now = deps.clock.now();
     const storeConfig = await storeSettingsPath(deps.files, deps.store);
     const zone = await zoneOf(deps.files, { profile: `${deps.home}/memory/profile.md`, storeConfig }, deps.computerZone);
