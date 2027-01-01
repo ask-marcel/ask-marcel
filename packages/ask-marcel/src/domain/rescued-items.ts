@@ -69,14 +69,16 @@ const withOwnNumbers = (items: ReadonlyArray<Item>, nextId: number): Numbered =>
   };
 };
 
-export const rescueItems = (text: string): RescuedItems => {
+// `free`: the first number that the last plan does not show. A new number is not under it, and it says nothing of what is lost.
+export const rescueItems = (text: string, free = 1): RescuedItems => {
   const { items: listed } = jsonFieldsOf(text);
   const isList = Array.isArray(listed);
   const whole = wholeIn(isList ? listed : blocksIn(text).map((block) => fieldsOf(block)));
   const next = NEXT.exec(text)?.[1];
   const seen = Math.max(0, ...Array.from(text.matchAll(IDS), ([, digits]) => Number(digits)));
   const nextId = Math.max(Number(next ?? 1), seen + 1);
+  const numbered = withOwnNumbers(whole, Math.max(nextId, free));
   // With the whole list there, only an item in it can be lost, and not a number that was free before.
-  if (isList) return { ...withOwnNumbers(whole, nextId), lost: listed.length - whole.length, isAtLeast: false };
-  return { ...withOwnNumbers(whole, nextId), lost: nextId - 1 - new Set(whole.map(({ id }) => id)).size, isAtLeast: next === undefined };
+  if (isList) return { ...numbered, lost: listed.length - whole.length, isAtLeast: false };
+  return { ...numbered, lost: nextId - 1 - new Set(whole.map(({ id }) => id)).size, isAtLeast: next === undefined };
 };

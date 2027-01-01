@@ -106,6 +106,25 @@ export const planPartsOf = (text: string, today: string): PlanParts => {
   return { made: madeOf(before), pastDays, notes: notes === '' ? null : notes };
 };
 
+// The numbers of the items that the program put into a plan. Each open item has a row in one of three tables, or in the list of a day.
+// A number in the notes of the owner or in a text of the agent is no item: it can be the number of a ticket.
+const ITEM_TABLES: ReadonlySet<string> = new Set(['## Your tasks — next days', '## Decisions for you', '## Waiting on others']);
+const ACTIONS = 'Actions today:';
+const ITEM_ROW = /^\| #(\d{1,9}) \|/;
+const ITEM_LINE = /^- #(\d{1,9}) /;
+const numbersIn = (section: ReadonlyArray<string>): ReadonlyArray<number> => {
+  const [title = ''] = section;
+  const actions = DAY_HEADING.test(title) ? section.lastIndexOf(ACTIONS) : -1;
+  const lines = actions === -1 ? [] : section.slice(actions);
+  const found = ITEM_TABLES.has(title.trimEnd()) ? section.map((line) => ITEM_ROW.exec(line)) : lines.map((line) => ITEM_LINE.exec(line));
+  return found.flatMap((match) => (match === null ? [] : Number(match[1])));
+};
+export const itemNumbersIn = (plan: string): ReadonlyArray<number> => {
+  const lines = plan.split(/\r?\n/);
+  const notesAt = notesAtOf(lines);
+  return sectionsOf(notesAt === -1 ? lines : lines.slice(0, notesAt)).flatMap((section) => numbersIn(section));
+};
+
 // A section that only some plans have, written by the code. A title that ends with a time or a day in brackets is the
 // same section in the next plan.
 const SOMETIMES: ReadonlySet<string> = new Set(['mail clean-up']);
@@ -149,12 +168,11 @@ const dayOfPlan = (name: string): string => PLAN_NAME.exec(name)?.[1] ?? '';
 // The day decides. At the same day the new name is the later one, though its letters sort before the old one.
 const planKey = (name: string): string => `${dayOfPlan(name)} ${name.startsWith(OLD_PLAN) ? 0 : 1}`;
 
+export const latestPlanName = (plans: ReadonlyArray<string>): string | undefined => plans.toSorted((a, b) => planKey(a).localeCompare(planKey(b))).at(-1);
+
 // The latest week file before the one of this week, among the names of the workspace folder.
 export const previousPlanName = (names: ReadonlyArray<string>, weekStart: string): string | undefined =>
-  names
-    .filter((name) => PLAN_NAME.test(name) && (dayOfPlan(name) < weekStart || isThisWeek(name, weekStart)))
-    .toSorted((a, b) => planKey(a).localeCompare(planKey(b)))
-    .at(-1);
+  latestPlanName(names.filter((name) => PLAN_NAME.test(name) && (dayOfPlan(name) < weekStart || isThisWeek(name, weekStart))));
 
 // The line that the file of this week with the old name gets.
 export const newNameLine = (weekStart: string): string => `This plan goes on in [${planFileName(weekStart)}](${planFileName(weekStart)})`;

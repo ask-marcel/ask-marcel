@@ -10,6 +10,7 @@ import { err, ok } from '../domain/result.ts';
 import type { BackupSeen, RestoreDeps } from './backup-restore.ts';
 import { isRunOpen, readZipAt, seenOf } from './backup-restore.ts';
 import { itemsPath, readItemBook } from './items.ts';
+import { numberAfterPlan } from './last-plan.ts';
 import { lookBackPath } from './look-back.ts';
 import type { FilesError } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
@@ -55,7 +56,7 @@ const countsOf = (items: ReadonlyArray<Item>): Counts => ({ all: items.length, o
 
 type Damage = { readonly seen: Seen; readonly data: Uint8Array; readonly rescued: RescuedItems };
 
-const damageOf = async ({ files, folders, plain, home }: DamagedDeps): Promise<Result<Damage, StepError>> => {
+const damageOf = async ({ files, folders, plain, home, workspace }: DamagedDeps): Promise<Result<Damage, StepError>> => {
   const file = itemsPath(home);
   // `items` takes both for "no item yet".
   const kind = await folders.kindOf(file);
@@ -68,7 +69,10 @@ const damageOf = async ({ files, folders, plain, home }: DamagedDeps): Promise<R
   if (book.error.cause !== 'invalid-items') return stop(book.error.cause, `cannot read ${file}: ${book.error.message}`);
   const data = await plain.read(file, MOST_BACKUP_BYTES);
   if (!data.ok) return stop(data.error.kind, `cannot read ${file}: ${data.error.message}`);
-  const rescued = rescueItems(new TextDecoder().decode(data.value));
+  // New work, and an item with a new number, get no number that the last plan still shows for other work.
+  const free = await numberAfterPlan(files, workspace);
+  if (!free.ok) return stop('plan-unread', `the last plan cannot be read now: ${free.error}. Try again, or move this plan to another folder`);
+  const rescued = rescueItems(new TextDecoder().decode(data.value), free.value);
   const { items, lost, isAtLeast, renumbered } = rescued;
   return ok({ seen: { file, damaged: book.error.message, readable: countsOf(items), lost, lostAtLeast: isAtLeast, renumbered }, data: data.value, rescued });
 };
