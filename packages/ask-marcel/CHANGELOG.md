@@ -19,6 +19,7 @@ read is a major change.
   the setting that changes this, and sets it only after your yes.
 - **An update keeps the version before it.** It stays in `ask-marcel-old`, beside the skills folder, until the new version made a full run.
   Then Marcel asks if he shall delete it. There is never more than one.
+- **More than 7 near deadlines all have a row.** While the first page has less than 700 words, "Now" shows each deadline of today and tomorrow.
 
 ## 1.4.0 - 2027-01-01
 

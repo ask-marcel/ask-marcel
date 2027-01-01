@@ -1,6 +1,6 @@
 import { isNear, isUrgent, mostUrgentFirst } from './deadline.ts';
 import type { FirstPage, PageRow, TeamRow } from './first-page.ts';
-import { idsOf, LIMITS, NO_ROWS } from './first-page.ts';
+import { idsOf, LIMITS, NO_ROWS, partOf } from './first-page.ts';
 import type { Item } from './items.ts';
 import { isDueBy } from './plan-tables.ts';
 import { shownInRow } from './team-rows.ts';
@@ -60,6 +60,13 @@ export const leastRows = (items: ReadonlyArray<Item>, today: string): FirstPage 
     notes: [],
     team: teamOf(waiting, today).slice(0, LIMITS.team.rows),
   };
+};
+
+// The near deadlines of Now that have no row: more than 7 can be near on one day. `week-file.ts` adds them while the page has words.
+export const nearWithNoRow = (page: FirstPage, items: ReadonlyArray<Item>, today: string): ReadonlyArray<PageRow> => {
+  const shown = new Set(idsOf(page));
+  const missing = items.filter((item) => partOf(item) === 'now' && isNear(item, today) && !shown.has(item.id));
+  return mostUrgentFirst(missing, today).map((item) => rowOf(item, SHORT));
 };
 
 // The same rows for a page by date, which has no advice.

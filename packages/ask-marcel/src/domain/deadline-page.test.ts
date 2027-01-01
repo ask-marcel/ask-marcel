@@ -67,10 +67,12 @@ describe('what the page says of deadlines', () => {
     const items = [...many(9, 1, { deadline: TOMORROW, due: TODAY }), ...LATER];
     const page = pageOf({ items });
 
-    expect(page).toContain('in the [annex](#annex)\n\n**Deadline by 2026-12-09, and no row here: 2** (#8, #9), in the [annex](#annex).\n\n');
+    expect(page).not.toContain('no row here');
     expect(rowIds(page).length + countsIn(page)).toBe(items.length);
-    expect(pageOf({ items: [...many(17, 1, { deadline: TOMORROW }), ...LATER] })).toContain('here: 10** (#8, #9, #10, #11, #12, #13, #14, #15, #16, #17), in');
-    expect(pageOf({ items: [...many(18, 1, { deadline: TOMORROW }), ...LATER] })).toContain('here: 11** (#8, #9, #10, #11, #12, #13, #14, #15, #16, #17 and 1 more), in');
+    expect(pageOf({ items: [...many(20, 1, { kind: 'decision', deadline: TOMORROW }), ...LATER] })).toContain('here: 10** (#11, #12, #13, #14, #15, #16, #17, #18, #19, #20), in');
+    expect(pageOf({ items: [...many(21, 1, { kind: 'decision', deadline: TOMORROW }), ...LATER] })).toContain(
+      'here: 11** (#11, #12, #13, #14, #15, #16, #17, #18, #19, #20 and 1 more), in'
+    );
     expect(pageOf({ items: LATER })).not.toContain('Deadline by');
   });
 
@@ -119,12 +121,12 @@ describe('a page of the agent without a near deadline', () => {
     expect(refusalOf(items, { decide: [{ id: 1, advice: 'Yes' }] })).toBe('none');
   });
 
-  it('passes when more are near than have room: the agent chooses which, and the page names the others', () => {
+  it('passes when more are near than have room: the agent chooses which, and the program adds the others', () => {
     const items = [...many(9, 1, { deadline: TOMORROW }), ...LATER];
     const chosen = { now: rowsOf(items.slice(2, 9)) };
 
     expect(refusalOf(items, chosen)).toBe('none');
-    expect(pageOf({ items, text: textWith(chosen) })).toContain('no row here: 2** (#1, #2), in');
+    expect(pageOf({ items, text: textWith(chosen) })).not.toContain('no row here');
     const six = { now: rowsOf(items.slice(3, 9)) };
     expect(refusalOf(items, six)).toContain('#1, #2, #3 has a deadline by 2026-12-09 and no row: put 1 of these');
   });
