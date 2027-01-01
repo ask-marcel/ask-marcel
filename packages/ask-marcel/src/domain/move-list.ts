@@ -6,6 +6,8 @@ import type { Result } from './result.ts';
 import { err, ok } from './result.ts';
 import { isTime } from './run-state.ts';
 import { jsonFieldsOf } from './utilities/json-fields.ts';
+import type { Written } from './written-lines.ts';
+import { moveKey, NOTHING_WRITTEN } from './written-lines.ts';
 
 // `<run>/moves.json`: each mail move that the run proposes, with the ids of its messages. The agent names the thread
 // and the target. The code finds the messages in the index of the store: no person and no agent matches a subject.
@@ -44,23 +46,29 @@ const moveOf = ({ choice, source }: Asked, messages: ReadonlyArray<IndexedMessag
   return ok({ thread: choice.thread, subject: newest.subject, from: source.name, to, rule, summary, last: newest.utc, messages: moved });
 };
 
+const askedIn = ({ moves, otherMoves }: CleanUp, inboxFolders: ReadonlyArray<string>): ReadonlyArray<Asked> => [
+  ...moves.map((choice) => ({ choice, source: { name: 'Inbox', folders: inboxFolders } })),
+  ...otherMoves.map((choice) => ({ choice, source: { name: choice.from, folders: [choice.from] } })),
+];
+
 // `inboxFolders`: the folders with the role inbox. One move with no id refuses the whole list.
+// `told`: what a batch of this run did already. The copy can be from before it or after it, so such a mail can be in its old folder or in
+// its new one, and that is no fault of the text. A move that is done is not proposed again. Another one is, while its mail is still there.
 export const moveListOf = (
   cleanUp: CleanUp | null,
   messages: ReadonlyArray<IndexedMessage>,
   inboxFolders: ReadonlyArray<string>,
-  at: string
+  at: string,
+  told: Written['moves'] = NOTHING_WRITTEN.moves
 ): Result<MoveList, { readonly message: string }> => {
-  const inbox: Source = { name: 'Inbox', folders: inboxFolders };
-  const asked: ReadonlyArray<Asked> = [
-    ...(cleanUp?.moves ?? []).map((choice) => ({ choice, source: inbox })),
-    ...(cleanUp?.otherMoves ?? []).map((choice) => ({ choice, source: { name: choice.from, folders: [choice.from] } })),
-  ];
   const moves: PlannedMove[] = [];
+  const asked = cleanUp === null ? [] : askedIn(cleanUp, inboxFolders);
   for (const one of asked) {
+    const known = told.get(moveKey({ from: one.source.name, thread: one.choice.thread }));
+    if (known === 'done') continue;
     const move = moveOf(one, messages);
-    if (!move.ok) return move;
-    moves.push(move.value);
+    if (move.ok) moves.push(move.value);
+    else if (known === undefined) return move;
   }
   return ok({ version: 1, at, moves });
 };

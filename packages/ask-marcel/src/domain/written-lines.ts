@@ -9,11 +9,14 @@ export type Told = 'asked' | 'done' | 'not-done' | 'unsure';
 export type Written = {
   // Each calendar draft that the run asked to change, by its event id.
   readonly drafts: ReadonlyMap<string, Told>;
-  // The threads of the mail moves, or undefined when there is none.
-  readonly moves: { readonly done: number; readonly all: number } | undefined;
+  // Each mail move that the run asked for, by `moveKey`.
+  readonly moves: ReadonlyMap<string, Told>;
 };
 
-export const NOTHING_WRITTEN: Written = { drafts: new Map(), moves: undefined };
+export const NOTHING_WRITTEN: Written = { drafts: new Map(), moves: new Map() };
+
+// A thread can have mails in two folders: each folder is a move of its own.
+export const moveKey = (move: { readonly from: string | null; readonly thread: string | null }): string => JSON.stringify([move.from, move.thread]);
 
 // A planned line is not here: it waits.
 const TOLD: Readonly<Partial<Record<LineState, Told>>> = {
@@ -53,9 +56,7 @@ export const writtenOf = (batches: ReadonlyArray<Batch>): Written => {
   );
   const moves = toldBy(
     lines.filter(({ kind }) => kind === 'move'),
-    ({ thread, from }) => `${from} ${thread}`
-  )
-    .values()
-    .toArray();
-  return { drafts, moves: moves.length === 0 ? undefined : { done: moves.filter((told) => told === 'done').length, all: moves.length } };
+    (line) => moveKey(line)
+  );
+  return { drafts, moves };
 };
