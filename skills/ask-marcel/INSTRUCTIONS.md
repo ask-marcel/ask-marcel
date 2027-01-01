@@ -89,7 +89,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 ### 1. Start check
 
-1. Run `paths`, then `check`. `ownerNow` is the owner's day and hour: take "today" from it, not this computer. Then, for each list:
+1. Run `paths`, then `check`. Does the program crash at its start: `references/update.md`, section 6. `ownerNow` is the owner's day and hour: take "today" from it, not this computer. Then, for each list:
    - `itemsUnread`: `references/start-check.md`.
    - `moved`, `oldWorkspace`, `invalidPlugins`, `missingResearchTools`, `overLimit`, `staleFollowUps`: when one is not empty, do its line of `references/start-check.md`.
    - `missingTools`: stop. Tell the owner how to install it. Never install a tool yourself.
@@ -123,7 +123,7 @@ The safety rules never lose: nothing is sent, nothing is deleted, and each write
 
 The run learns on two paths only (`references/learn-loop.md`). Path 1: a correction of the owner during the run is a rule at once, at any time of the run.
 
-Path 2: before any draft, run `diff --collect <collect-file>` and read `<run>/learn-facts.jsonl` (when `snapshot` is `null`, skip path 2). Keep the owner's edits.
+Path 2: before any draft, run `diff --collect <collect-file>` and read `<run>/learn-facts.jsonl` (when `snapshot` is `null`, or `collect` reached no Microsoft 365, skip path 2). Keep the owner's edits.
 
 Record each difference of a draft against the sent mail as a candidate. Apply the rules that passed the guards, and fill the plan section "Learned since last run". A new rule replaces or merges an old rule. A deleted draft means "no answer wanted", a missing one does not (section 4).
 
