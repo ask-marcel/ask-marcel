@@ -7,17 +7,20 @@ import { createLoggerFake } from '../test-helpers/logger-fake.ts';
 import type { PlainDiskSeed } from '../test-helpers/plain-disk.ts';
 import type { RestoreWorld } from '../test-helpers/restore-world.ts';
 import { dataOn, restoreWorld } from '../test-helpers/restore-world.ts';
+import type { Items } from './items.ts';
 import { createItems } from './items.ts';
 import { createItemsDamaged } from './items-damaged.ts';
-import { itemsFaultAt, lastListAt } from './lost-items.ts';
+import { createItemsGuarded, itemsFaultAt, lastListsAt } from './lost-items.ts';
 import { createStoreFake } from '../test-helpers/store-fake.ts';
 import { createTidy } from './tidy.ts';
 
 const ITEMS = `${HOME}/items.json`;
 const PLAN = `${WORK}/ask-marcel-plan-2026-12-07.md`;
-const PLAN_TEXT = '# Plan\n\n| Id | Do |\n|---|---|\n| #41 | Call - #99 now |\n\n- #40 Read it\n';
+const PLAN_TEXT =
+  '# Plan\n\n## Monday 2026-12-07 (plan made 08:10)\n\nActions today:\n- #40 Read it\n\n## Waiting on others\n\n| Id | Chase on |\n|---|---|\n| #41 | Call - #99 now |\n\n## Your notes\n\n- #45123 the printer\n';
 const RUN = '2026-12-07T08-00-00Z';
-const LIST = `${HOME}/runs/${RUN}/items-open.json`;
+const listOf = (run: string): string => `${HOME}/runs/${run}/items-open.json`;
+const LIST = listOf(RUN);
 const OPEN = bookOf([1, 'open', 'Send the offer'], [3, 'open', 'Read the contract']);
 
 // The work folder of a backup, with no item file.
@@ -54,9 +57,53 @@ describe('a work folder with no item file', () => {
   });
 
   it('takes the newest list that has an item', async () => {
-    const runs = { [`${HOME}/runs/2026-12-06T08-00-00Z/items-open.json`]: OPEN, [LIST]: OPEN, [`${HOME}/runs/2026-12-08T08-00-00Z/items-open.json`]: '{"items":[' };
+    const runs = { [listOf('2026-12-06T08-00-00Z')]: OPEN, [LIST]: OPEN, [listOf('2026-12-08T08-00-00Z')]: '{"items":[' };
 
-    expect(await lastListAt(goneWorld(runs).deps.files, HOME)).toEqual({ run: RUN, file: LIST, at: '2026-12-07T08:00:00Z', text: OPEN });
+    expect(await lastListsAt(goneWorld(runs).deps.files, HOME)).toEqual([{ run: RUN, file: LIST, at: '2026-12-07T08:00:00Z', text: OPEN }]);
+  });
+
+  it('takes a newer list that is empty as the last one: all was closed since the older list', async () => {
+    const [day, file] = ['2026-12-08T08-00-00Z', listOf('2026-12-08T08-00-00Z')];
+    const world = goneWorld({ [LIST]: OPEN, [file]: '{"items":[]}' });
+
+    expect(await start(world, false)).toMatchObject({ damaged: gone(LIST), readable: { all: 0 }, lastList: { file, at: '2026-12-08T08:00:00Z' }, advice: 'keep' });
+    const lists = await lastListsAt(world.deps.files, HOME);
+    expect(lists.map(({ run }) => run)).toEqual([day, RUN]);
+    expect(await start(world, true)).toMatchObject({ applied: true });
+    expect(JSON.parse(world.disk.text(ITEMS) ?? '')).toEqual({ nextId: 4, items: [] });
+  });
+
+  it('goes only by folders with the name of a run', async () => {
+    for (const name of ['test', `x${RUN}`, `${RUN}-old`]) {
+      const world = goneWorld({ [listOf(name)]: OPEN });
+      expect(await faultIn(world)).toBeUndefined();
+    }
+  });
+
+  it('is no fault with a number in the notes of the owner, or in a text of the agent', async () => {
+    const own = '## Need to know (2026-12-07)\n\n- #77 ticket\n\n## Orders\n\n| #78 | late |\n\n## Your notes\n\n- #45123 the printer\n\n## Waiting on others\n\n| #12 | x |\n';
+
+    expect(await faultIn(goneWorld({ [PLAN]: own }))).toBeUndefined();
+  });
+
+  it('stops `items` with and without changes, which would begin a new list from number 1', async () => {
+    const calls: string[] = [];
+    const done = { file: ITEMS, changes: [], open: 0, items: [] };
+    const answer = async (call: string): Promise<{ readonly ok: true; readonly value: typeof done }> => {
+      calls.push(call);
+      return { ok: true, value: done };
+    };
+    const guarded = ({ deps }: RestoreWorld): Items => createItemsGuarded({ files: deps.files, home: HOME, workspace: WORK }, { apply: answer, open: async () => answer('open') });
+    const message = `${gone(PLAN)}. Nothing is changed. The way on: \`references/start-check.md\`, "The open work is damaged"`;
+    const refused: unknown = { ok: false, error: { step: 'items', cause: 'items-missing', message } };
+
+    const lost = guarded(goneWorld({ [PLAN]: PLAN_TEXT }));
+    expect([await lost.open(), await lost.apply('ops.json')] as unknown).toEqual([refused, refused]);
+    expect(calls).toEqual([]);
+    const fresh = guarded(goneWorld());
+    await fresh.open();
+    await fresh.apply('ops.json');
+    expect(calls).toEqual(['open', 'ops.json']);
   });
 });
 
@@ -77,7 +124,10 @@ describe('items --damaged with no item file', () => {
       lastPlan: PLAN,
     });
     expect(dataOn(world.disk)).toEqual(before);
-    expect(await start(goneWorld({ [LIST]: OPEN }), false)).toMatchObject({ lastPlan: null });
+    expect(await start(goneWorld({ [LIST]: OPEN }), false)).toMatchObject({ lastPlan: `${WORK}/ask-marcel-plan-2026-11-30.md` });
+    const noPlan = goneWorld({ [LIST]: OPEN });
+    noPlan.disk.bytes.delete(`${WORK}/ask-marcel-plan-2026-11-30.md`);
+    expect(await start(noPlan, false)).toMatchObject({ lastPlan: null });
   });
 
   it('puts that list back after the yes, with no number of the last plan for new work, and asks for the look back', async () => {

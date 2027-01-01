@@ -6,7 +6,7 @@ import { err, ok } from '../domain/result.ts';
 import type { Files, FolderEntry } from './ports/files.ts';
 import type { StepError } from './ports/step-error.ts';
 import { itemsPath, readItemBook } from './items.ts';
-import { lastListAt } from './lost-items.ts';
+import { lastListsAt } from './lost-items.ts';
 import { liveRuns } from './open-runs.ts';
 import { readRunState } from './read-run-state.ts';
 
@@ -40,22 +40,21 @@ const removeAll = async (files: Files, home: string, paths: ReadonlyArray<string
   return ok(paths);
 };
 
-// While `items.json` is missing or cannot be read, the last list of a run can be all that is left of the open work.
-const lastListRun = async ({ files, home }: SweepDeps): Promise<string | undefined> => {
+// While `items.json` is missing or cannot be read, the last lists of the runs can be all that is left of the open work.
+const lastListRuns = async ({ files, home }: SweepDeps): Promise<ReadonlyArray<string>> => {
   const [text, book] = [await files.readText(itemsPath(home)), await readItemBook(files, home)];
-  if (text.ok && book.ok) return undefined;
-  const list = await lastListAt(files, home);
-  return list?.run;
+  if (text.ok && book.ok) return [];
+  const lists = await lastListsAt(files, home);
+  return lists.map(({ run }) => run);
 };
 
 const sweepsOf = async (deps: SweepDeps, plugins: ReadonlyArray<Plugin>, now: Date): Promise<Result<ReadonlyArray<Sweep>, StepError>> => {
   const state = await readRunState(deps.files, deps.home);
   if (!state.ok) return state;
   const snapshot = state.value?.snapshot;
-  const live = new Set(await liveRuns(deps.files, deps.home, state.value));
-  const kept = await lastListRun(deps);
+  const live = new Set([...(await liveRuns(deps.files, deps.home, state.value)), ...(await lastListRuns(deps))]);
   return ok([
-    { folder: 'runs', expired: (entry) => entry.isFolder && !live.has(entry.name) && entry.name !== kept && isExpiredRun(entry.name, now, RUN_DAYS) },
+    { folder: 'runs', expired: (entry) => entry.isFolder && !live.has(entry.name) && isExpiredRun(entry.name, now, RUN_DAYS) },
     { folder: 'research-cache', expired: (entry) => isOlderThan(entry.modifiedAt, now, CACHE_DAYS) },
     { folder: 'context', expired: (entry) => !entry.isFolder && entry.name.endsWith('.md') && isOlderThan(entry.modifiedAt, now, CONTEXT_DAYS) },
     { folder: 'writes', expired: (entry) => !entry.isFolder && entry.name.endsWith('.json') && isOlderThan(entry.modifiedAt, now, BATCH_DAYS) },
