@@ -41,11 +41,11 @@ const removeAll = async (files: Files, home: string, paths: ReadonlyArray<string
 };
 
 // While `items.json` is missing or cannot be read, the last lists of the runs can be all that is left of the open work.
-const lastListRuns = async ({ files, home }: SweepDeps): Promise<ReadonlyArray<string>> => {
+const lastListRuns = async ({ files, home }: SweepDeps): Promise<ReadonlySet<string>> => {
   const [text, book] = [await files.readText(itemsPath(home)), await readItemBook(files, home)];
-  if (text.ok && book.ok) return [];
+  if (text.ok && book.ok) return new Set();
   const lists = await lastListsAt(files, home);
-  return lists.map(({ run }) => run);
+  return new Set(lists.map(({ run }) => run));
 };
 
 const sweepsOf = async (deps: SweepDeps, plugins: ReadonlyArray<Plugin>, now: Date): Promise<Result<ReadonlyArray<Sweep>, StepError>> => {
