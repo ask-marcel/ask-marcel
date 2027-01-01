@@ -19,6 +19,7 @@ import { closeOldLists } from './old-lists.ts';
 import { closeChatGap } from './failed-sources.ts';
 import { closePlaces } from './find-no-access.ts';
 import { closeFirstCopy } from './first-copy-news.ts';
+import { closeLookBack } from './look-back.ts';
 import { closeWaitingMail } from './waiting-mail.ts';
 import { closeZoneLines } from './zone-news.ts';
 
@@ -185,6 +186,7 @@ const close = async (deps: DoneDeps, collected: Collected, state: RunState | und
   await closeOldLists(deps, collected.record.startedAt);
   await closeChatGap(deps.files, deps.home, collected.record.startedAt);
   await closeFirstCopy(deps.files, deps.home, collected.record.startedAt);
+  await closeLookBack(deps.files, deps.home, { startedAt: collected.record.startedAt, folder: `${deps.home}/runs/${stamp}` });
   deps.logger.info('run.done', { firstRun: state === undefined, entries: receipt.entries.length, noReceipt: receipt.noReceipt !== null });
   return ok({ ...summary, ...paths });
 };

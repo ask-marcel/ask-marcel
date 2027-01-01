@@ -48,6 +48,7 @@ import type { Alone } from './alone.ts';
 import { correctTaskDays } from './correct-task-days.ts';
 import { rewrittenNotes } from './group-rewrites.ts';
 import { judgeLate, lookForLate } from './late-sources.ts';
+import { lookBackNews } from './look-back.ts';
 import { oldListsNews } from './old-lists.ts';
 import { newDayOf, NO_NEW_DAY } from './new-day.ts';
 import { newTaskLists } from './new-task-lists.ts';
@@ -292,8 +293,9 @@ const report = async (
   const cutChats = await cutChatsNews(deps.files, deps.home, startedAt, isCut);
   const waiting = await waitingMailNews({ files: deps.files, store: deps.storeFolder, home: deps.home }, startedAt, when.restAsOf);
   const oldLists = await oldListsNews({ ...deps, store: deps.storeFolder }, startedAt, deps.setUpCommand);
+  const lookBack = await lookBackNews(deps.files, deps.home);
   const [news, owner] = [countOf(found.changes, 'news'), countOf(found.changes, 'owner')];
-  const isQuiet = !baseline && isSilent(found, list.whole.length, [failed.isPlanBehind, copy.isBehind, cutChats.isTold, waiting.isTold, oldLists.isTold]);
+  const isQuiet = !baseline && isSilent(found, list.whole.length, [failed.isPlanBehind, copy.isBehind, cutChats.isTold, waiting.isTold, oldLists.isTold, lookBack.isTold]);
   const day = isQuiet ? await newDayOf(deps, now) : NO_NEW_DAY;
   const summary = {
     stamp,
@@ -316,7 +318,7 @@ const report = async (
   const inCopy = oldLists.inDigest(cutChats.inDigest(base));
   const said = failed.inDigest(waiting.inDigest(inCopy), isChatExact);
   const whole = withFirstCopy(withNoMail(said, copy.news), { ...copy.news, older: found.older }, copy.isBehind);
-  const digest = await withAge(deps, day.inDigest(whole), { at: startedAt, since: found.since, restAsOf: when.restAsOf, isNothingNew: summary.nothingNew });
+  const digest = await withAge(deps, lookBack.inDigest(day.inDigest(whole)), { at: startedAt, since: found.since, restAsOf: when.restAsOf, isNothingNew: summary.nothingNew });
   const full = {
     ...summary,
     changesFile: `${run}/changes.jsonl`,
