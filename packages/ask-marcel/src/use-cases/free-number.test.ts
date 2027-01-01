@@ -10,7 +10,7 @@ const PLAN = `${WORK}/ask-marcel-plan-2026-12-07.md`;
 const LIST = `${HOME}/runs/2026-12-07T08-00-00Z/items-open.json`;
 const ROWS = '## Waiting on others\n\n| #9 | 2026-12-07 | Kim | Read it |\n';
 const numberIn = ({ disk }: RestoreWorld): unknown => (JSON.parse(disk.text(ITEMS) ?? '{}') as { readonly nextId?: unknown }).nextId;
-const worldWith = (items: string | undefined, texts: Readonly<Record<string, string>>): RestoreWorld => {
+const worldWith = (items: string | undefined, texts: Readonly<Record<string, string | Uint8Array>>): RestoreWorld => {
   const world = restoreWorld({ texts });
   if (items === undefined) world.disk.bytes.delete(ITEMS);
   else world.disk.put(ITEMS, items);
@@ -46,4 +46,26 @@ it('after the readable items are kept, it is over the plan and over the newest b
   const withBackup = restoreWorld({ texts: { [PLAN]: ROWS, [ITEMS]: '{"nextId": ', [`${WORK}/backups/a.zip`]: zip } });
   expect(await createItemsDamaged(withBackup.deps)(true)).toMatchObject({ ok: true });
   expect(numberIn(withBackup)).toBe(16);
+});
+
+it('an item with a new number takes none that the newest backup or a list of a run shows', async () => {
+  const [call, old, read] = [bookOf([1, 'open', 'Call']), bookOf([1, 'open', 'Old piece']), bookOf([15, 'done', 'Read'])].map((text) => JSON.parse(text).items[0] as unknown);
+  const damaged = `${JSON.stringify({ nextId: 2, items: [call, old, { id: 'broken' }] })}\n`;
+  const zip = zipOf({ 'items.json': `${JSON.stringify({ nextId: 16, items: [read] })}\n` });
+  const withBackup = worldWith(damaged, { [PLAN]: ROWS, [`${WORK}/backups/a.zip`]: zip });
+
+  expect(await createItemsDamaged(withBackup.deps)(false)).toMatchObject({ value: { lost: 1, renumbered: [{ was: 1, now: 16 }] } });
+  expect(await createItemsDamaged(withBackup.deps)(true)).toMatchObject({ value: { lost: 1, renumbered: [{ was: 1, now: 16 }] } });
+  expect(numberIn(withBackup)).toBe(17);
+  const withList = worldWith(damaged, { [PLAN]: ROWS, [LIST]: bookOf([12, 'open', 'Call']) });
+  expect(await createItemsDamaged(withList.deps)(true)).toMatchObject({ value: { renumbered: [{ was: 1, now: 13 }] } });
+});
+
+it('with no item file, a last plan that cannot be read stops the repair too', async () => {
+  const world = worldWith(undefined, { [PLAN]: ROWS, [LIST]: bookOf([12, 'open', 'Call']) });
+  const { files } = world.deps;
+  const readText: typeof files.readText = async (path) => (path === PLAN ? { ok: false, error: { kind: 'read-failed', path, message: 'busy' } } : files.readText(path));
+
+  expect(await createItemsDamaged({ ...world.deps, files: { ...files, readText } })(true)).toMatchObject({ ok: false, error: { cause: 'plan-unread' } });
+  expect(world.disk.text(ITEMS)).toBeUndefined();
 });

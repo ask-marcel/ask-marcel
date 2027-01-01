@@ -76,10 +76,16 @@ export const itemsFaultAt = async (places: Places): Promise<string | undefined> 
   return lost?.reason;
 };
 
+// The first number over each item that the last plan and the lists of the runs show.
+export const numberAfterTraces = async (places: Places): Promise<number> => {
+  const { highest } = await tracesAt(places);
+  return highest + 1;
+};
+
 // The first number that is free after the open work was damaged or lost, as far as the file, the lists and the last plan show it.
 export const freeNumberAt = async (places: Places): Promise<number> => {
-  const [text, { highest }] = [await places.files.readText(itemsPath(places.home)), await tracesAt(places)];
-  return rescueItems(text.ok ? text.value : '', highest + 1).nextId;
+  const text = await places.files.readText(itemsPath(places.home));
+  return rescueItems(text.ok ? text.value : '', await numberAfterTraces(places)).nextId;
 };
 
 // For each command that reads the items or writes them: a missing file must not count as a list with no item.
