@@ -8,6 +8,8 @@ read is a major change.
 
 - **Long rows of your team take no place from a near deadline.** On the first page, a person with many items has a row with three of them
   and "+21 more". A near deadline of this person always stays in the row. When the page is still full, its texts get shorter before a near deadline loses its row.
+- **The agent is told when it forgot to choose the rows of the first page.** The step that writes the plan names them now, and `plan` says it
+  in `chooseRows`. The plan is still written.
 
 ## 1.4.0 - 2027-01-01
 
