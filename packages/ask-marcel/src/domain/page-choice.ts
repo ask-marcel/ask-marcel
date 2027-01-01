@@ -3,6 +3,7 @@ import type { FirstPage, PageRow, TeamRow } from './first-page.ts';
 import { idsOf, LIMITS, NO_ROWS } from './first-page.ts';
 import type { Item } from './items.ts';
 import { isDueBy } from './plan-tables.ts';
+import { shownInRow } from './team-rows.ts';
 import { cutWords } from './reader-words.ts';
 
 // The rows of the first page when the agent chose none: by date. The deadlines come first (`deadline.ts`). Then what is due today, then
@@ -14,14 +15,14 @@ const earliestFirst = (one: Item, other: Item): number => (one.due ?? '9999').lo
 const rowOf = (item: Item, words: number): PageRow => ({ id: item.id, text: cutWords(item.title, words) });
 
 // One row for each chat. An item with no chat goes by the name of the person.
-const teamOf = (items: ReadonlyArray<Item>): ReadonlyArray<TeamRow> =>
+const teamOf = (items: ReadonlyArray<Item>, today: string): ReadonlyArray<TeamRow> =>
   Map.groupBy(items, (item) => item.keys.chat ?? `who: ${item.who ?? ''}`)
     .values()
-    .map((group) => ({
-      who: group[0]?.who ?? 'Not known',
-      ids: group.map((item) => item.id),
-      text: cutWords(group.map((item) => item.title).join('; '), LIMITS.team.words),
-    }))
+    .map((group) => {
+      const { shown, more } = shownInRow(group, today);
+      const text = cutWords(shown.map((item) => item.title).join('; '), LIMITS.team.words);
+      return { who: group[0]?.who ?? 'Not known', ids: shown.map((item) => item.id), text, ...(more > 0 && { more }) };
+    })
     .toArray();
 
 export const chooseByDate = (items: ReadonlyArray<Item>, today: string): FirstPage => {
@@ -35,7 +36,10 @@ export const chooseByDate = (items: ReadonlyArray<Item>, today: string): FirstPa
     now: toDo.slice(0, LIMITS.now.rows).map((item) => rowOf(item, LIMITS.now.words)),
     decide: decisions.slice(0, LIMITS.decide.rows).map((item) => rowOf(item, LIMITS.decide.words)),
     notes: [],
-    team: teamOf(due.filter((item) => item.kind === 'waiting')).slice(0, LIMITS.team.rows),
+    team: teamOf(
+      due.filter((item) => item.kind === 'waiting'),
+      today
+    ).slice(0, LIMITS.team.rows),
   };
 };
 
@@ -54,8 +58,14 @@ export const leastRows = (items: ReadonlyArray<Item>, today: string): FirstPage 
     now: toDo.slice(0, LIMITS.now.rows).map((item) => rowOf(item, SHORT)),
     decide: decisions.slice(0, LIMITS.decide.rows).map((item) => ({ ...rowOf(item, SHORT), advice: 'Yes' })),
     notes: [],
-    team: teamOf(waiting).slice(0, LIMITS.team.rows),
+    team: teamOf(waiting, today).slice(0, LIMITS.team.rows),
   };
+};
+
+// The same rows for a page by date, which has no advice.
+export const shortRows = (items: ReadonlyArray<Item>, today: string): FirstPage => {
+  const least = leastRows(items, today);
+  return { ...least, decide: least.decide.map(({ id, text = '' }) => ({ id, text })) };
 };
 
 // The page with one row less, out of its longest part: Team before Now, and Now before Decide. A row that must stay goes only when each

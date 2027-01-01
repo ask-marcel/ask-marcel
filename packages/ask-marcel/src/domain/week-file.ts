@@ -1,8 +1,9 @@
 import { isNear } from './deadline.ts';
 import type { FirstPage, Room } from './first-page.ts';
 import { checkFirstPage, idsOf, NO_ROWS, PAGE_WORDS, partOf, refusedPage } from './first-page.ts';
-import { chooseByDate, leastRows, withOneLess } from './page-choice.ts';
+import { chooseByDate, leastRows, shortRows, withOneLess } from './page-choice.ts';
 import { renderPage } from './page-view.ts';
+import { withShortTeam } from './team-rows.ts';
 import type { PlanView } from './plan-view.ts';
 import { renderPlan } from './plan-view.ts';
 import { readerWords } from './reader-words.ts';
@@ -39,7 +40,15 @@ const fitted = (view: PlanView, given: FirstPage, today: string): Fitted => {
   return { rows, text };
 };
 
-const pageByDate = (view: PlanView, today: string): Page => ({ text: fitted(view, chooseByDate(view.items, today), today).text, how: 'by date' });
+// When near deadlines lose their row to long texts, the short form of the rows can have more of them.
+const pageByDate = (view: PlanView, today: string): Page => {
+  const nearIn = ({ rows }: Fitted): number => {
+    const shown = new Set(idsOf(rows));
+    return view.items.filter((item) => isNear(item, today) && shown.has(item.id)).length;
+  };
+  const [whole, short] = [fitted(view, chooseByDate(view.items, today), today), fitted(view, shortRows(view.items, today), today)];
+  return { text: nearIn(short) > nearIn(whole) ? short.text : whole.text, how: 'by date' };
+};
 
 // Only what has room can be asked for: else the agent could never give a page that passes.
 const roomOf = (view: PlanView, today: string): Room => {
@@ -53,7 +62,7 @@ const roomOf = (view: PlanView, today: string): Room => {
 const chosenPage = (view: PlanView, given: FirstPage, today: string): Result<Page, { readonly message: string }> => {
   const checked = checkFirstPage(given, view.items, today, roomOf(view, today));
   if (!checked.ok) return checked;
-  const text = renderPage(view, checked.value);
+  const text = renderPage(view, withShortTeam(checked.value, view.items, today));
   const words = readerWords(text);
   if (words <= PAGE_WORDS) return ok({ text, how: 'chosen' });
   // A day full of meetings can fill the page alone. Then no choice of rows can pass.
