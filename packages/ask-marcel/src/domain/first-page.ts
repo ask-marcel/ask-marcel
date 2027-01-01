@@ -57,7 +57,10 @@ const listChecks = Object.fromEntries(
 );
 
 const nullNamesOf = (row: unknown): ReadonlyArray<string> => (isFields(row) ? Object.keys(row).filter((name) => row[name] === null) : []);
-const adviceOn = (check: Checks[string] | undefined): string => (check?.(undefined) === false ? 'the row needs it' : 'give it a text, or leave the field out');
+const adviceOn = (checks: Checks, name: string): string => {
+  if (!Object.hasOwn(checks, name)) return 'this row has no such field, leave it out';
+  return checks[name]?.(undefined) ? 'give it a text, or leave the field out' : 'the row needs it';
+};
 
 export const isFirstPageForm = (value: unknown): boolean => isRowOf(value, listChecks);
 
@@ -67,7 +70,7 @@ export const nullFieldsIn = (value: unknown): string | undefined => {
   const faults = SECTIONS.flatMap((section) => {
     const rows: unknown = value[section];
     if (!Array.isArray(rows)) return [];
-    return rows.flatMap((row: unknown, at) => nullNamesOf(row).map((name) => `${name} is null in row ${at + 1} of ${section}: ${adviceOn(FORMS[section][name])}`));
+    return rows.flatMap((row: unknown, at) => nullNamesOf(row).map((name) => `${name} is null in row ${at + 1} of ${section}: ${adviceOn(FORMS[section], name)}`));
   });
   return faults.length === 0 ? undefined : faults.join('. ');
 };

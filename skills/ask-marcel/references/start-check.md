@@ -34,7 +34,7 @@ Only with the owner in the chat. In phase 1, and in any run without him, only sa
    - Keep: run the same command with `--apply`. Then tell him `kept`, the damaged file under its new name. With `renumbered`, name both numbers of each pair: it can be the same work two times.
    - Nothing now: make the folder `<workspace>/backups/` when it is not there. Then say "I changed nothing, and I make no plan while the file is damaged. Your mail questions work as usual. With a backup from another place, put it into <full path of this folder> and start me again. I ask you again at the next start." Then stop.
    - Backup: `backup.md`, section 2, with `backup.file`. It shows what comes and what goes, and asks for its own yes.
-4. With `lookBack: true`, say: "I look again at the last 14 days of mail, your last plan, your open To Do tasks and your unsent drafts. What still asks you something comes back into the plan. Items that were closed do not come back, so it can be fewer than were lost. Work that stands in none of them does not come back by itself."
+4. With `lookBack: true`, say: "I look again at the last 14 days of mail, your last plan, your open To Do tasks and your unsent drafts. What still asks you something comes back into the plan. Items that you closed before the last plan do not come back, so it can be fewer than were lost. One that you closed after it can come back: I name it, and you tell me. Work that stands in none of them does not come back by itself."
 5. Run `check` again, and go on with the run.
 
 ## The look at the last 14 days
