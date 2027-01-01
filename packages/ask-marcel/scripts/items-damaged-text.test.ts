@@ -13,7 +13,7 @@ it('the question on damaged open work has three choices, and comes after a look 
   const part = sectionOf('The open work is damaged');
   const order = [
     'items --damaged --workspace <workspace>`. It changes nothing.',
-    '"Keep what can be read (Recommended)"',
+    '"Keep what can be read"',
     '"Put the backup of <day> back"',
     '"Change nothing now"',
     'with `--apply`',
@@ -23,6 +23,7 @@ it('the question on damaged open work has three choices, and comes after a look 
   expect(places).not.toContain(-1);
   expect(places).toEqual(places.toSorted((one, other) => one - other));
   expect(part).toContain('"Start with an empty list"');
+  expect(part).toContain('`advice` names the one that stands first, with "(Recommended)"');
   expect(part).toContain('I never delete the damaged file.');
   expect(part).toContain('[I found no backup in this work folder.]');
   expect(part).toContain('I changed nothing, and I make no plan while the file is damaged.');

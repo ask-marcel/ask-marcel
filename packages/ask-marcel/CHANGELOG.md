@@ -45,6 +45,8 @@ No change yet.
 - **A run with no connection takes nothing for a change of yours.** The copy is old then, so Marcel does not compare your drafts with it.
 - **A missing file of your open work is told too.** Before, the plan came with almost no open work and no warning. Now Marcel stops first, and
   offers the list of his last run or a backup. He keeps that list until you chose. A new work folder starts as before.
+- **The better choice stands first.** When a backup has each item that can still be read, and nothing was written after it, Marcel recommends
+  the backup. He does it too when nothing can be read any more.
 
 ## 1.4.0 - 2027-01-01
 

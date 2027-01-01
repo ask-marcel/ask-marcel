@@ -44,7 +44,7 @@ describe('a damaged item file, before the yes', () => {
     const world = damagedWorld();
     const before = new Map(world.disk.bytes);
 
-    expect(await start(world, false)).toEqual({ applied: false, ...SEEN, backup: null, backupsUnread: [], runOpen: false });
+    expect(await start(world, false)).toEqual({ applied: false, ...SEEN, backup: null, backupsUnread: [], advice: 'keep', runOpen: false });
     expect(world.disk.bytes).toEqual(before);
     expect(await start(damagedWorld({ texts: OPEN_RUN }), false)).toMatchObject({ runOpen: true });
   });
